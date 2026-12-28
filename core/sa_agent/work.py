@@ -934,8 +934,14 @@ class Service:
                     pendingBands=last.get("pendingBands", {}),
                     pendingOrigins=last.get("pendingOrigins", {}),
                 )
+            # Keep the untouched pending input. Hide only the rejected column so the
+            # next answer still has to select a specific identifier, even if just one remains.
+            rejected_id = None
+            if retrying and last.get("choiceKind") == "gpkg_id" and str(exc) == "gpkg_identifier":
+                rejected_id = next((f.gpkg_id for f in job.files if f.name == last["pickFile"]), None)
             if retrying and (
                 not job.files
+                or (rejected_id is not None and len(last["choiceValues"]) > 1)
                 or (
                     last.get("choiceKind") == "source_epsg"
                     and str(exc)
@@ -976,6 +982,14 @@ class Service:
                         }
                     }
                 )
+                if rejected_id is not None:
+                    retained = [
+                        (field, option)
+                        for field, option in zip(last["choiceValues"], last["options"], strict=True)
+                        if field != rejected_id
+                    ]
+                    entry["choiceValues"] = [field for field, _ in retained]
+                    entry["options"] = [option for _, option in retained]
                 job.files = []
                 opts.update(pending=True)
             if (

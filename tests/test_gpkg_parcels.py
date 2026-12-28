@@ -96,6 +96,48 @@ def test_K07_03_K01_05_choose_after_reopen_then_revise(tmp_path):
     assert record["sha256"] == hashlib.sha256(base64.b64decode(doc.content)).hexdigest()
 
 
+def invalid_fields():
+    return package("""
+        ALTER TABLE uncovered ADD COLUMN "乡镇" TEXT;
+        ALTER TABLE uncovered ADD COLUMN "原号" TEXT;
+        UPDATE uncovered SET "乡镇"=CASE WHEN fid=1 THEN '示例地名' ELSE ' 示例地名 ' END;
+        UPDATE uncovered SET "原号"=' ';
+    """)
+
+
+@pytest.mark.parametrize(("field", "part"), [("乡镇", "第 2 行与第 1 行"), ("原号", "第 1 行")])
+def test_K01_03_K07_03_rechoose_bad_identifier_without_reupload(tmp_path, field, part):
+    path = tmp_path / "重新指定.smartapp"
+    app = Service(Project(path))
+    k = app.db.create()
+    doc = invalid_fields()
+    prompt = run(app, k, "学校周边500米缓冲，面积按公顷显示", [school()[0], doc])
+    failed = run(app, k, field)
+    last = failed["entries"][-1]
+    assert failed["current"] is None and failed["pending"] == prompt["pending"]
+    assert part in last["problems"][0] and field in last["problems"][0]
+    assert "示例地名" not in str(last) and last["choiceKind"] == "gpkg_id"
+    assert field not in last["choiceValues"] and "parcel_id" in last["choiceValues"]
+    assert run(app, k, "其他列")["entries"][-1]["options"] == last["options"]
+    app = Service(Project(path))
+    success = run(app, k, "使用编号“parcel_id”")["current"]
+    assert success["covered"] == pytest.approx(20000)
+    assert success["origins"]["radius"]["turn"] == 1
+    assert len(app.db.lineage(k, 1)) == 1
+    assert [item["id"] for item in success["rows"]] == ["001", "002"]
+
+
+def test_K07_03_gpkg_bad_fields_stay_excluded_after_multiple_attempts(tmp_path):
+    svc = Service(Project(tmp_path / "重选.smartapp"))
+    key = svc.db.create()
+    run(svc, key, "学校周边500米缓冲", [school()[0], invalid_fields()])
+    run(svc, key, "乡镇")
+    second = run(svc, key, "原号")["entries"][-1]
+    assert second["choiceValues"] == ["fid", "parcel_id"]
+    assert second["options"] == ["使用编号“fid”", "使用编号“parcel_id”"]
+    assert run(svc, key, "fid")["current"]["count"] == 2
+
+
 def test_K03_06_select_geopackage_with_cli(tmp_path):
     site, doc = inputs()
     f = tmp_path / site.name

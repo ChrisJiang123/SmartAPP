@@ -79,7 +79,10 @@ class ChangeQuery(Titled):
 
 class ZonalQuery(ChangeQuery):
     source: int | None = Field(
-        default=None, gt=0, le=99999, description="地块源 EPSG，SHP 可由 PRJ 提供"
+        default=None,
+        gt=0,
+        le=99999,
+        description="地块源 EPSG，可由同名 PRJ 或 GeoPackage 图层空间参考记录提供",
     )
 
 

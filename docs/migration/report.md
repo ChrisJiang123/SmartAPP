@@ -51,6 +51,7 @@
 | GeoPackage 只读目录预检 | 0.0.43 首批 | 归档 B 的 geopackage.py 目录读取与预算。tests/test_geopackage.py 检查内部键、WAL、残页、错列、定义漂移、中文路径和混合图层。桌面 gpkg-catalog 查字段，未读取要素。 |
 | GeoPackage 地块图层及编号选择 | 0.0.44 首批 | `test_gpkg_parcels.py` 对照面积与编号，检查无效几何、字段、图层、坐标系、原件及 CLI。桌面选层、选编号、查来源和导出均使用合成数据。 |
 | 按 GeoPackage 地块统计两期变化 | 0.0.45 首批 | `test_zonal_gpkg.py` 对照相同分区的变化计数、边界归属与来源，补测 CLI 和重开修改。桌面逐行核对变化面积及编号。 |
+| GeoPackage 编号错误后重选 | 0.0.46 首批 | `test_gpkg_parcels.py` 覆盖多次重选、错误行号、跨重启恢复和原话保留。桌面 gpkg-retry 核对只在成功后创建第 1 版。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

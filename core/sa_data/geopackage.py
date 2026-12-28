@@ -397,7 +397,7 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
         rows = db.execute(
             f"SELECT {key},{geom} FROM main.{table} ORDER BY {pk} LIMIT ?", (MAX_FEATURES + 1,)
         )
-        keys: list[str] = []
+        seen: dict[str, int] = {}
         geometries: list[Any] = []
         trimmed = 0
         for i, (value, blob) in enumerate(rows, 1):
@@ -406,17 +406,23 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
             try:
                 key_text = check_id(value)
             except (IdentifierTypeError, InvalidIdentifier) as exc:
-                raise Problem(
-                    zh.FEATURE_ERROR.format(name=file.name, position=i, reason=zh.ERRORS["feature_id"])
+                raise DetailedIssue(
+                    "gpkg_identifier",
+                    zh.GPKG_BAD_ID.format(layer=layer["name"], field=file.gpkg_id, row=i),
                 ) from exc
+            if key_text in seen:
+                raise DetailedIssue(
+                    "gpkg_identifier",
+                    zh.GPKG_REPEATED_ID.format(
+                        layer=layer["name"], field=file.gpkg_id, row=i, previous=seen[key_text]
+                    ),
+                )
             trimmed += key_text != str(value)
-            keys.append(key_text)
+            seen[key_text] = i
             geometries.append(_geometry(blob, layer, i))
-        if not keys:
+        if not seen:
             raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
-        if len(set(keys)) != len(keys):
-            raise Issue("duplicate")
         notes = [zh.GPKG_USED.format(name=file.name, layer=layer["name"], field=file.gpkg_id)]
         if trimmed:
             notes.append(zh.ID_STRIPPED.format(name=file.name, count=trimmed))
-        return layer["epsg"], keys, geometries, notes
+        return layer["epsg"], list(seen), geometries, notes
