@@ -14,6 +14,7 @@ export const t={
   statuses:{observed:'有观测',no_valid:'无有效像元',shared_only:'仅共边',no_center:'无像元中心',outside_grid:'影像外'} as Record<string,string>,
   changeFields:{area:'变化面积（平方米）',valid:'共同有效',stable:'未变',increase:'增加',decrease:'减少',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期均无效'},
   threshold:(band:number,value:number)=>'第 '+band+' 层 · 阈值 '+value,
+  zonalHint:'比如“比较两期影像，第 1 波段，阈值 5，按地块统计变化面积”',
   pairHint:'按前期、后期添加，输入波段与阈值，比如“比较两期影像，第 1 波段，阈值 5”',
   ndvi:'计算 NDVI',ndviHint:'接着说，比如“查看来源”',ndviStats:'像元统计',exportTiff:'导出 GeoTIFF',
   ndviFields:{valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',outside:'超出 −1 至 1',redInvalid:'仅红光无效',nirInvalid:'仅近红外无效',bothInvalid:'两层均无效',zero:'分母为零',unstable:'分母接近零'},

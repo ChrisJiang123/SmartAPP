@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref,onMounted,onBeforeUnmount,watch,shallowRef} from 'vue'
+import {computed,ref,onMounted,onBeforeUnmount,watch,shallowRef} from 'vue'
 import Map from 'ol/Map'
 import ImageLayer from 'ol/layer/Image'
 import ImageStatic from 'ol/source/ImageStatic'
@@ -25,6 +25,11 @@ defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const split=ref(39),showLayers=ref(false),scale=ref(''),bar=ref(0)
 const visible=ref({parcels:true,zone:true,water:true})
+const parcelId=defineModel<string>('parcelId')
+const layerKeys=computed(():(keyof typeof visible.value)[]=>{
+  if(p.data.analysis==='change')return p.data.zonal?.parcels?.length?['parcels']:[]
+  return 'parcels' in p.data?['parcels','zone','water']:[]
+})
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
 let timer:number
@@ -37,6 +42,31 @@ function read(g:Geometry){
 let view: View
 function style(fill:string,stroke:string,width=1,dash?:number[]){
   return new Style({fill:new Fill({color:fill}),stroke:new Stroke({color:stroke,width,lineDash:dash})})
+}
+function addParcels(map:Map,parcels:{id:string;geometry:Geometry}[],compare:boolean){
+  const features=parcels.map(({id,geometry})=>{
+    const f=read(geometry)
+    f.setId(id)
+    return f
+  })
+  const rim=style('transparent','#ffffffdc',3.5)
+  const edge=style('transparent','#2c3542',1.4)
+  const focus=style('#ffeb802a','#ffdf48',3.5)
+  const layer=new VectorLayer({source:new VectorSource({features}),declutter:true,
+    style:f=>{
+      const id=String(f.getId()),active=parcelId.value===id
+      const tag=new Style({text:new Text({text:id,font:'600 13px system-ui',
+        fill:new Fill({color:'#17202e'}),stroke:new Stroke({color:active?'#ffef98':'white',width:4})})})
+      return active?[edge,focus,tag]:[rim,edge,tag]
+    }
+  })
+  layer.set('group','parcels')
+  groups.value.push(layer)
+  map.addLayer(layer)
+  if(compare)return
+  map.on('pointermove',e=>{
+    if(!e.dragging)parcelId.value=map.forEachFeatureAtPixel(e.pixel,f=>String(f.getId()),{layerFilter:l=>l===layer})
+  })
 }
 function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   const scheme=dark.matches
@@ -52,6 +82,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     })})
     const map=new Map({target:el,view,controls:[],layers:[raster],
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
+    if(d.analysis==='change' && d.zonal?.parcels?.length)addParcels(map,d.zonal.parcels,compare)
     maps.push(map)
     if(!compare){
       map.updateSize()
@@ -153,24 +184,25 @@ function mount(){
 }
 onMounted(()=>{mount();dark.addEventListener('change',mount)})
 watch(()=>p.data,()=>mount(),{flush:'post'})
-watch(visible,updateLayers,{deep:true})
+watch(visible,()=>{parcelId.value=undefined;updateLayers()},{deep:true})
+watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='parcels')layer.changed()})
 onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
 </script>
 <template>
   <aside class="preview">
-    <div class="canvas" ref="host"></div>
+    <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead">
       <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='survey'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.datum}}</small><small v-else-if="data.analysis==='change'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{t.threshold(data.query.band,data.query.threshold)}}</small><small v-else-if="data.analysis==='ndvi'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.width}} × {{data.height}}</small><small v-else-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.crs===3857?t.webLabel:data.unit==='degree'?t.geoLabel:data.query.meridian+'°'}}</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
       <div class="toolbar">
-        <button v-if="data.analysis!=='projection' && data.analysis!=='ndvi' && data.analysis!=='change' && data.analysis!=='survey'" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
+        <button v-if="layerKeys.length" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
         <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>
         <button data-control="close_preview" :aria-label="t.close" @click="$emit('close')"><Icon name="close"/></button>
       </div>
-      <div v-if="showLayers && data.analysis!=='projection' && data.analysis!=='ndvi' && data.analysis!=='change' && data.analysis!=='survey'" class="layers">
-        <label v-for="(_,key) in visible" :key="key">
-          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water'?(data.query.site_label||t.water):t[key]}}
+      <div v-if="showLayers && layerKeys.length" class="layers">
+        <label v-for="key in layerKeys" :key="key">
+          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water' && 'site_label' in data.query?(data.query.site_label||t.water):t[key]}}
         </label>
       </div>
     </div>

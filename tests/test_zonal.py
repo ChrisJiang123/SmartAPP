@@ -56,6 +56,31 @@ def test_K18_03_shared_centres_and_reversed_order():
         assert len(z.read("zonal.csv").decode("utf-8-sig").splitlines()) == 4
 
 
+def test_K18_03_overlay_clips_to_grid_preserving_rows_and_holes():
+    regions = parcels([(-10, -30, 15, 10), (40, -20, 55, 0), (55, -20, 60, 0)])
+    obj = json.loads(regions.content)
+    geometry = obj["features"][-1]["geometry"]
+    hole = [[500001, 3320999], [500001, 3320998], [500002, 3320998], [500001, 3320999]]
+    geometry["coordinates"].append(hole)
+    geometry["type"] = "MultiPolygon"
+    geometry["coordinates"] = [
+        geometry["coordinates"],
+        [[[500020, 3321000], [500025, 3321000], [500025, 3321005], [500020, 3321000]]],
+    ]
+    regions.content = json.dumps(obj)
+    out = execute("rs.zonal", PARAMS, [*pair(), regions]).result["zonal"]
+    assert [row["status"] for row in out["rows"]] == ["observed", "outside_grid", "outside_grid"]
+    assert out["rows"][0]["gridArea"] == 299.5
+    assert out["rows"][0]["parcelArea"] > 299.5
+    (overlay,) = out["parcels"]
+    assert overlay["id"] == "0" and overlay["geometry"]["type"] == "Polygon"
+    outer, inner = overlay["geometry"]["coordinates"]
+    assert len(inner) == 4
+    assert {tuple(pt) for pt in outer} == {
+        (e, n) for e in (500000, 500015) for n in (3320980, 3321000)
+    }
+
+
 def test_K18_03_no_valid_and_no_centre():
     regions = parcels([(30, -10, 40, 0), (1, -2, 2, -1), (5, -18, 9, -12), (1, -19, 5, -11)])
     out = execute("rs.zonal", PARAMS, [*pair(), regions]).result["zonal"]

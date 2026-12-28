@@ -9,6 +9,7 @@ import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
 from sa_spec.models import File, Issue, Json
+from shapely.geometry import mapping  # type: ignore[import-untyped]
 
 from sa_data.ndvi import Grid
 from sa_data.parcels import overlaps, parse, project
@@ -74,6 +75,7 @@ class Zonal:
         if self.counts.sum(axis=0).tolist() != [stats[k] for k in FIELDS]:
             raise Issue("balance")
         results = []
+        parcels = []
         for i, key in enumerate(["", *self.keys]):
             row = dict(zip(FIELDS, self.counts[i].tolist(), strict=True))
             count = sum(row.values())
@@ -90,7 +92,13 @@ class Zonal:
                 outside = row
                 continue
             poly = self.shapes[i - 1]
-            overlap = float(self.frame.intersection(poly).area)
+            clipped = self.frame.intersection(poly)
+            overlap = float(clipped.area)
+            if overlap:
+                # A multipolygon may touch the grid along a line on a second island.
+                if clipped.geom_type == "GeometryCollection":
+                    clipped = sh.union_all([g for g in clipped.geoms if g.area > 0])
+                parcels.append({"id": key, "geometry": mapping(clipped)})
             status = (
                 "observed"
                 if valid
@@ -107,6 +115,7 @@ class Zonal:
             )
         return {
             "rows": results,
+            "parcels": parcels,
             "outside": outside,
             "shared": int(self.shared.sum()),
             "changed": stats["changed"] - outside["changed"],

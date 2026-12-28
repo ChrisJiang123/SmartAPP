@@ -26,8 +26,9 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const paired=computed(()=>files.value.length===2&&files.value.every(f=>/\.tiff?$/i.test(f.name)))
-const hint=computed(()=>busy.value?t.steer:paired.value?t.pairHint:current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===3857?t.webHint:current.value.crs===4326?t.webGeoHint:current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
+const parcelId=ref<string>()
+const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length===2)
+const hint=computed(()=>busy.value?t.steer:paired.value?(files.value.length===2?t.pairHint:t.zonalHint):current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===3857?t.webHint:current.value.crs===4326?t.webGeoHint:current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
 const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
@@ -68,8 +69,9 @@ function shortcuts(event:KeyboardEvent){
 }
 const header=computed(()=>busy.value?.steps.at(-1))
 let timer:number, generation=0
-function close(){preview.value=null;prior.value=null;full.value=false}
+function close(){parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
 function display(value:State){
+  parcelId.value=undefined
   preview.value=value.current
   prior.value=value.before
 }
@@ -303,7 +305,8 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <div class="scroll">
                     <table v-if="current.analysis==='change' && current.zonal" class="zonal">
                       <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th><th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
-                      <tbody><tr v-for="row in current.zonal.rows" :key="row.id">
+                      <tbody @mouseleave="parcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
+                        :class="{focused:row.id===parcelId}" @mouseenter="parcelId=row.id">
                         <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
                         <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
@@ -366,7 +369,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       </div>
     </div>
   </section>
-  <MapPane v-if="preview" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
+  <MapPane v-if="preview" v-model:parcel-id="parcelId" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
   <div v-if="drag" class="drop" @dragleave="drag=false">{{t.drop}}</div>
 </main>
 </template>

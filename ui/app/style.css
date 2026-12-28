@@ -67,6 +67,7 @@ details[open] summary::after{transform:rotate(135deg)}
 .thumb{width:111px;height:82px;border-radius:9px;flex:none}
 .actions{display:flex;gap:18px;margin-top:7px;font-size:14px}
 .actions button{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.zonal .focused{background:var(--soft);box-shadow:inset 3px 0 0 var(--ink)}
 .table{border-top:1px solid var(--line);padding:8px 14px}
 .legend i.survey-control,.legend i.survey-check,.legend i.survey-outside{width:9px;height:9px;border-radius:50%;background:#247db4}
 .legend i.survey-check{background:#278966}.legend i.survey-outside{background:#de6735}
