@@ -6,6 +6,7 @@ import json
 import sqlite3
 import time
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
@@ -34,6 +35,75 @@ def fingerprint(files: list[File]) -> list[Json]:
             }
         )
     return sources
+
+
+@dataclass(frozen=True)
+class ProjectRef:
+    path: Path
+    chat: str
+
+    def trace(self, number: int | None) -> list[Json]:
+        try:
+            uri = self.path.resolve().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True, timeout=10)) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN")
+                return self._trace(db, number)
+        except Issue:
+            raise
+        except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            raise Issue("integrity") from exc
+
+    def _trace(self, db: sqlite3.Connection, number: int | None) -> list[Json]:
+        chat = db.execute("SELECT head FROM chats WHERE id=?", (self.chat,)).fetchone()
+        if chat is None:
+            raise Issue("version_missing")
+        n: int = chat["head"] if number is None else number
+        if n <= 0:
+            raise Issue("version_missing")
+        verified: dict[str, list[Json]] = {}
+        chain: list[Json] = []
+        while n:
+            row = db.execute(
+                """SELECT v.parent,v.dataset,v.result,a.command
+                FROM versions v LEFT JOIN actions a ON a.chat=v.chat AND a.num=v.num
+                WHERE v.chat=? AND v.num=?""",
+                (self.chat, n),
+            ).fetchone()
+            if row is None and not chain:
+                raise Issue("version_missing")
+            if row is None or not 0 <= row["parent"] < n:
+                raise Issue("integrity")
+            dataset = row["dataset"]
+            if dataset not in verified:
+                data = db.execute(
+                    """SELECT i.files,s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
+                       WHERE i.id=?""",
+                    (dataset,),
+                ).fetchone()
+                if data is None:
+                    raise Issue("integrity")
+                inputs = [File.model_validate(f) for f in json.loads(data["files"])]
+                sources = fingerprint(inputs)
+                if not sources or sources != json.loads(data["sources"]):
+                    raise Issue("integrity")
+                verified[dataset] = sources
+            result = json.loads(row["result"])
+            chain.append(
+                {
+                    "version": n,
+                    "parent": row["parent"],
+                    "dataset": dataset,
+                    "command": row["command"] or "legacy",
+                    "params": result["query"],
+                    "sources": verified[dataset],
+                    "crs": result["crs"],
+                    "sourceCrs": result.get("sourceCrs"),
+                    "demo": result.get("demo", False),
+                }
+            )
+            n = row["parent"]
+        return chain[::-1]
 
 
 class Project:
@@ -143,30 +213,7 @@ class Project:
             return files, bool(row["demo"])
 
     def lineage(self, key: str, number: int) -> list[Json]:
-        chain: list[Json] = []
-        with closing(self.connect()) as db:
-            while number:
-                row = db.execute(
-                    """SELECT v.parent,v.dataset,v.result,a.command,s.sources
-                    FROM versions v JOIN source_hashes s ON s.id=v.dataset
-                    LEFT JOIN actions a ON a.chat=v.chat AND a.num=v.num
-                    WHERE v.chat=? AND v.num=?""",
-                    (key, number),
-                ).fetchone()
-                if row is None or not 0 <= row["parent"] < number:
-                    raise Issue("integrity")
-                chain.append(
-                    {
-                        "version": number,
-                        "parent": row["parent"],
-                        "dataset": row["dataset"],
-                        "command": row["command"] or "legacy",
-                        "params": json.loads(row["result"])["query"],
-                        "sources": json.loads(row["sources"]),
-                    }
-                )
-                number = row["parent"]
-        return chain[::-1]
+        return ProjectRef(self.path, key).trace(number)
 
     def redo_target(self, key: str) -> int:
         with closing(self.connect()) as db:

@@ -26,6 +26,9 @@ export const t={
   onlySchema:'只发查询方位',stored:'已存入系统凭据库',key:'粘贴标准 API 密钥，回车保存',removeKey:'删除密钥',
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
+  sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.project':'三度带投影'} as Record<string,string>,
+  axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'
 }

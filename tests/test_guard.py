@@ -1,6 +1,6 @@
 import pytest
 
-from tools.guard import check_license, inspect_code
+from tools.guard import check_license, check_versions, inspect_code
 
 
 @pytest.mark.parametrize(
@@ -23,3 +23,19 @@ def test_invalid_boundaries(name, body):
 def test_forbidden_license(lic):
     with pytest.raises(ValueError):
         check_license(lic)
+
+
+def test_release_versions_are_synchronized(tmp_path):
+    import json
+    import shutil
+    from pathlib import Path
+
+    check_versions(Path.cwd())
+    for path in ["package.json", "package-lock.json", "uv.lock", "pyproject.toml"]:
+        shutil.copyfile(path, tmp_path / path)
+    lock = tmp_path / "package-lock.json"
+    data = json.loads(lock.read_text("utf8"))
+    data["packages"][""]["version"] = "bad"
+    lock.write_text(json.dumps(data), encoding="utf8")
+    with pytest.raises(ValueError, match="版本"):
+        check_versions(tmp_path)

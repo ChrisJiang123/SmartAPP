@@ -9,6 +9,7 @@ from pathlib import Path
 from sa_data.shp import SUFFIXES
 from sa_spec.models import File, Issue, Json
 
+from sa_tools.project import ProjectRef
 from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
 
 
@@ -20,8 +21,13 @@ def run(args: argparse.Namespace) -> Json:
     if not jobs or not all(isinstance(item, dict) for item in jobs):
         raise Issue("params")
     params = [validate(args.command, item).model_dump() for item in jobs]
+    project_job = COMMANDS[args.command].project_handler is not None
+    if project_job != bool(args.project) or project_job != bool(args.chat):
+        raise Issue("project_scope")
     count = (
-        2
+        0
+        if project_job
+        else 2
         if args.sample
         else sum(p.suffix.lower() in (".shp", ".geojson", ".json", ".csv") for p in args.input)
     )
@@ -29,6 +35,10 @@ def run(args: argparse.Namespace) -> Json:
         raise Issue("files")
     if args.dry_run:
         return {"dryRun": True, "command": args.command, "params": params, "inputs": count}
+    if project_job:
+        target = ProjectRef(args.project / "project.db", args.chat)
+        results = [execute(args.command, item, [], workspace=target).model_dump() for item in params]
+        return {"command": args.command, "results": results}
     files = []
     if args.sample:
         files = sample_files()
@@ -76,6 +86,8 @@ def main() -> int:
     job.add_argument("--xy-order", choices=["EN", "NE"])
     job.add_argument("--dry-run", action="store_true")
     sources = job.add_mutually_exclusive_group(required=True)
+    job.add_argument("--chat")
+    sources.add_argument("--project", type=Path)
     sources.add_argument("--input", type=Path, nargs="+")
     sources.add_argument("--sample", action="store_true")
     args = cli.parse_args()

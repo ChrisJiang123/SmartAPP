@@ -17,6 +17,10 @@ class File(Strict):
     xy_order: Literal["EN", "NE"] | None = None
 
 
+class LineageQuery(Strict):
+    version: int | None = Field(default=None, gt=0, le=2**63 - 1)
+
+
 class Titled(Strict):
     title: str = Field(min_length=1, max_length=64)
 

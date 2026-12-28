@@ -43,7 +43,11 @@ CSV_ISSUES = {
     "quote": "引号不配对，请检查分隔符。",
 }
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
+LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作。已核对项目内保存的原始数据。"
+LINEAGE_STEPS = ["读取版本记录","核对原始数据","整理成果来源"]
 ERRORS = {
+    "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "version_missing": "当前对话中找不到这个版本，请核对版号。",
     "duplicate_file": "点表文件名重复，无法区分各自的坐标信息。请分别命名后重新拖入。",
     "csv_header": "点表需要点号、东西方向和南北方向三列，列名要清楚且不重复。可使用点号、经度、纬度或 id、E、N。",
     "csv_rows": "点表有错误，未导入任何行。请按下面的行号检查。",

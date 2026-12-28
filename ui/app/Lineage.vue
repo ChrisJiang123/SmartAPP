@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import type {HistoryNode} from './types'
+import {t} from './zh'
+import Icon from './Icon.vue'
+defineProps<{rows:HistoryNode[]}>()
+defineEmits<{open:[version:number]; resize:[]}>()
+
+function parameters(node:HistoryNode) {
+  const q=node.params
+  if(node.command==='map.rename')return q.title
+  const bits=[]
+  if(q.radius!=null)bits.push(q.radius+' '+t.m)
+  if(q.side)bits.push(t[q.side])
+  if(q.meridian)bits.push(t.cm+' '+q.meridian+'°',q.prefix?t.prefix:t.noPrefix)
+  bits.push((node.sourceCrs?'EPSG:'+node.sourceCrs+' → ':'')+'EPSG:'+node.crs)
+  return bits.join(' · ')
+}
+</script>
+<template>
+  <ol class="lineage" :aria-label="t.history">
+    <li v-for="(row,i) in rows" :key="row.version">
+      <button data-control="result_open" :title="t.previous" @click="$emit('open',row.version)">
+        <span>{{t.version(row.version)}}</span>{{t.operations[row.command]||t.earlier}}<Icon name="right"/>
+      </button>
+      <div>{{parameters(row)}}</div>
+      <details v-if="rows[i-1]?.dataset!==row.dataset" @toggle="$emit('resize')">
+        <summary data-control="step_toggle">{{row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
+        <div v-for="file in row.sources" :key="file.name" class="file">
+          <strong>{{file.name}}</strong> · {{file.bytes.toLocaleString()}} {{t.bytes}}
+          <span v-if="file.codec"> · {{file.codec.toUpperCase()}}</span>
+          <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
+          <span v-if="file.source_epsg"> · EPSG:{{file.source_epsg}}</span>
+          <div>SHA-256</div><code>{{file.sha256}}</code>
+        </div>
+      </details>
+    </li>
+  </ol>
+</template>
+<style scoped>
+.lineage{list-style:none;padding:0;margin:13px 0 0 6px;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+li{position:relative;padding:0 0 14px 20px}
+li:not(:last-child)::before{content:"";position:absolute;top:13px;bottom:-13px;left:0;width:1px;background:var(--line)}
+li::after{content:"";position:absolute;left:-4px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--bg);border:1px solid var(--mute)}
+li:last-child::after{background:var(--ink);border-color:var(--ink)}
+button{font-weight:500;color:var(--ink);font-size:14px}
+button span{color:var(--mute);font-weight:400}
+button :deep(svg){width:13px;height:13px;color:var(--mute)}
+button:hover,summary:hover{text-decoration:underline;text-underline-offset:3px}
+summary{list-style:none;display:inline-flex;align-items:center;gap:8px}
+.file{padding:8px 12px;background:var(--soft);border-radius:9px;margin:6px 0;line-height:1.5}
+.file strong{font-weight:500;color:var(--ink)}
+.file div{margin-top:4px;font-size:11px}
+code{display:block;word-break:break-all;font-size:12px;user-select:all}
+</style>

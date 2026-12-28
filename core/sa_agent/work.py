@@ -5,10 +5,10 @@ from dataclasses import dataclass, field
 
 from sa_spec import zh
 from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query, Reply
-from sa_tools.project import Project
+from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
-from sa_agent.intent import Intent, parse
+from sa_agent.intent import Intent, lineage_request, parse
 
 
 class NeedsInput(Exception):
@@ -98,7 +98,9 @@ class Service:
                 if job.stopped.is_set():
                     raise Cancelled
                 steps = (
-                    zh.PROJECT_STEPS
+                    zh.LINEAGE_STEPS
+                    if job.plan and job.plan.action == "lineage"
+                    else zh.PROJECT_STEPS
                     if job.plan and job.plan.action in ("project", "geographic", "ask_meridian")
                     else zh.STEPS
                 )
@@ -108,7 +110,10 @@ class Service:
         opts: Json = {}
 
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
-            reply = execute(name, params, inputs, step)
+            if name == "project.lineage":
+                reply = execute(name, params, inputs, step, workspace=ProjectRef(self.db.path, key))
+            else:
+                reply = execute(name, params, inputs, step)
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
@@ -128,6 +133,7 @@ class Service:
                 and not job.files
                 and last.get("retry")
                 and job.text not in {"撤回", "撤销", "重做"}
+                and not lineage_request(job.text)
             )
             if retrying:
                 inputs, _ = self.db.files(state["pending"])
@@ -159,7 +165,34 @@ class Service:
                     plan.defaulted,
                 )
             job.plan = plan
-            if plan.action == "undo":
+            if plan.action == "lineage":
+                if state["pending"]:
+                    opts["pending"] = True
+                    for field_name in (
+                        "retry",
+                        "options",
+                        "pickFile",
+                        "choiceKind",
+                        "choiceValues",
+                        "codecs",
+                        "askMeridian",
+                        "prefix",
+                        "pendingBuffer",
+                    ):
+                        if field_name in last:
+                            entry[field_name] = last[field_name]
+                report = command("project.lineage", plan.query, job.files)
+                history = report.result["lineage"]
+                distinct = {
+                    (source["name"], source["sha256"]) for row in history for source in row["sources"]
+                }
+                entry.update(
+                    answer=zh.LINEAGE.format(
+                        number=history[-1]["version"], count=len(history), files=len(distinct)
+                    ),
+                    lineage=history,
+                )
+            elif plan.action == "undo":
                 if not current:
                     raise Issue("undo")
                 entry["answer"] = (

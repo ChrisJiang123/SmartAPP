@@ -17,9 +17,25 @@ class Intent:
     defaulted: bool = False
 
 
+def lineage_request(text: str) -> Intent | None:
+    raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
+    match = re.fullmatch(
+        r"(?:请|帮我)?(?:查看|看看|追溯|查一下|显示)?(?:第([1-9][0-9]{0,17})版|这张图|当前版本|这个成果|这版|这份成果|成果|地图|数据)?"
+        r"(?:的)?(?:来源|数据来源|血缘|是怎么来的|怎么来的|用了哪些数据|用了哪些文件|修改记录|计算历史)",
+        raw,
+    )
+    if match:
+        return Intent("lineage", {"version": int(match[1])} if match[1] else {})
+    if re.fullmatch(r"(?:请)?追溯(?:当前版本|这版|这张图|这个成果)", raw):
+        return Intent("lineage", {})
+    return None
+
+
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
+    if trace := lineage_request(clean):
+        return trace
     if re.fullmatch(
         r"(?:帮我|请)?(?:这份数据有什么问题|检查(?:一下)?这份数据|数据体检|检查数据|预检|看看数据有没有问题|数据检查)",
         raw,

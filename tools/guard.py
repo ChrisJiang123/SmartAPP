@@ -99,7 +99,20 @@ def sbom() -> dict[str, dict[str, str]]:
     return data
 
 
+def check_versions(root: Path) -> None:
+    npm = json.loads((root / "package.json").read_text("utf8"))
+    lock = json.loads((root / "package-lock.json").read_text("utf8"))
+    project = tomllib.loads((root / "pyproject.toml").read_text("utf8"))["project"]
+    packages = tomllib.loads((root / "uv.lock").read_text("utf8"))["package"]
+    versions = [x["version"] for x in packages if x["name"] == project["name"]]
+    if versions != [npm["version"]] or not all(
+        data["version"] == npm["version"] for data in (lock, lock["packages"][""], project)
+    ):
+        raise ValueError("应用与锁文件版本不一致")
+
+
 def main() -> None:
+    check_versions(Path.cwd())
     controls = yaml.safe_load(Path("ui/controls.yaml").read_text("utf-8"))
     ids = {item["id"] for item in controls["controls"]}
     for root in ("core", "packs", "ui/app", "ui/preview", "ui/shell", "workers"):

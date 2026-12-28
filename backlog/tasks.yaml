@@ -237,7 +237,7 @@ tasks:
     - 越权写入被拒绝
     - 搬来的功能全部可以用命令行复现
     status: doing
-    evidence: [tests/test_cli.py, tests/test_project.py]
+    evidence: [tests/test_cli.py, tests/test_project.py, tests/test_lineage.py]
   - id: T02.03
     title: 项目格式 .smartapp
     covers:
@@ -254,7 +254,7 @@ tasks:
     - 原始数据哈希不变
     - 清除后无残留
     status: doing
-    evidence: [tests/test_project.py]
+    evidence: [tests/test_project.py, tests/test_lineage.py, tests/desktop.mjs]
   - id: T02.04
     title: 坐标基准 v1
     covers:

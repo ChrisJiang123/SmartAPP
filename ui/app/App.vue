@@ -6,6 +6,7 @@ import {t} from './zh'
 import {download} from './export'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
+import Lineage from './Lineage.vue'
 import Preferences from './Preferences.vue'
 import Thumbnail from '../preview/Thumbnail.vue'
 
@@ -266,6 +267,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
             </details>
             <p>{{entry.answer}}</p>
+            <Lineage v-if="entry.lineage" :rows="entry.lineage" @open="open" @resize="bottom"/>
             <ul v-if="entry.problems?.length" class="problems">
               <li v-for="problem in entry.problems" :key="problem">{{problem}}</li>
             </ul>

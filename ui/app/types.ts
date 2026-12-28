@@ -17,7 +17,12 @@ export type MapData = PointMap | Base & {
   parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
   water:Geometry[]; zone:Geometry
 }
-export type Entry = {user:string; files?:string[]; answer:string; options?:string[]; choiceKind?:string; problems?:string[];
+export type HistoryNode = {
+  version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
+  params:{title:string; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
+  sources:{name:string; bytes:number; sha256:string; codec?:string; source_epsg?:number; xy_order?:string}[]
+}
+export type Entry = {user:string; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; choiceKind?:string; problems?:string[];
   steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];

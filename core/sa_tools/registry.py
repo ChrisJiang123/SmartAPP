@@ -9,21 +9,52 @@ from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
-from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query, Reply, Strict
+from sa_spec.models import (
+    File,
+    GeographicQuery,
+    Issue,
+    Json,
+    LineageQuery,
+    ProjectionQuery,
+    Query,
+    Reply,
+    Strict,
+)
+
+from sa_tools.project import ProjectRef
 
 
 @dataclass(frozen=True)
 class Command[T: Strict]:
     name: str
     description: str
-    handler: Callable[[T, list[File], Callable[[int], None]], Reply]
+    handler: Callable[[T, list[File], Callable[[int], None]], Reply] | None
     model: type[T]
     modifies: bool = True
     inputs: tuple[str, ...] = ("parcel", "water")
     counts: tuple[int, ...] = (2,)
+    project_handler: Callable[[T, ProjectRef, Callable[[int], None]], Reply] | None = None
+
+
+def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    step(1)
+    chain = project.trace(query.version)
+    step(2)
+    return Reply(outcome="unchanged", result={"lineage": chain})
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "project.lineage": Command(
+        "成果来源",
+        "核对项目输入，按版本追溯操作、参数和来源。",
+        None,
+        LineageQuery,
+        False,
+        ("project",),
+        (0,),
+        lineage,
+    ),
     "data.check": Command(
         "数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False, ("vector",), (1, 2)
     ),
@@ -67,7 +98,9 @@ def describe(command: str) -> Json:
         "outputs": ["map", "table"] if item.modifies else ["report"],
         "modifies": item.modifies,
         "deterministic": True,
-        "resources": "O(features + vertices + spatial index candidates)",
+        "resources": "O(versions + input bytes)"
+        if item.project_handler
+        else "O(features + vertices + spatial index candidates)",
         "defaults": {},
     }
 
@@ -87,10 +120,22 @@ def validate(command: str, params: Json) -> Strict:
 
 
 def execute(
-    command: str, params: Json, files: list[File], step: Callable[[int], None] = lambda _: None
+    command: str,
+    params: Json,
+    files: list[File],
+    step: Callable[[int], None] = lambda _: None,
+    *,
+    workspace: ProjectRef | None = None,
 ) -> Reply:
     try:
         query = validate(command, params)
+        item_spec = COMMANDS[command]
+        if item_spec.project_handler:
+            if files or workspace is None:
+                raise Issue("project_scope")
+            return item_spec.project_handler(query, workspace, step)
+        if item_spec.handler is None or workspace is not None:
+            raise Issue("project_scope")
         inputs, notes = normalize(files)
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
         if len(set(tables)) != len(tables):
@@ -99,7 +144,7 @@ def execute(
             if item.name.lower().endswith(".csv"):
                 inputs[index], notice = convert(item)
                 notes.append(notice)
-        reply = COMMANDS[command].handler(query, inputs, step)
+        reply = item_spec.handler(query, inputs, step)
         reply.notices.extend(notes)
         return reply
     except RowErrors as exc:
