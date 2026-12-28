@@ -270,6 +270,7 @@ BUFFER_ZIP_DESCRIPTION = "重新核对指定版本，将覆盖面、已要求的
 BUFFER_ZIP_STEPS = ["核对原始图层", "复算地块覆盖面积", "核对打包文件"]
 ZIP_BOTH = "覆盖面、未覆盖面"
 ZIP_COVERAGE = "覆盖面"
+CSV_ID_ESCAPE = "统计表中部分编号前加了一个单引号。按文本读取编号，再去掉开头的一个单引号即可还原。"
 BUFFER_ZIP_READY = "已核对第 {version} 版的 {parcels} 个地块。压缩包内有{layers}和逐地块统计表，面积以平方米计，保留四位小数，覆盖率保留三位小数。仅供探索核对。"
 NDVI_ZIP_TITLE = "植被指数统计包"
 NDVI_ZIP_DESCRIPTION = "复核历史版本的单景 NDVI 原网格和统计，导出 GeoTIFF 和 CSV。"

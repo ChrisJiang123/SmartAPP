@@ -1,13 +1,38 @@
 """Deterministic exploratory exports, read back before returning the archive."""
 
+import csv
 import io
 import json
+from collections.abc import Iterable
 from zipfile import ZipFile, ZipInfo
 
 import numpy as np
 from sa_spec.models import Issue, Json
 
-from sa_data.formats import csv_bytes
+from sa_data.formats import csv_bytes, needs_escape
+
+
+def checked_table(header: list[str], rows: Iterable[list[object]]) -> bytes:
+    originals = list(rows)
+    raw = csv_bytes(header, originals)
+    try:
+        stream = io.StringIO(raw.decode("utf-8-sig"), newline="")
+        reader = csv.reader(stream, strict=True)
+        if next(reader, None) != header:
+            raise Issue("integrity")
+        for fields, expected in zip(reader, originals, strict=True):
+            if len(fields) != len(header):
+                raise Issue("integrity")
+            for actual, value in zip(fields, expected, strict=True):
+                if isinstance(value, str) and needs_escape(value):
+                    if not actual.startswith("'"):
+                        raise Issue("integrity")
+                    actual = actual[1:]
+                if actual != ("" if value is None else str(value)):
+                    raise Issue("integrity")
+    except (ValueError, csv.Error) as exc:
+        raise Issue("integrity") from exc
+    return raw
 
 
 def canonical(value: object) -> bytes:
@@ -47,11 +72,11 @@ def survey_package(result: Json) -> bytes:
         "datum": result["query"]["datum"],
     }
     files = {
-        "residuals.csv": csv_bytes(
+        "residuals.csv": checked_table(
             ["check_id", "dx_m", "dy_m", "dz_m", "radial_m"],
             ([r["id"], r["deltaE"], r["deltaN"], r["deltaH"], r["horizontal"]] for r in checks),
         ),
-        "check_distribution.csv": csv_bytes(
+        "check_distribution.csv": checked_table(
             ["check_id", "position", "outside_m"],
             ([r["id"], r["position"], r["outsideM"]] for r in checks),
         ),
@@ -62,7 +87,7 @@ def survey_package(result: Json) -> bytes:
 
 def buffer_package(rows: list[Json], coverage: bytes, missing: bytes | None) -> bytes:
     # Four decimals for areas and three for percent, as in archive B vector.
-    metrics = csv_bytes(
+    metrics = checked_table(
         ["parcel_id", "area_m2", "covered_m2", "percent", "uncovered_m2"],
         (
             [
@@ -100,7 +125,7 @@ def ndvi_package(result: Json, geotiff: bytes) -> bytes:
         "zero_denominator": stats["zero"],
         "unstable_denominator": stats["unstable"],
     }
-    return bundle({"ndvi.tif": geotiff, "ndvi.csv": csv_bytes(row.keys(), [row.values()])})
+    return bundle({"ndvi.tif": geotiff, "ndvi.csv": checked_table(list(row), [list(row.values())])})
 
 
 def bundle(files: dict[str, bytes]) -> bytes:

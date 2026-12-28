@@ -31,6 +31,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 <details>
 <summary>各版本功能和用法</summary>
 
+## 0.0.107 新增
+
+导出缓冲区、四参数和分区变化成果时，若某些编号以公式符号或单引号开头，对话会说明如何还原。请把 CSV 编号列按文本导入，再移除开头的一个单引号。表内数据回读不一致时不会交付压缩包。
+
 ## 0.0.106 新增
 
 用 `python tools/dev.py replay-samples <外部归档目录> <新输出目录>` 一次验证 `examples/points` 下的地块、两份点表，以及 `bench/coordinates/m0-12.jsonl`、`bench/nlu/m0-150.jsonl`。请选择输入目录以外尚不存在的目录。全部通过后才保留三个 `.smartapp` 项目和只列计数的 `report.json`。原题、有效输入和结果会留在本机项目中，请勿提交。

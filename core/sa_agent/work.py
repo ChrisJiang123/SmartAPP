@@ -634,9 +634,11 @@ class Service:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
                 elif plan.query.get("bufferBundle"):
-                    split_files = command(
+                    split_reply = command(
                         "gis.buffer_archive", {"version": plan.query["version"]}, job.files
-                    ).result
+                    )
+                    split_files = split_reply.result
+                    entry["notices"] = split_reply.notices
                     split_files.pop("archive")
                     message = zh.BUFFER_ZIP_READY.format(
                         layers=zh.ZIP_BOTH if split_files["uncovered"] else zh.ZIP_COVERAGE,
@@ -650,9 +652,11 @@ class Service:
                     ndvi_files.pop("archive")
                     entry.update(answer=zh.NDVI_ZIP_READY.format(**ndvi_files), ndviBundle=ndvi_files)
                 elif plan.query.get("surveyBundle"):
-                    bundle = command(
+                    bundle_reply = command(
                         "survey.archive", {"version": plan.query["version"]}, job.files
-                    ).result
+                    )
+                    bundle = bundle_reply.result
+                    entry["notices"] = bundle_reply.notices
                     bundle.pop("archive")
                     entry.update(answer=zh.BUNDLE_READY.format(**bundle), surveyBundle=bundle)
                 elif plan.query.get("branches"):

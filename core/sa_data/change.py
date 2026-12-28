@@ -25,6 +25,7 @@ from sa_spec.models import (
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.change_review import verify_change
+from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
 from sa_data.pixel_table import PAIR, change_table
 from sa_data.raster_review import verify_geotiff
@@ -283,6 +284,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         partition = zones.finish(stats) if zones else None
         if partition:
             notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
+            if any(needs_escape(row["id"]) for row in partition["rows"]):
+                notes.append(zh.CSV_ID_ESCAPE)
             if partition["partial"]:
                 notes.append(zh.ZONAL_PARTIAL.format(count=partition["partial"]))
             if partition["unobserved"]:

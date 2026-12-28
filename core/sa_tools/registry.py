@@ -9,6 +9,7 @@ from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
+from sa_data.formats import needs_escape
 from sa_data.geopackage import GpkgChoice, catalog
 from sa_data.inspect import inspect, inspect_raster, parcel_check
 from sa_data.ndvi import ndvi
@@ -120,6 +121,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     step(2)
     binary = buffer_package(record["rows"], layer, missing)
     return Reply(
+        notices=[zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else [],
         outcome="unchanged",
         result={
             "version": n,
@@ -200,6 +202,9 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     step(2)
     binary = survey_package(replay.result)
     return Reply(
+        notices=[zh.CSV_ID_ESCAPE]
+        if any(needs_escape(r["id"]) for r in replay.result["rows"] if r["role"] == "check")
+        else [],
         outcome="unchanged",
         result={
             "version": n,
