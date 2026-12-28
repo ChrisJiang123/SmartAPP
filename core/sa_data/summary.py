@@ -1,6 +1,5 @@
 """Read-only attachment overview. No dataset, conversation, or answer is created."""
 
-import io
 from collections.abc import Callable
 from pathlib import PurePath
 
@@ -8,11 +7,11 @@ from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Reply, Strict
 
 from sa_data.bands import open_scene
-from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table, read_line
+from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.inspect import examine
 from sa_data.ndvi import grid
+from sa_data.pair_check import pair_header, pair_layer
 from sa_data.shp import SUFFIXES, EncodingChoice, normalize
-from sa_data.survey import FIELDS, LEGACY, read_pairs
 
 
 def group_files(files: list[File]) -> list[tuple[str, list[File]]]:
@@ -48,20 +47,10 @@ def group_files(files: list[File]) -> list[tuple[str, list[File]]]:
 def inspect_table(file: File, report: Json) -> File | None:
     encoding, text = decode_table(file)
     report["encoding"] = encoding.upper()
-    fields = {s.casefold() for s in read_line(io.StringIO(text, newline="").readline())}
-    if fields not in (set(FIELDS), set(LEGACY)):
-        return convert(file)[0]
+    if not pair_header(text):
+        return convert(file, (encoding, text))[0]
     report["format"] = "survey"
-    pairs, _ = read_pairs(file)
-    east = [r.east for r in pairs]
-    north = [r.north for r in pairs]
-    count = sum(r.role == "control" for r in pairs)
-    checks = len(pairs) - count
-    report.update(count=len(pairs), controls=count, checks=checks)
-    if pairs:
-        report["bounds"] = [min(east), min(north), max(east), max(north)]
-    if min(count, checks) < 3:
-        report["issues"].append("survey_count")
+    report.update(pair_layer(file, (encoding, text)))
     return None
 
 

@@ -541,6 +541,8 @@ class Service:
                 if "bands" in report.result:
                     entry["bands"] = report.result["bands"]
                     answer = report.result["summary"]
+                elif not issues and "summary" in report.result:
+                    answer = report.result["summary"]
                 elif issues:
                     details = [l["detail"] for l in layers if "detail" in l]
                     if details:

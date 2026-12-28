@@ -168,8 +168,8 @@ def decode_table(file: File) -> tuple[str, str]:
     return next(iter(candidates.items()))
 
 
-def convert(file: File) -> tuple[File, str]:
-    encoding, text = decode_table(file)
+def convert(file: File, decoded: tuple[str, str] | None = None) -> tuple[File, str]:
+    encoding, text = decoded or decode_table(file)
     stream = io.StringIO(text, newline="")
     try:
         header = read_line(stream.readline(MAX_LINE + 1))

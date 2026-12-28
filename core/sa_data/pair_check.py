@@ -1,0 +1,86 @@
+"""Read common-point tables without selecting a fit or assuming a datum."""
+
+import io
+from collections.abc import Callable
+
+import numpy as np
+from sa_spec import zh
+from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply
+
+from sa_data.csv_points import MAX_LINE, RowErrors, read_line
+from sa_data.survey import FIELDS, LEGACY, prepare, read_pairs, verify_pairs
+
+
+def pair_header(text: str) -> bool:
+    try:
+        header = read_line(io.StringIO(text, newline="").readline(MAX_LINE + 1))
+    except Issue as exc:
+        raise Issue("csv_header") from exc
+    names = {item.casefold() for item in header}
+    return names in (set(FIELDS), set(LEGACY)) or (
+        "role" in names
+        and bool(names.intersection({"ref_e", "ref_n", "ref_h", "ref_x", "ref_y", "ref_z"}))
+    )
+
+
+def pair_layer(file: File, decoded: tuple[str, str]) -> Json:
+    rows, encoding = read_pairs(file, decoded)
+    count = sum(r.role == "control" for r in rows)
+    info: Json = {
+        "name": file.name,
+        "format": "survey",
+        "count": len(rows),
+        "encoding": encoding.upper(),
+        "controls": count,
+        "checks": len(rows) - count,
+        "issues": [],
+    }
+    if rows:
+        for key, values in (
+            ("bounds", [(r.east, r.north) for r in rows]),
+            ("referenceBounds", [(r.ref_east, r.ref_north) for r in rows]),
+        ):
+            east, north = zip(*values, strict=True)
+            info[key] = [min(east), min(north), max(east), max(north)]
+    try:
+        if file.source_epsg:
+            if file.source_epsg in (4326, 4490, 3857):
+                raise Issue("survey_extent")
+            verify_pairs(file.source_epsg, rows, reference=False)
+            info["crs"] = file.source_epsg
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            prepare(rows)
+    except CoordinateIssue as exc:
+        info["issues"].append(str(exc))
+        info["detail"] = exc.notice
+    except Issue as exc:
+        info["issues"].append(str(exc))
+    except (np.linalg.LinAlgError, FloatingPointError):
+        info["issues"].append("survey_degenerate")
+    return info
+
+
+def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], None]) -> Reply:
+    step(0)
+    try:
+        layer = pair_layer(file, decoded)
+    except RowErrors as exc:
+        return Reply(error="survey_rows", notices=exc.notices)
+    step(1)
+    issues = layer["issues"]
+    notes = [zh.PAIR_CODING.format(**layer)]
+    for key, role in (("bounds", zh.PAIR_SOURCE), ("referenceBounds", zh.PAIR_REFERENCE)):
+        if key in layer:
+            notes.append(zh.PAIR_EXTENT.format(*[format(v, ".12g") for v in layer[key]], role=role))
+    scope = zh.PAIR_SOURCE_ONLY if layer.get("crs") else zh.PAIR_UNKNOWN
+    notes.append(scope)
+    if issues:
+        summary = zh.ERRORS[issues[0]]
+        notes.append(layer.get("detail", summary))
+    else:
+        summary = zh.PAIR_CHECKED.format(**layer, scope=scope)
+    return Reply(
+        outcome="unchanged",
+        result={"layers": [layer], "issues": issues, "summary": summary},
+        notices=notes,
+    )

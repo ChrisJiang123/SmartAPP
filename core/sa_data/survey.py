@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
 from sa_crs import helmert
 from sa_crs.hull import classify
-from sa_crs.plane import OutOfExtent, check_locations
+from sa_crs.plane import OutOfExtent, check_locations, expected_prefix
 from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
 
@@ -34,8 +34,8 @@ class PointPair:
     ref_height: float
 
 
-def read_pairs(file: File) -> tuple[list[PointPair], str]:
-    encoding, text = decode_table(file)
+def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str]:
+    encoding, text = decoded or decode_table(file)
     reader = io.StringIO(text, newline="")
     try:
         names = [v.casefold() for v in read_line(reader.readline())]
@@ -96,9 +96,7 @@ def positions(source: Matrix, controls: int) -> tuple[list[str], list[float], li
     return labels.tolist(), distances.tolist(), sh.get_coordinates(hull).tolist()
 
 
-def solve(
-    rows: list[PointPair], spatial: HelmertQuery | None = None
-) -> tuple[Json, Json, list[Json], list[list[float]]]:
+def prepare(rows: list[PointPair]) -> tuple[list[PointPair], int, Matrix, Matrix]:
     count = sum(r.role == "control" for r in rows)
     if min(count, len(rows) - count) < 3:
         raise Issue("survey_count")
@@ -111,6 +109,13 @@ def solve(
             s = np.linalg.svd(group - group.mean(axis=0), compute_uv=False)
             if s[0] < 1e-6 or s[1] / s[0] < 1e-6:
                 raise Issue("survey_degenerate")
+    return rows, count, src, dst
+
+
+def solve(
+    rows: list[PointPair], spatial: HelmertQuery | None = None
+) -> tuple[Json, Json, list[Json], list[list[float]]]:
+    rows, count, src, dst = prepare(rows)
     locations: list[str] = []
     if spatial:
         source = helmert.transform(src, spatial.epsg)
@@ -201,6 +206,14 @@ def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
     east = [r.ref_east if reference else r.east for r in rows]
     north = [r.ref_north if reference else r.north for r in rows]
     role = zh.SURVEY_REFERENCE_ROLE if reference else zh.SURVEY_SOURCE_ROLE
+    zone = expected_prefix(code)
+    if zone:
+        for i, e in enumerate(east):
+            if e // 1_000_000 != zone:
+                raise CoordinateIssue(
+                    "survey_extent",
+                    zh.SURVEY_ZONE.format(name=rows[i].name, role=role, code=code, zone=zone),
+                )
     try:
         check_locations(code, east, north)
     except OutOfExtent as exc:

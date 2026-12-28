@@ -104,6 +104,18 @@ BAND_ORIGINS = {
     "wavelength": "文件内 Sentinel-2A 的中心波长和标签",
 }
 BAND_STATS = "统计使用原始像元值，排除无效值和文件声明的空值，未进行定标。"
+PAIR_CHECKED = (
+    "读到 {controls} 个控制点和 {checks} 个检查点，已核对编号、角色、坐标与点位分布，未拟合参数。{scope}"
+)
+PAIR_UNKNOWN = "两组投影和高程基准尚未核对。"
+PAIR_SOURCE_ONLY = "仅核对了源点投影，参考点投影与高程基准仍需确认。"
+PAIR_EXTENT = "{role}范围 ({}, {}) 至 ({}, {})。"
+PAIR_CODING = "同名点 CSV，编码 {encoding}。"
+PAIR_SOURCE = "源点"
+PAIR_REFERENCE = "参考点"
+SURVEY_ZONE = (
+    "点 {name} 的{role}东坐标与 EPSG:{code} 不符，应含第 {zone} 带带号。请核对坐标列和投影声明。"
+)
 SURVEY_SOURCE_ROLE = "源坐标"
 SURVEY_REFERENCE_ROLE = "参考坐标"
 SURVEY_BAD_UNIT = "点 {name} 的{role}疑似经纬度，这里需要米制投影坐标。"

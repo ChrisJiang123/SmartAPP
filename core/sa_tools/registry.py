@@ -6,9 +6,10 @@ from pydantic import ValidationError
 from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change
-from sa_data.csv_points import CsvChoice, RowErrors, convert
+from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
+from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
@@ -176,7 +177,7 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "data.check": Command(
         "数据检查",
-        "检查图层坐标、字段、几何或单景 TIFF 网格与像元。",
+        "检查图层坐标、字段、几何、同名点分布或单景 TIFF 网格与像元。",
         inspect,
         Strict,
         False,
@@ -296,6 +297,11 @@ def execute(
             if command == "data.check":
                 return inspect_raster(files, step)
             raise Issue("raster")
+        decoded = None
+        if command == "data.check" and len(files) == 1 and files[0].name.lower().endswith(".csv"):
+            decoded = decode_table(files[0])
+            if pair_header(decoded[1]):
+                return inspect_pairs(files[0], decoded, step)
         inputs, notes = normalize(files)
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
         if len(set(tables)) != len(tables):
@@ -304,7 +310,7 @@ def execute(
             if item.name.lower().endswith(".csv"):
                 if isinstance(query, BufferQuery) and query.source and item.source_epsg is None:
                     item = item.model_copy(update={"source_epsg": query.source})
-                inputs[index], notice = convert(item)
+                inputs[index], notice = convert(item, decoded)
                 notes.append(notice)
         reply = item_spec.handler(query, inputs, step)
         reply.notices.extend(notes)
