@@ -30,6 +30,7 @@ from sa_spec.models import (
     Strict,
     SurveyQuery,
     WebQuery,
+    ZonalQuery,
 )
 
 from sa_tools.project import ProjectRef
@@ -64,6 +65,15 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("survey_table",),
         (1,),
+    ),
+    "rs.zonal": Command(
+        "按地块统计变化",
+        "比较同网格两期影像，按像元中心归属汇总地块变化。",
+        change,
+        ZonalQuery,
+        True,
+        ("before", "after", "parcels"),
+        (3,),
     ),
     "rs.change": Command(
         "两期影像变化",
@@ -200,7 +210,7 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
-        if command in {"rs.bands", "rs.ndvi", "rs.change", "survey.fit"}:
+        if command in {"rs.bands", "rs.ndvi", "rs.change", "rs.zonal", "survey.fit"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":

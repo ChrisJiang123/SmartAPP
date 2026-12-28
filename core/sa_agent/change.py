@@ -2,6 +2,7 @@
 
 import re
 
+from sa_crs.plane import to_geo
 from sa_spec.models import Issue, Json
 
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4}))"
@@ -17,7 +18,22 @@ ANALYSIS = (
 )
 
 
+PARCEL_CRS = r"(?:地块|宗地)源(?:坐标系|投影)?epsg:?([1-9]\d{3,4})(?!\d)"
+ZONE_WORDS = (
+    r"前后|两期|双期|双时相|同网格|单波段|多波段|遥感|影像|栅格|geotiff|共同有效区域|"
+    r"按地块|按宗地|汇总|面积|统计|变化|像元数?|取|求|和|先|再|计算|比较|对比|"
+    r"检测|的|绝对差值?|差值|并|按|有啥|[?,]"
+)
+
+
 def change_request(text: str, previous: Json | None) -> Json | None:
+    if (
+        previous
+        and previous.get("zonalPending")
+        and (answer := re.fullmatch(r"(?:(?:地块|宗地)源(?:坐标系|投影)?)?epsg:?([1-9]\d{3,4})", text))
+    ):
+        to_geo(int(answer[1]))
+        return dict(previous["zonalPending"]) | {"source": int(answer[1])}
     if previous and "threshold" in previous and (update := re.fullmatch(LIMIT, text)):
         return previous | {"threshold": float(update[1])}
     if "阈值" not in text:
@@ -30,6 +46,22 @@ def change_request(text: str, previous: Json | None) -> Json | None:
     if "单波段" in text and band != 1:
         raise Issue("band_range")
     rest = re.sub(LIMIT, "", re.sub(BAND, "", text)).strip(",")
+    if re.search(r"按(?:地块|宗地)(?:统计|汇总)", rest):
+        if not re.search("变化|差值|面积|像元|绝对差", text):
+            raise Issue("zonal_metric")
+        codes = re.findall(PARCEL_CRS, rest)
+        residual = re.sub(PARCEL_CRS, "", rest)
+        if (
+            len(codes) > 1
+            or not re.search("两期|双期|双时相", residual)
+            or re.sub(ZONE_WORDS, "", residual)
+        ):
+            raise Issue("scope")
+        query: Json = {"band": band, "threshold": float(limits[0][1])}
+        if not codes:
+            return query | {"needParcelSource": True}
+        to_geo(int(codes[0]))
+        return query | {"source": int(codes[0])}
     rest = re.sub(r",+统计变化面积$", "", rest)
     rest = re.sub(r"^用(?=对比|比较)", "", rest)
     if not re.fullmatch(ANALYSIS, rest):

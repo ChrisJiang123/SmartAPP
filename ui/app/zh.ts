@@ -10,6 +10,8 @@ export const t={
   fitStats:{controlRmse:'控制点平面 RMSE（米）',checkRmse:'检查点平面 RMSE（米）',controlHeight:'控制点高程 RMSE（米）',checkHeight:'检查点高程 RMSE（米）'},
   residualCsv:'探索预览-四参数检核',heightDatum:'高程基准',controlCount:(m:number,n:number)=>m+' 个控制点 · '+n+' 个检查点',
   changeHint:'接着说，比如“阈值改成 5”',changeZip:'导出变化图和表格',changed:(n:number)=>n.toLocaleString()+' 个变化像元',
+  zonalTitle:'按地块统计',zonalClass:'观测状态',changePixels:'变化像元',
+  statuses:{observed:'有观测',no_valid:'无有效像元',shared_only:'仅共边',no_center:'无像元中心',outside_grid:'影像外'} as Record<string,string>,
   changeFields:{area:'变化面积（平方米）',valid:'共同有效',stable:'未变',increase:'增加',decrease:'减少',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期均无效'},
   threshold:(band:number,value:number)=>'第 '+band+' 层 · 阈值 '+value,
   pairHint:'按前期、后期添加，输入波段与阈值，比如“比较两期影像，第 1 波段，阈值 5”',
@@ -44,7 +46,7 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
-  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','survey.fit':'平面四参数'} as Record<string,string>,
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'

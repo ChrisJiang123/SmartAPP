@@ -20,6 +20,8 @@ def run(*args: str) -> None:
 
 if __name__ == "__main__":
     target, task, pack = (sys.argv[1:] + ["", "", ""])[:3]
+    if target == "replay-flows":
+        sys.exit(subprocess.call([sys.executable,"tests/replay_flows.py",*sys.argv[2:]]))
     if target == "replay-nlu":
         sys.exit(subprocess.call([sys.executable, "tools/replay_nlu.py", *sys.argv[2:]]))
     if target in {"test-fast", "test", "package"}:

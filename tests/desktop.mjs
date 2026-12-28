@@ -480,6 +480,22 @@ try{
   checks.push({uncoveredBytes:packageInfo.size})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const regions=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_zonal import example;print(json.dumps([f.model_dump() for f in example()]))"],{env,encoding:'utf8'}))
+  await drag(regions)
+  await say('比较两期影像，第 1 波段，阈值 5，按地块统计变化面积')
+  await page.getByText(/地块的源坐标系是什么/).waitFor()
+  await say('EPSG:4547')
+  await ready(1)
+  await page.locator('.table summary').click()
+  await page.locator('table.zonal').waitFor()
+  assert.equal(await page.locator('table.zonal tbody tr').count(),3)
+  const areaSum=await page.locator('table.zonal tbody tr td:last-child').allTextContents()
+  assert.equal(areaSum.reduce((a,b)=>a+Number(b),0),area2)
+  await shot('change-zonal')
+  checks.push({parcelStats:true,areaSum:area2})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)
   parcels.features=Array.from({length:5500},(_,i)=>{
     const e=499500+i%100*10,n=3319700+Math.floor(i/100)*10

@@ -206,6 +206,8 @@ def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("survey_extent")
     verify_pairs(code, rows, reference=False)
     verify_pairs(code, rows, reference=True)
+    if q.datum and f.height_datum and q.datum != f.height_datum:
+        raise Issue("survey_references")
     datum = q.datum or f.height_datum
     if not datum:
         raise CsvChoice("height_datum", f.name, zh.SURVEY_DATUMS)

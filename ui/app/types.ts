@@ -16,7 +16,8 @@ export type NdviMap=Base & {
   stats:Record<string,number>
 }
 export type ChangeMap=Omit<NdviMap,'analysis'|'query'> & {
-  analysis:'change'; query:{title:string;band:number;threshold:number}
+  analysis:'change'; query:{title:string;band:number;threshold:number;source?:number}
+  zonal?:{rows:{id:string;status:string;changed:number;valid:number;area:number}[]; shared:number;changed:number}
 }
 export type SurveyMap=Base & {
   analysis:'survey'; hull:number[][]; query:{title:string;epsg:number;datum:string}

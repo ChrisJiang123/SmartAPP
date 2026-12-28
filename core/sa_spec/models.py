@@ -55,6 +55,10 @@ class ChangeQuery(Titled):
     threshold: float = Field(ge=0.000001, le=1e10, description="原值单位")
 
 
+class ZonalQuery(ChangeQuery):
+    source: int = Field(gt=0, le=99999)
+
+
 class NdviQuery(Titled):
     named_pair: bool = False
     title: str = Field(default="NDVI", min_length=1, max_length=64)

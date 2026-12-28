@@ -1,0 +1,167 @@
+"""End-to-end local checks with synthetic attachments and an external JSONL prompt set."""
+
+import argparse
+import base64
+import collections
+import io
+import json
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import tifffile as tif
+from pyproj import Transformer
+from sa_agent.work import Service
+from sa_spec.models import File
+from sa_tools.project import Project
+from test_csv_points import table
+from test_gis import layer
+from test_service import ready
+from test_survey import survey_points
+
+from tools.replay_nlu import replay
+
+
+def vector(q, e):
+    src = q["source"]
+    tgt = q["epsg"]
+    e0, n0 = (500000, 3320000) if tgt != 3857 else (12690422, 3503549)
+    to = Transformer.from_crs(tgt, src, always_xy=True)
+    coords = [
+        list(to.transform(e0 + a, n0 + b))
+        for a, b in [(0, -35), (100, -35), (100, 35), (0, 35), (0, -35)]
+    ]
+    x, y = to.transform(e0, n0)
+    target = layer("目标对象", "Point", [[x, y]], src)
+    if e.get("sites_format") == "csv":
+        header = "lon,lat" if src in (4326, 4490) else "E,N"
+        target = table(f"id,{header},EPSG\nP1,{x},{y},{src}")
+    target.name = "目标对象" + Path(target.name).suffix
+    return [target, layer("地块", "Polygon", [[coords]], src)]
+
+
+def image(source, name, d):
+    raw = io.BytesIO()
+    values = np.zeros((6, 8, 12), dtype="float64")
+    for i in range(12):
+        values[:, :, i] = 10 + i + d
+    tif.imwrite(
+        raw,
+        values,
+        planarconfig="contig",
+        photometric="minisblack",
+        metadata=None,
+        extratags=[
+            (33550, "d", 3, (10.0, 10.0, 0.0), False),
+            (33922, "d", 6, (0.0, 0.0, 0.0, 500000.0, 3321000.0, 0.0), False),
+            (34735, "H", 16, (1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, source), False),
+        ],
+    )
+    return File(name=name + ".tif", content=base64.b64encode(raw.getvalue()).decode())
+
+
+def make(e):
+    if e["behavior"] == "block":
+        return []
+    g = e["goal"]
+    q = e["values"]
+    if g == "survey":
+        return [table(survey_points())]
+    if g == "vector":
+        return vector(q, e)
+    code = q.get("source", 4547)
+    first = image(code, "前期", 0)
+    if g == "raster_ndvi":
+        return [first]
+    files = [first, image(code, "后期", 50)]
+    if g == "raster_zonal":
+        ring = [
+            [500000, 3321000],
+            [500080, 3321000],
+            [500080, 3320940],
+            [500000, 3320940],
+            [500000, 3321000],
+        ]
+        files.append(layer("地块", "Polygon", [[ring]], code))
+    return files
+
+
+def one(r, app):
+    e = r["expect"]
+    k = app.db.create()
+    files = make(e)
+    app.submit(k, r["ask"], files)
+    state = ready(app, k)
+    if e["behavior"] == "block":
+        return "blocked" if not state["current"] and not state["pending"] else "bad-block"
+    if e["behavior"] == "ask":
+        if state["current"] or not state["pending"]:
+            return "no-question"
+        app.submit(k, r["followup"], [])
+        state = ready(app, k)
+    c = state["current"]
+    q = e["values"]
+    if not c:
+        return "no-result"
+    if any(c["query"].get(k) != v for k, v in q.items()):
+        return "wrong-params"
+    g = e["goal"]
+    if g == "survey" and (c["stats"]["checkRmse"] > 1e-9 or c["stats"]["checkHeight"] > 1e-9):
+        return "survey-diff"
+    if g == "vector" and (
+        not 0 < c["covered"] <= c["area"] or bool(e.get("extra_output")) != bool(c.get("gpkgId"))
+    ):
+        return "buffer-diff"
+    if g == "raster" and c["stats"]["changed"] != 48:
+        return "change-diff"
+    if g == "raster_zonal" and c["zonal"]["rows"][0]["changed"] != 48:
+        return "zonal-diff"
+    if g == "raster_ndvi":
+        expected = (q["nir_band"] - q["red_band"]) / (18 + q["nir_band"] + q["red_band"])
+        if abs(expected - c["stats"]["mean"]) > 1e-12:
+            return "ndvi-diff"
+    return "completed"
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("cases", type=Path)
+    args = cli.parse_args()
+    try:
+        lines = args.cases.read_text(encoding="utf-8-sig").splitlines()
+        first = replay(lines)
+        if first["failedLines"] or first["counts"].get("uncovered"):
+            print(json.dumps(first, ensure_ascii=False))
+            return 1
+        counts = collections.Counter()
+        failed = []
+        followups = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Service(Project(Path(tmp) / "检查.smartapp"))
+            for i, line in enumerate(lines, 1):
+                if not line.strip():
+                    continue
+                case = json.loads(line)
+                outcome = one(case, app)
+                counts[outcome] += 1
+                followups += int(case["expect"]["behavior"] == "ask")
+                if outcome not in ("completed", "blocked"):
+                    failed.append(i)
+        print(
+            json.dumps(
+                {
+                    "total": first["total"],
+                    "counts": counts,
+                    "followups": followups,
+                    "failedLines": failed,
+                }
+            )
+        )
+        return int(bool(failed))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print("请核对外部指令集格式和样例所需参数。")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

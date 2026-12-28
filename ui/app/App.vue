@@ -299,8 +299,16 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                 </div>
                 <SurveyResults v-if="current.analysis==='survey'" :data="current" @resize="bottom"/>
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom">
-                  <summary data-control="step_toggle">{{t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
-                  <div class="scroll"><table><tbody>
+                  <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
+                  <div class="scroll">
+                    <table v-if="current.analysis==='change' && current.zonal" class="zonal">
+                      <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th><th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
+                      <tbody><tr v-for="row in current.zonal.rows" :key="row.id">
+                        <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
+                        <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid?Number(row.area.toPrecision(9)):'—'}}</td>
+                      </tr></tbody>
+                    </table>
+                    <table><tbody>
                     <tr v-for="(label,field) in (current.analysis==='change'?t.changeFields:t.ndviFields)" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
                   </tbody></table></div>
                 </details>

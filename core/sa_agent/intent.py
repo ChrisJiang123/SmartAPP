@@ -9,6 +9,7 @@ from sa_agent.buffer_request import declared_buffer
 from sa_agent.change import change_request
 from sa_agent.coordinates import coordinate_request
 from sa_agent.distance import normalize
+from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation
 
 
@@ -47,18 +48,14 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     ):
         return Intent("bands", {"named_pair": True})
     if change := change_request(raw, None if has_files else previous):
+        if change.pop("needParcelSource", False):
+            return Intent("ask_zonal", change)
         return Intent("change", change)
     if vegetation_request := vegetation(raw):
         return Intent(*vegetation_request)
-    survey = re.fullmatch(
-        r"(?:(?:epsg:?([1-9][0-9]{3,4})),?(椭球高|1985国家高程基准|同一项目独立高程),?)?(?:请|帮我)?(?:解算|计算|求|求解|拟合)?(?:平面)?四参数(?:解算|拟合|平差)?",
-        raw,
-    )
-    if survey:
-        if survey[1]:
-            datum = "1985 国家高程基准" if survey[2] == "1985国家高程基准" else survey[2]
-            return Intent("survey", {"epsg": int(survey[1]), "datum": datum})
-        return Intent("survey", {})
+    survey = survey_request(raw)
+    if survey is not None:
+        return Intent("survey", survey)
     if trace := lineage_request(clean):
         return trace
     if re.fullmatch(

@@ -11,10 +11,11 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import ChangeQuery, File, Issue, Json, Reply
+from sa_spec.models import ChangeQuery, File, Issue, Json, Reply, ZonalQuery
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+from sa_data.zonal import Zonal, csv_rows
 
 
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
@@ -31,7 +32,12 @@ def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Value
 
 
 def compare(
-    before: Values, after: Values, scale: float, limit: float, step: Callable[[int], None]
+    before: Values,
+    after: Values,
+    scale: float,
+    limit: float,
+    step: Callable[[int], None],
+    zones: Zonal | None = None,
 ) -> tuple[Values, NDArray[np.uint8], Json]:
     counts = np.zeros(4, dtype=np.int64)
     classes = np.full(before.shape, 255, dtype=np.uint8)
@@ -55,6 +61,8 @@ def compare(
             classes[tile] = np.where(
                 ~valid, 255, np.where(delta >= limit, 1, np.where(delta <= -limit, 2, 0))
             )
+            if zones is not None:
+                zones.add(x, y, classes[tile], flags)
     if not counts[0]:
         raise Issue("pair_empty")
     stats: Json = dict(
@@ -70,9 +78,18 @@ def compare(
     return after, classes, stats
 
 
-def archive(delta: Values, classes: NDArray[np.uint8], plane: Grid, q: ChangeQuery, stats: Json) -> str:
+def archive(
+    delta: Values,
+    classes: NDArray[np.uint8],
+    plane: Grid,
+    q: ChangeQuery,
+    stats: Json,
+    zones: Json | None,
+) -> str:
     buffer = BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
+        if zones is not None:
+            bundle.writestr(ZipInfo("zonal.csv"), csv_rows(zones))
         for name, data, missing, description in (
             ("change.tif", classes, "255", "0 stable, 1 increase, 2 decrease, 255 invalid"),
             ("difference.tif", delta, "nan", "(after - before) * common_scale"),
@@ -99,6 +116,13 @@ def archive(delta: Values, classes: NDArray[np.uint8], plane: Grid, q: ChangeQue
 
 
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    parcels = None
+    if isinstance(q, ZonalQuery):
+        vectors = [f for f in files if not f.name.lower().endswith((".tif", ".tiff"))]
+        if len(vectors) != 1 or len(files) != 3:
+            raise Issue("zonal_input")
+        parcels = vectors[0]
+        files = [f for f in files if f is not parcels]
     if len(files) != 2 or any(not f.name.lower().endswith((".tif", ".tiff")) for f in files):
         raise Issue("pair")
     step(0)
@@ -125,12 +149,20 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             notes.append(zh.CHANGE_UNITS)
         if ca["defaulted"] or cb["defaulted"]:
             notes.append(zh.CHANGE_DEFAULT)
+        zones = (
+            Zonal(parcels, q.source, left, a.imagewidth, a.imagelength)
+            if parcels and isinstance(q, ZonalQuery)
+            else None
+        )
         delta, classes, stats = compare(
-            read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step
+            read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step, zones
         )
         h, w = delta.shape
         pixel_area = left.dx * left.dy
         stats.update(scale=ca["scale"], pixelArea=pixel_area, area=pixel_area * stats["changed"])
+        partition = zones.finish(stats) if zones else None
+        if partition:
+            notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
         stride = max(1, math.ceil(max(h, w) / 1024))
         colors = np.zeros((256, 4), dtype=np.uint8)
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
@@ -149,7 +181,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "stats": stats,
                 "count": stats["changed"],
                 "preview": preview,
-                "archive": archive(delta, classes, left, q, stats),
+                "archive": archive(delta, classes, left, q, stats, partition),
+                **({"zonal": partition, "sourceCrs": q.source} if isinstance(q, ZonalQuery) else {}),
                 "unit": ca["unit"],
             },
         )

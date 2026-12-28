@@ -12,6 +12,8 @@ from sa_spec.models import Issue, Json
 from sa_tools.registry import validate
 
 ROUTES = {
+    "raster_zonal": ("change", "rs.zonal"),
+    "survey": ("survey", "survey.fit"),
     "vector": ("buffer", "gis.buffer"),
     "raster": ("change", "rs.change"),
     "raster_ndvi": ("ndvi", "rs.ndvi"),
@@ -33,8 +35,9 @@ def assess(case: Json) -> str:
     action, command = route
     try:
         initial = parse(case["ask"], None, True)
-        waiting = action == "buffer" and behavior == "ask"
-        if initial.action != ("ask_grid" if waiting else action):
+        prompt = {"buffer": "ask_grid", "change": "ask_zonal"}.get(action) if behavior == "ask" else None
+        waiting = bool(prompt)
+        if initial.action != (prompt or action):
             return "wrong_action"
         fields = expected["values"]
         values = initial.query
@@ -45,7 +48,13 @@ def assess(case: Json) -> str:
                 return "wrong_missing"
             if any(k in values and values[k] != v for k, v in fields.items()):
                 return "wrong_value"
-            followup = parse(case["followup"], {"bufferRequest": values} if waiting else None, False)
+            followup = parse(
+                case["followup"],
+                {("bufferRequest" if action == "buffer" else "zonalPending"): values}
+                if waiting
+                else None,
+                False,
+            )
             if followup.action != action:
                 return "wrong_action"
             values = values | followup.query

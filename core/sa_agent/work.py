@@ -1,5 +1,6 @@
 import re
 import threading
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -17,11 +18,13 @@ from sa_spec.models import (
     Reply,
     SurveyQuery,
     WebQuery,
+    ZonalQuery,
 )
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, lineage_request, parse
+from sa_agent.survey_request import survey_request
 
 
 def area_text(area: float) -> str:
@@ -41,9 +44,26 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
         raise Issue("integrity")
     options = last["options"]
     keys: list[str] = last.get("choiceValues") or last.get("codecs") or []
-    raw = answer.strip()
-    if raw in options:
-        raw = keys[options.index(raw)]
+    raw = unicodedata.normalize("NFKC", answer).strip()
+    supplied = last.get("surveyParams")
+    if supplied is not None and kind in ("source_epsg", "height_datum"):
+        follow = survey_request(re.sub(r"\s+", "", raw).strip("。！？!?").lower())
+        if follow is not None:
+            if len(inputs) != 1 or inputs[0].name != last["pickFile"]:
+                raise Issue("files")
+            f = inputs[0]
+            updates: Json = {}
+            for name, attr in (("epsg", "source_epsg"), ("datum", "height_datum")):
+                if name in follow:
+                    known = supplied.get(name) or getattr(f, attr)
+                    if known and known != follow[name]:
+                        raise Issue("survey_references")
+                    updates[attr] = follow[name]
+            if kind not in updates:
+                raise Issue("survey_references")
+            return [File.model_validate(f.model_dump() | updates)]
+    if answer.strip() in options:
+        raw = keys[options.index(answer.strip())]
     value: str | int
     if kind == "source_epsg":
         match = re.fullmatch(r"(?:epsg\s*[:：]?\s*)?([0-9]{4,5})", raw, re.IGNORECASE)
@@ -179,6 +199,8 @@ class Service:
                 previous = {"needMeridian": True, "prefix": last.get("prefix", False)}
             if not job.files and state["pending"] and last.get("bufferRequest"):
                 previous = {"bufferRequest": last["bufferRequest"]}
+            if not job.files and state["pending"] and last.get("zonalPending"):
+                previous = {"zonalPending": last["zonalPending"]}
             plan = self.planner(words[0], previous, bool(job.files))
             for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
@@ -212,14 +234,20 @@ class Service:
             ):
                 plan = Intent("ndvi", plan.query)
             job.plan = plan
-            if plan.action == "change":
+            if plan.action == "ask_zonal":
+                if not job.files and not state["pending"]:
+                    raise Issue("zonal_input")
+                entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query)
+                opts.update(files=job.files, pending=True)
+            elif plan.action == "change":
                 scenes = job.files
                 if not scenes:
                     dataset = state["pending"] or (current and current["dataset"])
                     if not dataset:
                         raise Issue("pair")
                     scenes, _ = self.db.files(dataset)
-                report = command("rs.change", plan.query, scenes)
+                route = "rs.zonal" if "source" in plan.query else "rs.change"
+                report = command(route, plan.query, scenes)
                 out = report.result
                 out.update(notices=report.notices, losses=report.losses, demo=False)
                 entry.update(
@@ -230,7 +258,9 @@ class Service:
                     steps=job.steps,
                     notices=report.notices[1:],
                 )
-                opts.update(files=job.files, output=out, command="rs.change")
+                if "zonal" in out:
+                    entry["answer"] += zh.ZONAL_SUMMARY.format(**out["zonal"])
+                opts.update(files=job.files, output=out, command=route)
             elif plan.action == "ndvi":
                 images = job.files
                 if not images:
@@ -315,9 +345,11 @@ class Service:
                         "askMeridian",
                         "prefix",
                         "pendingBuffer",
+                        "surveyParams",
                         "needNdvi",
                         "pendingBands",
                         "bufferRequest",
+                        "zonalPending",
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
@@ -429,6 +461,8 @@ class Service:
                     model = (
                         SurveyQuery
                         if current.get("analysis") == "survey"
+                        else ZonalQuery
+                        if "zonal" in current
                         else ChangeQuery
                         if current.get("analysis") == "change"
                         else NdviQuery
@@ -534,6 +568,8 @@ class Service:
                 )
         except NeedsInput as exc:
             choice = exc.choice
+            if job.plan and job.plan.action == "survey":
+                entry["surveyParams"] = job.plan.query
             options = choice["options"]
             entry.update(
                 answer={
@@ -557,6 +593,9 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if state["pending"] and last.get("zonalPending") and not job.files:
+                entry["zonalPending"] = last["zonalPending"]
+                opts.update(pending=True)
             if state["pending"] and last.get("bufferRequest") and not job.files:
                 entry["bufferRequest"] = last["bufferRequest"]
                 opts.update(pending=True)
@@ -596,6 +635,7 @@ class Service:
                             "codecs",
                             "retry",
                             "pendingBuffer",
+                            "surveyParams",
                         }
                     }
                 )
@@ -621,6 +661,7 @@ class Service:
                 "metric_required",
                 "source_conflict",
                 "site_conflict",
+                "zonal_metric",
                 "band_repeat",
                 "band_same",
                 "band_range",
