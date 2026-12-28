@@ -274,7 +274,17 @@ def raw_bytes(file: File) -> bytes:
 
 
 def summary(info: Catalog) -> str:
-    return zh.GPKG_SUMMARY.format(count=len(info["layers"]), candidates=info["candidates"])
+    message = zh.GPKG_SUMMARY.format(count=len(info["layers"]), candidates=info["candidates"])
+    if len(info["layers"]) != 1:
+        return message
+    item = info["layers"][0]
+    if item["issues"]:
+        return message
+    message += zh.GPKG_REGISTERED.format(name=item["name"], code=item["epsg"])
+    extent = item["extent"]
+    if extent:
+        message += zh.GPKG_REGISTERED_BOUNDS.format(*(format(v, ".10g") for v in extent))
+    return message
 
 
 def describe_layer(item: LayerInfo) -> str:

@@ -63,6 +63,11 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if trace := lineage_request(clean):
         return trace
     if re.fullmatch(
+        r"(?:请|帮我)?(?:(?:检查|核对|预检)(?:一下)?(?:这批|这些|这份)?地块(?:的?边界|的?编号)?|(?:这些|这批)?地块(?:有没有|是否)重叠)[?。]?",
+        raw,
+    ):
+        return Intent("parcel_check", {})
+    if re.fullmatch(
         r"(?:帮我|请)?(?:(?:这份数据|这张影像|这景影像)有什么问题|检查(?:一下)?(?:这份数据|(?:这张|这景)?影像)|影像体检|数据体检|检查数据|预检|看看数据有没有问题|数据检查|(?:查看|列出|检查)(?:geopackage|gpkg)?图层(?:目录)?|有哪些图层)",
         raw,
     ):

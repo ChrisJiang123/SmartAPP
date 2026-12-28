@@ -8,7 +8,7 @@ from sa_data.bands import inspect_bands
 from sa_data.change import change
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.geopackage import GpkgChoice, catalog
-from sa_data.inspect import inspect, inspect_raster
+from sa_data.inspect import inspect, inspect_raster, parcel_check
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
@@ -177,6 +177,15 @@ COMMANDS: dict[str, Command[Any]] = {
         False,
         ("zip", "file"),
         tuple(range(1, MAX_FILES + 1)),
+    ),
+    "data.parcel_check": Command(
+        zh.PARCEL_CHECK_NAME,
+        zh.PARCEL_CHECK_DESCRIPTION,
+        parcel_check,
+        Strict,
+        False,
+        ("parcel",),
+        (1,),
     ),
     "data.gpkg_catalog": Command(
         "地块图层目录",
@@ -358,6 +367,10 @@ def execute(
                     raise Issue("site_column")
                 return inspect_pairs(files[0], decoded, step)
         inputs, notes = normalize(files)
+        if command == "data.parcel_check":
+            checked = item_spec.handler(query, inputs, step)
+            checked.notices.extend(notes)
+            return checked
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
         if len(set(tables)) != len(tables):
             raise Issue("duplicate_file")

@@ -25,6 +25,10 @@ FACE_PROBLEMS = {
 OVERLAP_POSITION = "{name} 第 {first} 个要素与第 {second} 个要素的内部重叠。"
 OVERLAP_PACKAGE = "{name} 按主键顺序，第 {first} 行与第 {second} 行的内部重叠。"
 OVERLAP_UNKNOWN = "{name} 无法核对第 {first}、{second} 个地块的相交关系，请检查边界。"
+PARCEL_STEPS = ["读取地块边界", "核对编号、坐标和重叠", "整理检查范围"]
+PARCEL_CHECK_NAME = "地块检查"
+PARCEL_CHECK_DESCRIPTION = "读取选定图层，检查编号、边界、坐标和地块间重叠，不创建成果版本。"
+PARCEL_CHECKED = "已核对 {count} 个地块的边界和编号，未发现内部重叠。坐标系为 EPSG:{code}。"
 ID_GENERATED = "{name} 有 {count} 个要素缺少编号，已按原文件顺序临时编号。调整要素顺序会改变编号。"
 ID_CONFLICT = "{name} 第 {first} 个要素和第 {second} 个要素的编号相同。"
 ID_POSITION = "第 {position} 个要素使用了顺序编号。"
@@ -316,6 +320,7 @@ ERRORS = {
     "json": "文件读不出来。请检查是不是 UTF-8 编码的 GeoJSON 要素集合。",
     "geometry": "坐标或边界有问题。请检查是否为有效、闭合的二维几何，东坐标在前。",
     "overlap": "地块相互重叠，合计会重复。请核对边界后再试。",
+    "parcel_input": "请提供一份地块面图层，可用 GeoJSON、GeoPackage 或同名 SHP 文件组。",
     "gpkg_identifier": "这列不能唯一标识地块，请换一个编号字段。",
     "gpkg_choice": "请从文件登记的图层或编号字段中选择。",
     "gpkg_input": "地块文件无法读取。请核对 GeoPackage 目录和文件是否完整。",
@@ -374,6 +379,8 @@ GPKG_CHECKED = "已检查附件，GeoPackage 仅核对图层目录，未读取�
 GPKG_LIMIT = "此文件超过单次内存读取上限 64 MiB。"
 GPKG_UNSUPPORTED = "暂不支持这个图层的坐标系。"
 GPKG_FIELDS = "可用编号字段 {fields}"
+GPKG_REGISTERED = "图层“{name}”登记为 EPSG:{code}。"
+GPKG_REGISTERED_BOUNDS = "登记范围为 ({}, {}) 至 ({}, {})。"
 GPKG_SUMMARY = (
     "GeoPackage 有 {count} 个矢量图层，{candidates} 个符合地块面目录要求。仅核对目录，未读取要素。"
 )

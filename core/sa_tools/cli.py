@@ -67,7 +67,8 @@ def run(args: argparse.Namespace) -> Json:
             v is not None and (not v.strip() or not v.isprintable() or len(v) > 256)
             for v in (args.gpkg_layer, args.gpkg_id)
         )
-        or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection", "rs.zonal"}
+        or args.command
+        not in {"gis.buffer", "gis.near", "gis.buffer_projection", "rs.zonal", "data.parcel_check"}
     ):
         raise Issue("params")
     if archives and args.dry_run:

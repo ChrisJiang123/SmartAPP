@@ -105,6 +105,41 @@ def examine(file: File) -> Json:
     return report
 
 
+def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 1 or not files[0].name.lower().endswith((".json", ".geojson", ".gpkg", ".shp")):
+        raise Issue("parcel_input")
+    step(0)
+    layer = parse(files[0])
+    if any("Polygon" not in geom.geom_type for geom in layer.items):
+        raise Issue("parcel_input")
+    step(1)
+    if detail := layer.conflict():
+        raise DetailedIssue("duplicate", detail)
+    check_source(layer)
+    if detail := overlap(layer.items, layer.name):
+        raise DetailedIssue("overlap", detail)
+    bounds = [float(v) for v in sh.total_bounds(layer.items)]
+    count = len(layer.items)
+    info = {
+        "name": layer.name,
+        "count": count,
+        "bounds": bounds,
+        "crs": layer.code,
+        "assumed": layer.assumed,
+        "issues": [],
+        "kinds": sorted({g.geom_type for g in layer.items}),
+    }
+    answer = zh.PARCEL_CHECKED.format(count=count, code=layer.code)
+    if layer.assumed:
+        answer += zh.ASSUMPTION
+    step(2)
+    return Reply(
+        outcome="unchanged",
+        result={"layers": [info], "summary": answer, "issues": []},
+        notices=[zh.ATTACHMENT_BOUNDS.format(*(format(v, ".10g") for v in bounds)), *layer.notes()],
+    )
+
+
 def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     if not files:
         raise Issue("missing")
@@ -117,7 +152,7 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     notes = []
     for layer in layers:
         prefix = layer["name"]
-        if layer.get("summary"):
+        if len(layers) > 1 and layer.get("summary"):
             prefix += " · " + layer["summary"]
         if "crs" in layer:
             prefix += zh.LAYER.format(
@@ -135,7 +170,7 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
         notes.extend(zh.ERRORS[c] for c in layer["issues"] if c != "crs" or "detail" not in layer)
     result: Json = {"issues": issues, "layers": layers}
     if any("summary" in value for value in layers):
-        result["summary"] = notes[0] if len(layers) == 1 else zh.GPKG_CHECKED
+        result["summary"] = layers[0]["summary"] if len(layers) == 1 else zh.GPKG_CHECKED
     return Reply(
         outcome="unchanged",
         result=result,

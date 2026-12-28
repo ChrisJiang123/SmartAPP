@@ -562,6 +562,12 @@ try{
   assert.equal(await page.locator('.card').count(),0)
   await shot('gpkg-catalog')
   checks.push({gpkgCatalog:true,readOnlyDirectory:true})
+  await say('这些地块有没有重叠')
+  await page.locator('.options button').filter({hasText:'使用编号“parcel_id”'}).click()
+  await page.locator('.response > p').filter({hasText:/已核对 2 个地块.*未发现内部重叠.*EPSG:4547/}).waitFor()
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('gpkg-parcel-check')
+  checks.push({checkedParcelRows:true,noResultVersion:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const gpkgBatch=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',

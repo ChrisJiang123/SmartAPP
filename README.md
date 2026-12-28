@@ -12,6 +12,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 同一份外部题目可用 `python tools/dev.py replay-flows <本地评测文件.jsonl>` 在临时项目中执行。该命令会先运行严格检查，再生成合成附件并通过本地对话服务计算。见[回放说明](docs/migration/replay.md)。
 
+## 0.0.51 新增
+
+拖入 GeoJSON、同名 SHP 文件组或 GeoPackage，说“检查地块”或“这些地块有没有重叠”。按需选面图层和编号列，核对编号、边界、内部重叠和实际范围。只读检查不生成成果版本。“查看图层”对 GeoPackage 仅读取目录和登记范围。命令行示例 `python -m sa_tools.cli run data.parcel_check --params '{}' --input 地块.gpkg --gpkg-layer 田块 --gpkg-id 宗地号`。
+
 ## 0.0.50 新增
 
 检查数据时，边界错误会指出要素位置，多面要素还会给出具体组成部分、内外环或顶点位置。若有重叠，会指出两个地块的位置。GeoPackage 的位置按主键顺序读取。原始环线不会自动闭合，原始坐标和要素编号不会出现在拓扑错误提示里。

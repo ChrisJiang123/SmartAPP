@@ -206,6 +206,8 @@ class Service:
                     if job.plan and job.plan.action == "change"
                     else zh.NDVI_STEPS
                     if job.plan and job.plan.action == "ndvi"
+                    else zh.PARCEL_STEPS
+                    if job.plan and job.plan.action == "parcel_check"
                     else zh.INSPECT_STEPS
                     if job.plan and job.plan.action == "check"
                     else zh.RASTER_STEPS
@@ -613,7 +615,7 @@ class Service:
                     pendingOrigins=origins,
                 )
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
-            elif plan.action == "check":
+            elif plan.action in ("check", "parcel_check"):
                 inputs = job.files
                 if not inputs:
                     dataset = state["pending"] or (current and current["dataset"])
@@ -622,7 +624,9 @@ class Service:
                     inputs, _ = self.db.files(dataset)
                 if any(f.name.lower().endswith((".tif", ".tiff")) for f in inputs):
                     job.plan = Intent("raster_check", {})
-                report = command("data.check", {}, inputs)
+                report = command(
+                    "data.parcel_check" if plan.action == "parcel_check" else "data.check", {}, inputs
+                )
                 issues = report.result["issues"]
                 layers = report.result["layers"]
                 count = sum(l.get("count", 0) for l in layers)
