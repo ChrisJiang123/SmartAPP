@@ -31,7 +31,11 @@ export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
   parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
   water:Geometry[]; zone:Geometry
 }
+export type ParameterOrigin={
+  value:string|number|boolean;source:'user'|'inferred'|'default'|'unknown';quote?:string;turn?:number;reason?:string
+}
 export type HistoryNode = {
+  origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
   params:{title:string; band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
   sources:{name:string; bytes:number; sha256:string; codec?:string; source_epsg?:number; xy_order?:string}[]

@@ -27,6 +27,15 @@ function parameters(node:HistoryNode) {
         <span>{{t.version(row.version)}}</span>{{t.operations[row.command]||t.earlier}}<Icon name="right"/>
       </button>
       <div>{{parameters(row)}}</div>
+      <details class="origins" v-if="row.origins" @toggle="$emit('resize')">
+        <summary data-control="step_toggle">{{t.originTitle}}</summary>
+        <div v-for="(item,key) in row.origins" :key="key" class="file">
+          <strong>{{t.originKeys[key]||key}} · {{key==='source'?'EPSG:':''}}{{item.value}}</strong>
+          <span> · {{t.originSource[item.source]}}</span>
+          <p v-if="item.turn">{{t.turnNumber(item.turn)}}　“{{item.quote}}”</p>
+          <p v-else>{{item.reason}}</p>
+        </div>
+      </details>
       <details v-if="rows[i-1]?.dataset!==row.dataset" @toggle="$emit('resize')">
         <summary data-control="step_toggle">{{row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
         <div v-for="file in row.sources" :key="file.name" class="file">
@@ -52,6 +61,7 @@ button :deep(svg){width:13px;height:13px;color:var(--mute)}
 button:hover,summary:hover{text-decoration:underline;text-underline-offset:3px}
 summary{list-style:none;display:inline-flex;align-items:center;gap:8px}
 .file{padding:8px 12px;background:var(--soft);border-radius:9px;margin:6px 0;line-height:1.5}
+.origins p{margin:3px 0 0;user-select:text;white-space:pre-wrap}
 .file strong{font-weight:500;color:var(--ink)}
 .file div{margin-top:4px;font-size:11px}
 code{display:block;word-break:break-all;font-size:12px;user-select:all}

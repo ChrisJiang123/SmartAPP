@@ -20,9 +20,11 @@ from sa_spec.models import (
     WebQuery,
     ZonalQuery,
 )
+from sa_spec.provenance import verify_origins
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
+from sa_agent.change_origins import complete_origins, request_origins
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.survey_request import survey_request
 
@@ -179,6 +181,7 @@ class Service:
             return reply
 
         current = state["current"]
+        origins: Json = {}
         retrying = False
         try:
             previous = current["query"] if current and not state["pending"] else None
@@ -240,10 +243,36 @@ class Service:
                 if any(f.name.lower().endswith(".shp") for f in attached):
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
+            if plan.action in ("ask_zonal", "change") or (
+                plan.action == "rename" and current and current.get("analysis") == "change"
+            ):
+                prior = (
+                    last.get("pendingOrigins", {})
+                    if state["pending"] and (not job.files or retrying)
+                    else current.get("origins", {})
+                    if current and not job.files
+                    else {}
+                )
+                if state["pending"] and not prior and (retrying or last.get("zonalPending")):
+                    # Projects saved before per-parameter records cannot prove a prior quote.
+                    old = plan.query if retrying else last["zonalPending"]
+                    prior = {
+                        k: {"source": "unknown", "reason": zh.ORIGIN_LEGACY, "value": v}
+                        for k, v in old.items()
+                        if v is not None
+                    }
+                origins = request_origins(
+                    plan.query,
+                    job.words if not retrying else [],
+                    len(state["entries"]) + 1,
+                    prior,
+                    plan.action == "rename",
+                )
+                verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
             if plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
                     raise Issue("zonal_input")
-                entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query)
+                entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query, pendingOrigins=origins)
                 opts.update(files=job.files, pending=True)
             elif plan.action == "change":
                 scenes = job.files
@@ -255,6 +284,9 @@ class Service:
                 route = "rs.zonal" if "source" in plan.query else "rs.change"
                 report = command(route, plan.query, scenes)
                 out = report.result
+                out["origins"] = complete_origins(
+                    out, plan.query, origins, current, [*state["entries"], entry]
+                )
                 out.update(notices=report.notices, losses=report.losses, demo=False)
                 entry.update(
                     answer=report.notices[0]
@@ -356,6 +388,7 @@ class Service:
                         "pendingBands",
                         "bufferRequest",
                         "zonalPending",
+                        "pendingOrigins",
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
@@ -484,6 +517,10 @@ class Service:
                         else Query
                     )
                     out["query"] = model.model_validate(plan.query).model_dump()
+                    if out.get("analysis") == "change":
+                        out["origins"] = complete_origins(
+                            out, plan.query, origins, current, [*state["entries"], entry]
+                        )
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action == "survey":
                     response = command("survey.fit", plan.query, files)
@@ -574,6 +611,8 @@ class Service:
                 )
         except NeedsInput as exc:
             choice = exc.choice
+            if origins:
+                entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
             options = choice["options"]
@@ -601,6 +640,7 @@ class Service:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
             if state["pending"] and last.get("zonalPending") and not job.files:
                 entry["zonalPending"] = last["zonalPending"]
+                entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 opts.update(pending=True)
             if state["pending"] and last.get("bufferRequest") and not job.files:
                 entry["bufferRequest"] = last["bufferRequest"]
@@ -641,6 +681,7 @@ class Service:
                             "codecs",
                             "retry",
                             "pendingBuffer",
+                            "pendingOrigins",
                             "surveyParams",
                         }
                     }

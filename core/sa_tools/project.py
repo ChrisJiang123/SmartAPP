@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from sa_spec.models import File, Issue, Json
+from sa_spec.provenance import resolved_params, verify_origins
 
 
 def encode(value: object) -> str:
@@ -66,12 +67,13 @@ class ProjectRef:
             raise Issue("integrity") from exc
 
     def _trace(self, db: sqlite3.Connection, number: int | None) -> list[Json]:
-        chat = db.execute("SELECT head FROM chats WHERE id=?", (self.chat,)).fetchone()
+        chat = db.execute("SELECT head,entries FROM chats WHERE id=?", (self.chat,)).fetchone()
         if chat is None:
             raise Issue("version_missing")
         n: int = chat["head"] if number is None else number
         if n <= 0:
             raise Issue("version_missing")
+        entries = json.loads(chat["entries"])
         verified: dict[str, list[Json]] = {}
         chain: list[Json] = []
         while n:
@@ -100,6 +102,8 @@ class ProjectRef:
                     raise Issue("integrity")
                 verified[dataset] = sources
             result = json.loads(row["result"])
+            if "origins" in result:
+                verify_origins(result["origins"], resolved_params(result), entries)
             chain.append(
                 {
                     "version": n,
@@ -107,6 +111,7 @@ class ProjectRef:
                     "dataset": dataset,
                     "command": row["command"] or "legacy",
                     "params": result["query"],
+                    **({"origins": result["origins"]} if "origins" in result else {}),
                     "sources": verified[dataset],
                     "crs": result["crs"],
                     "sourceCrs": result.get("sourceCrs"),
