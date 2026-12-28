@@ -95,25 +95,32 @@ try{
     if(mode==='project')await shot('write-mode')
     await page.locator('.settingsFoot button').first().click()
   }
-  const writeCsv=async dir=>{
+  const eventFile=join(root,'projects','write-events.jsonl')
+  const writeCsv=async (dir,mode)=>{
     await page.locator('button[data-control=result_export]').first().click()
     for(let attempt=0;attempt<80;attempt++){
       const name=(await readdir(dir)).find(f=>f.endsWith('.csv'))
       if(name){
         const csv=await readFile(join(dir,name),'utf8')
-        if(csv.split('\r\n').length===first+1)return
+        if(csv.split('\r\n').length===first+1){
+          // The file can be visible before Electron dispatches DownloadItem.done.
+          // Only inspect complete JSON lines. Keep the final ordered log check.
+          const raw=await readFile(eventFile,'utf8')
+          const records=raw.split('\n').slice(0,-1).map(JSON.parse)
+          if(records.some(r=>r.mode===mode&&r.state==='completed'&&r.kind==='.csv'))return
+        }
       }
       await wait(60)
     }
-    throw Error('Missing local test export')
+    throw Error('Missing local CSV export or completion event for '+mode)
   }
   await writeSettings('project')
-  await writeCsv(join(root,'projects','SmartApp.smartapp','deliverables'))
+  await writeCsv(join(root,'projects','SmartApp.smartapp','deliverables'),'project')
   assert.equal((await readdir(sandboxDownloads)).length,0)
   await writeSettings('full')
-  await writeCsv(sandboxDownloads)
+  await writeCsv(sandboxDownloads,'full')
   await writeSettings('ask')
-  const log=(await readFile(join(root,'projects','write-events.jsonl'),'utf8')).trim().split('\n').map(JSON.parse)
+  const log=(await readFile(eventFile,'utf8')).trim().split('\n').map(JSON.parse)
   assert.deepEqual(log.filter(r=>r.state==='completed').map(r=>r.mode),['project','full'])
   checks.push({projectExport:true,isolatedDownloads:true})
   await say('改成 800 米')

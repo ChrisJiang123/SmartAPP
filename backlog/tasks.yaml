@@ -236,8 +236,8 @@ tasks:
     - 任意位置撤销后状态一致
     - 越权写入被拒绝
     - 搬来的功能全部可以用命令行复现
-    status: doing
-    evidence: [tests/test_cli.py, tests/test_cli_preflight.py, tests/test_portable_history.py, tests/test_project.py, tests/test_lineage.py, tests/test_write_access.py, tests/write-access.cjs, tests/desktop.mjs]
+    status: review
+    evidence: [tests/test_cli.py, tests/test_cli_catalog.py, tests/test_cli_project_read.py, tests/test_cli_preflight.py, tests/test_portable_history.py, tests/test_project.py, tests/test_lineage.py, tests/test_write_access.py, tests/write-access.cjs, tests/desktop.mjs]
   - id: T02.03
     title: 项目格式 .smartapp
     covers:
