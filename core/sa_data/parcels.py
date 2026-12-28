@@ -1,8 +1,7 @@
-import json
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import shapely as sh  # type: ignore[import-untyped]
@@ -15,6 +14,7 @@ from sa_spec.models import (
     BufferGuideQuery,
     BufferQuery,
     CoordinateIssue,
+    DetailedIssue,
     File,
     Issue,
     Json,
@@ -23,6 +23,14 @@ from sa_spec.models import (
 )
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
+from sa_data.formats import (
+    DuplicateField,
+    IdentifierTypeError,
+    InvalidIdentifier,
+    InvalidProperties,
+    check_id,
+    decode_geojson,
+)
 from sa_data.uncovered import layer as uncovered_layer
 
 
@@ -33,6 +41,11 @@ class Layer:
     assumed: bool
     keys: list[str]
     items: list[Any]
+    attributes: list[Json | None] = field(default_factory=list)
+    trimmed: int = 0
+
+    def notes(self) -> list[str]:
+        return [zh.ID_STRIPPED.format(name=self.name, count=self.trimmed)] if self.trimmed else []
 
 
 def check_coords(coords: Any, depth: int, polygon: bool) -> None:
@@ -51,9 +64,7 @@ def check_coords(coords: Any, depth: int, polygon: bool) -> None:
 
 def parse(file: File) -> Layer:
     try:
-        obj = json.loads(file.content.lstrip("\ufeff"))
-        if obj["type"] != "FeatureCollection" or not isinstance(obj["features"], list):
-            raise Issue("json")
+        obj = decode_geojson(file.content)
         if not obj["features"]:
             raise Issue("empty")
         code = 4326
@@ -84,6 +95,7 @@ def parse(file: File) -> Layer:
             item = shape(geom)
             if item.is_empty or not item.is_valid:
                 raise Issue("geometry")
+            layer.attributes.append(row.get("properties"))
             props = row.get("properties") or {}
             key = next(
                 (
@@ -93,11 +105,26 @@ def parse(file: File) -> Layer:
                 ),
                 i,
             )
-            if type(key) not in (int, str) or not str(key).strip() or not str(key).isprintable():
-                raise Issue("json")
-            layer.keys.append(str(key))
+            try:
+                identifier = check_id(key)
+            except (IdentifierTypeError, InvalidIdentifier) as exc:
+                raise DetailedIssue(
+                    "feature_id",
+                    zh.FEATURE_ERROR.format(name=file.name, position=i, reason=zh.ERRORS["feature_id"]),
+                ) from exc
+            layer.trimmed += identifier != str(key)
+            layer.keys.append(identifier)
             layer.items.append(item)
         return layer
+    except DuplicateField as exc:
+        raise Issue("field_repeat") from exc
+    except InvalidProperties as exc:
+        raise DetailedIssue(
+            "properties",
+            zh.FEATURE_ERROR.format(
+                name=file.name, position=exc.position, reason=zh.ERRORS["properties"]
+            ),
+        ) from exc
     except Issue:
         raise
     except (
@@ -320,6 +347,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             notices.append(zh.GRID_WEB)
     if any(v.assumed for v in layers):
         notices.insert(0, zh.ASSUMPTION)
+    for layer in layers:
+        notices.extend(layer.notes())
     if q.side != "all":
         notices.append(zh.SIDE_NOTE)
     result: Json = {

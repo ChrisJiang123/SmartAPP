@@ -94,6 +94,7 @@ def project(
                 source=layer.code, target=target
             ),
             zh.ROUNDTRIP_NOTE,
+            *layer.notes(),
             *([zh.WEB_NOTE] if isinstance(q, WebQuery) else []),
         ],
     )

@@ -3,7 +3,7 @@ import {fitLabels} from './surveyFields'
 import type {MapData} from './types'
 function cell(value:string|number){
   if(typeof value==='number')return '"'+String(value)+'"'
-  const safe=/^[\s]*[=+\-@]/.test(value)?"'"+value:value
+  const safe=/^[\s]*[=+\-@']/.test(value)?"'"+value:value
   return '"'+safe.replaceAll('"','""')+'"'
 }
 function save(file:Blob,name:string){

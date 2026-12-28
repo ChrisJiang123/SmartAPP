@@ -1,5 +1,7 @@
 """简体中文。"""
 
+FEATURE_ERROR = "{name} 第 {position} 个要素。{reason}"
+ID_STRIPPED = "{name} 有 {count} 个编号去除了首尾空白，原文件未改动。"
 INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常见的坐标、属性或边界问题。"
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
 LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
@@ -270,6 +272,9 @@ ERRORS = {
     "params": "请写一个带单位的正数，例如 500 米。",
     "command": "暂时只会查水源附近的地块。可以说“用示例数据试试”。",
     "files": "请一起添加地块边界和水源位置两个图层，支持 GeoJSON、SHP 文件组和 CSV 点表。",
+    "field_repeat": "GeoJSON 同一对象内有重复字段，请核对原文件后重新导入。",
+    "properties": "要素属性格式有误，请使用字段对象或空值。",
+    "feature_id": "请用整数或不超过 80 个可打印字符的文本作为要素编号。",
     "json": "文件读不出来。请检查是不是 UTF-8 编码的 GeoJSON 要素集合。",
     "geometry": "坐标或边界有问题。请检查是否为有效、闭合的二维几何，东坐标在前。",
     "overlap": "地块相互重叠，合计会重复。请核对边界后再试。",

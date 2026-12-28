@@ -1,9 +1,5 @@
 """Assign pixel centres to disjoint parcels, with deterministic ownership on boundaries."""
 
-import csv
-import io
-import re
-
 import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
@@ -11,6 +7,7 @@ from pyproj.exceptions import ProjError
 from sa_spec.models import File, Issue, Json
 from shapely.geometry import mapping  # type: ignore[import-untyped]
 
+from sa_data.formats import csv_bytes
 from sa_data.ndvi import Grid
 from sa_data.parcels import overlaps, parse, project
 
@@ -25,6 +22,7 @@ class Zonal:
                 raise Issue("zonal_source")
             source = layer.code
         self.source = source
+        self.notes = layer.notes()
         if not layer.assumed and layer.code != source:
             raise Issue("source_conflict")
         if not all("Polygon" in g.geom_type for g in layer.items):
@@ -129,7 +127,6 @@ class Zonal:
 
 
 def csv_rows(zones: Json) -> bytes:
-    stream = io.StringIO(newline="")
     columns = [
         "id",
         "status",
@@ -142,11 +139,4 @@ def csv_rows(zones: Json) -> bytes:
         "changed",
         "area",
     ]
-    writer = csv.DictWriter(stream, fieldnames=columns)
-    writer.writeheader()
-    for row in zones["rows"]:
-        label = row["id"]
-        if re.match(r"^\s*[=+@-]", label):
-            label = "'" + label
-        writer.writerow(row | {"id": label})
-    return stream.getvalue().encode("utf-8-sig")
+    return csv_bytes(columns, ([row[k] for k in columns] for row in zones["rows"]))

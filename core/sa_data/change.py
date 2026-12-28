@@ -162,6 +162,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         )
         if zones and isinstance(q, ZonalQuery) and q.source is None:
             notes.append(zh.ZONAL_PRJ.format(code=zones.source))
+        if zones:
+            notes.extend(zones.notes)
         notes.extend(vector_notes)
         delta, classes, stats = compare(
             read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step, zones

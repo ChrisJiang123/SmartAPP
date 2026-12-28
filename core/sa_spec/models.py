@@ -156,7 +156,11 @@ class Issue(ValueError):
     pass
 
 
-class CoordinateIssue(Issue):
+class DetailedIssue(Issue):
     def __init__(self, code: str, notice: str):
         super().__init__(code)
         self.notice = notice
+
+
+class CoordinateIssue(DetailedIssue):
+    pass

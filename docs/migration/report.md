@@ -45,6 +45,7 @@
 | 按输入范围与半径核对缓冲投影 | 0.0.37 首批 | 参考旧后端 projection_guide 的适用范围检查，重写 CGCS2000 三度带和 WGS 84 UTM 唯一候选筛选。tests/test_buffer_guide.py 与桌面 buffer-projection 覆盖多图层、边界、指定优先与选后计算。 |
 | 周边地块与缓冲区参数来源 | 0.0.38 首批 | tests/test_gis_origins.py 核对来源、同编号不同角色、旧版和篡改。桌面 buffer-origins 与安装后 150 句回放通过。 |
 | WGS 84 点表 UTM 正反算和分带核对 | 0.0.39 首批 | tests/test_utm.py 逐带核对 120 个 EPSG 编号，保留 0.1 毫米验收限，检查错带、跨半球、坐标轴、缺失声明、来源及 CLI。桌面 utm-south 核对负纬度和文本编号。 |
+| GeoJSON 重复字段、要素属性与 CSV 文本编号 | 0.0.40 首批 | 适配归档 B 的 core/sg_data/formats.py 与 unique_object。替换导入及兼容入口后 4 项逻辑测试通过，另用隔离解释器验证无 GIS 运行时导入。tests/test_formats.py、桌面 duplicate-fields 复查。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

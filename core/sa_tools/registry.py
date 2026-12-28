@@ -22,7 +22,7 @@ from sa_spec.models import (
     BufferGuideQuery,
     BufferQuery,
     ChangeQuery,
-    CoordinateIssue,
+    DetailedIssue,
     File,
     GeographicQuery,
     HelmertQuery,
@@ -346,7 +346,7 @@ def execute(
         reply = item_spec.handler(query, inputs, step)
         reply.notices.extend(notes)
         return reply
-    except CoordinateIssue as exc:
+    except DetailedIssue as exc:
         return Reply(error=str(exc), notices=[exc.notice])
     except RowErrors as exc:
         return Reply(

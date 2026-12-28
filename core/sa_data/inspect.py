@@ -1,14 +1,13 @@
 """Non-mutating checks shared with the spatial commands."""
 
 import hashlib
-import json
 from collections.abc import Callable
 
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
 from sa_crs.plane import to_geo
 from sa_spec import zh
-from sa_spec.models import BandQuery, CoordinateIssue, File, Issue, Json, Reply, Strict
+from sa_spec.models import BandQuery, CoordinateIssue, DetailedIssue, File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
 from sa_data.bands import band_report, open_scene
@@ -66,10 +65,11 @@ def examine(file: File) -> Json:
         )
         if len(set(layer.keys)) != len(layer.keys):
             issues.append("duplicate")
-        fields = [row.get("properties") for row in json.loads(file.content.lstrip("\ufeff"))["features"]]
-        if any(not isinstance(p, dict) for p in fields) or any(
-            p.keys() != fields[0].keys() for p in fields
-        ):
+        fields = layer.attributes
+        if layer.trimmed:
+            report["notes"] = layer.notes()
+        first = (fields[0] or {}).keys()
+        if any(p is None or p.keys() != first for p in fields):
             issues.append("fields")
         if any(
             p is None or any(v is None or v == "" for v in p.values())
@@ -84,6 +84,9 @@ def examine(file: File) -> Json:
         issues.append(str(exc))
         if all(item.geom_type in ("Point", "MultiPoint") for item in layer.items):
             issues.append("crs")
+        report["detail"] = exc.notice
+    except DetailedIssue as exc:
+        issues.append(str(exc))
         report["detail"] = exc.notice
     except Issue as exc:
         issues.append(str(exc))
@@ -114,6 +117,7 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
                 bounds=", ".join(format(c, ".10g") for c in layer["bounds"]),
             )
         notes.append(prefix)
+        notes.extend(layer.get("notes", []))
         if layer.get("assumed"):
             notes.append(zh.ASSUMPTION)
         if "detail" in layer:

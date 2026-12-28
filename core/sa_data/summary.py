@@ -76,7 +76,10 @@ def inspect_group(kind: str, files: list[File]) -> Json:
                 if converted is None:
                     return out
                 file = converted
-            out.update(examine(file))
+            report = examine(file)
+            if report.get("notes"):
+                out.setdefault("notes", []).extend(report.pop("notes"))
+            out.update(report)
     except CsvChoice as exc:
         out["issues"].append(
             {"source_epsg": "csv_source", "xy_order": "csv_axes", "codec": "csv_encoding"}[
@@ -110,6 +113,7 @@ def describe(layer: Json) -> str:
         parts.append("EPSG:" + str(layer["crs"]))
     if "bounds" in layer:
         parts.append(zh.ATTACHMENT_BOUNDS.format(*[format(c, ".10g") for c in layer["bounds"]]))
+    parts.extend(layer.get("notes", []))
     if layer.get("detail") or layer["issues"]:
         parts.append(layer.get("detail") or zh.ERRORS[layer["issues"][0]])
     return " · ".join(parts)
