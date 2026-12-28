@@ -36,6 +36,7 @@ if __name__ == "__main__":
             run("npm", "test", "--", task or "T01")
         if target == "package":
             run("python", "tools/package.py")
+            run("python", "tools/test_install.py")
     elif target == "bench":
         run("python", "-m", "pytest", "-q", "-k", pack or "gis")
     elif target != "test-fast":

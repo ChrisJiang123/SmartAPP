@@ -3,6 +3,7 @@ import {ref,onMounted} from 'vue'
 import {api} from './types'
 import {t} from './zh'
 type Prefs={provider:'glm'|'local';policy:'D0'|'local';configured:boolean}
+const emit=defineEmits<{change:[value:Prefs]}>()
 const prefs=ref<Prefs>()
 const error=ref(false),saving=ref(false)
 const key=ref('')
@@ -16,6 +17,7 @@ async function save(forget=false){
   try{
     const {provider,policy}=prefs.value
     prefs.value=await api<Prefs>('preferences',{provider,policy,forget,key:forget?null:key.value||null})
+    emit('change',prefs.value)
   }catch{error.value=true}
   finally{saving.value=false;key.value=''}
 }

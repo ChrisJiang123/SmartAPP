@@ -52,7 +52,7 @@ tasks:
   human:
   - HC-17
   note: 方向检查点。做完必须给用户试用，界面和感觉不对就先改，再往下走
-  status: doing
+  status: review
   steps:
   - id: T01.01
     title: 新仓库与工程规则
@@ -104,7 +104,7 @@ tasks:
     - 不碰 ~/.codex
     - 抓包零外联
     note: 先把 examples/engine-smoke 在 Windows 上跑通，再写适配层
-    status: doing
+    status: review
     evidence: [docs/tasks/engine-smoke.txt, runtime/contract-tests/test_runtime.py]
   - id: T01.04
     title: 本机模型网关第一版：智谱 GLM
@@ -122,7 +122,8 @@ tasks:
     human:
     - HC-08
     note: 开发用智谱 GLM，用户 2026-12-28 定。用标准 API 的 key，不用 Coding Plan 的 key；key 由用户自己填进本机，不进仓库
-    status: todo
+    status: review
+    evidence: [tests/test_vault.py, runtime/contract-tests/test_runtime.py, tools/glm_check.py]
   - id: T01.05
     title: 极简界面第一版
     covers:
@@ -154,7 +155,7 @@ tasks:
     accept:
     - 对抗参数 100% 拦截且项目不变
     - 模型只能通过注册命令改东西
-    status: doing
+    status: review
     evidence: [tests/test_gis.py, tests/test_service.py]
   - id: T01.07
     title: 地图预览最小版
@@ -178,8 +179,8 @@ tasks:
     accept:
     - 5 句验收对话全部通过，全程没有点确认或运行
     - 交给用户试用（HC-17）
-    status: doing
-    evidence: [tests/desktop.mjs]
+    status: review
+    evidence: [tests/desktop.mjs, tools/test_install.py, docs/tasks/T01-report.md]
 - id: T02
   title: 把旧 SmartGIS 的功能全部搬进来
   stage: S1

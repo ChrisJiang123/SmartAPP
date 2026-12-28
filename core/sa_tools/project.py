@@ -43,7 +43,10 @@ class Project:
     def chats(self) -> list[Json]:
         with closing(self.connect()) as db:
             return [
-                dict(row) for row in db.execute("SELECT id,label,head FROM chats ORDER BY touched DESC")
+                dict(row)
+                for row in db.execute(
+                    "SELECT id,label,head,touched/1000000 AS updated FROM chats ORDER BY touched DESC"
+                )
             ]
 
     def read(self, key: str, num: int | None = None) -> Json:

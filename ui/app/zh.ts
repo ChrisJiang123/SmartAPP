@@ -1,5 +1,8 @@
 export const t={
-  hello:'把数据拖进来，说你要什么。',first:'比如，离水源 500 米以内的地块有哪些？',
+  hello:'今天想做什么？',first:'给 SmartApp 发消息，或拖入地块和水源数据',
+  project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
+  load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',
+  started:'刚刚',minAgo:'分钟前',hourAgo:'小时前',dayAgo:'天前',noChats:'暂无对话',results:'成果预览',
   next:'接着说，比如“改成 800 米”',steer:'随时可以补充，按回车发出',ask:'直接回答，或选一个距离',
   suggestions:['用示例数据试试','示例只算东边','示例改成 800 米'],
   attached:['离水源 500 米以内的地块有哪些','查水源附近的地块','只算东边 800 米以内的地块'],

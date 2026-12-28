@@ -12,7 +12,7 @@ import Thumbnail from '../preview/Thumbnail.vue'
 const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)
 const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLTextAreaElement>()
-const drawer=ref(false), settings=ref(false), full=ref(false), drag=ref(false)
+const drawer=ref(window.innerWidth>1080), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref(false), reading=ref(false)
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
 const busy=computed(()=>state.value?.busy)
@@ -23,6 +23,43 @@ const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
 const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?t.next:t.again)
 const choices=computed(()=>files.value.length?t.attached:t.suggestions)
+const history=ref<string[]>([]),position=ref(-1)
+const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
+const clock=ref(Date.now())
+const prefs=ref({provider:'local',policy:'local'})
+const tick=window.setInterval(()=>{clock.value=Date.now()},30000)
+const title=computed(()=>chats.value.find(c=>c.id===state.value?.id)?.label||t.newChat)
+function ago(stamp:number){
+  const mins=Math.floor((clock.value-stamp)/60000)
+  if(mins<1)return t.started
+  if(mins<60)return mins+t.minAgo
+  if(mins<1440)return Math.floor(mins/60)+t.hourAgo
+  return Math.floor(mins/1440)+t.dayAgo
+}
+function find(){
+  drawer.value=true
+  expanded.value=true
+  search.value=true
+  settings.value=false
+  nextTick(()=>searchBox.value?.focus())
+}
+function preferences(){
+  drawer.value=true
+  settings.value=!settings.value
+}
+function navigate(step:number){
+  const idx=position.value+step
+  if(history.value[idx])void select(history.value[idx],idx)
+}
+function shortcuts(event:KeyboardEvent){
+  if(event.ctrlKey && !event.altKey){
+    if(event.key.toLowerCase()==='n'){event.preventDefault();void select()}
+    if(event.key.toLowerCase()==='k'){event.preventDefault();find()}
+    if(event.key.toLowerCase()==='b'){event.preventDefault();void menu()}
+  }
+  if(event.altKey && event.key==='ArrowLeft') navigate(-1)
+  if(event.altKey && event.key==='ArrowRight') navigate(1)
+}
 const header=computed(()=>busy.value?.steps.at(-1))
 let timer:number, generation=0
 function close(){preview.value=null;prior.value=null;full.value=false}
@@ -40,7 +77,8 @@ function resize(){
   }
 }
 function reset(){
-  drawer.value=false
+  if(window.innerWidth<=1080)drawer.value=false
+  search.value=false
   settings.value=false
   query.value=''
   text.value=''
@@ -52,6 +90,7 @@ function accept(value:State,initial=false){
   const changed=value.current?.version!==current.value?.version
   state.value=value
   if(initial || changed)display(value)
+  if(!value.busy)void list().catch(()=>{error.value=t.fail})
   bottom()
   window.clearTimeout(timer)
   if(value.busy){
@@ -64,11 +103,17 @@ function accept(value:State,initial=false){
     },130)
   }
 }
-async function select(id?:string){
+async function select(id?:string,index?:number){
   const ticket=++generation
   try{
     const s=await api<State>(id?'chats/'+id:'chats',id?undefined:{})
     if(ticket!==generation)return
+    if(index!==undefined)position.value=index
+    else if(history.value[position.value]!==s.id){
+      history.value=history.value.slice(0,position.value+1)
+      history.value.push(s.id)
+      position.value=history.value.length-1
+    }
     reset();full.value=false;accept(s,true)
   }catch{error.value=t.fail}
 }
@@ -144,20 +189,56 @@ function edit(value:string){
 }
 function escape(){
   if(full.value)full.value=false
-  else if(drawer.value)drawer.value=false
+  else if(settings.value)settings.value=false
+  else if(search.value){search.value=false;query.value=''}
+  else if(window.innerWidth<=1080 && drawer.value)drawer.value=false
   else if(files.value.length)files.value=[]
   else close()
 }
 onMounted(async()=>{
-  try{await list();await select(chats.value[0]?.id)}
+  window.addEventListener('keydown',shortcuts)
+  try{await list();await select(chats.value[0]?.id);prefs.value=await api('preferences')}
   catch{error.value=t.fail}
 })
-onBeforeUnmount(()=>{generation++;window.clearTimeout(timer)})
+onBeforeUnmount(()=>{generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
 </script>
 <template>
-<main :class="{split:preview,full,blank}" @keydown.esc="escape" @dragover.prevent="drag=true" @drop.prevent="upload($event.dataTransfer?.files??null)">
+<main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @drop.prevent="upload($event.dataTransfer?.files??null)">
+  <header class="chrome">
+    <div class="navigation">
+      <button data-control="drawer" class="menu" :aria-label="t.toggle" :title="t.toggle+'  Ctrl+B'" @click="menu"><Icon name="panel"/></button>
+      <button data-control="chat_item" :title="t.back" :aria-label="t.back" :disabled="position<=0" @click="navigate(-1)"><Icon name="back"/></button>
+      <button data-control="chat_item" :title="t.forward" :aria-label="t.forward" :disabled="position>=history.length-1" @click="navigate(1)"><Icon name="forward"/></button>
+    </div>
+    <div class="threadTitle" v-if="!blank"><b>{{title}}</b><small>{{t.workspace}}</small></div>
+    <div class="windowActions" v-if="!full">
+      <button data-control="attach" class="fileOpen" :title="t.openData" @click="picker?.click()"><Icon name="folder"/>{{t.load}}</button>
+      <button v-if="current" data-control="result_open" :title="t.results" @click="preview?close():display(state!)"><Icon name="panel"/></button>
+    </div>
+  </header>
+  <div class="curtain" v-if="drawer" @click.self="drawer=false">
+    <aside class="drawer">
+      <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
+      <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
+      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" :placeholder="t.search" @keydown.enter="filtered[0] && select(filtered[0].id)"/></label>
+      <button data-control="suggestion" @click="say(t.suggestions[0])"><Icon name="spark"/>{{t.suggestions[0]}}</button>
+      <div class="sectionHeading">{{t.project}}</div>
+      <button class="folder" data-control="chat_item" :aria-expanded="expanded" @click="expanded=!expanded">
+        <Icon name="folder"/>{{t.workspace}}<Icon :name="expanded?'down':'right'"/>
+      </button>
+      <div class="recent" v-if="expanded">
+        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.label" :class="{selected:c.id===state?.id}" @click="select(c.id)">
+          <span>{{c.label}}</span><small>{{ago(c.updated)}}</small>
+        </button>
+        <small v-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>
+      </div>
+      <div class="settingsFoot">
+        <button data-control="settings" :class="{selected:settings}" @click="preferences"><Icon name="settings"/>{{t.settings}}</button>
+        <Preferences v-if="settings" @change="prefs=$event"/>
+      </div>
+    </aside>
+  </div>
   <section class="chat">
-    <button data-control="drawer" class="icon menu" :aria-label="t.menu" @click="menu"><Icon name="menu"/></button>
     <div ref="log" class="log" aria-live="polite" v-if="!blank">
       <div class="conversation">
         <article v-for="(entry,i) in entries" :key="state!.id+'-'+i">
@@ -218,33 +299,25 @@ onBeforeUnmount(()=>{generation++;window.clearTimeout(timer)})
           <button v-for="(file,i) in files" :key="i" data-control="attach" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/>{{file.name}}<Icon name="close"/></button>
           <small v-if="reading">{{t.loading}}</small>
         </div>
+        <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
           <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
-          <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
-          <button v-if="text.trim() || !blank" class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
+          <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
+          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
         </div>
       </div>
+      <div class="context">
+        <span><Icon name="screen"/>{{t.local}}</span>
+        <span><Icon name="shield"/>{{prefs.provider==='glm' && prefs.policy==='D0'?t.onlySchema:t.lockedMode}}</span>
+        <span class="location"><Icon name="folder"/>{{t.workspace}}</span>
+      </div>
       <div class="suggestions" v-if="blank">
-        <button v-for="line in choices" :key="line" data-control="suggestion" v-show="!text" @click="say(line)">{{line}}</button>
+        <button v-for="line in choices.slice(drawer&&!files.length?1:0,drawer&&!files.length?3:2)" :key="line" data-control="suggestion" v-show="!text" @click="say(line)">{{line}}</button>
       </div>
     </div>
   </section>
   <MapPane v-if="preview" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
-  <div v-if="drawer" class="curtain" @click.self="drawer=false">
-    <aside class="drawer">
-      <button data-control="drawer" class="icon" :aria-label="t.close" @click="drawer=false"><Icon name="menu"/></button>
-      <button data-control="new_chat" @click="select()"><Icon name="new"/>{{t.newChat}}</button>
-      <label class="search"><Icon name="search"/><input data-control="search_chat" v-model="query" :placeholder="t.search"/></label>
-      <small>{{t.recent}}</small>
-      <div class="recent">
-        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :class="{selected:c.id===state?.id}" @click="select(c.id)">{{c.label}}</button>
-        <small v-if="!filtered.length">{{query?t.noMatch:t.empty}}</small>
-      </div>
-      <button data-control="settings" @click="settings=!settings"><Icon name="settings"/>{{t.settings}}</button>
-      <Preferences v-if="settings"/>
-    </aside>
-  </div>
   <div v-if="drag" class="drop" @dragleave="drag=false">{{t.drop}}</div>
 </main>
 </template>

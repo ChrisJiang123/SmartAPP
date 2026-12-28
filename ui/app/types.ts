@@ -9,7 +9,7 @@ export type MapData = {
 }
 export type Entry = {user:string; files?:string[]; answer:string; options?:string[];
   steps?:string[]; notices?:string[]; version?:number}
-export type Chat = {id:string; label:string; head:number}
+export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]}|null}
 export type Upload = {name:string; content:string}

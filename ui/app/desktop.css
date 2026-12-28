@@ -1,0 +1,103 @@
+:root {
+  --bg:#fff;--ink:#202020;--mute:#686868;--soft:#f3f3f3;--rail:#f7f7f7;--line:#e5e5e5;
+  --hover:#0000000a;--selected:#00000010;--sidebar:clamp(232px,19.5vw,292px);
+  --depth:0 1px 3px #00000007,0 4px 15px #00000006;
+  font:15px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1b1b1b;--ink:#ececec;--mute:#acacac;--soft:#292929;--rail:#151515;--line:#383838;--hover:#ffffff0c;--selected:#ffffff16;--depth:0 3px 14px #0001}
+}
+body{overflow:hidden}
+main,main.split{display:flex;position:relative;padding-top:42px}
+main.rail{padding-left:var(--sidebar)}
+.chrome{position:absolute;inset:0 0 auto;height:42px;display:flex;align-items:center;z-index:12;gap:12px;app-region:drag;-webkit-app-region:drag;padding-right:154px;background:var(--bg);user-select:none}
+.navigation{display:flex;align-items:center;gap:2px;padding:0 10px;height:100%}
+.rail .navigation{width:var(--sidebar);background:var(--rail);border-right:1px solid var(--line);flex:none}
+.chrome button{app-region:no-drag;-webkit-app-region:no-drag;position:static;background:none;border-radius:7px;width:28px;height:28px}
+.chrome button:disabled{opacity:.28}
+.navigation .menu{margin-right:6px}
+.chrome svg, .drawer svg{width:17px;height:17px;stroke-width:1.65}
+.navigation .menu svg{width:19px;height:19px}
+.threadTitle{display:flex;align-items:baseline;min-width:0;padding-left:6px;font-size:13px;gap:10px}
+.threadTitle b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550;max-width:350px}
+.windowActions{margin-left:auto;display:flex;align-items:center;gap:7px}
+.windowActions .fileOpen{width:auto;white-space:nowrap;padding:0 10px;font-size:13px;gap:6px;border:1px solid var(--line);height:26px}
+.windowActions .fileOpen svg{width:15px;height:15px}
+.chat{flex:1;height:100%;background:var(--bg)}
+.split .chat{flex:0 0 clamp(404px,40%,650px)}
+main.split:not(.rail) .chat{flex-basis:43%}
+.blank .chat{padding-bottom:6.5vh}
+.dock,.conversation{width:min(calc(100% - 68px),768px)}
+.split .dock,.split .conversation{width:calc(100% - 38px)}
+.dock{padding:8px 0 15px}
+h1{font-size:26px;letter-spacing:-.55px;font-weight:550;line-height:38px;margin-bottom:24px}
+.composer{border:1px solid color-mix(in srgb,var(--ink) 16%,var(--bg));border-radius:21px;background:var(--bg);padding:12px 12px 10px;box-shadow:var(--depth)}
+.composer:focus-within{border-color:color-mix(in srgb,var(--ink) 23%,var(--bg))}
+textarea{display:block;resize:none;width:100%;font-size:15px;min-height:42px;line-height:23px;padding:2px 5px 8px}
+textarea::placeholder{color:var(--mute)}
+.line{align-items:center;gap:10px;padding-top:6px}
+.line .icon{height:30px;width:30px}
+.line .plus svg{width:19px;height:19px}
+.line .send{margin:0}.line .send:disabled{opacity:.25}
+.line .model{font-size:13px;gap:4px;color:var(--mute);margin-left:auto;border-radius:8px;padding:4px 6px}
+.model svg{width:12px;height:12px}
+.context,.context span{display:flex;align-items:center}
+.context{font-size:12px;color:var(--mute);gap:17px;padding:8px 9px 0}
+.context span{gap:5px}
+.context svg{width:14px;height:14px}
+.location{margin-left:auto}
+.suggestions{justify-content:center;margin-top:22px;min-height:34px}
+.suggestions button{font-size:13px;padding:5px 12px;border-color:var(--line);border-radius:12px}
+.log{padding:22px 0 5px}
+.me{margin-bottom:18px}.me div{padding:8px 14px;border-radius:17px;background:var(--soft)}
+.step,.actions button,.past,.table{font-size:13px}
+.card strong{font-size:15px}.card{gap:12px;padding:12px}
+.response{margin-bottom:32px}
+.thumb{width:88px;height:66px}.actions{gap:15px}
+.curtain{position:absolute;inset:42px auto 0 0;background:none;width:var(--sidebar);z-index:7}
+.drawer{display:flex;padding:5px 10px 10px;gap:1px;width:var(--sidebar);background:var(--rail);border-right:1px solid var(--line);box-shadow:none;user-select:none}
+.drawer button,.drawer .search{width:100%;height:34px;border-radius:8px;gap:10px;padding:6px 10px;font-size:14px;justify-content:flex-start;flex:none}
+.drawer button:hover,.drawer .search,.chrome button:hover:not(:disabled){background:var(--hover)}
+.drawer button.selected,.drawer .chosen{background:var(--selected)}
+.drawer kbd{font:11px "Segoe UI",sans-serif;margin-left:auto;color:var(--mute);visibility:hidden}
+.drawer button:hover kbd{visibility:visible}
+.drawer .sectionHeading{font-size:12px;margin:23px 10px 4px;color:var(--mute)}
+.drawer .folder svg:last-child{margin-left:auto;width:13px;height:13px;color:var(--mute)}
+.drawer .recent{display:flex;flex-direction:column;gap:1px}
+.drawer .recent button{display:flex;align-items:center;padding:6px 9px 6px 35px;font-size:13px}
+.drawer .recent button span{overflow:hidden;text-overflow:ellipsis}
+.recent button small{font-size:11px;margin:0 0 0 auto;white-space:nowrap}
+.recent>small{margin:6px 0 0 36px;font-size:12px}
+.settingsFoot{margin-top:auto;display:flex;flex-flow:column-reverse}
+.preferences{padding:8px 8px 12px}
+.preferences button{width:auto;height:24px;font-size:12px}
+.preferences label{font-size:13px}
+.preview{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;margin:5px 10px 10px 0}
+.full .preview{inset:42px 0 0;margin:0;border-radius:0}
+.full .curtain{display:none}
+.preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:74px}
+.maphead{inset:9px 11px auto}
+.mapname strong{font-size:17px}
+.toolbar{padding:2px;border-radius:11px}
+.toolbar button{width:31px;height:31px}
+.toolbar svg{width:17px;height:17px}
+.compare{bottom:19px}
+.compare input{width:110px}
+.legend{left:10px;bottom:10px}.scale{right:10px;bottom:10px}
+@media(max-width:1080px){
+  main.rail{padding-left:0}
+  .curtain{width:100%;background:#0002}
+  .threadTitle small{display:none}
+  .split .chat,main.split:not(.rail) .chat{flex-basis:402px}
+}
+@media(max-width:895px){
+  main.split{flex-direction:column}
+  .split .chat,main.split:not(.rail) .chat{height:auto;flex:1}
+  .preview{order:-1;min-height:0;border:1px solid var(--line);margin:0 10px}
+  .split .log{padding-top:14px}
+  .split .dock{padding:7px 0}
+  .split textarea{min-height:30px;padding-bottom:2px}
+  .split .context{display:none}
+  .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:8px}
+  .compare{bottom:10px}
+}

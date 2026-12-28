@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / ".run/pack"
 OUT = ROOT / "out"
-NAME = "SmartApp-0.0.1-win-x64"
+NAME = "SmartApp-0.0.2-win-x64"
 NSIS_HASH = "VKMiizYdmNdJOWpRGz4trl4lD++BvYP2irAXpMilheUP0pc93iKlWAoP843Vlraj8YG19CVn0j+dCo/hURz9+Q=="
 
 
@@ -122,7 +122,7 @@ def bundle(dest: Path) -> None:
     app.mkdir(parents=True, exist_ok=True)
     (app / "package.json").write_text(
         json.dumps(
-            {"name": "smartapp", "productName": "SmartApp", "main": "main.cjs", "version": "0.0.1"}
+            {"name": "smartapp", "productName": "SmartApp", "main": "main.cjs", "version": "0.0.2"}
         ),
         "utf8",
     )

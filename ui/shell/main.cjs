@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, dialog } = require('electron')
+const { app, BrowserWindow, session, dialog, nativeTheme } = require('electron')
 const { spawn } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const { join } = require('node:path')
@@ -40,10 +40,13 @@ async function launch(){
     d.requestHeaders.Authorization='Bearer '+token
     next({requestHeaders:d.requestHeaders})
   })
+  const overlay=()=>({color:nativeTheme.shouldUseDarkColors?'#1b1b1b':'#ffffff',
+    symbolColor:nativeTheme.shouldUseDarkColors?'#eeeeee':'#222222',height:40})
   const win=new BrowserWindow({width:1366,height:840,minWidth:760,minHeight:540,
-    show:false,title:'SmartApp',backgroundColor:'#ffffff',
+    show:false,title:'SmartApp',backgroundColor:overlay().color,titleBarStyle:'hidden',titleBarOverlay:overlay(),
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}})
   win.removeMenu()
+  nativeTheme.on('updated',()=>{if(!win.isDestroyed())win.setTitleBarOverlay(overlay())})
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   win.webContents.on('will-navigate',e=>e.preventDefault())
   ses.on('will-download',(_,item)=>{
