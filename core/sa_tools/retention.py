@@ -24,9 +24,9 @@ class LocalSetting(Strict):
 
 
 class Retention:
-    def __init__(self, project_db: Path):
+    def __init__(self, project_db: Path, *, setting: Path | None = None):
         self.db = project_db
-        self.path = self.db.parent.parent / "retention.json"
+        self.path = setting or self.db.parent.parent / "retention.json"
         self.lock = threading.Lock()
         self.days: int | None = None
         self.removed = 0

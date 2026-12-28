@@ -365,7 +365,12 @@ class Project:
     def _initialize(path: Path) -> None:
         with closing(sqlite3.connect(path, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
-            db.executescript("""
+            Project.schema(db)
+            Project._fill_sources(db)
+
+    @staticmethod
+    def schema(db: sqlite3.Connection) -> None:
+        db.executescript("""
             PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS chats(
                 id TEXT PRIMARY KEY, label TEXT, touched INTEGER, head INTEGER DEFAULT 0,
@@ -380,14 +385,17 @@ class Project:
                 chat TEXT, num INTEGER, parent INTEGER, dataset TEXT, result TEXT,
                 PRIMARY KEY(chat,num));
             """)
-            for row in db.execute(
-                "SELECT id,files FROM inputs WHERE id NOT IN (SELECT id FROM source_hashes)"
-            ):
-                data = [File.model_validate(f) for f in json.loads(row["files"])]
-                db.execute(
-                    "INSERT OR IGNORE INTO source_hashes VALUES(?,?)",
-                    (row["id"], encode(fingerprint(data))),
-                )
+
+    @staticmethod
+    def _fill_sources(db: sqlite3.Connection) -> None:
+        for row in db.execute(
+            "SELECT id,files FROM inputs WHERE id NOT IN (SELECT id FROM source_hashes)"
+        ):
+            data = [File.model_validate(f) for f in json.loads(row["files"])]
+            db.execute(
+                "INSERT OR IGNORE INTO source_hashes VALUES(?,?)",
+                (row["id"], encode(fingerprint(data))),
+            )
 
     def connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10)

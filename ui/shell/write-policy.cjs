@@ -20,14 +20,15 @@ function audit(data,mode,state,kind,reason){
   fs.appendFileSync(file,JSON.stringify({time:new Date().toISOString(),mode,state,kind,reason})+'\n')
 }
 
-function destination(data,downloads,mode,name){
+function destination(data,downloads,mode,name,project){
   const ext=path.extname(name).toLowerCase()
   if(!['.zip','.tif','.csv','.gpkg'].includes(ext)||
     /[\\/:*?"<>|\x00-\x1f]/.test(name)||name.startsWith('.')||
     /^(con|prn|aux|nul|com\d|lpt\d)\./i.test(name))throw Error('filename')
   if(mode==='ask')return {kind:ext,path:path.join(downloads,name)}
-  const root=mode==='project'?data:downloads
-  const relative=mode==='project'?['SmartApp.smartapp','deliverables']:[]
+  const targetProject=project||path.join(data,'SmartApp.smartapp')
+  const root=mode==='project'?path.dirname(targetProject):downloads
+  const relative=mode==='project'?[path.basename(targetProject),'deliverables']:[]
   const folder=path.join(root,...relative)
   const base=fs.realpathSync.native(root)
   // Resolve links before handing Chromium the path. A missing or redirected project must fail closed.
@@ -39,12 +40,12 @@ function destination(data,downloads,mode,name){
   return {kind:ext,path:target}
 }
 
-function handleDownload({data,downloads,origin,trusted,event,item,failed}){
+function handleDownload({project,data,downloads,origin,trusted,event,item,failed}){
   let mode='invalid',kind=''
   try{
     mode=modeAt(data)
     if(!trusted||!item.getURL().startsWith('blob:'+origin+'/'))throw Error('source')
-    const output=destination(data,downloads,mode,item.getFilename())
+    const output=destination(data,downloads,mode,item.getFilename(),project)
     kind=output.kind
     audit(data,mode,mode==='ask'?'prompt':'allowed',kind)
     if(mode==='ask')item.setSaveDialogOptions({defaultPath:output.path})

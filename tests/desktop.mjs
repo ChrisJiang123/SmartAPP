@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 const task=process.argv[2]||'T01'
 if (!['T01','T02'].includes(task))throw Error('No dialogue for this task')
@@ -16,8 +16,9 @@ const files=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
 let app,page
-const start=async()=>{
+const start=async(project)=>{
   const launch=installed?{executablePath:installed,args:['--user-data-dir='+root]}:{args:['.']}
+  if(project)launch.args.push('--project',project)
   app=await electron.launch({...launch,env,timeout:20000})
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
   app.process().stderr?.on('data',data=>{if(data.toString().includes('Error'))console.log(data.toString().slice(-600))})
@@ -142,6 +143,8 @@ try{
   assert((await page.locator('tbody tr').count())<first)
   await shot('east')
   await app.close()
+  const movedProject=join(root,'异地副本','河岸 复核.smartapp')
+  await cp(join(root,'projects','SmartApp.smartapp'),movedProject,{recursive:true})
   await start()
   await page.locator('.card').waitFor()
   await say('把刚才那张图的标题改成水源保护区')
@@ -1285,6 +1288,14 @@ try{
   await page.getByRole('button',{name:'关闭自动清理'}).click()
   await page.getByText('自动清理已关闭。').waitFor()
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
+  await app.close()
+  await start(movedProject)
+  await page.locator('.drawer .folder').filter({hasText:'河岸 复核'}).waitFor()
+  await page.locator('.card').waitFor()
+  await say('把刚才那张图的标题改成异地复核区')
+  await page.locator('.mapname').filter({hasText:'异地复核区'}).waitFor()
+  await shot('moved-project')
+  checks.push({movedProject:true,editedCopy:true})
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

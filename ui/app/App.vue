@@ -14,6 +14,7 @@ import Branches from './Branches.vue'
 import Preferences from './Preferences.vue'
 import Thumbnail from '../preview/Thumbnail.vue'
 
+const workspace=ref<string>(t.workspace)
 const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)
 const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLTextAreaElement>()
@@ -266,7 +267,7 @@ function escape(){
 onMounted(async()=>{
   wide.addEventListener('change',adapt)
   window.addEventListener('keydown',shortcuts)
-  try{await list();await select(chats.value[0]?.id);prefs.value=await api('preferences')}
+  try{workspace.value=(await api<{name:string}>('project')).name;await list();await select(chats.value[0]?.id);prefs.value=await api('preferences')}
   catch{error.value=t.fail}
 })
 onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
@@ -279,7 +280,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       <button data-control="chat_item" :title="t.back" :aria-label="t.back" :disabled="position<=0" @click="navigate(-1)"><Icon name="back"/></button>
       <button data-control="chat_item" :title="t.forward" :aria-label="t.forward" :disabled="position>=history.length-1" @click="navigate(1)"><Icon name="forward"/></button>
     </div>
-    <div class="threadTitle" v-if="!blank"><b>{{title}}</b><small>{{t.workspace}}</small></div>
+    <div class="threadTitle" v-if="!blank"><b>{{title}}</b><small :title="workspace">{{workspace}}</small></div>
     <div class="windowActions" v-if="!full">
       <button data-control="attach" class="fileOpen" :title="t.openData" @click="picker?.click()"><Icon name="folder"/>{{t.load}}</button>
       <button v-if="current" data-control="result_open" :title="t.results" @click="preview?close():display(state!)"><Icon name="panel"/></button>
@@ -293,7 +294,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       <button data-control="suggestion" @click="say(t.suggestions[0])"><Icon name="spark"/>{{t.suggestions[0]}}</button>
       <div class="sectionHeading">{{t.project}}</div>
       <button class="folder" data-control="chat_item" :aria-expanded="expanded" @click="expanded=!expanded">
-        <Icon name="folder"/>{{t.workspace}}<Icon :name="expanded?'down':'right'"/>
+        <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
       </button>
       <div class="recent" v-if="expanded">
         <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.label" :class="{selected:c.id===state?.id}" @click="select(c.id)">
@@ -445,7 +446,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       <div class="context">
         <span><Icon name="screen"/>{{t.local}}</span>
         <span><Icon name="shield"/>{{prefs.provider==='glm' && prefs.policy==='D0'?t.onlySchema:t.lockedMode}}</span>
-        <span class="location"><Icon name="folder"/>{{t.workspace}}</span>
+        <span class="location" :title="workspace"><Icon name="folder"/><bdi>{{workspace}}</bdi></span>
       </div>
       <div class="suggestions" v-if="blank">
         <button v-for="line in choices.slice(drawer&&!files.length?1:0,drawer&&!files.length?3:2)" :key="line" data-control="suggestion" v-show="!text" @click="say(line)">{{line}}</button>

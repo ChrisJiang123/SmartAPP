@@ -23,7 +23,8 @@ def main() -> None:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
-        app = create_app(folder, origin, secret, Path(os.environ["SMARTAPP_UI"]))
+        project = Path(os.environ["SMARTAPP_PROJECT"]) if "SMARTAPP_PROJECT" in os.environ else None
+        app = create_app(folder, origin, secret, Path(os.environ["SMARTAPP_UI"]), project=project)
         server = uvicorn.Server(
             uvicorn.Config(
                 app,

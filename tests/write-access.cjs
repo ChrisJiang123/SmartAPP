@@ -10,9 +10,9 @@ const output=path.join(data,'SmartApp.smartapp','deliverables')
 fs.mkdirSync(downloads)
 fs.mkdirSync(output,{recursive:true})
 const origin='http://127.0.0.1:10026'
-function attempt({name='结果.csv',url='blob:'+origin+'/123',trusted=true}={}){
+function attempt({project,name='结果.csv',url='blob:'+origin+'/123',trusted=true}={}){
   const result={}
-  handleDownload({data,downloads,origin,trusted,event:{preventDefault(){result.blocked=true}},
+  handleDownload({project,data,downloads,origin,trusted,event:{preventDefault(){result.blocked=true}},
     failed(){result.failed=true},
     item:{
       getFilename:()=>name,getURL:()=>url,
@@ -49,4 +49,17 @@ assert.equal(audit.filter(r=>r.state==='completed').length,4)
 assert(audit.filter(r=>r.state==='denied').every(r=>r.reason))
 assert(audit.some(r=>r.reason==='root'))
 assert(!JSON.stringify(audit).includes('结果'))
+assert.deepEqual(fs.readdirSync(downloads),[])
+
+const project=path.join(data,'另一处','甲 乙.smartapp')
+fs.mkdirSync(path.join(project,'deliverables'),{recursive:true})
+fs.writeFileSync(path.join(project,'preferences.json'),'{"writeMode":"full"}')
+mode('project')
+assert.equal(path.dirname(attempt({project}).target),path.join(project,'deliverables'))
+mode('ask')
+assert.equal(attempt({project}).prompt,path.join(downloads,'结果.csv'))
+mode('project')
+fs.renameSync(path.join(project,'deliverables'),path.join(project,'delivered'))
+fs.symlinkSync(downloads,path.join(project,'deliverables'),'junction')
+assert.deepEqual(attempt({project}),denied)
 assert.deepEqual(fs.readdirSync(downloads),[])

@@ -14,6 +14,7 @@ from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
 from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
+from sa_tools.open_project import open_existing, retention_file
 from sa_tools.project import Project, ProjectRef
 from sa_tools.records import read_settings
 from sa_tools.registry import execute
@@ -39,9 +40,22 @@ class Turn(Attachments):
     text: str = Field(min_length=1, max_length=2000)
 
 
-def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:
-    service = Service(Project(folder / "SmartApp.smartapp", legacy=folder / "project.smartapp"))
-    retention = Retention(service.db.path)
+def create_app(
+    folder: Path, origin: str, secret: str, static: Path | None = None, *, project: Path | None = None
+) -> FastAPI:
+    default = folder / "SmartApp.smartapp"
+    selected = (
+        open_existing(project)
+        if project is not None
+        else Project(default, legacy=folder / "project.smartapp")
+    )
+    service = Service(selected)
+    setting = (
+        retention_file(folder, project)
+        if project is not None and project.resolve() != default.resolve()
+        else None
+    )
+    retention = Retention(service.db.path, setting=setting)
     vault = Vault(folder)
     service.planner = Planner(vault)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -71,6 +85,10 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, exc: RequestValidationError) -> Response:
         return Response(status_code=422)
+
+    @app.get("/api/project")
+    def project_info() -> Json:
+        return {"name": selected.path.parent.stem}
 
     @app.get("/api/preferences")
     def preferences() -> Json:

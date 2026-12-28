@@ -45,7 +45,9 @@ textarea::placeholder{color:var(--mute)}
 .context{font-size:12px;color:var(--mute);gap:17px;padding:8px 9px 0}
 .context span{gap:5px}
 .context svg{width:14px;height:14px}
-.location{margin-left:auto}
+.location{margin-left:auto;min-width:0;max-width:50%}
+.location bdi,.drawer .folder span,.threadTitle small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .folder svg,.location svg{flex:none}
 .suggestions{justify-content:center;margin-top:22px;min-height:34px}
 .suggestions button{font-size:13px;padding:5px 12px;border-color:var(--line);border-radius:12px}
 .log{padding:22px 0 5px}
