@@ -106,6 +106,7 @@
 | 本机桌面试用记录 | 0.0.98 首批 | tests/test_checkpoint_page.py 核对缺失截图、异常验证记录及每组对话的入口。T02.02 CLI 与撤销、T02.05 附件和入口预检、T02.06 波段识别按各项 evidence 复核。当前范围不等同于全部旧能力迁移完成。 |
 | 回归集补充参数检查 | 0.0.99 首批 | tests/test_replay_context.py 和 docs/migration/replay.md。保留原 316 项参数对照，新增 18 项独立标注和 26 项原话检查，另核对 278 个默认来源。仅反映归档回归集。 |
 | 指定抵偿面椭球高和代表纬度 | 0.0.100 首批 | tests/test_surface_scale.py 与桌面 custom-surface。方法参考 [NOAA NGS 的低变形横轴墨卡托算例](https://geodesy.noaa.gov/PUBS_LIB/NGSRealTimeUserGuidelines.v1.1.pdf#page=141)，使用 EPSG:4490 椭球参数，按 k₀ = 1 + h / R 计算，R 为给定纬度的高斯平均曲率半径。独立按两主曲率半径、PROJ 比例及直接管道复核。仅为明确选择此近似方法的项目提供计算，不作规范适用性结论。 |
+| 平面四参数独立复核 | 0.0.101 首批 | tests/test_plane_oracle.py 比较 512 组带扰动的合成数据。合计 3584 个参数值，最大相对差约 1.72 × 10⁻¹⁰。另用安装程序的服务复查 32 组。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
