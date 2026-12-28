@@ -49,11 +49,13 @@ def _validate(q: Json) -> tuple[str, Json]:
 
 
 def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
-    if ("export_uncovered" in old or "area_unit" in old) and (match := RADIUS_REVISION.fullmatch(text)):
+    if ("export_uncovered" in old or "area_unit" in old or "sites_format" in old) and (
+        match := RADIUS_REVISION.fullmatch(text)
+    ):
         radius = radius_request.metres(match["value"])
         return "buffer", old | {"radius": float(radius[:-1])}
     if unit := area_units.revision(text):
-        if "export_uncovered" not in old and "area_unit" not in old:
+        if "export_uncovered" not in old and "area_unit" not in old and "sites_format" not in old:
             raise Issue("area_context")
         return "buffer", old | {"area_unit": unit}
     if re.fullmatch(EXPORT, text) and "radius" in old:
@@ -93,6 +95,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             and (
                 radius_request.PAIR.search(text)
                 or radius_request.BARE.search(text)
+                or re.search(r"csv点(?:表|位|坐标)", text)
                 or re.search("学校|车站|消防站|村道|公园|小区|商店", text)
             )
         )

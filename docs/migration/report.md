@@ -62,6 +62,7 @@
 | 全图有效性统计与面积复核 | 0.0.54 首批 | tests/test_pixel_table.py、ndvi-validity 和 change-validity。核对局部缺失、零分母、边缘分块、整数计数、全图占比和 CSV 一致性 |
 | GeoTIFF 写出回读 | 0.0.55 首批 | tests/test_raster_review.py。另用 Rasterio 1.5.2 对 6 份单景图和阈值 5、20 的两期结果逐像元核对，分类及差值一致。回读针对编码后的 TIFF，尚未覆盖全部交付合同 |
 | 项目复制后核对各版数据 | 0.0.56 首批 | tests/test_project_audit.py、chat-audit。验证复制项目、分支损坏、文件缺失、撤销与重做、保留追问及用户取消，早期缺少来源时单列 |
+| 归档点表与地块样例转换 | 0.0.57 首批 | tests/test_replay_points.py，桌面 csv-buffer-source。A、B 样例相同。本地归档 B buffer_geometry 与重开项目的 20 行总面积、覆盖、未覆盖逐项相同，合并几何拓扑相等，四项汇总最大差 0。覆盖 15 块，356572.23 平方米。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

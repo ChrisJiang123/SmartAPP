@@ -12,6 +12,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 同一份外部题目可用 `python tools/dev.py replay-flows <本地评测文件.jsonl>` 在临时项目中执行。该命令会先运行严格检查，再生成合成附件并通过本地对话服务计算。见[回放说明](docs/migration/replay.md)。
 
+## 0.0.57 新增
+
+在本机运行 `python tools/dev.py replay-points <外部示例目录> out/核对.smartapp` 可将归档教学样例转为新项目，已有项目不会被覆盖。目录需含 `parcels.geojson`、`01-check-UTF8.csv` 及 `02-ready-GB18030.csv`。只读检查第一张表的两个问题，换第二张表和原地块重开后按样例说明补充 EPSG:4547，再核对项目和来源摘要。日常使用可说“用 CSV 点表做 240 米缓冲区，与地块相交并统计覆盖面积”，再说“半径改成120米”。
+
 ## 0.0.56 新增
 
 输入“核对本次对话”，可检查包含已撤销分支在内的各个版本、输入文件、参数来源、影像和地块导出文件。只返回统计和检查结果，不显示原始内容。可用 `python -m sa_tools.cli run project.audit --project 示例.smartapp --chat 对话ID --params '{}'` 只读核对一个指定对话。请在关闭项目后复制整个 `.smartapp` 文件夹。该检查核对项目内部的记录，不能验证外部原件的真实性。
