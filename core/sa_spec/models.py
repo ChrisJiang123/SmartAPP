@@ -1,0 +1,40 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+type Json = dict[str, Any]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
+
+
+class File(Strict):
+    name: str = Field(min_length=1, max_length=255)
+    content: str = Field(min_length=1)
+
+
+class Query(Strict):
+    radius: float = Field(gt=0, description="m")
+    unit: Literal["m"]
+    side: Literal["all", "east", "west"]
+    title: str = Field(min_length=1, max_length=64)
+
+    @field_validator("title")
+    @classmethod
+    def printable(cls, s: str) -> str:
+        if not s.strip() or not s.isprintable():
+            raise ValueError
+        return s.strip()
+
+
+class Reply(Strict):
+    result: Json = Field(default_factory=dict)
+    outcome: Literal["changed", "unchanged", "projectUnchanged"] = "projectUnchanged"
+    notices: list[str] = Field(default_factory=list)
+    losses: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class Issue(ValueError):
+    pass
