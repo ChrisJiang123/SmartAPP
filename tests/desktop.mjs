@@ -269,6 +269,22 @@ try{
   checks.push({shapeFileReading:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  await drag(shapeFiles)
+  await say('这份数据有什么问题')
+  await page.getByText(/乱码.*原文件/).waitFor()
+  await page.locator('.options button').filter({hasText:'GBK'}).waitFor()
+  await shot('inspect-choice')
+  await page.locator('.options button').filter({hasText:'GBK'}).click()
+  await page.getByText(/未发现常见/).waitFor()
+  await page.getByText('检查记录').last().click()
+  await page.getByText(/按 GBK 读取/).last().waitFor()
+  await shot('inspect-again')
+  await say('500 米')
+  await ready(1)
+  assert.equal(await page.locator('tbody tr').count(),1)
+  checks.push({inspectAfterChoice:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const positions=[[114,30],[114.003,30.002],[114.006,30.0005],[114.004,30.005],[114.001,30.004]]
   await drag([{name:'测点.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
@@ -1250,9 +1266,9 @@ try{
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
   assert.deepEqual(errors,[])
   const t02={
-    vegetation:['ndvi','missing-nir','ndvi-origins'],
+    vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
     coordinates:['projection'],encoding:['encoding','shape-source'],
-    inspection:['inspect'],buffer:['question','buffer']
+    inspection:['inspect','inspect-choice','inspect-again'],buffer:['question','buffer']
   }
   for(const tag of Object.values(t02).flat()){
     const screenshot=await readFile(join(resultDir,tag+'.png'))

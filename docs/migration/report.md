@@ -101,6 +101,7 @@
 | 安装后旧名检查 | 0.0.93 首批 | tests/test_installed_names.py 验证嵌套函数、资源、文件路径及缺失后端等情形。Windows CI 扫描打包前界面，本机另查实际安装目录。 |
 | SHP 图形与索引一致性 | 0.0.94 首批 | 依据 [Esri Shapefile 技术说明](https://www.esri.com/library/whitepapers/pdfs/shapefile.pdf) 的表 1、2 和 17，tests/test_shape_index.py 复现错误头部、记录编号和偏移问题。只处理记录连续且可对应的文件，不自动修复或重排。 |
 | 早期 SmartApp 项目升级 | 0.0.95 首批 | tests/test_project_upgrade.py 核对新提交的日志页、关闭后不在原件旁创建日志、识别损坏库与缺字段、异常清理及恢复重试。另用安装后的独立进程重开合成项目，未在其他物理机器上实测。 |
+| 检查数据后按样例选择 | 0.0.96 首批 | tests/test_inspect_choices.py 以 UTF-8 和 GBK 两种实际编码核对重开后补答、检查记录和原件不变。桌面证据 inspect-choice、inspect-again，已纳入 T02 对话截图清单。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
