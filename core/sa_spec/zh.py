@@ -68,6 +68,11 @@ CUSTOM_TITLE = "自定义三度带坐标"
 CUSTOM_DESCRIPTION = "按指定中央经线和东、北加常数投影 CGCS2000 点表，保留 WKT2 定义。"
 CUSTOM_ANSWER = "已转换 {count} 个点，中央经线 {central}°，东加常数 {false_east} 米，北加常数 {false_north} 米。最大往返差 {error:.4f} 毫米。"
 CUSTOM_PATH = "原始 EPSG:{source}。目标为 CGCS2000 自定义三度带。原点纬度与比例因子沿用 EPSG:4547 的定义，未作抵偿面改正。"
+SIX_TITLE = "六度带坐标"
+STRIP_DESCRIPTION = "将 CGCS2000 点坐标转换到指定三度带或六度带。未指定带宽时用三度带。"
+SIX_DEFAULT = "未指定带号，按六度带命令默认不加带号。"
+ASK_SIX = "要换到哪个六度带？请提供中央经线或分带号，例如“117 度”或“第 20 带”。"
+PROJECTED_SIX = "已将 {count} 个点转成 CGCS2000 六度带，中央经线 {meridian}°，{prefix}。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
 PROJECTION_TITLE = "三度带坐标"
 CRS_PATH = "从 EPSG:{source} 转到 EPSG:{target}，东坐标在前，北坐标在后，单位为米。"
 ROUNDTRIP_NOTE = "往返差只反映数值计算，不代表实测精度。"
@@ -327,7 +332,8 @@ ERRORS = {
     "metres": "源坐标疑似经纬度，但文件声明的单位为米，请核对原始坐标系。",
     "projected_axes": "东、北坐标可能颠倒，请核对两列的顺序。",
     "source_extent": "有点位不在源投影适用区域内，请核对文件声明的坐标系。",
-    "target_code": "请指定一个可用的目标坐标系。可用 CGCS2000 经纬度 EPSG:4490、三度带 EPSG:4513 至 4554 或 WGS 84 UTM 分带（如 UTM 50N）。网页点表可说“转成 Web 墨卡托”或“转回 WGS84 经纬度”。",
+    "six_band": "这个六度带的中央经线或带号不在登记范围内，请核对原始资料。",
+    "target_code": "请指定一个可用的目标坐标系。可用 CGCS2000 经纬度 EPSG:4490、六度带 EPSG:4491 至 4512、三度带 EPSG:4513 至 4554 或 WGS 84 UTM 分带（如 UTM 50N）。网页点表可说“转成 Web 墨卡托”或“转回 WGS84 经纬度”。",
     "target_conflict": "目标 EPSG 编号与带号要求矛盾。请核对后重新指定目标坐标系。",
     "band": "中央经线或点位不符合计算投影适用区域，请核对中央经线或带号。",
     "prefix": "东坐标的带号与计算投影适用区域不符，请核对带号和坐标顺序。",

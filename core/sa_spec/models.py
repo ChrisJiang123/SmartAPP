@@ -176,8 +176,15 @@ class CustomQuery(Titled):
 
 
 class ProjectionQuery(Titled):
+    width: Literal[3, 6] | None = None
     meridian: int = Field(ge=75, le=135, multiple_of=3)
     prefix: bool
+
+    @model_validator(mode="after")
+    def strip(self) -> "ProjectionQuery":
+        if self.width == 6 and self.meridian % 6 != 3:
+            raise ValueError
+        return self
 
 
 class Reply(Strict):

@@ -138,7 +138,11 @@ def project(
     utm = isinstance(q, UtmQuery)
     missing = "utm_datum" if utm else "web_datum" if isinstance(q, WebQuery) else "datum"
     layer, source = _input(files, step, missing=missing)
-    target = projected_code(q.meridian, q.prefix) if isinstance(q, ProjectionQuery) else q.target
+    target = (
+        projected_code(q.meridian, q.prefix, q.width or 3)
+        if isinstance(q, ProjectionQuery)
+        else q.target
+    )
     step(2)
     points, error = project_points(layer.code, target, source, utm=utm)
     rows = [
@@ -148,7 +152,7 @@ def project(
         outcome="changed",
         result={
             "analysis": "projection",
-            "query": q.model_dump(),
+            "query": q.model_dump(exclude_none=True),
             "sourceCrs": layer.code,
             "unit": "degree" if target in (4490, 4326) else "m",
             "crs": target,

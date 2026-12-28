@@ -275,7 +275,11 @@ class Service:
                 job.files = resolve_input(last, job.text, inputs)
                 words = last["retry"]
             if not job.files and last.get("askMeridian"):
-                previous = {"needMeridian": True, "prefix": last.get("prefix", False)}
+                previous = {
+                    "needMeridian": True,
+                    "prefix": last.get("prefix", False),
+                    "width": last.get("stripWidth"),
+                }
             if not job.files and state["pending"] and last.get("bufferRequest"):
                 previous = {"bufferRequest": last["bufferRequest"]}
             if not job.files and state["pending"] and last.get("zonalPending"):
@@ -550,6 +554,7 @@ class Service:
                         "choiceValues",
                         "codecs",
                         "askMeridian",
+                        "stripWidth",
                         "askUtm",
                         "prefix",
                         "pendingBuffer",
@@ -659,7 +664,10 @@ class Service:
                 cm = report.result["meridian"]
                 options = [zh.CRS_CHOICES[0]]
                 answer = zh.ASK_BAND_EDGE
-                if cm is not None:
+                if plan.query.get("width") == 6:
+                    answer = zh.ASK_SIX
+                    entry["stripWidth"] = 6
+                elif cm is not None:
                     answer = zh.ASK_MERIDIAN.format(meridian=cm, zone=cm // 3)
                     options.insert(0, zh.BAND_OPTION.format(meridian=cm))
                 entry.update(
@@ -803,7 +811,7 @@ class Service:
                     )
                     out["query"] = model.model_validate(plan.query).model_dump(
                         exclude_unset=out.get("analysis") == "ndvi",
-                        exclude_none=out.get("analysis") == "buffer",
+                        exclude_none=out.get("analysis") in ("buffer", "projection"),
                     )
                     if out.get("analysis") in ("change", "ndvi", "survey"):
                         out["origins"] = complete_origins(
@@ -884,7 +892,9 @@ class Service:
                             zh.ALREADY_GEO if out["sourceCrs"] == 4490 else zh.GEOGRAPHIC
                         ).format(count=out["count"], error=out["roundtripMm"])
                     else:
-                        entry["answer"] = zh.PROJECTED.format(
+                        entry["answer"] = (
+                            zh.PROJECTED_SIX if plan.query.get("width") == 6 else zh.PROJECTED
+                        ).format(
                             count=out["count"],
                             meridian=plan.query["meridian"],
                             prefix=zh.PREFIX if plan.query["prefix"] else zh.NO_PREFIX,
@@ -1094,10 +1104,12 @@ class Service:
             if (
                 last.get("askMeridian")
                 and not job.files
-                and str(exc) in {"unknown", "band", "number", "target_code", "target_conflict"}
+                and str(exc)
+                in {"unknown", "band", "six_band", "number", "target_code", "target_conflict"}
             ):
                 entry.update(
                     askMeridian=True,
+                    stripWidth=last.get("stripWidth"),
                     prefix=last.get("prefix", False),
                     options=last.get("options", []),
                     pendingOrigins=last.get("pendingOrigins", {}),

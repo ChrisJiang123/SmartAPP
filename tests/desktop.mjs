@@ -285,6 +285,28 @@ try{
   await shot('projection-origins')
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const transferPoints=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_six_degree import points;print(json.dumps([f.model_dump() for f in points(4547)]))"],{env,encoding:'utf8'}))
+  await drag(transferPoints)
+  await say('换带到六度带，加带号')
+  await page.locator('.response > p').filter({hasText:'要换到哪个六度带'}).waitFor()
+  await say('第20带')
+  await ready(1)
+  await page.locator('.mapname').filter({hasText:'EPSG:4498'}).waitFor()
+  assert.match(await readCsv(),/"EPSG:4547","EPSG:4498"/)
+  await say('去掉带号')
+  await ready(2)
+  await page.locator('.mapname').filter({hasText:'EPSG:4509'}).waitFor()
+  await say('查看来源')
+  await page.locator('.lineage .origins').last().locator('summary').click()
+  assert.match(await page.locator('.lineage .origins').last().innerText(),/分带宽度.*6°/)
+  await shot('six-degree')
+  await say('换带到三度带114度')
+  await ready(3)
+  await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
+  checks.push({sixDegreeZone:20,hasPrefix:true,backToThree:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const planePoints=[[38500000,3320113.3978450196],[38500289.453,3320335.1066],[38500578.9148,3320168.8392]]
   await drag([{name:'三度带点表.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4526'}},

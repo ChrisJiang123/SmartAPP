@@ -10,11 +10,12 @@ from sa_agent.distance import integer
 
 START = (
     r"(?:请)?(?:帮我)?(?:把|将)?(?:这批|这些|这份|刚才的)?(?:坐标|测点|点位|点数据|点表)?"
-    r"(?:转成|转为|转换到|转换成|转换为|投影到|投影至|转到|转回|还原为|反算为|反算成|反算|"
+    r"(?:换带到|换带至|转带到|转带至|转成|转为|转换到|转换成|转换为|投影到|投影至|转到|转回|还原为|反算为|反算成|反算|"
     r"改成|改为|换成|采用|用|目标(?:投影|坐标系)(?:是|为|:)?|输出坐标系(?:是|为|:)?)?"
 )
 DATUM = r"(?:cgcs|国家)?2000(?:坐标系)?"
 STRIP = rf"(?:{DATUM})?(?:三|3)度分?带(?:坐标)?"
+SIX = rf"(?:{DATUM})?(?:六|6)度分?带(?:坐标)?"
 VALUE = r"(?:[1-9][0-9]{1,2}|[零一二三四五六七八九十百]{2,6})"
 CENTRE = rf"(?:(?:中央经线|中央子午线)(?:是|为|:)?|东经)?(?P<lon>{VALUE})(?:度|°)"
 ZONE = rf"第?(?P<zone>{VALUE})带"
@@ -80,6 +81,15 @@ def _project(meridian: int, prefix: bool, title: str = zh.PROJECTION_TITLE) -> t
     return "project", {"meridian": meridian, "prefix": prefix, "title": title}
 
 
+def _six(meridian: int, prefix: bool, title: str = zh.SIX_TITLE) -> tuple[str, Json]:
+    projected_code(meridian, prefix, 6)
+    return "project", {"meridian": meridian, "prefix": prefix, "title": title, "width": 6}
+
+
+def _six_meridian(m: re.Match[str]) -> int:
+    return _meridian(m) if m["lon"] else 2 * _meridian(m) - 3
+
+
 def _utm(code: int) -> tuple[str, Json]:
     label = str(code % 100) + ("S" if code >= 32700 else "N")
     title = zh.WGS_TITLE if code == 4326 else zh.UTM_TITLE.format(zone=label)
@@ -128,11 +138,17 @@ def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
         meridian, prefix = projection_parameters(int(code[1]))
         if code["prefix"] and (code["prefix"] in WITH) != prefix:
             raise Issue("target_conflict")
+        if 4491 <= int(code[1]) <= 4512:
+            return _six(meridian, prefix)
         return _project(meridian, prefix)
     if re.fullmatch(START + rf"(?:{DATUM})?(?:经纬度|经纬度坐标|经度纬度|地理坐标)", text):
         return "geographic", {"title": zh.GEO_TITLE, "target": 4490}
     if re.fullmatch(START + DATUM + r"(?:坐标)?", text):
         return "ask_crs", {}
+    if ask := re.fullmatch(START + SIX + SUFFIX, text):
+        return "ask_meridian", {"width": 6, "prefix": ask["prefix"] in WITH}
+    if six := re.fullmatch(START + SIX + rf",?(?:{CENTRE}|{ZONE})" + SUFFIX, text):
+        return _six(_six_meridian(six), six["prefix"] in WITH)
     if ask := re.fullmatch(START + STRIP + SUFFIX, text):
         return "ask_meridian", {"prefix": ask["prefix"] in WITH}
     if direct := re.fullmatch(START + STRIP + rf",?(?:{CENTRE}|{ZONE})" + SUFFIX, text):
@@ -142,6 +158,8 @@ def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
         if answer:
             prefix = answer["prefix"] in WITH if answer["prefix"] else old.get("prefix", False)
             title = old["title"] if "meridian" in old else zh.PROJECTION_TITLE
+            if old.get("width") == 6:
+                return _six(_six_meridian(answer), prefix, old.get("title", zh.SIX_TITLE))
             return _project(_meridian(answer), prefix, title)
     if "meridian" in old and text in (*WITH, *WITHOUT):
         return "project", old | {"prefix": text in WITH}

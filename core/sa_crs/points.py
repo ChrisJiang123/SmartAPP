@@ -16,13 +16,21 @@ class EN:
     north: float
 
 
-def projected_code(meridian: int, prefix: bool) -> int:
-    if meridian % 3 or not 75 <= meridian <= 135:
+def projected_code(meridian: int, prefix: bool, width: int = 3) -> int:
+    # EPSG 4491–4501 have the zone in the easting, 4502–4512 omit it.
+    if width == 6:
+        if meridian % 6 != 3 or not 75 <= meridian <= 135:
+            raise Issue("six_band")
+        return (4491 if prefix else 4502) + (meridian - 75) // 6
+    if width != 3 or meridian % 3 or not 75 <= meridian <= 135:
         raise Issue("band")
     return (4513 if prefix else 4534) + meridian // 3 - 25
 
 
 def projection_parameters(code: int) -> tuple[int, bool]:
+    if 4491 <= code <= 4512:
+        numbered = code <= 4501
+        return 75 + (code - (4491 if numbered else 4502)) * 6, numbered
     if not 4513 <= code <= 4554:
         raise Issue("target_code")
     with_zone = code <= 4533

@@ -268,7 +268,7 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "crs.project": Command(
         "坐标转换",
-        "将 CGCS2000 点坐标转换到指定三度带。",
+        zh.STRIP_DESCRIPTION,
         project,
         ProjectionQuery,
         True,

@@ -6,7 +6,7 @@ from sa_spec.models import Issue, is_utm
 
 
 def to_geo(code: int) -> int:
-    if code == 4490 or 4513 <= code <= 4554:
+    if 4490 <= code <= 4554:
         return 4490
     if code in (4326, 3857) or is_utm(code):
         return 4326
@@ -22,6 +22,10 @@ def require_transform(source: int, target: int) -> None:
 
 
 def expected_prefix(code: int) -> int | None:
+    if 4491 <= code <= 4501:
+        return 13 + code - 4491
+    if 4502 <= code <= 4512:
+        return 0
     if 4513 <= code <= 4533:
         return code - 4513 + 25
     if 4534 <= code <= 4554:

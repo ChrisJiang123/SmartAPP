@@ -6,7 +6,7 @@ from sa_spec import zh
 from sa_spec.models import File, Json
 from sa_spec.provenance import resolved_params, verify_origins
 
-from sa_agent.coordinates import CENTRE, LOCAL_FIELDS, PREFIX, STRIP, ZONE
+from sa_agent.coordinates import CENTRE, LOCAL_FIELDS, PREFIX, SIX, STRIP, ZONE
 from sa_agent.origins import fragments
 
 
@@ -53,7 +53,9 @@ def projection_origins(
             continue
         code = re.search(r"epsg:?[1-9]\d{3,4}", clean)
         suffix = re.search(PREFIX + "$", clean)
-        strip = re.search(STRIP, clean)
+        strip = re.search(SIX if query.get("width") == 6 else STRIP, clean)
+        if query.get("width") == 6 and (evidence := code or strip):
+            explicit("width", quote(word, offsets, evidence), 6)
         if code or strip or "target" in query:
             records.pop("title", None)
         if "target" in query:
@@ -67,7 +69,11 @@ def projection_origins(
             if requested := suffix or code:
                 explicit("prefix", quote(word, offsets, requested), query["prefix"])
             elif (strip or "prefix" not in records) and not query["prefix"]:
-                records["prefix"] = {"source": "default", "reason": zh.ORIGIN_PREFIX, "value": False}
+                records["prefix"] = {
+                    "source": "default",
+                    "reason": zh.SIX_DEFAULT if query.get("width") == 6 else zh.ORIGIN_PREFIX,
+                    "value": False,
+                }
     for name, value in query.items():
         if name in records:
             continue
