@@ -157,6 +157,11 @@ def project(
         result={
             "analysis": "projection",
             "query": q.model_dump(exclude_none=True),
+            **(
+                {"returnCommand": "crs.utm" if utm else "crs.web"}
+                if layer.code == target == 4326
+                else {}
+            ),
             "sourceCrs": layer.code,
             "unit": "degree" if target in (4490, 4326) else "m",
             "crs": target,

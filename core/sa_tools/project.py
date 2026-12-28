@@ -12,7 +12,8 @@ from uuid import uuid4
 
 from sa_data.csv_points import convert
 from sa_data.shp import normalize
-from sa_spec.models import File, Issue, Json
+from sa_spec import zh
+from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins
 
 
@@ -142,6 +143,74 @@ def with_readings(
     return [s | {"reading": by_name[s["name"]]} if s["name"] in by_name else s for s in sources]
 
 
+def _command(result: Json) -> str:
+    params = result["query"]
+    match result.get("analysis"):
+        case "projection":
+            if "central" in params:
+                return "crs.custom"
+            if "meridian" in params:
+                return "crs.project"
+            if result["crs"] == 4490:
+                return "crs.geographic"
+            if is_utm(result["crs"]) or is_utm(result.get("sourceCrs", 0)):
+                return "crs.utm"
+            if result["crs"] == result.get("sourceCrs") == 4326:
+                # A return uses the original geographic input. Earlier projects
+                # only distinguished the two routes by the Web Mercator notice.
+                route = result.get("returnCommand")
+                if route is None:
+                    return "crs.web" if zh.WEB_NOTE in result.get("notices", []) else "crs.utm"
+                if route not in ("crs.web", "crs.utm"):
+                    raise Issue("integrity")
+                return str(route)
+            if result["crs"] in (3857, 4326):
+                return "crs.web"
+        case "survey":
+            return "survey.helmert" if "variant" in params else "survey.fit"
+        case "buffer":
+            return "gis.buffer"
+        case "near":
+            return "gis.near"
+        case "change":
+            return "rs.zonal" if "zonal" in result else "rs.change"
+        case "ndvi":
+            return "rs.ndvi"
+    raise Issue("integrity")
+
+
+def _unchanged(result: Json) -> str:
+    # Titles and the evidence for the new title are allowed to differ.
+    body = {k: v for k, v in result.items() if k not in {"query", "origins"}}
+    body["query"] = {k: v for k, v in result["query"].items() if k != "title" and v is not None}
+    return json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False)
+
+
+def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: Json) -> None:
+    cmd = row["command"]
+    if cmd is None:
+        # Versions before action recording remain readable and marked as legacy.
+        return
+    if not isinstance(result, dict) or not isinstance(result.get("query"), dict):
+        raise Issue("integrity")
+    if cmd != "map.rename":
+        if cmd != _command(result):
+            raise Issue("integrity")
+        return
+    parent = db.execute(
+        "SELECT dataset,result FROM versions WHERE chat=? AND num=?", (chat, row["parent"])
+    ).fetchone()
+    if not parent or parent["dataset"] != row["dataset"]:
+        raise Issue("integrity")
+    previous = json.loads(parent["result"])
+    if (
+        not isinstance(previous, dict)
+        or not isinstance(previous.get("query"), dict)
+        or _unchanged(previous) != _unchanged(result)
+    ):
+        raise Issue("integrity")
+
+
 @dataclass(frozen=True)
 class ProjectRef:
     path: Path
@@ -228,6 +297,7 @@ class ProjectRef:
             if dataset not in verified:
                 verified[dataset] = checked_sources(db, dataset)
             result = json.loads(row["result"])
+            verify_action(db, self.chat, row, result)
             if "origins" in result:
                 verify_origins(result["origins"], resolved_params(result), entries)
             chain.append(

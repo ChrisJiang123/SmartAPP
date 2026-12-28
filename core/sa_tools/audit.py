@@ -11,7 +11,7 @@ from typing import Literal
 from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins
 
-from sa_tools.project import ProjectRef, checked_sources, with_readings
+from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
 
 
 def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -107,6 +107,7 @@ def _check(
             or "crs" not in result
         ):
             raise Issue("integrity")
+        verify_action(db, chat, row, result)
         if bundle := _expected_bundle(result):
             expected[n] = bundle
         with_readings(db, dataset, result, inputs[dataset], readings)
