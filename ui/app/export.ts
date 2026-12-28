@@ -18,6 +18,13 @@ export async function download(data:MapData,key:string){
     save(await response.blob(),'SmartApp-NDVI-v'+data.version+'.tif')
     return
   }
+  if(data.analysis==='survey'){
+    const fields=Object.keys(t.fitLabels) as (keyof typeof t.fitLabels)[]
+    const header=[t.pointId,t.role,t.pointEast,t.pointNorth,t.deltaE,t.deltaN,t.deltaH,t.horizontal,t.locationLabel,t.outsideM,t.pointSource,t.heightDatum,...fields.map(k=>t.fitLabels[k]),t.explore]
+    const rows=data.rows.map(r=>[cell(r.id),cell(r.role==='control'?t.control:t.checkPoint),r.east,r.north,r.deltaE,r.deltaN,r.deltaH,r.horizontal,cell(t.locations[r.position]),r.outsideM,cell('EPSG:'+data.crs),cell(data.query.datum),...fields.map(k=>data.fit[k]),cell(t.note)].join(','))
+    save(new Blob(['\ufeff',[header.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}),t.residualCsv+'-v'+data.version+'.csv')
+    return
+  }
   const split=data.analysis==='buffer'
   const table=data.analysis==='projection'?
     [[t.pointId,data.unit==='degree'?t.longitude:t.pointEast,data.unit==='degree'?t.latitude:t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore],

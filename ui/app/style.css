@@ -68,6 +68,8 @@ details[open] summary::after{transform:rotate(135deg)}
 .actions{display:flex;gap:18px;margin-top:7px;font-size:14px}
 .actions button{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .table{border-top:1px solid var(--line);padding:8px 14px}
+.legend i.survey-control,.legend i.survey-check,.legend i.survey-outside{width:9px;height:9px;border-radius:50%;background:#247db4}
+.legend i.survey-check{background:#278966}.legend i.survey-outside{background:#de6735}
 .legend .ndvi-scale i{display:inline-block;width:96px;height:9px;border-radius:2px;background:linear-gradient(90deg,#24659d,#aeccd7,#f5e7bb,#82b76d,#0f6349)}
 .scroll{overflow:auto;max-height:250px}
 table{border-collapse:collapse;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;width:100%;text-align:right}

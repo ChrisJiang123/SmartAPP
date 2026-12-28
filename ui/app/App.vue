@@ -6,6 +6,7 @@ import {t} from './zh'
 import {download} from './export'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
+import SurveyResults from './SurveyResults.vue'
 import Bands from './Bands.vue'
 import Lineage from './Lineage.vue'
 import Preferences from './Preferences.vue'
@@ -25,7 +26,7 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const hint=computed(()=>busy.value?t.steer:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='ndvi'?t.ndviHint:current.value?.analysis==='projection'?(current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
+const hint=computed(()=>busy.value?t.steer:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
 const choices=computed(()=>files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
@@ -286,7 +287,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
@@ -294,7 +295,8 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </div>
                   </div>
                 </div>
-                <details v-if="current.analysis==='ndvi'" class="table" @toggle="bottom">
+                <SurveyResults v-if="current.analysis==='survey'" :data="current" @resize="bottom"/>
+                <details v-else-if="current.analysis==='ndvi'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll"><table><tbody>
                     <tr v-for="(label,field) in t.ndviFields" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>

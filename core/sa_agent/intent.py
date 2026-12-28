@@ -52,6 +52,15 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"(?:红光|红光波段)(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段),?近红外(?:波段)?(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段)",
         raw,
     )
+    survey = re.fullmatch(
+        r"(?:(?:epsg:?([1-9][0-9]{3,4})),?(椭球高|1985国家高程基准|同一项目独立高程),?)?(?:请|帮我)?(?:解算|计算|求|求解|拟合)?(?:平面)?四参数(?:解算|拟合|平差)?",
+        raw,
+    )
+    if survey:
+        if survey[1]:
+            datum = "1985 国家高程基准" if survey[2] == "1985国家高程基准" else survey[2]
+            return Intent("survey", {"epsg": int(survey[1]), "datum": datum})
+        return Intent("survey", {})
     if manual:
         return Intent("bands", {"red_band": int(manual[1]), "nir_band": int(manual[2])})
     if trace := lineage_request(clean):
@@ -80,7 +89,13 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     command = coordinate_request(raw, old)
     if command:
         return Intent(*command)
-    if old.get("target") == 4490 or old.get("needMeridian") or "meridian" in old or "red_band" in old:
+    if (
+        old.get("target") == 4490
+        or old.get("needMeridian")
+        or "meridian" in old
+        or "red_band" in old
+        or "datum" in old
+    ):
         old = {}
     if re.search(
         "不要|不算|以外|之外|超过|不少于|以北|以南|北边|南边|面积大|面积小|公顷|删除|删掉|标题|平方|以[上下]|[-−负]|[0-9]e[+0-9]",

@@ -9,12 +9,16 @@ class Strict(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
 
 
+type HeightDatum = Literal["1985 国家高程基准", "椭球高", "同一项目独立高程"]
+
+
 class File(Strict):
     name: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
     codec: Literal["utf-8", "gbk", "gb18030"] | None = None
     source_epsg: int | None = Field(default=None, gt=0, le=99999)
     xy_order: Literal["EN", "NE"] | None = None
+    height_datum: HeightDatum | None = None
 
 
 class BandQuery(Strict):
@@ -36,6 +40,12 @@ class Titled(Strict):
         if not s.strip() or not s.isprintable():
             raise ValueError
         return s.strip()
+
+
+class SurveyQuery(Titled):
+    title: str = Field(default="平面四参数", min_length=1, max_length=64)
+    epsg: int | None = Field(default=None, gt=0, le=99999)
+    datum: HeightDatum | None = None
 
 
 class NdviQuery(Titled):

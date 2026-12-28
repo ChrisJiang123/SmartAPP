@@ -65,7 +65,29 @@ BAND_ORIGINS = {
     "wavelength": "文件内 Sentinel-2A 的中心波长和标签",
 }
 BAND_STATS = "统计使用原始像元值，排除无效值和文件声明的空值，未进行定标。"
+SURVEY_SOURCE_ROLE = "源坐标"
+SURVEY_REFERENCE_ROLE = "参考坐标"
+SURVEY_BAD_UNIT = "点 {name} 的{role}疑似经纬度，这里需要米制投影坐标。"
+SURVEY_SWAPPED = "点 {name} 的{role}东西和南北方向疑似颠倒，请按原始资料核对。"
+SURVEY_OUT_OF_BOUNDS = "点 {name} 的{role}不在投影适用范围内，请复核坐标系和投影带。"
+SURVEY_HEIGHT = "{name} 的源点与参考点采用哪个共同高程基准？"
+SURVEY_DATUMS = {v: v for v in ("1985 国家高程基准", "椭球高", "同一项目独立高程")}
+SURVEY_EPSG = "请提供 {name} 源点与参考点共同使用的米制投影 EPSG 编号。"
+SURVEY_LOAD = "{name}，编码 {encoding}。源点和参考点采用 EPSG:{epsg}，高程为{datum}。"
+SURVEY_STEPS = ["读取点对", "核对坐标与点位分布", "拟合并独立检查", "保存检核结果"]
+SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
+SURVEY_OUTSIDE = "{count} 个检查点位于控制点凸包之外，最大外推距离 {distance:.3f} 米。"
+SURVEY_SUMMARY = (
+    "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米。"
+)
+SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
 ERRORS = {
+    "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
+    "survey_rows": "点对数据有误，未进行拟合。",
+    "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
+    "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
+    "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
+    "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
     "grid": "需要具有有效投影坐标、北向上且无旋转的单景 GeoTIFF，请核对投影编号和影像范围。",
     "grid_size": "当前仅支持最多 32 个波段、单边不超过 16384 且总像元数不超过 16777216 的影像。",
     "calibration": "波段缩放、偏移或单位无法用于一致的定标，请核对影像。",

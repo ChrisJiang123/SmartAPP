@@ -15,7 +15,12 @@ export type NdviMap=Base & {
   query:{title:string; red_band:number; nir_band:number}
   stats:Record<string,number>
 }
-export type MapData = PointMap | NdviMap | Base & {
+export type SurveyMap=Base & {
+  analysis:'survey'; hull:number[][]; query:{title:string;epsg:number;datum:string}
+  stats:Record<string,number>; fit:Record<string,number|number[]>
+  rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
+}
+export type MapData = PointMap | NdviMap | SurveyMap | Base & {
   query:{title:string; radius:number; side:'all'|'east'|'west'}
   analysis?:'near'|'buffer'
   area:number; mu:number; rows: Row[]

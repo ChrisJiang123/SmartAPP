@@ -1,0 +1,245 @@
+"""Least-squares 2D similarity on common points, with independent check residuals."""
+
+import io
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+import shapely as sh  # type: ignore[import-untyped]
+from numpy.typing import NDArray
+from pyproj.exceptions import ProjError
+from sa_crs.plane import OutOfExtent, check_locations
+from sa_spec import zh
+from sa_spec.models import File, Issue, Json, Reply, SurveyQuery
+
+from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
+
+FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
+LEGACY = ("id", "role", "x", "y", "z", "ref_x", "ref_y", "ref_z")
+type Matrix = NDArray[np.float64]
+
+
+@dataclass(frozen=True)
+class PointPair:
+    name: str
+    role: str
+    east: float
+    north: float
+    height: float
+    ref_east: float
+    ref_north: float
+    ref_height: float
+
+
+def read_pairs(file: File) -> tuple[list[PointPair], str]:
+    encoding, text = decode_table(file)
+    reader = io.StringIO(text, newline="")
+    try:
+        names = [v.casefold() for v in read_line(reader.readline())]
+    except Issue as exc:
+        raise Issue("survey_header") from exc
+    columns = FIELDS
+    if len(names) != len(FIELDS):
+        raise Issue("survey_header")
+    if set(names) == set(LEGACY):
+        if not file.xy_order:
+            raise CsvChoice("xy_order", file.name, zh.CSV_AXIS_OPTIONS)
+        columns = (
+            LEGACY if file.xy_order == "EN" else ("id", "role", "y", "x", "z", "ref_y", "ref_x", "ref_z")
+        )
+    elif set(names) != set(FIELDS):
+        raise Issue("survey_header")
+    order = [names.index(col) for col in columns]
+    rows = []
+    ids: set[str] = set()
+    source: set[tuple[float, float]] = set()
+    target: set[tuple[float, float]] = set()
+    errors = []
+    for i, line in enumerate(reader, 2):
+        if i > 10001:
+            raise Issue("survey_count")
+        try:
+            fields = read_line(line)
+            if len(fields) != 8:
+                raise Issue("survey_rows")
+            name, role, *raw = [fields[j] for j in order]
+            if not name or not name.isprintable() or name in ids or role not in ("control", "check"):
+                raise Issue("survey_rows")
+            if not all(NUMBER.fullmatch(s) and math.isfinite(float(s)) for s in raw):
+                raise Issue("survey_rows")
+            e, n, h, re, rn, rh = map(float, raw)
+            if (e, n) in source or (re, rn) in target:
+                raise Issue("survey_rows")
+            ids.add(name)
+            source.add((e, n))
+            target.add((re, rn))
+            rows.append(PointPair(name, role, e, n, h, re, rn, rh))
+        except Issue:
+            errors.append(zh.SURVEY_ISSUE.format(line=i))
+    if errors:
+        raise RowErrors(len(errors), errors[:8])
+    return rows, encoding
+
+
+def positions(source: Matrix, controls: int) -> tuple[list[str], list[float], list[list[float]]]:
+    hull = sh.convex_hull(sh.multipoints(source[:controls, :2]))
+    if not hull.is_valid or hull.area <= 0:
+        raise Issue("survey_degenerate")
+    points = sh.points(source[controls:, :2])
+    covered = sh.covers(hull, points)
+    inside = sh.contains(hull, points)
+    labels = np.where(inside, "inside", np.where(covered, "boundary", "outside"))
+    distances = sh.distance(hull, points)
+    return labels.tolist(), distances.tolist(), sh.get_coordinates(hull).tolist()
+
+
+def solve(rows: list[PointPair]) -> tuple[Json, Json, list[Json], list[list[float]]]:
+    count = sum(r.role == "control" for r in rows)
+    if min(count, len(rows) - count) < 3:
+        raise Issue("survey_count")
+    rows = sorted(rows, key=lambda row: row.role != "control")
+    src = np.array([(r.east, r.north, r.height) for r in rows], dtype=np.float64)
+    dst = np.array([(r.ref_east, r.ref_north, r.ref_height) for r in rows], dtype=np.float64)
+    # Thresholds and minimum group sizes are preserved from the archived survey reader and fitter.
+    for points in (src, dst):
+        for group in (points[:count, :2], points[count:, :2]):
+            s = np.linalg.svd(group - group.mean(axis=0), compute_uv=False)
+            if s[0] < 1e-6 or s[1] / s[0] < 1e-6:
+                raise Issue("survey_degenerate")
+    start = src[:count].mean(axis=0)
+    end = dst[:count].mean(axis=0)
+    centered = src - start
+    reference = dst - end
+    xy = centered[:, 0] + 1j * centered[:, 1]
+    ref = reference[:, 0] + 1j * reference[:, 1]
+    factor = np.vdot(xy[:count], ref[:count]) / np.vdot(xy[:count], xy[:count])
+    if not np.isfinite(factor) or abs(factor) < 1e-10:
+        raise Issue("survey_degenerate")
+    shift = complex(*end[:2]) - factor * complex(*start[:2])
+    dh = float(end[2] - start[2])
+    fit = {
+        "a": float(factor.real),
+        "b": float(factor.imag),
+        "scale": float(abs(factor)),
+        "angle": float(np.angle(factor, deg=True)),
+        "dh": dh,
+        "translationE": float(shift.real),
+        "translationN": float(shift.imag),
+        "sourceOrigin": start[:2].tolist(),
+        "targetOrigin": end[:2].tolist(),
+    }
+    residual = xy * factor - ref
+    dz = src[:, 2] + dh - dst[:, 2]
+    horizontal = np.abs(residual)
+    labels, distances, hull = positions(src, count)
+    result = []
+    for i, row in enumerate(rows):
+        result.append(
+            {
+                "id": row.name,
+                "role": row.role,
+                "east": row.east,
+                "north": row.north,
+                "deltaE": float(residual[i].real),
+                "deltaN": float(residual[i].imag),
+                "deltaH": float(dz[i]),
+                "horizontal": float(horizontal[i]),
+                "position": "control" if i < count else labels[i - count],
+                "outsideM": 0.0 if i < count else distances[i - count],
+            }
+        )
+
+    def rms(values: Matrix) -> float:
+        return float(np.sqrt(np.mean(values**2)))
+
+    stats = {
+        "controls": count,
+        "checks": len(rows) - count,
+        "controlRmse": rms(horizontal[:count]),
+        "checkRmse": rms(horizontal[count:]),
+        "controlHeight": rms(dz[:count]),
+        "checkHeight": rms(dz[count:]),
+        "outside": labels.count("outside"),
+        "maxOutside": max(distances),
+    }
+    return fit, stats, result, hull
+
+
+class CoordinateIssue(Issue):
+    def __init__(self, notice: str):
+        super().__init__("survey_extent")
+        self.notice = notice
+
+
+def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
+    east = [r.ref_east if reference else r.east for r in rows]
+    north = [r.ref_north if reference else r.north for r in rows]
+    role = zh.SURVEY_REFERENCE_ROLE if reference else zh.SURVEY_SOURCE_ROLE
+    try:
+        check_locations(code, east, north)
+    except OutOfExtent as exc:
+        i = exc.index
+        problem = zh.SURVEY_OUT_OF_BOUNDS
+        if abs(east[i]) <= 180 and abs(north[i]) <= 90:
+            problem = zh.SURVEY_BAD_UNIT
+        else:
+            try:
+                check_locations(code, [north[i]], [east[i]])
+            except (Issue, ProjError):
+                pass
+            else:
+                problem = zh.SURVEY_SWAPPED
+        raise CoordinateIssue(problem.format(name=rows[i].name, role=role)) from exc
+    except (Issue, ProjError) as exc:
+        raise Issue("survey_extent") from exc
+
+
+def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 1 or not files[0].name.lower().endswith(".csv"):
+        raise Issue("survey_header")
+    step(0)
+    f = files[0]
+    rows, encoding = read_pairs(f)
+    code = q.epsg or f.source_epsg
+    if code is None:
+        raise CsvChoice("source_epsg", f.name, {})
+    if q.epsg and f.source_epsg and q.epsg != f.source_epsg:
+        raise Issue("survey_extent")
+    if len(rows) < 6:
+        raise Issue("survey_count")
+    if code in (4490, 4326):
+        raise Issue("survey_extent")
+    verify_pairs(code, rows, reference=False)
+    verify_pairs(code, rows, reference=True)
+    datum = q.datum or f.height_datum
+    if not datum:
+        raise CsvChoice("height_datum", f.name, zh.SURVEY_DATUMS)
+    step(1)
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            fit, stats, summary, hull = solve(rows)
+    except (np.linalg.LinAlgError, FloatingPointError) as exc:
+        raise Issue("survey_degenerate") from exc
+    step(2)
+    notes = [
+        zh.SURVEY_LOAD.format(name=f.name, encoding=encoding.upper(), epsg=code, datum=datum),
+        zh.SURVEY_METHOD,
+    ]
+    if stats["outside"]:
+        notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
+    return Reply(
+        outcome="changed",
+        notices=notes,
+        result={
+            "analysis": "survey",
+            "crs": code,
+            "mode": "explore",
+            "count": len(rows),
+            "rows": summary,
+            "fit": fit,
+            "stats": stats,
+            "hull": hull,
+            "query": {"title": q.title, "epsg": code, "datum": datum},
+        },
+    )

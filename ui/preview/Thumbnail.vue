@@ -18,7 +18,7 @@ function render(){
     img.src=d.preview
     return
   }
-  if(d.analysis==='projection'){
+  if(d.analysis==='projection'||d.analysis==='survey'){
     let minE=Infinity,minN=Infinity,maxE=-Infinity,maxN=-Infinity
     for(const row of d.rows){
       minE=Math.min(minE,row.east);maxE=Math.max(maxE,row.east)

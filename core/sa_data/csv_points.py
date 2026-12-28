@@ -27,7 +27,7 @@ NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 class CsvChoice(Issue):
     def __init__(self, kind: str, name: str, options: dict[str, str]):
         super().__init__(kind)
-        self.choice = {"kind": kind, "name": name, "options": options}
+        self.choice: Json = {"kind": kind, "name": name, "options": options}
 
 
 class RowErrors(Issue):
@@ -107,7 +107,7 @@ def _columns(names: list[str], file: File) -> Columns:
     return Columns(key, e, n, crs, kind)
 
 
-def _read_line(line: str) -> list[str]:
+def read_line(line: str) -> list[str]:
     if len(line) > MAX_LINE:
         raise Issue("length")
     try:
@@ -116,7 +116,7 @@ def _read_line(line: str) -> list[str]:
         raise Issue("quote") from exc
 
 
-def _decode(file: File) -> tuple[str, str]:
+def decode_table(file: File) -> tuple[str, str]:
     try:
         raw = base64.b64decode(file.content, validate=True)
     except ValueError as exc:
@@ -150,7 +150,7 @@ def _decode(file: File) -> tuple[str, str]:
         for codec, text in candidates.items():
             try:
                 first = io.StringIO(text, newline="").readline(MAX_LINE + 1)
-                _columns(_read_line(first), file)
+                _columns(read_line(first), file)
             except CsvChoice:
                 pass
             except Issue:
@@ -169,10 +169,10 @@ def _decode(file: File) -> tuple[str, str]:
 
 
 def convert(file: File) -> tuple[File, str]:
-    encoding, text = _decode(file)
+    encoding, text = decode_table(file)
     stream = io.StringIO(text, newline="")
     try:
-        header = _read_line(stream.readline(MAX_LINE + 1))
+        header = read_line(stream.readline(MAX_LINE + 1))
     except Issue as exc:
         raise Issue("csv_header") from exc
     columns = _columns(header, file)
@@ -185,7 +185,7 @@ def convert(file: File) -> tuple[File, str]:
     failures = 0
     for line_no, line in enumerate(stream, 2):
         try:
-            row = _read_line(line)
+            row = read_line(line)
             if len(row) != len(header):
                 raise Issue("width")
             key = row[columns.key]

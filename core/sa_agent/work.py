@@ -4,7 +4,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sa_spec import zh
-from sa_spec.models import File, GeographicQuery, Issue, Json, NdviQuery, ProjectionQuery, Query, Reply
+from sa_spec.models import (
+    File,
+    GeographicQuery,
+    Issue,
+    Json,
+    NdviQuery,
+    ProjectionQuery,
+    Query,
+    Reply,
+    SurveyQuery,
+)
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
@@ -18,7 +28,7 @@ class NeedsInput(Exception):
 
 def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     kind = last.get("choiceKind", "codec")
-    if kind not in {"source_epsg", "xy_order", "codec"}:
+    if kind not in {"source_epsg", "xy_order", "codec", "height_datum"}:
         raise Issue("integrity")
     options = last["options"]
     keys: list[str] = last.get("choiceValues") or last.get("codecs") or []
@@ -33,6 +43,10 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
         value = int(match[1])
     else:
         value = raw.upper() if kind == "xy_order" else raw.lower()
+        if kind == "height_datum":
+            value = "1985 国家高程基准" if raw.replace(" ", "") == "1985国家高程基准" else raw
+            if value not in keys:
+                raise Issue("survey_height")
         if value not in keys:
             raise Issue("csv_axes" if kind == "xy_order" else "encoding")
     if sum(f.name == last["pickFile"] for f in inputs) != 1:
@@ -98,7 +112,9 @@ class Service:
                 if job.stopped.is_set():
                     raise Cancelled
                 steps = (
-                    zh.NDVI_STEPS
+                    zh.SURVEY_STEPS
+                    if job.plan and job.plan.action == "survey"
+                    else zh.NDVI_STEPS
                     if job.plan and job.plan.action == "ndvi"
                     else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
@@ -353,7 +369,9 @@ class Service:
                         raise Issue("unknown")
                     out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
                     model = (
-                        NdviQuery
+                        SurveyQuery
+                        if current.get("analysis") == "survey"
+                        else NdviQuery
                         if current.get("analysis") == "ndvi"
                         else GeographicQuery
                         if current.get("crs") == 4490
@@ -363,6 +381,13 @@ class Service:
                     )
                     out["query"] = model.model_validate(plan.query).model_dump()
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
+                elif plan.action == "survey":
+                    response = command("survey.fit", plan.query, files)
+                    out = response.result
+                    out.update(notices=response.notices, losses=response.losses, demo=False)
+                    entry["answer"] = zh.SURVEY_SUMMARY.format(**out["stats"])
+                    if out["stats"]["outside"]:
+                        entry["answer"] += response.notices[-1]
                 elif plan.action in ("project", "geographic"):
                     response = command(
                         "crs.project" if plan.action == "project" else "crs.geographic",
@@ -411,6 +436,7 @@ class Service:
                     output=out,
                     demo=demo,
                     command={
+                        "survey": "survey.fit",
                         "project": "crs.project",
                         "geographic": "crs.geographic",
                         "rename": "map.rename",
@@ -422,9 +448,13 @@ class Service:
             choice = exc.choice
             options = choice["options"]
             entry.update(
-                answer={"source_epsg": zh.CSV_SOURCE, "xy_order": zh.CSV_AXIS}.get(
-                    choice.get("kind", "codec"), zh.PICK_CODEC
-                ).format(name=choice["name"]),
+                answer={
+                    "source_epsg": zh.SURVEY_EPSG
+                    if job.plan and job.plan.action == "survey"
+                    else zh.CSV_SOURCE,
+                    "height_datum": zh.SURVEY_HEIGHT,
+                    "xy_order": zh.CSV_AXIS,
+                }.get(choice.get("kind", "codec"), zh.PICK_CODEC).format(name=choice["name"]),
                 pickFile=choice["name"],
                 options=list(options.values())
                 if "kind" in choice
@@ -450,6 +480,7 @@ class Service:
                         "crs",
                         "prefix",
                         "csv_units",
+                        "survey_extent",
                         "axes",
                         "projected_axes",
                         "source_extent",

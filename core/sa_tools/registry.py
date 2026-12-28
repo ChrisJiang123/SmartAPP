@@ -11,6 +11,7 @@ from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
+from sa_data.survey import CoordinateIssue, survey
 from sa_spec.models import (
     BandQuery,
     File,
@@ -23,6 +24,7 @@ from sa_spec.models import (
     Query,
     Reply,
     Strict,
+    SurveyQuery,
 )
 
 from sa_tools.project import ProjectRef
@@ -49,6 +51,15 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "survey.fit": Command(
+        "平面四参数",
+        "仅按控制点拟合平面相似变换与高程平移，使用独立检查点检核。",
+        survey,
+        SurveyQuery,
+        True,
+        ("survey_table",),
+        (1,),
+    ),
     "rs.ndvi": Command(
         "植被指数",
         "计算单景 GeoTIFF 的 NDVI，保留原网格和空值。",
@@ -158,7 +169,7 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
-        if command in {"rs.bands", "rs.ndvi"}:
+        if command in {"rs.bands", "rs.ndvi", "survey.fit"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             raise Issue("raster")
@@ -173,11 +184,16 @@ def execute(
         reply = item_spec.handler(query, inputs, step)
         reply.notices.extend(notes)
         return reply
+    except CoordinateIssue as exc:
+        return Reply(error=str(exc), notices=[exc.notice])
     except RowErrors as exc:
-        return Reply(error="csv_rows", notices=exc.notices)
+        return Reply(error="survey_rows" if command == "survey.fit" else "csv_rows", notices=exc.notices)
     except CsvChoice as exc:
         return Reply(
-            error="csv_source" if exc.choice["kind"] == "source_epsg" else "csv_axes", choice=exc.choice
+            error={"source_epsg": "csv_source", "height_datum": "survey_height"}.get(
+                exc.choice["kind"], "csv_axes"
+            ),
+            choice=exc.choice,
         )
     except EncodingChoice as exc:
         return Reply(error="encoding", choice={"name": exc.name, "options": exc.choices})
