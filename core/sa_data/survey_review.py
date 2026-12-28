@@ -3,6 +3,7 @@
 import math
 from typing import TYPE_CHECKING
 
+import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from sa_spec.models import Issue, Json
 
@@ -14,6 +15,35 @@ def match(record: Json, key: str, expected: object) -> None:
     actual = record.get(key)
     if type(actual) is not type(expected) or actual != expected:
         raise Issue("survey_review")
+
+
+def review_residuals(stats: Json, rows: list[Json], *, spatial: bool) -> None:
+    """Check the displayed residuals against each summary, separately for each role."""
+    names = ["deltaE", "deltaN", "deltaH", "horizontal"]
+    if spatial:
+        names.append("spatial")
+    for group in ("control", "check"):
+        selected = [r for r in rows if r["role"] == group]
+        for row in selected:
+            if any(type(row.get(k)) is not float or not math.isfinite(row[k]) for k in names):
+                raise Issue("survey_review")
+            if spatial and row["spatial"] < 0:
+                raise Issue("survey_review")
+        data = np.array([[r[name] for r in selected] for name in names], dtype=np.float64)
+        lengths = np.hypot(data[0], data[1]) if spatial else np.abs(data[0] + 1j * data[1])
+        if not np.array_equal(lengths, data[3]):
+            raise Issue("survey_review")
+        measures = [(2, "Height", "Height"), (3, "Rmse", "Horizontal")]
+        if spatial:
+            measures.append((4, "Spatial", "Spatial"))
+        with np.errstate(over="ignore"):
+            for i, field, maximum in measures:
+                rms = float(np.sqrt(np.mean(data[i] ** 2)))
+                if not math.isfinite(rms):
+                    raise Issue("survey_review")
+                match(stats, group + field, rms)
+                if group == "check":
+                    match(stats, "maxCheck" + maximum, float(np.abs(data[i]).max()))
 
 
 def review_positions(

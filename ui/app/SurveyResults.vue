@@ -19,6 +19,7 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
   <details class="table residuals" @toggle="$emit('resize')">
     <summary data-control="step_toggle">{{t.residuals}}</summary>
     <p v-if="data.stats.hullArea!=null">{{t.reviewScope(value(data.stats.hullArea),data.stats.inside,data.stats.boundary,data.stats.outside)}}</p>
+    <p v-if="data.stats.maxCheckHorizontal!=null&&data.stats.maxCheckHeight!=null">{{t.checkPeaks(Number(data.stats.maxCheckHorizontal.toPrecision(6)),Number(data.stats.maxCheckHeight.toPrecision(6)),data.stats.maxCheckSpatial==null?null:Number(data.stats.maxCheckSpatial.toPrecision(6)))}}</p>
     <p v-if="data.query.variant">{{t.spatialScope}}</p>
     <p v-if="data.stats.spaceOutside!==undefined">{{data.stats.spaceOutside===null?t.flatScope:t.hullScope}}</p>
     <div class="scroll"><table>

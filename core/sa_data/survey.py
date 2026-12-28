@@ -16,7 +16,7 @@ from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
 
 from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
-from sa_data.survey_review import review_positions
+from sa_data.survey_review import review_positions, review_residuals
 
 FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
 LEGACY = ("id", "role", "x", "y", "z", "ref_x", "ref_y", "ref_z")
@@ -131,7 +131,10 @@ def solve(
         fit, delta = plane_fit(src, dst, count)
         error_3d = None
     dz = delta[:, 2]
-    horizontal = np.hypot(delta[:, 0], delta[:, 1])
+    # The archived plane fit uses NumPy's complex magnitude for peaks and RMSE.
+    horizontal = (
+        np.hypot(delta[:, 0], delta[:, 1]) if spatial else np.abs(delta[:, 0] + 1j * delta[:, 1])
+    )
     labels, distances, hull = positions(src, count)
     result: list[Json] = []
     for i, row in enumerate(rows):
@@ -163,6 +166,8 @@ def solve(
         "checkRmse": rms(horizontal[count:]),
         "controlHeight": rms(dz[:count]),
         "checkHeight": rms(dz[count:]),
+        "maxCheckHorizontal": float(horizontal[count:].max()),
+        "maxCheckHeight": float(np.abs(dz[count:]).max()),
         "outside": labels.count("outside"),
         "maxOutside": max(distances),
     }
@@ -170,6 +175,7 @@ def solve(
         stats.update(
             controlSpatial=rms(error_3d[:count]),
             checkSpatial=rms(error_3d[count:]),
+            maxCheckSpatial=float(error_3d[count:].max()),
             spaceOutside=None if "flat" in locations else locations.count("outside"),
         )
     return fit, stats, result, hull
@@ -267,6 +273,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         raise Issue("survey_extent") from exc
     step(2)
     stats.update(review_positions(rows, stats, summary, hull))
+    review_residuals(stats, summary, spatial=spatial is not None)
     notes = [
         zh.SURVEY_LOAD.format(name=f.name, encoding=encoding.upper(), epsg=code, datum=datum),
         zh.SURVEY_METHOD,
