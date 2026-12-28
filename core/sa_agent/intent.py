@@ -104,6 +104,15 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         raw,
     ):
         return Intent("recommend", {})
+    catalog = re.fullmatch(
+        r"(?:请|帮我)?(?:核对|查看|列出|检查)(?:一下)?(?:geopackage|gpkg)的?图层(?:目录)?"
+        r"(?:,?(?:源(?:坐标系)?|坐标系)epsg:?([1-9][0-9]{3,4}))?",
+        raw,
+    )
+    if catalog:
+        if re.search(r"\d\s+\d", clean):
+            raise Issue("number")
+        return Intent("catalog", {"source": int(catalog[1])} if catalog[1] else {})
     if request := inspection_request(clean):
         return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
@@ -125,7 +134,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     ):
         return Intent("parcel_check", {})
     if re.fullmatch(
-        r"(?:帮我|请)?(?:(?:这份数据|这张影像|这景影像)有什么问题|检查(?:一下)?(?:这份数据|(?:这张|这景)?影像)|影像体检|数据体检|检查数据|预检|看看数据有没有问题|数据检查|(?:查看|列出|检查)(?:geopackage|gpkg)?图层(?:目录)?|有哪些图层)",
+        r"(?:帮我|请)?(?:(?:这份数据|这张影像|这景影像)有什么问题|检查(?:一下)?(?:这份数据|(?:这张|这景)?影像)|影像体检|数据体检|检查数据|预检|看看数据有没有问题|数据检查|(?:查看|列出|检查)图层(?:目录)?|有哪些图层)",
         raw,
     ):
         return Intent("check", {})

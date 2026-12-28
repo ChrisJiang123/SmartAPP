@@ -214,6 +214,8 @@ class Service:
                     if job.plan and job.plan.action == "ndvi"
                     else zh.PARCEL_STEPS
                     if job.plan and job.plan.action == "parcel_check"
+                    else zh.GPKG_STEPS
+                    if job.plan and job.plan.action == "catalog"
                     else zh.INSPECT_STEPS
                     if job.plan and job.plan.action == "check"
                     else zh.RASTER_STEPS
@@ -748,6 +750,16 @@ class Service:
                     prefix=plan.query["prefix"],
                     pendingOrigins=origins,
                 )
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action == "catalog":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    inputs, _ = self.db.files(dataset)
+                report = command("data.gpkg_catalog", plan.query, inputs)
+                entry.update(answer=report.result["summary"], notices=report.notices, steps=job.steps)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action in ("check", "parcel_check"):
                 inputs = job.files

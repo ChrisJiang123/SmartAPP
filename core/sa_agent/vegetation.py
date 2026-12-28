@@ -18,7 +18,7 @@ REQUEST = (
 
 
 def vegetation(raw: str) -> tuple[str, Json] | None:
-    if re.fullmatch(rf"{REQUEST}(?:,红光和近红外)?", raw):
+    if re.fullmatch(rf"{REQUEST}(?:,红光和近红外)?(?:,?(?:出|画)(?:一?张)?图)?", raw):
         return "ndvi", {}
     if re.fullmatch(rf"用b04(?:和|与|、)b08{REQUEST}", raw):
         return "ndvi", {"named_pair": True}

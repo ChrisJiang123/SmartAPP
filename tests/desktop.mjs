@@ -3,9 +3,10 @@ import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
-if ((process.argv[2]||'T01')!=='T01')throw Error('No dialogue for this task')
+const task=process.argv[2]||'T01'
+if (!['T01','T02'].includes(task))throw Error('No dialogue for this task')
 const installed=process.env.SMARTAPP_TEST_EXE
-const resultDir=resolve(installed?'out/installed':'out/T01')
+const resultDir=resolve(installed?'out/installed':'out/'+task)
 await mkdir(resultDir,{recursive:true})
 const root=await mkdtemp(join(resultDir,'试用 空间-'))
 const env={...process.env,SMARTAPP_TEST_ROOT:root,PYTHONPATH:resolve('core'),PYTHONUTF8:'1'}
@@ -460,7 +461,7 @@ try{
   assert.equal(await page.locator('.card').count(),0)
   await shot('raster-check')
   checks.push({rasterCheck:true,validPerLayer:17920})
-  await say('计算 NDVI')
+  await say('算一下这张影像的植被指数，出张图')
   await ready(1)
   await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
   await page.locator('.table summary').click()
@@ -1221,7 +1222,16 @@ try{
   await page.getByText('自动清理已关闭。').waitFor()
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
   assert.deepEqual(errors,[])
-  await writeFile(join(resultDir,'desktop.json'),JSON.stringify({time:new Date(),checks,errors,passed:true}))
+  const t02={
+    vegetation:['ndvi','missing-nir','ndvi-origins'],
+    coordinates:['projection'],encoding:['encoding','shape-source'],
+    inspection:['inspect'],buffer:['question','buffer']
+  }
+  for(const tag of Object.values(t02).flat()){
+    const screenshot=await readFile(join(resultDir,tag+'.png'))
+    assert.equal(screenshot.readUInt32BE(0),0x89504e47)
+  }
+  await writeFile(join(resultDir,'desktop.json'),JSON.stringify({task,t02,time:new Date(),checks,errors,passed:true}))
   console.log('Desktop + navigation + five dialogue scenarios OK',checks)
 } catch(e){
   if(page&&!page.isClosed()){
