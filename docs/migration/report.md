@@ -81,6 +81,7 @@
 | 查看各版地图参数 | 0.0.73 首批 | test_branch_params.py 与桌面 version-tree，核对 900 米和 850 米两个分支、两类图层、投影与影像参数。 |
 | 检查点最大残差与误差复核 | 0.0.74 首批 | tests/test_survey_peaks.py、survey-residuals 与 helmert-residuals。对照归档 B survey.analyze_points 的 max_xy_m 和 max_abs_z_m，复核残差分量、长度、分组 RMSE、检查点最大值，不据此判定达标。 归档 B 的复数模长与此前 hypot 在 90 组算例有 30 组最大值末位不同，最大差 1.11×10⁻¹⁶ 米。按归档方式对照 4455 个检查点后，90 组的平面和高程最大值、RMSE 四项逐一相等。 |
 | 平面四参数检查包 | 0.0.75 首批 | tests/test_survey_bundle.py 与桌面 survey-archive。对照归档 B 的 survey 和 delivery 字段，核对来源、残差正负号、转义后的点号、控制点与检查点分离、客户端及跨对话访问。 在 0.0.73 安装版生成 40 份不同残差的项目记录，迁移后核对 160 条检查点记录，旧版计算的残差长度和原始记录完全相同。 |
+| 默认参数逐项复核 | 0.0.76 首批 | tests/test_replay_assumptions.py 和 docs/migration/replay.md。验证未要求的额外输出、错用范围、未经证明的坐标系或单位等情形。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

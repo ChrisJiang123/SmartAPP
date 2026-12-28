@@ -103,7 +103,37 @@ def check_fields(expected, result, counters):
     return ok
 
 
-def one(r, app, origins=None, fields=None):
+def check_assumptions(expected, records, counters):
+    # Only allowances in this replay contract count. Adding a new default
+    # requires an independent reference instead of trusting the parser again.
+    neutral = {}
+    if expected["goal"] == "vector":
+        neutral = {"unit": ("m", "metric"), "side": ("all", "noSideFilter")}
+        if not expected.get("sources"):
+            neutral["shared_crs"] = (False, "separateCrs")
+        if not expected.get("extra_output"):
+            neutral["export_uncovered"] = (False, "noExtraFile")
+    ok = True
+    for key, record in records.items():
+        if record.get("source") == "user":
+            continue
+        valid = (
+            record.get("source") == "default"
+            and key not in expected["values"]
+            and isinstance(record.get("reason"), str)
+            and bool(record["reason"].strip())
+        )
+        if valid and key == "title" and isinstance(record.get("value"), str) and record["value"].strip():
+            counters["titles"] += 1
+        elif valid and key in neutral and same_value(neutral[key][0], record.get("value")):
+            counters[neutral[key][1]] += 1
+        else:
+            counters["unsupported"] += 1
+            ok = False
+    return ok
+
+
+def one(r, app, origins=None, fields=None, assumptions=None):
     e = r["expect"]
     k = app.db.create()
     files = make(e)
@@ -124,13 +154,16 @@ def one(r, app, origins=None, fields=None):
         return "field-diff"
     if any(k not in c["query"] or not same_value(c["query"][k], v) for k, v in q.items()):
         return "wrong-params"
-    if origins is not None:
+    if origins is not None or assumptions is not None:
         records = c.get("origins", {})
         try:
             verify_origins(records, resolved_params(c), state["entries"])
         except Issue:
             return "invalid-origin"
-        origins.update(v["source"] for v in records.values())
+        if origins is not None:
+            origins.update(v["source"] for v in records.values())
+        if assumptions is not None and not check_assumptions(e, records, assumptions):
+            return "unsupported-assumption"
         if any(v["source"] == "unknown" for v in records.values()):
             return "missing-origin"
     g = e["goal"]
@@ -164,6 +197,7 @@ def main():
         counts = collections.Counter()
         origins = collections.Counter()
         fields = collections.Counter()
+        assumptions = collections.Counter()
         failed = []
         followups = 0
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,7 +206,7 @@ def main():
                 if not line.strip():
                     continue
                 case = json.loads(line)
-                outcome = one(case, app, origins, fields)
+                outcome = one(case, app, origins, fields, assumptions)
                 counts[outcome] += 1
                 followups += int(case["expect"]["behavior"] == "ask")
                 if outcome not in ("completed", "blocked"):
@@ -185,6 +219,7 @@ def main():
                     "followups": followups,
                     "origins": origins,
                     "fields": fields,
+                    "defaults": assumptions,
                     "failedLines": failed,
                 }
             )
