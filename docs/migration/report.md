@@ -47,6 +47,7 @@
 | WGS 84 点表 UTM 正反算和分带核对 | 0.0.39 首批 | tests/test_utm.py 逐带核对 120 个 EPSG 编号，保留 0.1 毫米验收限，检查错带、跨半球、坐标轴、缺失声明、来源及 CLI。桌面 utm-south 核对负纬度和文本编号。 |
 | GeoJSON 重复字段、要素属性与 CSV 文本编号 | 0.0.40 首批 | 适配归档 B 的 core/sg_data/formats.py 与 unique_object。替换导入及兼容入口后 4 项逻辑测试通过，另用隔离解释器验证无 GIS 运行时导入。tests/test_formats.py、桌面 duplicate-fields 复查。 |
 | EPSG 角色、竞争编号与转换可用性 | 0.0.41 首批 | 归档 B 的 crs_roles.py 适配至 sa_crs/roles.py。替换导入后 4 项声明位置与歧义测试通过。tests/test_crs_roles.py 和桌面 crs-roles 另覆盖全角原话、倒序补答及转换缺失。 |
+| 缓冲半径备选、单位补答和范围核对 | 0.0.42 首批 | 归档 B 的 radius_request 与 buffer-union-intersection/2 模板。复核 18 组其他尺寸、29 组未明确、24 组冲突及 6 组越界，均未生成方案。5 组缺单位均追问。tests/test_radius_request.py 及桌面验证。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

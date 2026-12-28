@@ -7,7 +7,7 @@ from sa_crs.roles import VECTOR_EPSG, split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
-from sa_agent import area_units
+from sa_agent import area_units, radius_request
 from sa_agent.distance import RAW_DISTANCE, normalize
 
 DISTANCE = r"\d+(?:\.\d+)?米"
@@ -36,7 +36,7 @@ def _validate(q: Json) -> tuple[str, Json]:
             raise Issue("datum")
         if "source" in q:
             require_transform(q["source"], q["epsg"])
-    if "source" not in q and "epsg" not in q and "area_unit" in q:
+    if "source" not in q and "epsg" not in q:
         if "radius" not in q:
             return "ask_grid", q
         q.pop("radiusChoices", None)
@@ -50,12 +50,7 @@ def _validate(q: Json) -> tuple[str, Json]:
 
 def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     if ("export_uncovered" in old or "area_unit" in old) and (match := RADIUS_REVISION.fullmatch(text)):
-        try:
-            radius = normalize(match["value"])
-        except ValueError as exc:
-            raise Issue("number") from exc
-        if not re.fullmatch(DISTANCE, radius):
-            raise Issue("number")
+        radius = radius_request.metres(match["value"])
         return "buffer", old | {"radius": float(radius[:-1])}
     if unit := area_units.revision(text):
         if "export_uncovered" not in old and "area_unit" not in old:
@@ -85,12 +80,23 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         except ValueError as exc:
             raise Issue("number") from exc
         if re.fullmatch(DISTANCE, radius):
-            q["radius"] = float(radius[:-1])
+            q["radius"] = float(radius_request.metres(text)[:-1])
             return _validate(q)
     if not re.search("缓冲|相交|周边|周围|覆盖面积", text):
         return None
     stripped, requested_unit = area_units.extract(text)
-    if "epsg" not in text and not requested_unit:
+    if (
+        "epsg" not in text
+        and not requested_unit
+        and not (
+            re.search("缓冲|覆盖面积", text)
+            and (
+                radius_request.PAIR.search(text)
+                or radius_request.BARE.search(text)
+                or re.search("学校|车站|消防站|村道|公园|小区|商店", text)
+            )
+        )
+    ):
         return None
     text = stripped
     sites = set(re.findall(SITE, text))
@@ -116,7 +122,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             if key in q:
                 raise Issue("target_conflict")
             q[key] = code
-    if "source" not in q and "epsg" not in q and ("epsg" in text or not requested_unit):
+    if "source" not in q and "epsg" not in q and "epsg" in text:
         raise Issue("crs")
     rest = remainder.replace(" ", "")
     rest, exports = re.subn(EXPORT, "", rest)
@@ -129,15 +135,25 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         q["sites_format"] = "csv"
     if requested_unit:
         q["area_unit"] = requested_unit
-    try:
-        rest = normalize(rest)
-    except ValueError as exc:
-        raise Issue("number") from exc
-    residual = re.sub(WORDS, "", rest)
-    if re.fullmatch(DISTANCE, residual):
-        q["radius"] = float(residual[:-1])
-    elif re.fullmatch(rf"{DISTANCE}或{DISTANCE}", residual):
-        q["radiusChoices"] = [re.sub(r"\.0+(?=米$)", "", v) for v in residual.split("或")]
-    elif residual and not re.fullmatch(r"\d+(?:\.\d+)?", residual):
+    # Work on complete spans before removing grammatical words. Stripping 和 or
+    # punctuation first can silently join two numbers or swallow an extra condition.
+    pair = radius_request.PAIR.search(rest)
+    bare = radius_request.BARE.search(rest)
+    if pair:
+        q["radiusChoices"] = list(dict.fromkeys(radius_request.metres(t) for t in pair.groups()))
+        rest = rest[: pair.start()] + rest[pair.end() :]
+    elif bare:
+        q["radiusChoices"] = radius_request.missing_unit(bare[1])
+        rest = rest[: bare.start(1)] + rest[bare.end(1) :]
+    else:
+        matches = list(re.finditer(radius_request.LENGTH, rest))
+        if len(matches) == 1:
+            length = matches[0]
+            q["radius"] = float(radius_request.metres(length[0])[:-1])
+            rest = rest[: length.start()] + rest[length.end() :]
+        elif matches:
+            raise Issue("number")
+    rest = re.sub(radius_request.TERM, "", rest)
+    if re.sub(WORDS, "", rest):
         raise Issue("scope")
     return _validate(q)

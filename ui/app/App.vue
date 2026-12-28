@@ -317,7 +317,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
               <li v-for="problem in entry.problems" :key="problem">{{problem}}</li>
             </ul>
             <div v-if="entry.options && entry===last && !busy" class="options">
-              <button v-for="option in entry.options" data-control="option" :key="option" @click="say(option)">{{option}}</button>
+              <button v-for="(option,i) in entry.options" data-control="option" :key="option" @click="say(entry.optionLabels?.[i]??option)">{{entry.optionLabels?.[i]??option}}</button>
             </div>
             <template v-if="entry.version">
               <div class="result" v-if="current && entry.version===current.version && entries.findLastIndex(e=>e.version===entry.version)===i">

@@ -48,7 +48,7 @@ export type BandReport = {
     valid:number; min:number|null; max:number|null; mean:number|null
   }}[]
 }
-export type Entry = {user:string; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; choiceKind?:string; problems?:string[];
+export type Entry = {user:string; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];

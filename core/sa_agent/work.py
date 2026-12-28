@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 from sa_spec import zh
 from sa_spec.models import (
+    BUFFER_MAX,
+    BUFFER_MIN,
     BufferQuery,
     ChangeQuery,
     File,
@@ -32,6 +34,7 @@ from sa_agent.gis_origins import gis_origins
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.origins import complete_origins
 from sa_agent.projection_origins import projection_origins, projection_proof
+from sa_agent.radius_request import labels as radius_labels
 from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_origins import survey_origins
@@ -295,6 +298,8 @@ class Service:
                 if any(f.name.lower().endswith(".shp") for f in attached):
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
+            if plan.action == "buffer" and not BUFFER_MIN <= plan.query["radius"] <= BUFFER_MAX:
+                raise Issue("radius_range")
             if plan.action in ("ask_grid", "query", "buffer"):
                 prior = (
                     last.get("pendingOrigins", {})
@@ -507,6 +512,8 @@ class Service:
                         "pendingBands",
                         "bufferRequest",
                         "radiusOptions",
+                        "radiusLabels",
+                        "optionLabels",
                         "spatialPending",
                         "zonalPending",
                         "pendingOrigins",
@@ -643,9 +650,15 @@ class Service:
                             entry["options"] = [zh.GUIDE_ANSWER.format(**candidate)]
                 alternatives = plan.options or (last.get("radiusOptions") if not job.files else None)
                 if alternatives:
-                    entry["radiusOptions"] = list(alternatives)
+                    choices = list(alternatives)
+                    labels = (
+                        radius_labels(job.text, choices)
+                        if plan.options
+                        else last.get("radiusLabels", choices)
+                    )
+                    entry.update(radiusOptions=choices, radiusLabels=labels)
                     if key_missing == "radius":
-                        entry["options"] = list(alternatives)
+                        entry.update(options=choices, optionLabels=labels)
                 opts.update(files=job.files, pending=True)
             elif plan.action in ("ask", "ask_buffer"):
                 if not job.files and not state["pending"]:
@@ -883,8 +896,9 @@ class Service:
                 entry["bufferRequest"] = last["bufferRequest"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 if last.get("radiusOptions"):
-                    entry["radiusOptions"] = last["radiusOptions"]
-                    entry["options"] = last.get("options", [])
+                    for field_name in ("radiusOptions", "radiusLabels", "options", "optionLabels"):
+                        if field_name in last:
+                            entry[field_name] = last[field_name]
                 opts.update(pending=True)
             if state["pending"] and last.get("needNdvi") and not job.files:
                 entry.update(
@@ -966,6 +980,7 @@ class Service:
                 )
             if str(exc) in {
                 "number",
+                "radius_range",
                 "params",
                 "unknown",
                 "scope",

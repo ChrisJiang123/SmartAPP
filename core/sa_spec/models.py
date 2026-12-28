@@ -90,12 +90,18 @@ class Query(Titled):
     side: Literal["all", "east", "west"]
 
 
+# Archived vector template, buffer-union-intersection/2. These are input bounds.
+BUFFER_MIN = 0.01
+BUFFER_MAX = 50000.0
+
+
 class BufferGuideQuery(Strict):
     source: Literal[4490, 4326]
-    radius: float = Field(gt=0, description="m")
+    radius: float = Field(ge=BUFFER_MIN, le=BUFFER_MAX, description="m")
 
 
 class BufferQuery(Query):
+    radius: float = Field(ge=BUFFER_MIN, le=BUFFER_MAX, description="m")
     shared_crs: bool = False
     export_uncovered: bool = False
     sites_format: Literal["csv"] | None = None
