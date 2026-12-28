@@ -52,6 +52,28 @@ def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
     )
 
 
+def attribute_report(fields: list[Json | None]) -> Json:
+    names = {name for row in fields if row for name in row}
+    missing = empty = 0
+    first_missing = first_empty = None
+    for i, props in enumerate(fields, 1):
+        if props is None or len(props) < len(names):
+            missing += 1
+            first_missing = first_missing or i
+        if props is None or any(
+            v is None or (isinstance(v, str) and not v.strip()) for v in props.values()
+        ):
+            empty += 1
+            first_empty = first_empty or i
+    return {
+        "columns": len(names),
+        "missingRows": missing,
+        "firstMissing": first_missing,
+        "emptyRows": empty,
+        "firstEmpty": first_empty,
+    }
+
+
 def examine(file: File) -> Json:
     if file.name.lower().endswith(".gpkg"):
         return overview(file)
@@ -73,15 +95,14 @@ def examine(file: File) -> Json:
         fields = layer.attributes
         if notes := layer.notes():
             report["notes"] = notes
-        first = (fields[0] or {}).keys()
-        if any(p is None or p.keys() != first for p in fields):
+        attributes = attribute_report(fields)
+        report["attributes"] = attributes
+        if attributes["missingRows"]:
             issues.append("fields")
-        if any(
-            p is None or any(v is None or v == "" for v in p.values())
-            for p in fields
-            if isinstance(p, dict) or p is None
-        ):
+            report.setdefault("notes", []).append(zh.FIELD_MISSING.format(**attributes))
+        if attributes["emptyRows"]:
             issues.append("nulls")
+            report.setdefault("notes", []).append(zh.FIELD_EMPTY.format(**attributes))
         if all("Polygon" in kind for kind in report["kinds"]) and (
             message := overlap(layer.items, layer.name)
         ):

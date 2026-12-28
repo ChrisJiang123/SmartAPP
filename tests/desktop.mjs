@@ -909,6 +909,18 @@ try{
   assert.equal(await page.locator('table.zonal tbody tr').count(),3)
   assert.match(await page.locator('table.zonal caption').innerText(),/全图 107520 个像元，地块内 107520 个，地块外 0 个.*100%/)
   assert.match(await page.locator('table.zonal thead').innerText(),/面积覆盖率.*有效像元占比.*有效像元变化率/s)
+  const scroller=page.locator('.scroll:has(table.zonal)')
+  const coordinates=await scroller.evaluate(el=>{
+    const id=el.querySelector('.zonal tbody td')
+    const caption=el.querySelector('.zonal caption')
+    const left=id.getBoundingClientRect().left
+    el.scrollLeft=el.scrollWidth
+    return {left,right:id.getBoundingClientRect().left,width:el.clientWidth,caption:caption.getBoundingClientRect().width,scrolled:el.scrollLeft}
+  })
+  assert.ok(coordinates.scrolled>0&&Math.abs(coordinates.left-coordinates.right)<1)
+  assert.ok(coordinates.caption<=coordinates.width+1)
+  await shot('zonal-area')
+  await scroller.evaluate(el=>{el.scrollLeft=0})
   const areaSum=await page.locator('table.zonal tbody tr td:last-child').allTextContents()
   assert.equal(areaSum.reduce((a,b)=>a+Number(b),0),area2)
   const parcelLayer=page.locator('.layers input')

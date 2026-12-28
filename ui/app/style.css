@@ -72,6 +72,13 @@ details[open] summary::after{transform:rotate(135deg)}
 .thumb{width:111px;height:82px;border-radius:9px;flex:none}
 .actions{display:flex;gap:18px;margin-top:7px;font-size:14px}
 .actions button{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.scroll:has(.zonal){container-type:inline-size;scrollbar-gutter:stable}
+.zonal caption{width:100cqi;position:sticky;left:0;text-align:left;white-space:normal;color:var(--mute);padding:6px 5px;box-sizing:border-box}
+.zonal :is(th,td):first-child{position:sticky;left:0;background:var(--bg);max-width:110px;box-shadow:1px 0 var(--line)}
+.zonal td:first-child{z-index:1}
+.zonal th{z-index:2}
+.zonal th:first-child{z-index:3}
+.zonal .focused td:first-child{background:var(--soft);box-shadow:inset 3px 0 var(--ink),1px 0 var(--line)}
 .zonal .focused{background:var(--soft);box-shadow:inset 3px 0 0 var(--ink)}
 .table{border-top:1px solid var(--line);padding:8px 14px}
 .legend i.survey-control,.legend i.survey-check,.legend i.survey-outside{width:9px;height:9px;border-radius:50%;background:#247db4}
