@@ -216,10 +216,12 @@ class Service:
                     if job.plan and job.plan.action == "bands"
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
+                    else zh.ADVICE_STEPS
+                    if job.plan and job.plan.action == "recommend"
                     else zh.PROJECT_STEPS
                     if job.plan
                     and job.plan.action
-                    in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian")
+                    in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian", "recommend")
                     else zh.STEPS
                 )
                 if not job.steps or job.steps[-1] != steps[i]:
@@ -384,7 +386,15 @@ class Service:
                     plan.action == "rename",
                 )
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
-            if plan.action in ("ask_meridian", "project", "geographic", "web", "utm", "ask_utm"):
+            if plan.action in (
+                "ask_meridian",
+                "project",
+                "geographic",
+                "web",
+                "utm",
+                "ask_utm",
+                "recommend",
+            ):
                 origins = projection_origins(
                     {} if plan.action == "ask_utm" else plan.query,
                     job.words,
@@ -569,6 +579,26 @@ class Service:
             elif plan.action == "redo":
                 entry["answer"] = zh.RESTORED.format(version=self.db.redo_target(key))
                 opts["redo"] = True
+            elif plan.action == "recommend":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if dataset:
+                        inputs, _ = self.db.files(dataset)
+                if not inputs:
+                    entry.update(answer=zh.ADVICE_INPUT)
+                else:
+                    report = command("crs.recommend", {}, inputs)
+                    info = report.result
+                    entry.update(answer=info["reason"], notices=report.notices, steps=job.steps)
+                    entry["pendingOrigins"] = origins
+                    if info["geographic"] == 4490:
+                        entry.update(askMeridian=True, prefix=False)
+                    else:
+                        entry["askUtm"] = True
+                    if info["options"]:
+                        entry["options"] = [zh.ADVICE_OPTION.format(code=c) for c in info["options"]]
+                    opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "ask_crs":
                 if not job.files and not state["pending"] and not current:
                     raise Issue("missing")

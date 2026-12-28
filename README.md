@@ -12,6 +12,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 同一份外部题目可用 `python tools/dev.py replay-flows <本地评测文件.jsonl>` 在临时项目中执行。该命令会先运行严格检查，再生成合成附件并通过本地对话服务计算。见[回放说明](docs/migration/replay.md)。
 
+## 0.0.52 新增
+
+添加带原始坐标系的点表，问“这些点适合哪个投影”或“武汉用什么坐标系”。按全部点和本机 EPSG 登记范围找候选。CGCS2000 可选择东坐标是否带带号，WGS 84 按 UTM 分带及半球核对。点位跨带或落在分界处时不给唯一建议。单独的地名不能确定工程的坐标系。可用 `python -m sa_tools.cli run crs.recommend --params '{}' --input 测点.csv` 只读查询。
+
 ## 0.0.51 新增
 
 拖入 GeoJSON、同名 SHP 文件组或 GeoPackage，说“检查地块”或“这些地块有没有重叠”。按需选面图层和编号列，核对编号、边界、内部重叠和实际范围。只读检查不生成成果版本。“查看图层”对 GeoPackage 仅读取目录和登记范围。命令行示例 `python -m sa_tools.cli run data.parcel_check --params '{}' --input 地块.gpkg --gpkg-layer 田块 --gpkg-id 宗地号`。

@@ -98,8 +98,14 @@ def _candidate(source: int, bounds: Sequence[float], radius: float) -> Candidate
 
 
 def utm_candidate(bounds: Sequence[float]) -> Candidate | None:
+    return point_candidate(4326, bounds)
+
+
+def point_candidate(source: int, bounds: Sequence[float]) -> Candidate | None:
+    if source not in _PATTERNS:
+        raise Issue("datum")
     try:
-        return _candidate(4326, bounds, 0)
+        return _candidate(source, bounds, 0)
     except (ProjError, ValueError, ArithmeticError) as exc:
         raise Issue("crs") from exc
 

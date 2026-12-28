@@ -408,6 +408,15 @@ GPKG_NOTE = (
     "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )
 GRID_TITLE = "缓冲区分析"
+ADVICE_STEPS = ["读取点表", "核对原始坐标和范围", "查找符合登记范围的投影带"]
+ADVICE_NAME = "点表投影建议"
+ADVICE_DESCRIPTION = "按点表原始坐标系、全体点位与本机 EPSG 登记范围核对投影带，不转换原文件。"
+ADVICE_INPUT = "仅凭地名无法确定项目坐标系。请添加注明原始坐标系的点表，再说“推荐投影”。"
+ADVICE_OPTION = "EPSG:{code}"
+ADVICE_FOUND = "按点表的 EPSG:{source} 和全部 {count} 个点核对，候选为 EPSG:{epsg}（{label}）。请核对项目的坐标要求。"
+ADVICE_PREFIX = "若要求东坐标含带号，可选 EPSG:{code}。"
+ADVICE_UNCERTAIN = "按点表的 EPSG:{source} 和全部 {count} 个点，无法确定唯一的投影带。请核对覆盖范围和项目指定的目标投影。"
+ADVICE_WEB = "点表为网页墨卡托投影，需先转回 WGS 84 经纬度再核对分带。"
 GUIDE_CGCS = "CGCS2000 三度带，中央经线 {central}°E，东坐标不含带号"
 GUIDE_UTM = "WGS 84，UTM {zone} 带"
 GUIDE_GEOGRAPHIC = "目前仅为 CGCS2000 或 WGS 84 经纬度提供分带建议。"

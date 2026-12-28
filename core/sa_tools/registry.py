@@ -12,7 +12,7 @@ from sa_data.inspect import inspect, inspect_raster, parcel_check
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
-from sa_data.projection import project, suggest, suggest_utm
+from sa_data.projection import project, recommend, suggest, suggest_utm
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -222,6 +222,9 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("points",),
         (1,),
+    ),
+    "crs.recommend": Command(
+        zh.ADVICE_NAME, zh.ADVICE_DESCRIPTION, recommend, Strict, False, ("points",), (1,)
     ),
     "crs.suggest": Command(
         "三度带建议", "按全部点位和适用范围给出候选中央经线。", suggest, Strict, False, ("points",), (1,)

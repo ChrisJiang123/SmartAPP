@@ -49,6 +49,13 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"(?:请|帮我)?(?:识别|查找|核对)?b04(?:、|和|,|与)b08(?:分别)?(?:在第几层|在哪一层|的层号)?", raw
     ):
         return Intent("bands", {"named_pair": True})
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:推荐(?:一下)?(?:一个|合适的)?(?:投影|坐标系)|"
+        r"(?:这批点|这些点|这份点表|这个项目|[一-鿿]{2,8}(?:地区|市|县|区)?)?"
+        r"(?:适合|适合用|用|应该用|该用|选)(?:什么|哪个|哪种)(?:投影|坐标系))[?。]?",
+        raw,
+    ):
+        return Intent("recommend", {})
     if change := change_request(raw, None if has_files else previous):
         if change.pop("needParcelSource", False):
             return Intent("ask_zonal", change)

@@ -2,8 +2,9 @@
 
 from collections.abc import Callable
 
-from sa_crs.guide import utm_candidate
-from sa_crs.points import EN, project_points, projected_code
+from sa_crs.guide import point_candidate, utm_candidate
+from sa_crs.plane import to_geo
+from sa_crs.points import EN, project_points, projected_code, projection_parameters
 from sa_crs.zones import candidate
 from sa_spec import zh
 from sa_spec.models import (
@@ -16,6 +17,7 @@ from sa_spec.models import (
     Strict,
     UtmQuery,
     WebQuery,
+    is_utm,
 )
 
 from sa_data.parcels import Layer, parse
@@ -36,6 +38,44 @@ def _input(
         raise DetailedIssue("point_id", conflict)
     step(1)
     return layer, [EN(east=g.x, north=g.y) for g in layer.items]
+
+
+def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+    layer, points = _input(files, step)
+    base = to_geo(layer.code)
+    geographic, _error = project_points(layer.code, base, points, utm=is_utm(layer.code))
+    east = [p.east for p in geographic]
+    north = [p.north for p in geographic]
+    bounds = [min(east), min(north), max(east), max(north)]
+    candidate_info = None if layer.code == 3857 else point_candidate(base, bounds)
+    options: list[int] = []
+    if candidate_info:
+        code = candidate_info["epsg"]
+        options.append(code)
+        reason = zh.ADVICE_FOUND.format(source=layer.code, count=len(points), **candidate_info)
+        if base == 4490:
+            meridian, _prefix = projection_parameters(code)
+            with_prefix = projected_code(meridian, True)
+            options.append(with_prefix)
+            reason += zh.ADVICE_PREFIX.format(code=with_prefix)
+    elif layer.code == 3857:
+        reason = zh.ADVICE_WEB
+    else:
+        reason = zh.ADVICE_UNCERTAIN.format(source=layer.code, count=len(points))
+    step(2)
+    return Reply(
+        outcome="unchanged",
+        result={
+            "count": len(points),
+            "sourceCrs": layer.code,
+            "geographic": base,
+            "bounds": bounds,
+            "candidate": candidate_info,
+            "options": options,
+            "reason": reason,
+        },
+        notices=layer.notes(),
+    )
 
 
 def suggest(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
