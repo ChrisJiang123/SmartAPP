@@ -8,6 +8,8 @@ from sa_spec.models import Issue, Json
 from sa_spec.provenance import resolved_params, verify_origins
 
 from sa_agent.change import BAND, LIMIT
+from sa_agent.vegetation import BAND as VEGETATION_BAND
+from sa_agent.vegetation import INDEX
 
 
 def fragments(text: str) -> tuple[str, list[int]]:
@@ -50,6 +52,31 @@ def request_origins(query: Json, words: list[str], turn: int, prior: Json, renam
     return records
 
 
+def band_origins(query: Json, words: list[str], prior: Json, entries: list[Json]) -> Json:
+    records = {k: v for k, v in prior.items() if k in query and v["value"] == query[k]}
+    for word in words:
+        normalized, offsets = fragments(word)
+        for match in re.finditer(rf"{VEGETATION_BAND}|b04(?:和|与|、)b08", normalized):
+            if match[0].startswith("b04"):
+                key = "named_pair"
+                value: int | bool = True
+            else:
+                key = "red_band" if "红光" in match[0] else "nir_band"
+                value = int(re.findall(INDEX, match[0])[0])
+            if query.get(key) == value:
+                records[key] = {
+                    "source": "user",
+                    "value": value,
+                    "quote": word[offsets[match.start()] : offsets[match.end() - 1] + 1],
+                    "turn": len(entries),
+                }
+    for key, value in query.items():
+        if key not in records:
+            records[key] = {"source": "unknown", "reason": zh.ORIGIN_LEGACY, "value": value}
+    verify_origins(records, query, entries)
+    return records
+
+
 def complete_origins(
     result: Json, query: Json, records: Json, previous: Json | None, entries: list[Json]
 ) -> Json:
@@ -62,6 +89,8 @@ def complete_origins(
             source, reason = "default", zh.ORIGIN_TITLE
         elif key == "source" and query[key] is None:
             source, reason = "inferred", zh.ZONAL_PRJ.format(code=value)
+        elif key in result.get("bandSources", {}) and result["bandSources"][key] != "user":
+            source, reason = "inferred", zh.BAND_ORIGINS[result["bandSources"][key]]
         elif previous and "origins" not in previous and previous["query"].get(key) == value:
             source, reason = "unknown", zh.ORIGIN_LEGACY
         else:

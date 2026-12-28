@@ -247,7 +247,13 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         a, b = calibration(page, red), calibration(page, nir)
         if a["unit"] != b["unit"]:
             raise Issue("calibration")
-        notices = [zh.NDVI_NOTE.format(**chosen, origin=zh.BAND_ORIGINS[details["origin"]])]
+        bases = details["bandSources"]
+        red_source, nir_source = (zh.BAND_ORIGINS[bases[key]] for key in ("red_band", "nir_band"))
+        notices = [
+            zh.NDVI_NOTE.format(**chosen, origin=red_source)
+            if red_source == nir_source
+            else zh.NDVI_MIXED.format(**chosen, red=red_source, nir=nir_source)
+        ]
         if query.named_pair:
             notices.append(zh.NDVI_CODES)
         if a["defaulted"] or b["defaulted"]:
@@ -280,6 +286,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "pixelArea": plane.dx * plane.dy,
                 "calibration": {"red": a, "nir": b},
                 "origin": details["origin"],
+                "bandSources": bases,
                 "width": page.imagewidth,
                 "height": page.imagelength,
                 "mode": "explore",

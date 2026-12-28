@@ -24,8 +24,8 @@ from sa_spec.provenance import verify_origins
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
-from sa_agent.change_origins import complete_origins, request_origins
 from sa_agent.intent import Intent, lineage_request, parse
+from sa_agent.raster_origins import band_origins, complete_origins, request_origins
 from sa_agent.survey_request import survey_request
 
 
@@ -244,7 +244,7 @@ class Service:
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
             if plan.action in ("ask_zonal", "change") or (
-                plan.action == "rename" and current and current.get("analysis") == "change"
+                plan.action == "rename" and current and current.get("analysis") in ("change", "ndvi")
             ):
                 prior = (
                     last.get("pendingOrigins", {})
@@ -319,6 +319,12 @@ class Service:
                     and not previous_bands["namedPair"]
                 ):
                     params = previous_bands["selected"]
+                origins = band_origins(
+                    params,
+                    job.words,
+                    last.get("pendingOrigins", {}) if not job.files and state["pending"] else {},
+                    [*state["entries"], entry],
+                )
                 report = command("rs.ndvi", params, images)
                 if report.outcome == "unchanged":
                     details = report.result["bands"]
@@ -332,6 +338,7 @@ class Service:
                     entry.update(
                         answer=answer,
                         pendingBands=params,
+                        pendingOrigins=origins,
                         bands=details,
                         needNdvi=details["canChoose"],
                         notices=report.notices,
@@ -340,6 +347,9 @@ class Service:
                     opts.update(files=job.files, pending=True)
                 else:
                     out = report.result
+                    out["origins"] = complete_origins(
+                        out, params, origins, current, [*state["entries"], entry]
+                    )
                     out.update(notices=report.notices, losses=report.losses, demo=False)
                     stats = out["stats"]
                     answer = (
@@ -369,6 +379,10 @@ class Service:
                     )
                 )
                 entry.update(answer=answer, bands=details, steps=job.steps, notices=report.notices)
+                if details["origin"] == "user":
+                    entry["pendingOrigins"] = band_origins(
+                        plan.query, job.words, {}, [*state["entries"], entry]
+                    )
                 opts.update(files=job.files, pending=True)
             elif plan.action == "lineage":
                 if state["pending"]:
@@ -516,8 +530,10 @@ class Service:
                         if current.get("analysis") == "buffer"
                         else Query
                     )
-                    out["query"] = model.model_validate(plan.query).model_dump()
-                    if out.get("analysis") == "change":
+                    out["query"] = model.model_validate(plan.query).model_dump(
+                        exclude_unset=out.get("analysis") == "ndvi"
+                    )
+                    if out.get("analysis") in ("change", "ndvi"):
                         out["origins"] = complete_origins(
                             out, plan.query, origins, current, [*state["entries"], entry]
                         )
@@ -646,7 +662,11 @@ class Service:
                 entry["bufferRequest"] = last["bufferRequest"]
                 opts.update(pending=True)
             if state["pending"] and last.get("needNdvi") and not job.files:
-                entry.update(needNdvi=True, pendingBands=last.get("pendingBands", {}))
+                entry.update(
+                    needNdvi=True,
+                    pendingBands=last.get("pendingBands", {}),
+                    pendingOrigins=last.get("pendingOrigins", {}),
+                )
             if retrying and (
                 not job.files
                 or (

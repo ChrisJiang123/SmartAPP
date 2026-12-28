@@ -297,7 +297,7 @@ tasks:
     - 无元数据影像不自动选层
     - 报告写明层号来源
     status: review
-    evidence: [tests/test_band_labels.py, tests/test_bands.py, tests/desktop.mjs, docs/migration/report.md]
+    evidence: [tests/test_band_labels.py, tests/test_bands.py, tests/test_band_sources.py, tests/desktop.mjs, docs/migration/report.md]
   - id: T02.07
     title: 参数推断与追问
     covers:

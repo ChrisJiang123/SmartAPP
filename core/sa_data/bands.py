@@ -177,6 +177,14 @@ def band_report(
         "canChoose": page.samplesperpixel > 1 and info.missing and not selected,
         "selected": selected,
         "origin": origin,
+        "bandSources": {
+            key: "user"
+            if getattr(q, key) is not None
+            else "wavelength"
+            if index in info.centers_um
+            else "labels"
+            for key, index in selected.items()
+        },
         "layers": layers,
         "reason": info.reason if not selected else "",
         "width": page.imagewidth,
