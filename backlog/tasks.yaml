@@ -221,7 +221,7 @@ tasks:
     - 新旧结果逐项一致，或写明原因由用户确认
     - 旧名扫描通过
     status: doing
-    evidence: [docs/migration/report.md, tests/test_partition.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_change.py, tests/test_uncovered.py, tests/test_zonal.py, tests/test_zonal_oracle.py]
+    evidence: [docs/migration/report.md, tests/test_partition.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_change.py, tests/test_pixel_table.py, tests/test_uncovered.py, tests/test_zonal.py, tests/test_zonal_oracle.py]
   - id: T02.02
     title: 命令执行：撤销、权限、命令行
     covers:

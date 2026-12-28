@@ -243,6 +243,7 @@ ATTACHMENT_VECTOR = "{count} 个{kinds}要素"
 ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 ERRORS = {
+    "pixel_table": "像元分项与原图网格不一致，已停止生成结果。",
     "custom_precision": "加常数过大或反算丢失精度，本次没有输出坐标。请核对东、北加常数和单位。",
     "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",
     "custom_height": "还不能计算抵偿面改正，本次没有转换坐标。",

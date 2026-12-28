@@ -409,6 +409,11 @@ try{
     return bytes.some((x,i)=>i%4===3&&x>0)
   })
   await shot('ndvi')
+  const gridRows=page.locator('.validity tbody tr')
+  assert.equal(await gridRows.count(),6)
+  assert.match(await gridRows.first().innerText(),/有效像元\s+17920\s+1792000\s+100%/)
+  await gridRows.last().scrollIntoViewIfNeeded()
+  await shot('ndvi-validity')
   const exportInfo=await page.evaluate(async()=>{
     const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
     let resolve,fail
@@ -472,6 +477,11 @@ try{
   const area2=Number(await changedArea())
   assert(area2>area1)
   await shot('change-compare')
+  assert.equal(await gridRows.count(),4)
+  assert.match(await gridRows.nth(1).innerText(),/仅前期无效\s+2250\s+225000/)
+  await gridRows.last().scrollIntoViewIfNeeded()
+  await shot('change-validity')
+  checks.push({ndviClasses:6,pairClasses:4,gridPercent:true})
   await say('撤销')
   await page.locator('.mapname').filter({hasText:'阈值 20'}).waitFor()
   checks.push({changeArea:[area1,area2],restored:true})

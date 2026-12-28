@@ -37,6 +37,13 @@ watch(files,async (batch,_previous,onCleanup)=>{
 })
 const busy=computed(()=>state.value?.busy)
 const current=computed(()=>state.value?.current)
+const rasterLabels=computed<Record<string,string>>(()=>current.value?.analysis==='change'?t.changeFields:t.ndviFields)
+const rasterMetrics=computed(()=>{
+  const d=current.value
+  if(!d || (d.analysis!=='change' && d.analysis!=='ndvi'))return []
+  const keys=new Set(d.validity?.rows.map(row=>row.class))
+  return Object.keys(rasterLabels.value).filter(key=>!keys.has(key))
+})
 const areaDisplay=computed(()=>{
   const data=current.value
   return data?.analysis==='buffer'&&data.displayFactor&&data.displayUnit?
@@ -347,8 +354,16 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                       </tr></tbody>
                     </table>
                     <table><tbody>
-                    <tr v-for="(label,field) in (current.analysis==='change'?t.changeFields:t.ndviFields)" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
-                  </tbody></table></div>
+                      <tr v-for="field in rasterMetrics" :key="field"><td>{{rasterLabels[field]}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
+                    </tbody></table>
+                    <table v-if="current.validity" class="validity">
+                      <caption>{{t.gridTotal(current.validity.total,current.validity.nodata)}}</caption>
+                      <thead><tr><th>{{t.gridClass}}</th><th>{{t.gridPixels}}</th><th>{{t.gridArea}}</th><th>{{t.gridShare}}</th></tr></thead>
+                      <tbody><tr v-for="row in current.validity.rows" :key="row.class">
+                        <td>{{rasterLabels[row.class]}}</td><td>{{row.pixels}}</td><td>{{row.area_m2}}</td><td>{{row.grid_percent}}%</td>
+                      </tr></tbody>
+                    </table>
+                  </div>
                 </details>
                 <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>

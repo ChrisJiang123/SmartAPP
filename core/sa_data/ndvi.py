@@ -19,9 +19,10 @@ from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
 
 from sa_data.bands import band_report, open_scene, samples
+from sa_data.pixel_table import NDVI as COUNTS
+from sa_data.pixel_table import ndvi_table
 
 type Values = NDArray[np.float64]
-COUNTS = ("valid", "redInvalid", "nirInvalid", "bothInvalid", "zero", "unstable")
 
 
 @dataclass(frozen=True)
@@ -208,9 +209,7 @@ def export(values: Values, plane: Grid, a: Json, b: Json) -> str:
     return base64.b64encode(geotiff(values, plane, tags, "nan")).decode()
 
 
-def geotiff(
-    values: Values | NDArray[np.uint8], plane: Grid, tags: ET.Element, nodata: str
-) -> bytes:
+def geotiff(values: Values | NDArray[np.uint8], plane: Grid, tags: ET.Element, nodata: str) -> bytes:
     raw = BytesIO()
     tif.imwrite(
         raw,
@@ -280,6 +279,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                     **chosen,
                 },
                 "stats": stats,
+                "validity": ndvi_table(stats, page.imagewidth * page.imagelength, plane.dx * plane.dy),
                 "count": stats["valid"],
                 "crs": plane.code,
                 "extent": plane.extent,

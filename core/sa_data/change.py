@@ -15,6 +15,7 @@ from sa_spec.models import ChangeQuery, File, Issue, Json, Reply, ZonalQuery
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+from sa_data.pixel_table import PAIR, change_table
 from sa_data.shp import normalize
 from sa_data.zonal import Zonal, csv_rows
 
@@ -66,9 +67,7 @@ def compare(
                 zones.add(x, y, classes[tile], flags)
     if not counts[0]:
         raise Issue("pair_empty")
-    stats: Json = dict(
-        zip(("valid", "beforeInvalid", "afterInvalid", "bothInvalid"), counts.tolist(), strict=True)
-    )
+    stats: Json = dict(zip(PAIR, counts.tolist(), strict=True))
     for value, key in enumerate(("stable", "increase", "decrease")):
         stats[key] = int(np.count_nonzero(classes == value))
     stats.update(
@@ -86,6 +85,7 @@ def archive(
     q: ChangeQuery,
     stats: Json,
     zones: Json | None,
+    validity: Json,
 ) -> str:
     buffer = BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
@@ -104,15 +104,16 @@ def archive(
             ):
                 ET.SubElement(tags, "Item", name=key).text = str(value)
             bundle.writestr(ZipInfo(name), geotiff(data, plane, tags, missing))
-        for filename, fields in (
-            ("pixels.csv", ("stable", "increase", "decrease", "invalid")),
-            ("validity.csv", ("valid", "beforeInvalid", "afterInvalid", "bothInvalid")),
-        ):
-            rows = ["class,pixels,area_m2"]
-            rows.extend(
-                f"{key},{stats[key]},{round(stats[key] * stats['pixelArea'], 6)}" for key in fields
-            )
-            bundle.writestr(ZipInfo(filename), "\r\n".join(rows) + "\r\n")
+        rows = ["class,pixels,area_m2"]
+        rows.extend(
+            f"{key},{stats[key]},{round(stats[key] * stats['pixelArea'], 6)}"
+            for key in ("stable", "increase", "decrease", "invalid")
+        )
+        bundle.writestr(ZipInfo("pixels.csv"), "\r\n".join(rows) + "\r\n")
+        fields = ("class", "pixels", "area_m2", "grid_percent")
+        rows = [",".join(fields)]
+        rows.extend(",".join(str(row[key]) for key in fields) for row in validity["rows"])
+        bundle.writestr(ZipInfo("validity.csv"), "\r\n".join(rows) + "\r\n")
     return base64.b64encode(buffer.getvalue()).decode()
 
 
@@ -174,6 +175,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         h, w = delta.shape
         pixel_area = left.dx * left.dy
         stats.update(scale=ca["scale"], pixelArea=pixel_area, area=pixel_area * stats["changed"])
+        validity = change_table(stats, h * w)
         partition = zones.finish(stats) if zones else None
         if partition:
             notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
@@ -195,7 +197,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "stats": stats,
                 "count": stats["changed"],
                 "preview": preview,
-                "archive": archive(delta, classes, left, q, stats, partition),
+                "validity": validity,
+                "archive": archive(delta, classes, left, q, stats, partition, validity),
                 **({"zonal": partition, "sourceCrs": zones.source} if zones else {}),
                 **({"zonalReference": "gpkg"} if zones and zones.gpkg else {}),
                 "unit": ca["unit"],

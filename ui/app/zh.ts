@@ -52,6 +52,8 @@ export const t={
   zonalHint:'比如“比较两期影像，第 1 波段，阈值 5，按地块统计变化面积”',
   pairHint:'按前期、后期添加，输入波段与阈值，比如“比较两期影像，第 1 波段，阈值 5”',
   ndvi:'计算 NDVI',ndviHint:'接着说，比如“查看来源”',ndviStats:'像元统计',exportTiff:'导出 GeoTIFF',
+  gridShare:'全图占比',gridArea:'面积（平方米）',gridClass:'像元类别',gridPixels:'像元数',
+  gridTotal:(total:number,nodata:number)=>'原图 '+total+' 个像元，其中 '+nodata+' 个无效',
   ndviFields:{valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',outside:'超出 −1 至 1',redInvalid:'仅红光无效',nirInvalid:'仅近红外无效',bothInvalid:'两层均无效',zero:'分母为零',unstable:'分母接近零'},
   ndviCount:(n:number)=>n.toLocaleString()+' 个有效像元',
   identify:['识别红光和近红外','B04 和 B08 分别在第几层'],bandHint:'按资料填写，例如“红光第3层，近红外第1层”',

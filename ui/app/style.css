@@ -80,6 +80,8 @@ details[open] summary::after{transform:rotate(135deg)}
 .legend i.increase{background:#d06328}.legend i.decrease{background:#246ea7}.legend i.stable{background:#c0c9ca}
 .legend .ndvi-scale i{display:inline-block;width:96px;height:9px;border-radius:2px;background:linear-gradient(90deg,#24659d,#aeccd7,#f5e7bb,#82b76d,#0f6349)}
 .scroll{overflow:auto;max-height:250px}
+.validity caption{text-align:left;color:var(--mute);padding:12px 5px 5px}
+.validity th,.validity td{white-space:nowrap}
 table{border-collapse:collapse;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;width:100%;text-align:right}
 th,td{padding:7px 5px;border-bottom:1px solid var(--line)}
 th{position:sticky;top:0;background:var(--bg);font-weight:500;color:var(--mute);white-space:nowrap}

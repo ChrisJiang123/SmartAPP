@@ -13,6 +13,7 @@ export type PointMap=Omit<Base,'crs'> & {
   rows:{id:string;east:number;north:number}[]
 }
 export type NdviMap=Base & {
+  validity?:{total:number;nodata:number;rows:{class:string;pixels:number;area_m2:number;grid_percent:number}[]}
   analysis:'ndvi'; preview:string; extent:number[]; rasterId:string; width:number; height:number
   query:{title:string; red_band:number; nir_band:number}
   stats:Record<string,number>
