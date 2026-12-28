@@ -221,7 +221,7 @@ tasks:
     - 新旧结果逐项一致，或写明原因由用户确认
     - 旧名扫描通过
     status: doing
-    evidence: [docs/migration/report.md, tests/test_command_phrases.py, tests/test_partition.py, tests/test_replay_points.py, tests/replay_points.py, tests/test_replay_coordinates.py, tests/replay_coordinates.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_ndvi_archive.py, tests/test_change.py, tests/test_pair_grid.py, tests/test_pair_inspection.py, tests/test_pixel_table.py, tests/test_raster_review.py, tests/test_uncovered.py, tests/test_coverage_export.py, tests/test_buffer_archive.py, tests/test_uncovered_review.py, tests/test_zonal.py, tests/test_zonal_coverage.py, tests/test_zonal_windows.py, tests/test_zonal_oracle.py]
+    evidence: [docs/migration/report.md, docs/migration/coverage.md, tests/test_migration_evidence.py, tests/test_command_phrases.py, tests/test_partition.py, tests/test_replay_points.py, tests/replay_points.py, tests/test_replay_coordinates.py, tests/replay_coordinates.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_ndvi_archive.py, tests/test_change.py, tests/test_pair_grid.py, tests/test_pair_inspection.py, tests/test_pixel_table.py, tests/test_raster_review.py, tests/test_uncovered.py, tests/test_coverage_export.py, tests/test_buffer_archive.py, tests/test_uncovered_review.py, tests/test_zonal.py, tests/test_zonal_coverage.py, tests/test_zonal_windows.py, tests/test_zonal_oracle.py]
   - id: T02.02
     title: 命令执行：撤销、权限、命令行
     covers:

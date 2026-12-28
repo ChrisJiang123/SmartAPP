@@ -12,6 +12,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 同一份外部题目可用 `python tools/dev.py replay-flows <本地评测文件.jsonl>` 在临时项目中执行。该命令会先运行严格检查，再生成合成附件并通过本地对话服务计算。见[回放说明](docs/migration/replay.md)。
 
+## 0.0.87 新增
+
+[迁移清单核对表](docs/migration/coverage.md)列出 47 个迁移条目的实现文件、命令、代表测试和适用范围。可按表中的路径单独运行对应测试。数值对账和剩余差异见[迁移报告](docs/migration/report.md)。
+
 ## 0.0.86 新增
 
 命令行 `smartapp describe gis.buffer` 可查看半径的单位与范围、可选项的预设值和取值依据。预设值为 null 表示调用时没有提供该参数，具体处理见对应字段的 `x-default-source`。影像计算和压缩包的说明列出相应的文件类型。资源信息按处理对象列出影响因素。
