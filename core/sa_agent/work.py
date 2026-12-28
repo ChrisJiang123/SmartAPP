@@ -616,6 +616,10 @@ class Service:
                     answer = zh.AUDIT_SUMMARY.format(**checked)
                     if checked["rasters"] or checked["vectors"]:
                         answer += zh.AUDIT_EXPORTS.format(**checked)
+                    if "archiveReferences" in checked:
+                        answer = answer.removesuffix("。") + zh.AUDIT_PACKAGES.format(
+                            total=checked["archiveReferences"]
+                        )
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])

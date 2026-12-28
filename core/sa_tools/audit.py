@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
@@ -26,6 +27,39 @@ def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], k
         raise Issue("integrity")
 
 
+def _expected_bundle(result: Json) -> tuple[str, Json] | None:
+    if result.get("analysis") == "survey" and not result["query"].get("variant"):
+        return "surveyBundle", {"checks": result["stats"]["checks"]}
+    if result.get("analysis") == "ndvi":
+        return "ndviBundle", {"pixels": result["count"]}
+    if result.get("analysis") == "buffer":
+        return "bufferBundle", {
+            "parcels": len(result["rows"]),
+            "uncovered": bool(result["query"].get("export_uncovered")),
+        }
+    return None
+
+
+def _reference(entry: Json, versions: dict[int, tuple[str, Json]]) -> int:
+    keys = {"ndviBundle", "surveyBundle", "bufferBundle"} & entry.keys()
+    if not keys:
+        return 0
+    if len(keys) != 1:
+        raise Issue("integrity")
+    key = keys.pop()
+    record = entry[key]
+    if not isinstance(record, dict) or type(record.get("version")) is not int:
+        raise Issue("integrity")
+    kind, expected = versions[record["version"]]
+    if key != kind or set(record) != {"version", "sha256", *expected}:
+        raise Issue("integrity")
+    if not re.fullmatch("[0-9a-f]{64}", record["sha256"]):
+        raise Issue("integrity")
+    if any(type(record[k]) is not type(v) or record[k] != v for k, v in expected.items()):
+        raise Issue("integrity")
+    return 1
+
+
 def _check(
     db: sqlite3.Connection, chat: str, step: Callable[[int], None], *, with_branches: bool = False
 ) -> Json:
@@ -47,6 +81,7 @@ def _check(
         inputs[pending] = checked_sources(db, pending)
         file_count += len(inputs[pending])
     parents: dict[int, int] = {}
+    expected: dict[int, tuple[str, Json]] = {}
     legacy = 0
     rows = db.execute(
         """SELECT v.num,v.parent,v.dataset,v.result,a.command
@@ -72,6 +107,8 @@ def _check(
             or "crs" not in result
         ):
             raise Issue("integrity")
+        if bundle := _expected_bundle(result):
+            expected[n] = bundle
         with_readings(db, dataset, result, inputs[dataset], readings)
         if with_branches:
             title = result["query"].get("title", "")
@@ -139,7 +176,9 @@ def _check(
         while version:
             nodes[version - 1]["status"] = "current" if version == head else "ancestor"
             version = parents[version]
+    references = 0
     for entry in entries:
+        references += _reference(entry, expected)
         if "version" in entry and entry["version"] != 0 and entry["version"] not in parents:
             raise Issue("integrity")
     for row in db.execute("SELECT num FROM redo WHERE chat=? ORDER BY seq DESC", (chat,)):
@@ -151,6 +190,7 @@ def _check(
     if with_branches:
         return {"branches": nodes, "branchParams": settings}
     return {
+        **({"archiveReferences": references} if references else {}),
         "versions": len(parents),
         "batches": len(inputs),
         "files": file_count,
