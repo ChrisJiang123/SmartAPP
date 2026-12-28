@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json, ProjectionQuery, Query
+from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query
 from sa_tools.project import Project
 from sa_tools.registry import execute, sample_files
 
@@ -69,7 +69,11 @@ class Service:
             with self.lock:
                 if job.stopped.is_set():
                     raise Cancelled
-                steps = zh.PROJECT_STEPS if job.plan and job.plan.action == "project" else zh.STEPS
+                steps = (
+                    zh.PROJECT_STEPS
+                    if job.plan and job.plan.action in ("project", "geographic", "ask_meridian")
+                    else zh.STEPS
+                )
                 job.steps.append(steps[i])
 
         entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
@@ -94,6 +98,8 @@ class Service:
                     for f in inputs
                 ]
                 words = last["retry"]
+            if not job.files and last.get("askMeridian"):
+                previous = {"needMeridian": True, "prefix": last.get("prefix", False)}
             plan = self.planner(words[0], previous, bool(job.files))
             for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
@@ -128,6 +134,33 @@ class Service:
             elif plan.action == "redo":
                 entry["answer"] = zh.RESTORED.format(version=self.db.redo_target(key))
                 opts["redo"] = True
+            elif plan.action == "ask_crs":
+                if not job.files and not state["pending"] and not current:
+                    raise Issue("missing")
+                entry.update(answer=zh.ASK_CRS, options=zh.CRS_CHOICES)
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action == "ask_meridian":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    inputs, _ = self.db.files(dataset)
+                report = execute("crs.suggest", {}, inputs, step)
+                if report.choice:
+                    raise NeedsEncoding(report.choice)
+                if report.error:
+                    raise Issue(report.error)
+                cm = report.result["meridian"]
+                options = [zh.CRS_CHOICES[0]]
+                answer = zh.ASK_BAND_EDGE
+                if cm is not None:
+                    answer = zh.ASK_MERIDIAN.format(meridian=cm, zone=cm // 3)
+                    options.insert(0, zh.BAND_OPTION.format(meridian=cm))
+                entry.update(
+                    answer=answer, options=options, askMeridian=True, prefix=plan.query["prefix"]
+                )
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "check":
                 inputs = job.files
                 if not inputs:
@@ -179,23 +212,39 @@ class Service:
                     ):
                         raise Issue("unknown")
                     out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
-                    model = ProjectionQuery if current.get("analysis") == "projection" else Query
+                    model = (
+                        GeographicQuery
+                        if current.get("crs") == 4490
+                        else ProjectionQuery
+                        if current.get("analysis") == "projection"
+                        else Query
+                    )
                     out["query"] = model.model_validate(plan.query).model_dump()
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
-                elif plan.action == "project":
-                    response = execute("crs.project", plan.query, files, step)
+                elif plan.action in ("project", "geographic"):
+                    response = execute(
+                        "crs.project" if plan.action == "project" else "crs.geographic",
+                        plan.query,
+                        files,
+                        step,
+                    )
                     if response.choice:
                         raise NeedsEncoding(response.choice)
                     if response.error:
                         raise Issue(response.error)
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
-                    entry["answer"] = zh.PROJECTED.format(
-                        count=out["count"],
-                        meridian=plan.query["meridian"],
-                        prefix=zh.PREFIX if plan.query["prefix"] else zh.NO_PREFIX,
-                        error=out["roundtripMm"],
-                    )
+                    if plan.action == "geographic":
+                        entry["answer"] = (
+                            zh.ALREADY_GEO if out["sourceCrs"] == 4490 else zh.GEOGRAPHIC
+                        ).format(count=out["count"], error=out["roundtripMm"])
+                    else:
+                        entry["answer"] = zh.PROJECTED.format(
+                            count=out["count"],
+                            meridian=plan.query["meridian"],
+                            prefix=zh.PREFIX if plan.query["prefix"] else zh.NO_PREFIX,
+                            error=out["roundtripMm"],
+                        )
                 else:
                     is_buffer = plan.action == "buffer"
                     response = execute(
@@ -232,6 +281,7 @@ class Service:
                     demo=demo,
                     command={
                         "project": "crs.project",
+                        "geographic": "crs.geographic",
                         "rename": "map.rename",
                         "buffer": "gis.buffer",
                         "query": "gis.near",
@@ -253,6 +303,10 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if last.get("askMeridian") and not job.files and str(exc) in {"unknown", "band", "number"}:
+                entry.update(
+                    askMeridian=True, prefix=last.get("prefix", False), options=last.get("options", [])
+                )
             if str(exc) in {
                 "number",
                 "params",
@@ -262,6 +316,10 @@ class Service:
                 "band",
                 "prefix",
                 "axes",
+                "source_extent",
+                "degrees",
+                "metres",
+                "projected_axes",
                 "points",
                 "datum",
             }:

@@ -26,6 +26,12 @@ def test_K02_03_all_registered_bands():
         row = result["rows"][0]
         assert abs(row["east"] - e) < 0.0001 and abs(row["north"] - n) < 0.0001
         assert result["roundtripMm"] < 0.1
+        inputs = [layer("点", "Point", [[e, n]], epsg)]
+        geo = execute("crs.geographic", {"title": "经纬度"}, inputs).result
+        back = geo["rows"][0]
+        delta = CRS.from_epsg(4490).get_geod().inv(lon, lat, back["east"], back["north"])[2]
+        assert delta * 1000 < 0.1 and geo["roundtripMm"] < 0.1
+        assert execute("crs.suggest", {}, inputs).result["meridian"] == central
 
 
 def test_K02_03_planar_precision():

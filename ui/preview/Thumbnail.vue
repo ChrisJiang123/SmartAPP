@@ -13,7 +13,7 @@ function render(){
       minE=Math.min(minE,row.east);maxE=Math.max(maxE,row.east)
       minN=Math.min(minN,row.north);maxN=Math.max(maxN,row.north)
     }
-    const ratio=Math.min(192/Math.max(1,maxE-minE),132/Math.max(1,maxN-minN))
+    const ratio=maxE===minE&&maxN===minN?1:Math.min(192/(maxE-minE),132/(maxN-minN))
     c.resetTransform();c.fillStyle='#f2f6f8';c.fillRect(0,0,224,164)
     c.fillStyle='#247db4'
     for(const row of d.rows){

@@ -173,7 +173,7 @@ try{
   assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'500000.0000')
   await shot('projection')
   // Inspect the generated CSV without opening a native save dialog in the runner.
-  const csv=await page.evaluate(async()=>{
+  const readCsv=()=>page.evaluate(async()=>{
     const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
     let blob
     try{
@@ -186,6 +186,7 @@ try{
       HTMLAnchorElement.prototype.click=click
     }
   })
+  const csv=await readCsv()
   assert.equal(csv.split('\r\n').length,positions.length+1)
   assert.match(csv,/"P01","500000","3320113\.3978\d+","EPSG:4490","EPSG:4547"/)
   checks.push({projectedPoints:positions.length,csvChecked:true})
@@ -193,6 +194,35 @@ try{
   await ready(2)
   assert.equal(await page.locator('input[type=range]').count(),0)
   assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).textContent(),'38500000.0000')
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  const planePoints=[[38500000,3320113.3978450196],[38500289.453,3320335.1066],[38500578.9148,3320168.8392]]
+  await drag([{name:'三度带点表.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4526'}},
+      features:planePoints.map((coordinates,i)=>({type:'Feature',id:'K0'+(i+1),properties:{},geometry:{type:'Point',coordinates}}))
+  })}])
+  await say('这批坐标转成2000坐标')
+  await page.locator('.options button').filter({hasText:'经纬度'}).click()
+  await ready(1)
+  await page.locator('.mapname').filter({hasText:'EPSG:4490'}).waitFor()
+  await page.locator('.table summary').click()
+  assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'114.000000000')
+  assert.equal(await page.locator('tbody tr').first().locator('td').nth(2).innerText(),'30.000000000')
+  assert.match(await page.locator('.scale span').innerText(),/度$/)
+  const geoCsv=await readCsv()
+  assert.match(geoCsv,/经度（度）.*纬度（度）/)
+  assert.match(geoCsv,/"EPSG:4526","EPSG:4490"/)
+  await shot('geographic')
+  await say('转成2000三度带')
+  const meridian=page.locator('.options button').filter({hasText:'中央经线 114°'})
+  await meridian.waitFor()
+  await shot('meridian')
+  await meridian.click()
+  await ready(2)
+  await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
+  assert.equal(await page.locator('input[type=range]').count(),0)
+  assert.match(await page.locator('.scale span').innerText(),/米$/)
+  checks.push({geographicPoints:planePoints.length,geographicCsv:true,bandChoice:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)

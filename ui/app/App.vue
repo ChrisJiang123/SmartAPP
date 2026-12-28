@@ -23,7 +23,7 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='projection'?t.projectionHint:current.value?t.next:t.again)
+const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='projection'?(current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
 const choices=computed(()=>files.value.length?files.value.filter(f=>/\.(geojson|json|shp)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
@@ -286,8 +286,8 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                 <details v-if="current.analysis==='projection'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
                   <div class="scroll"><table>
-                    <thead><tr><th>{{t.pointId}}</th><th>{{t.pointEast}}</th><th>{{t.pointNorth}}</th></tr></thead>
-                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.east.toFixed(4)}}</td><td>{{row.north.toFixed(4)}}</td></tr></tbody>
+                    <thead><tr><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></tr></thead>
+                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></tr></tbody>
                   </table></div>
                 </details>
                 <details v-else class="table" @toggle="bottom">

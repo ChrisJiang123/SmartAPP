@@ -6,6 +6,19 @@ LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
 ENCODED = "{name} 的属性按 {codec} 读取。"
 PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
+GEO_TITLE = "经纬度点表"
+GEO_PATH = "从 EPSG:{source} 转到 EPSG:{target}，经度在前，纬度在后，单位为度。"
+GEOGRAPHIC = "已将 {count} 个点转换为 CGCS2000 经纬度。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
+ALREADY_GEO = "原始数据已是 CGCS2000 经纬度，已按经度、纬度顺序列出 {count} 个点。"
+ASK_MERIDIAN = (
+    "全部点位都在第 {zone} 带范围内。要用中央经线 {meridian}° 吗？也可以直接告诉我其他中央经线。"
+)
+ASK_BAND_EDGE = (
+    "点位接近带界、跨带或超出登记范围，无法确定同一个三度带。请核对后告诉我中央经线，或改用经纬度。"
+)
+ASK_CRS = "需要经纬度，还是以米为单位的三度带坐标？"
+CRS_CHOICES = ["CGCS2000 经纬度", "CGCS2000 三度带"]
+BAND_OPTION = "中央经线 {meridian}°"
 PROJECTION_TITLE = "三度带坐标"
 CRS_PATH = "从 EPSG:{source} 转到 EPSG:{target}，东坐标在前，北坐标在后，单位为米。"
 ROUNDTRIP_NOTE = "往返差只反映数值计算，不代表实测精度。"
@@ -14,10 +27,14 @@ PREFIX = "加带号"
 NO_PREFIX = "不加带号"
 PROJECT_STEPS = ["读取数据", "核对坐标和投影带", "转换坐标并反算核对", "保存点表"]
 ERRORS = {
-    "band": "点位与目标三度带不符，请核对中央经线或带号。",
-    "prefix": "东坐标的带号与声明的坐标系不符，请核对带号和坐标顺序。",
+    "degrees": "经纬度越界，请核对是否把米制坐标当成了度。",
+    "metres": "源坐标疑似经纬度，但文件声明的单位为米，请核对原始坐标系。",
+    "projected_axes": "东、北坐标可能颠倒，请核对两列的顺序。",
+    "source_extent": "有点位不在源投影适用区域内，请核对文件声明的坐标系。",
+    "band": "中央经线或点位不符合计算投影适用区域，请核对中央经线或带号。",
+    "prefix": "东坐标的带号与计算投影适用区域不符，请核对带号和坐标顺序。",
     "datum": "需要明确标注 CGCS2000 的数据，暂不做不同大地基准之间的转换。",
-    "axes": "经纬度可能放反了，请核对是否经度在前、纬度在后。",
+    "axes": "经纬度越界，轴序可能颠倒，请核对是否经度在前、纬度在后。",
     "points": "请添加一份二维点图层，每个要素一个点。",
     "point_id": "点号有重复，请先核对点号。",
     "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8 和 GBK。",

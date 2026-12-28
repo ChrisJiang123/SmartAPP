@@ -32,6 +32,10 @@ class Query(Titled):
     side: Literal["all", "east", "west"]
 
 
+class GeographicQuery(Titled):
+    target: Literal[4490] = 4490
+
+
 class ProjectionQuery(Titled):
     meridian: int = Field(ge=75, le=135, multiple_of=3)
     prefix: bool

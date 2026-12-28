@@ -28,13 +28,28 @@ def _check(code: int, coordinates: list[EN]) -> None:
     if code == 4490:
         if any(abs(p.east) <= 90 and 90 < abs(p.north) <= 180 for p in coordinates):
             raise Issue("axes")
+        if any(abs(p.east) > 180 or abs(p.north) > 90 for p in coordinates):
+            raise Issue("degrees")
     else:
         prefix = code - 4513 + 25 if code <= 4533 else 0
-        if any(int(p.east // 1_000_000) != prefix for p in coordinates):
-            raise Issue("prefix")
+        for p in coordinates:
+            if abs(p.east) <= 180 and abs(p.north) <= 90:
+                raise Issue("metres")
+            if int(p.east // 1_000_000) != prefix:
+                if int(p.north // 1_000_000) == prefix:
+                    try:
+                        check_extent(code, (p.north, p.east, p.north, p.east))
+                    except (Issue, ProjError):
+                        pass
+                    else:
+                        raise Issue("projected_axes")
+                raise Issue("prefix")
     east = [p.east for p in coordinates]
     north = [p.north for p in coordinates]
-    check_extent(code, (min(east), min(north), max(east), max(north)))
+    try:
+        check_extent(code, (min(east), min(north), max(east), max(north)))
+    except (Issue, ProjError) as exc:
+        raise Issue("source_extent") from exc
 
 
 def project_points(source: int, target: int, points: list[EN]) -> tuple[list[EN], float]:

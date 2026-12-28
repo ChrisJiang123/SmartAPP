@@ -3,13 +3,14 @@
 from collections.abc import Callable
 
 from sa_crs.points import EN, project_points, projected_code
+from sa_crs.zones import candidate
 from sa_spec import zh
-from sa_spec.models import File, Issue, ProjectionQuery, Reply
+from sa_spec.models import File, GeographicQuery, Issue, ProjectionQuery, Reply, Strict
 
-from sa_data.parcels import parse
+from sa_data.parcels import Layer, parse
 
 
-def project(q: ProjectionQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+def _input(files: list[File], step: Callable[[int], None]) -> tuple[Layer, list[EN]]:
     if len(files) != 1:
         raise Issue("points")
     step(0)
@@ -21,8 +22,23 @@ def project(q: ProjectionQuery, files: list[File], step: Callable[[int], None]) 
     if len(set(layer.keys)) != len(layer.keys):
         raise Issue("point_id")
     step(1)
-    target = projected_code(q.meridian, q.prefix)
-    source = [EN(east=g.x, north=g.y) for g in layer.items]
+    return layer, [EN(east=g.x, north=g.y) for g in layer.items]
+
+
+def suggest(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+    layer, source = _input(files, step)
+    coordinates, _error = project_points(layer.code, 4490, source)
+    return Reply(
+        outcome="unchanged",
+        result={"meridian": candidate(coordinates), "count": len(source), "sourceCrs": layer.code},
+    )
+
+
+def project(
+    q: ProjectionQuery | GeographicQuery, files: list[File], step: Callable[[int], None]
+) -> Reply:
+    layer, source = _input(files, step)
+    target = projected_code(q.meridian, q.prefix) if isinstance(q, ProjectionQuery) else q.target
     step(2)
     points, error = project_points(layer.code, target, source)
     rows = [
@@ -34,11 +50,15 @@ def project(q: ProjectionQuery, files: list[File], step: Callable[[int], None]) 
             "analysis": "projection",
             "query": q.model_dump(),
             "sourceCrs": layer.code,
+            "unit": "degree" if target == 4490 else "m",
             "crs": target,
             "roundtripMm": error,
             "rows": rows,
             "count": len(rows),
             "mode": "explore",
         },
-        notices=[zh.CRS_PATH.format(source=layer.code, target=target), zh.ROUNDTRIP_NOTE],
+        notices=[
+            (zh.GEO_PATH if target == 4490 else zh.CRS_PATH).format(source=layer.code, target=target),
+            zh.ROUNDTRIP_NOTE,
+        ],
     )

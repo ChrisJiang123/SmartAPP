@@ -7,7 +7,7 @@ function cell(value:string){
 export function download(data:MapData){
   const split=data.analysis==='buffer'
   const table=data.analysis==='projection'?
-    [[t.pointId,t.pointEast,t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore],
+    [[t.pointId,data.unit==='degree'?t.longitude:t.pointEast,data.unit==='degree'?t.latitude:t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore],
      ...data.rows.map(r=>[r.id,String(r.east),String(r.north),'EPSG:'+data.sourceCrs,'EPSG:'+data.crs,String(data.roundtripMm),t.note])]:
     [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.version(data.version),t.zone,split?t.bufferScope:t.scope],
     ...data.rows.map(r=>[r.id,String(r.distance),String(r.area),...(split?[String(r.covered),String(r.remaining)]:[]),

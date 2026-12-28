@@ -111,14 +111,16 @@ function destroy(){
 }
 function mount(){
   destroy()
-  const proj=new Projection({code:'EPSG:'+p.data.crs,units:'m'})
+  const degrees=p.data.analysis==='projection'&&p.data.unit==='degree'
+  const proj=new Projection({code:'EPSG:'+p.data.crs,units:degrees?'degrees':'m',
+    extent:degrees?[-180,-90,180,90]:undefined})
   view=new View({projection:proj,enableRotation:false,center:[0,0],zoom:10,maxZoom:27})
   function update(){
     const resolution=view.getResolution()||1
     const target=resolution*110
     const unit=10**Math.floor(Math.log10(target))
     const n=unit*(target>=5*unit?5:target>=2*unit?2:1)
-    scale.value=n>=1000?(n/1000)+' '+t.km:Number(n.toPrecision(4))+' '+t.m
+    scale.value=degrees?String(Number(n.toPrecision(4)))+' '+t.degree:n>=1000?(n/1000)+' '+t.km:Number(n.toPrecision(4))+' '+t.m
     bar.value=n/resolution
   }
   view.on('change:resolution',update)
@@ -138,7 +140,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead">
-      <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.meridian}}°</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
+      <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.unit==='degree'?t.geoLabel:data.query.meridian+'°'}}</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
       <div class="toolbar">
         <button v-if="data.analysis!=='projection'" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
         <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>

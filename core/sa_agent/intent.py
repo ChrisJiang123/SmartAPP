@@ -37,13 +37,40 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         clean,
     )
     if title:
-        if not old:
+        if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    start = (
+        r"(?:请|帮我)?(?:把|将)?(?:这批|这些|这份|刚才的)?(?:坐标|测点|点位|点数据|点表)?"
+        r"(?:转成|转为|转换到|转换成|转换为|投影到|转到|转回|反算为|反算成|反算|改成|换成)?"
+    )
+    datum = r"(?:cgcs|国家)?2000(?:坐标系)?"
+    if re.fullmatch(start + rf"(?:(?:{datum})?(?:经纬度|经纬度坐标|经度纬度|地理坐标)|epsg:?4490)", raw):
+        return Intent("geographic", {"title": zh.GEO_TITLE, "target": 4490})
+    if re.fullmatch(start + datum + r"(?:坐标)?", raw):
+        return Intent("ask_crs", {})
+    ask = re.fullmatch(start + rf"(?:{datum})?(?:三|3)度带(?:坐标)?(?:,?(加带号|不加带号))?", raw)
+    if ask:
+        return Intent("ask_meridian", {"prefix": ask[1] == "加带号"})
+    if old.get("needMeridian") or "meridian" in old or old.get("target") == 4490:
+        cm = re.fullmatch(r"(?:改成|换成|用)?(?:中央经线)?(\d{2,3})(?:度|°)?", raw)
+        zone = re.fullmatch(r"(?:改成|换成|用)?第?(\d{2})带", raw)
+        if cm or zone:
+            meridian = int(cm[1]) if cm else int(zone[1]) * 3 if zone else 0
+            if meridian % 3 or not 75 <= meridian <= 135:
+                raise Issue("band")
+            return Intent(
+                "project",
+                {
+                    "meridian": meridian,
+                    "prefix": old.get("prefix", False),
+                    "title": old.get("title", zh.PROJECTION_TITLE),
+                },
+            )
     projection = re.fullmatch(
-        r"(?:请|帮我)?(?:把|将)?(?:这批|这些|这份)?(?:坐标|测点|点位|点数据)?"
-        r"(?:转成|转为|转换到|转换成|转换为|投影到|转到)?(?:cgcs|国家)?2000(?:坐标系)?"
-        r"(?:三|3)度带[,，]?(?:中央经线)?(\d{2,3})(?:度|°)(?:[,，]?(不加带号|加带号|带带号|不带带号))?",
+        start
+        + datum
+        + r"(?:三|3)度带[,，]?(?:中央经线)?(\d{2,3})(?:度|°)(?:[,，]?(不加带号|加带号|带带号|不带带号))?",
         raw,
     )
     if projection:
@@ -58,6 +85,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
                 "title": zh.PROJECTION_TITLE,
             },
         )
+    if old.get("target") == 4490 or old.get("needMeridian"):
+        old = {}
     if "meridian" in old:
         if raw in ("加带号", "带上带号", "加上带号", "不加带号", "去掉带号", "不要带号"):
             return Intent("project", old | {"prefix": raw in ("加带号", "带上带号", "加上带号")})

@@ -5,10 +5,10 @@ from typing import Any
 from pydantic import ValidationError
 from sa_data.inspect import inspect
 from sa_data.parcels import buffer, nearby
-from sa_data.projection import project
+from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
-from sa_spec.models import File, Issue, Json, ProjectionQuery, Query, Reply, Strict
+from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query, Reply, Strict
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,18 @@ class Command[T: Strict]:
 COMMANDS: dict[str, Command[Any]] = {
     "data.check": Command(
         "数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False, ("vector",), (1, 2)
+    ),
+    "crs.geographic": Command(
+        "经纬度反算",
+        "将 CGCS2000 点坐标转换为经度、纬度。",
+        project,
+        GeographicQuery,
+        True,
+        ("points",),
+        (1,),
+    ),
+    "crs.suggest": Command(
+        "三度带建议", "按全部点位和适用范围给出候选中央经线。", suggest, Strict, False, ("points",), (1,)
     ),
     "crs.project": Command(
         "坐标转换",
