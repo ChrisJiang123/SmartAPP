@@ -229,6 +229,45 @@ def one(r, app, origins=None, fields=None, assumptions=None):
     return "completed"
 
 
+def quality(total, counts, origins, fields, defaults):
+    # K07-03. Quote checks are not independent answers. Report a pass only
+    # when every submission also passes the stricter per-case replay checks.
+    matched = fields["matched"] + fields["contextMatched"]
+    labeled = matched + fields["mismatched"]
+    quotes = fields["labelQuotes"] + fields["bandQuotes"]
+    explained = sum(
+        defaults[k] for k in ("titles", "metric", "noSideFilter", "separateCrs", "noExtraFile")
+    )
+    classified = explained + matched + quotes
+    unexpected = defaults["unsupported"] + max(
+        0, sum(origins.values()) - classified - defaults["unsupported"]
+    )
+    complete = (
+        counts["completed"] > 0
+        and counts["completed"] + counts["blocked"] == total
+        and origins["user"] == matched + quotes
+        and origins["default"] == explained
+        and sum(origins.values()) == classified
+        and fields["matched"] == fields["explicit"]
+        and not any(fields[k] for k in ("contextMismatch", "premature", "notExplicit", "mismatched"))
+    )
+    return {
+        "labeled": labeled,
+        "matched": matched,
+        "quotes": quotes,
+        "classified": classified,
+        "unexpected": unexpected,
+        "passed": bool(
+            complete
+            and total >= 150
+            and labeled
+            and matched * 100 >= 95 * labeled
+            and unexpected * 100 <= total
+            and not defaults["unsupported"]
+        ),
+    }
+
+
 def check_project(path, counts):
     db = Project(path)
     chats = db.chats()
@@ -289,6 +328,7 @@ def main():
                     "origins": origins,
                     "fields": fields,
                     "defaults": assumptions,
+                    "t02Quality": quality(first["total"], counts, origins, fields, assumptions),
                     **({"reopened": sum(counts.values())} if dest and not failed else {}),
                     "failedLines": failed,
                 }

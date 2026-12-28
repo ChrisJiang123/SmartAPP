@@ -268,7 +268,7 @@ tasks:
     - 投影正反算与 PROJ 差 ≤ 0.1 mm
     - 12 类坐标错误全部拦截
     - 60 种说法准确率 ≥ 97%
-    status: doing
+    status: review
     evidence: [tests/test_projection.py, tests/test_projection_preflight.py, tests/test_six_degree.py, tests/test_six_advice.py, tests/test_projection_origins.py, tests/test_geographic.py, tests/test_point_extents.py, tests/test_crs_phrases.py, tests/test_crs_advice.py, tests/test_custom_projection.py, tests/test_custom_scale.py, tests/test_surface_scale.py, tests/test_survey.py, tests/test_plane_oracle.py, tests/test_survey_review.py, tests/test_survey_peaks.py, tests/test_survey_bundle.py, tests/test_helmert.py, tests/test_hull.py, tests/test_survey_origins.py, tests/test_web_crs.py, tests/test_utm.py, tests/test_layer_bounds.py, tests/desktop.mjs]
   - id: T02.05
     title: 拖入即导入与入口预检
@@ -312,8 +312,8 @@ tasks:
     - 参数准确率 ≥ 95%
     - 静默错误假设 ≤ 1%
     - EPSG:999999、坐标越界、带号错误在第一步被拒绝
-    status: review
-    evidence: [tests/test_geographic.py, tests/test_projection.py, tests/test_shp.py, tests/test_csv_points.py, tests/test_crs_phrases.py, tests/test_vegetation.py, tests/test_declared_buffer.py, tests/test_crs_roles.py, tests/test_radius_alternatives.py, tests/test_radius_request.py, tests/test_buffer_guide.py, tests/test_gis_origins.py, tests/test_area_display.py, tests/test_survey_requests.py, tests/test_origins.py, tools/replay_nlu.py, tests/test_replay_nlu.py, tests/test_replay_fields.py, tests/test_replay_context.py, tests/test_replay_assumptions.py, tests/replay_flows.py, docs/migration/replay.md]
+    status: done
+    evidence: [tests/test_geographic.py, tests/test_projection.py, tests/test_shp.py, tests/test_csv_points.py, tests/test_crs_phrases.py, tests/test_vegetation.py, tests/test_declared_buffer.py, tests/test_crs_roles.py, tests/test_radius_alternatives.py, tests/test_radius_request.py, tests/test_buffer_guide.py, tests/test_gis_origins.py, tests/test_area_display.py, tests/test_survey_requests.py, tests/test_origins.py, tools/replay_nlu.py, tests/test_replay_nlu.py, tests/test_replay_fields.py, tests/test_replay_context.py, tests/test_replay_quality.py, tests/test_replay_assumptions.py, tests/replay_flows.py, docs/migration/replay.md]
   - id: T02.08
     title: 小型实测：可借用的开源工具库 GeoLibre、RustGIS
     covers: []
