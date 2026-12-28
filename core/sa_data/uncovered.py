@@ -10,6 +10,8 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj import CRS
 from sa_spec.models import Issue
 
+from sa_data.geopackage import verify_uncovered
+
 # GeoPackage core tables only. A fixed epoch makes repeated exports byte-identical.
 SCHEMA = """
 PRAGMA application_id = 1196444487;
@@ -36,7 +38,7 @@ CREATE TABLE uncovered (
 """
 
 
-def layer(code: int, records: list[tuple[str, Any]]) -> str:
+def encode_layer(code: int, records: list[tuple[str, Any]]) -> bytes:
     try:
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript(SCHEMA)
@@ -68,19 +70,12 @@ def layer(code: int, records: list[tuple[str, Any]]) -> str:
                     "INSERT INTO uncovered(geom,parcel_id,area_m2) VALUES(?,?,?)", (data, key, g.area)
                 )
             db.commit()
-            raw = db.serialize()
-        with closing(sqlite3.connect(":memory:")) as check:
-            check.deserialize(raw)
-            if check.execute("PRAGMA quick_check").fetchone() != ("ok",):
-                raise Issue("gpkg")
-            cursor = check.execute("SELECT parcel_id,geom,area_m2 FROM uncovered ORDER BY fid")
-            for (key, original), (label, blob, area) in zip(records, cursor, strict=True):
-                if (
-                    key != label
-                    or original.area != area
-                    or not sh.equals_exact(original, sh.from_wkb(blob[40:]), 0)
-                ):
-                    raise Issue("gpkg")
-        return base64.b64encode(raw).decode()
+            return db.serialize()
     except sqlite3.Error as exc:
         raise Issue("gpkg") from exc
+
+
+def layer(code: int, records: list[tuple[str, Any]]) -> str:
+    raw = encode_layer(code, records)
+    verify_uncovered(raw, code, records)
+    return base64.b64encode(raw).decode()

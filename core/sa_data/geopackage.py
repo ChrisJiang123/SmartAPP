@@ -384,6 +384,53 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> tuple[Any, bool]:
     return geom, True
 
 
+def verify_uncovered(raw: bytes, code: int, records: list[tuple[str, Any]]) -> None:
+    """A correct area alone cannot distinguish displaced polygons or lost holes."""
+    try:
+        with _open(raw) as db:
+            if (
+                db.execute("PRAGMA quick_check").fetchone()[0] != "ok"
+                or db.execute("PRAGMA foreign_key_check").fetchone()
+            ):
+                raise Issue("gpkg")
+            layers = _catalog(db, code)
+            if len(layers) != 1:
+                raise Issue("gpkg")
+            layer = layers[0]
+            expected = sh.total_bounds([g for _, g in records]).tolist() if records else None
+            if (
+                layer["issues"]
+                or layer["epsg"] != code
+                or layer.get("srs_id") != code
+                or layer["name"] != "uncovered"
+                or layer["column"] != "geom"
+                or layer["geometry"] != "MULTIPOLYGON"
+                or layer["extent"] != expected
+            ):
+                raise Issue("gpkg")
+            seen: set[str] = set()
+            cursor = db.execute("SELECT parcel_id,geom,area_m2 FROM main.uncovered ORDER BY fid")
+            for i, ((key, original), (label, blob, area)) in enumerate(
+                zip(records, cursor, strict=True), 1
+            ):
+                shape, inside = _geometry(blob, layer, i)
+                w, s, e, n = shape.bounds
+                if (
+                    key != label
+                    or key in seen
+                    or not inside
+                    or blob[3] != 3
+                    or struct.unpack_from("<4d", blob, 8) != (w, e, s, n)
+                    or original.area != area
+                    or shape.area != area
+                    or not sh.equals_exact(original, shape, 0)
+                ):
+                    raise Issue("gpkg")
+                seen.add(key)
+    except (Problem, ValueError, sh.errors.GEOSException) as exc:
+        raise Issue("gpkg") from exc
+
+
 # Archive B vector.MAX_FEATURES applies to each selected parcel layer.
 MAX_FEATURES = 2000
 

@@ -375,8 +375,8 @@ ERRORS = {
     "scope": "这版只能查离水源多远的地块、改范围或改图名。请换个说法。",
 }
 SAMPLE = "用示例数据试试"
-UNCOVERED = "未覆盖图层含 {count} 个地块，可导出为 GeoPackage。"
-UNCOVERED_EMPTY = "全部地块均已覆盖，导出的未覆盖图层为空。"
+UNCOVERED = "未覆盖图层含 {count} 个地块，已回读核对投影、边界、编号和面积，可导出为 GeoPackage。"
+UNCOVERED_EMPTY = "全部地块均已覆盖，导出的未覆盖图层为空。已回读核对图层和投影。"
 GPKG_NAME = "图层、字段或类型名称为空、过长或包含控制字符。"
 GPKG_COLUMNS = "无法读取字段或单层列数超过 {MAX_FIELDS}。"
 GPKG_NO_CRS = "坐标参考记录缺失或重复。"

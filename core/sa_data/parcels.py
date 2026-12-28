@@ -344,12 +344,15 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             if specified and specified.export_uncovered:
                 parts = [
                     p
-                    for p in sh.get_parts(g.difference(zone))
+                    for p in sh.get_parts(g.difference(zone) if covered else g)
                     if p.geom_type == "Polygon" and p.area > 0
                 ]
                 multi = sh.MultiPolygon(parts)
                 if not math.isclose(multi.area, record["remaining"], rel_tol=1e-8, abs_tol=1e-5):
                     raise Issue("balance")
+                # Archived buffer_geometry uses the actual difference area for an exported
+                # layer. A subtraction residual must not imply a non-existent polygon.
+                record["remaining"] = float(multi.area)
                 if not multi.is_empty:
                     uncovered.append((key, multi))
             hit = covered > 0
