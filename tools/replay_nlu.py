@@ -11,7 +11,11 @@ from sa_agent.intent import parse
 from sa_spec.models import Issue, Json
 from sa_tools.registry import validate
 
-ROUTES = {"raster": ("change", "rs.change"), "raster_ndvi": ("ndvi", "rs.ndvi")}
+ROUTES = {
+    "vector": ("buffer", "gis.buffer"),
+    "raster": ("change", "rs.change"),
+    "raster_ndvi": ("ndvi", "rs.ndvi"),
+}
 
 
 def assess(case: Json) -> str:
@@ -24,22 +28,24 @@ def assess(case: Json) -> str:
             return "rejected"
         return "missed_block"
     route = ROUTES.get(expected["goal"])
-    if route is None:
+    if route is None or not expected.get("values") or case.get("type") == "composite":
         return "uncovered"
     action, command = route
     try:
         initial = parse(case["ask"], None, True)
-        if initial.action != action:
+        waiting = action == "buffer" and behavior == "ask"
+        if initial.action != ("ask_grid" if waiting else action):
             return "wrong_action"
         fields = expected["values"]
         values = initial.query
-        validate(command, values)
+        if not waiting:
+            validate(command, values)
         if behavior == "ask":
             if set(fields) - set(values) != set(expected["missing"]):
                 return "wrong_missing"
             if any(k in values and values[k] != v for k, v in fields.items()):
                 return "wrong_value"
-            followup = parse(case["followup"], None, False)
+            followup = parse(case["followup"], {"bufferRequest": values} if waiting else None, False)
             if followup.action != action:
                 return "wrong_action"
             values = values | followup.query
@@ -47,7 +53,14 @@ def assess(case: Json) -> str:
         elif behavior != "plan":
             return "uncovered"
         # A request naming the two sensor codes is distinct from an explicit pair of indices.
-        if set(values) - set(fields) - {"named_pair"}:
+        known = {"named_pair"} if action == "ndvi" else set()
+        if action == "buffer":
+            if values.get("unit") != "m" or values.get("side") != "all":
+                return "wrong_value"
+            if bool(expected.get("sources")) != bool(values.get("shared_crs")):
+                return "wrong_source"
+            known = {"unit", "side", "title", "site_label", "shared_crs"}
+        if set(values) - set(fields) - known:
             return "extra_value"
         if any(values.get(k) != v for k, v in fields.items()):
             return "wrong_value"

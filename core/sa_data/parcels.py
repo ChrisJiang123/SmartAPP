@@ -10,7 +10,7 @@ from pyproj import Transformer
 from pyproj.exceptions import ProjError
 from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
 from sa_spec import zh
-from sa_spec.models import CoordinateIssue, File, Issue, Json, Query, Reply
+from sa_spec.models import BufferQuery, CoordinateIssue, File, Issue, Json, Query, Reply
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
 
@@ -134,9 +134,16 @@ def check_layer(code: int, items: list[Any]) -> None:
         check_extent(code, tuple(sh.total_bounds(items)))
 
 
-def project(layers: list[Layer]) -> int:
+def project(layers: list[Layer], requested: int | None = None) -> int:
     first = layers[0].items[0].centroid
-    plane = target([layer.code for layer in layers], first.x, first.y)
+    if requested is None:
+        plane = target([layer.code for layer in layers], first.x, first.y)
+    else:
+        if to_geo(requested) == requested:
+            raise Issue("metric_required")
+        if any(to_geo(layer.code) != to_geo(requested) for layer in layers):
+            raise Issue("datum")
+        plane = requested
     for layer in layers:
         check_source(layer)
         if layer.code != plane:
@@ -167,7 +174,7 @@ def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
     return _measure(q, files, step, False)
 
 
-def buffer(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
+def buffer(q: BufferQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     return _measure(q, files, step, True)
 
 
@@ -185,8 +192,26 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     layers = [parse(f) for f in files]
     step(1)
     parcels, sites = roles(layers)
+    specified = q if isinstance(q, BufferQuery) else None
+    if specified and specified.source is not None:
+        to_geo(specified.source)
+        for layer in layers:
+            if not layer.assumed and layer.code != specified.source:
+                raise Issue("source_conflict")
+            layer.code = specified.source
+            layer.assumed = False
+        if specified.epsg in (4326, 4490):
+            raise Issue("metric_required")
+        if specified.shared_crs and specified.epsg != specified.source:
+            raise Issue("target_conflict")
+        if (
+            specified.site_label
+            and specified.site_label not in sites.name
+            and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
+        ):
+            raise Issue("site_conflict")
     try:
-        plane = project(layers)
+        plane = project(layers, specified.epsg if specified else None)
     except ProjError as exc:
         raise Issue("crs") from exc
     if overlaps(parcels.items):
@@ -226,13 +251,21 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     rows.sort(key=lambda x: (x["distance"], x["id"]))
     area = math.fsum(row["area"] for row in rows)
     notices = [zh.PROJECTION.format(code=plane), zh.BUFFER_NOTE if split else zh.BUFFER]
+    if specified and specified.source is not None:
+        notices.insert(
+            0, zh.GRID_DECLARATION.format(source=specified.source, epsg=plane, name=sites.name)
+        )
+        if specified.shared_crs:
+            notices.append(zh.GRID_SHARED)
+        if plane == 3857:
+            notices.append(zh.GRID_WEB)
     if any(v.assumed for v in layers):
         notices.insert(0, zh.ASSUMPTION)
     if q.side != "all":
         notices.append(zh.SIDE_NOTE)
     result: Json = {
         "analysis": "buffer" if split else "near",
-        "query": q.model_dump(),
+        "query": q.model_dump(exclude_none=True),
         "count": sum(1 for obj in objects if obj["hit"]),
         "area": area,
         "mu": convert(area),
@@ -243,11 +276,18 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         "zone": mapping(zone),
         "mode": "explore",
     }
+    if specified and specified.source is not None:
+        result["sourceCrs"] = specified.source
     if split:
         covered = math.fsum(r["covered"] for r in rows)
         remaining = math.fsum(r["remaining"] for r in rows)
         if not math.isclose(covered + remaining, area, rel_tol=1e-8, abs_tol=1e-5):
             raise Issue("balance")
+        if specified and specified.area_unit:
+            factors = {"平方米": 1.0, "公顷": 1e-4, "平方公里": 1e-6, "亩": 15 / 10000}
+            result.update(
+                displayArea=covered * factors[specified.area_unit], displayUnit=specified.area_unit
+            )
         result.update(
             covered=covered,
             remaining=remaining,

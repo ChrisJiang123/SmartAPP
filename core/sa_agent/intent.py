@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
+from sa_agent.buffer_request import declared_buffer
 from sa_agent.change import change_request
 from sa_agent.coordinates import coordinate_request
 from sa_agent.distance import normalize
@@ -81,6 +82,10 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    if explicit := declared_buffer(raw, old):
+        return Intent(*explicit)
+    if old.get("bufferRequest"):
+        raise Issue("number")
     command = coordinate_request(raw, old)
     if command:
         return Intent(*command)
@@ -126,6 +131,15 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     default = not numbers and (sample or "你定" in raw)
     if not (numbers or default or old):
         return Intent("ask_buffer" if buffer else "ask", {})
+    if old.get("epsg") and old.get("source"):
+        return Intent(
+            "buffer",
+            old
+            | {
+                "radius": float(numbers[0][:-1]) if numbers else old["radius"],
+                "side": sides[0] if sides else old["side"],
+            },
+        )
     radius = float(numbers[0][:-1]) if numbers else 500 if default else old["radius"]
     return Intent(
         "buffer" if buffer else "query",

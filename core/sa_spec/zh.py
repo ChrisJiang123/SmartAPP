@@ -67,7 +67,7 @@ CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算�
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
 CHANGE_UNITS = "文件未标注波段单位，阈值按两期共同标定后的数值解释。"
 CHANGE_DEFAULT = "标定信息不全，缺失的比例按 1、偏移按 0 处理。"
-CHANGE_SUMMARY = "变化面积 {area:,.6g} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
+CHANGE_SUMMARY = "变化面积 {area_text} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
 RASTER_GRID = "EPSG:{crs}，像元大小 {dx:g} × {dy:g} 米。"
@@ -165,6 +165,9 @@ ERRORS = {
     "json": "文件读不出来。请检查是不是 UTF-8 编码的 GeoJSON 要素集合。",
     "geometry": "坐标或边界有问题。请检查是否为有效、闭合的二维几何，东坐标在前。",
     "overlap": "地块相互重叠，合计会重复。请核对边界后再试。",
+    "metric_required": "缓冲分析需要以米为单位的计算投影，请核对目标 EPSG 编号。",
+    "source_conflict": "输入图层的坐标系与指定的源 EPSG 不一致，请核对原始文件和编号。",
+    "site_conflict": "缓冲对象与文件名不符，请核实选择的图层。",
     "crs": "没法可靠地对齐这两份数据。请核对坐标系、投影带和坐标顺序。",
     "roles": "分不清两份数据的用途。请将文件分别命名为“地块”和“水源”。",
     "duplicate": "地块编号有重复，请先核对编号。",
@@ -179,6 +182,16 @@ ERRORS = {
     "scope": "这版只能查离水源多远的地块、改范围或改图名。请换个说法。",
 }
 SAMPLE = "用示例数据试试"
+GRID_TITLE = "缓冲区分析"
+GRID_QUESTIONS = {
+    "radius": "缓冲半径需要一个明确的距离和单位，例如 300 米。你要用多远？",
+    "source": "输入数据用的是哪个坐标系？请按资料填写源 EPSG 编号。",
+    "epsg": "用哪个投影计算距离和面积？请填写计算投影的 EPSG 编号。",
+}
+GRID_SHARED = "源坐标和计算投影按指令共用同一编号。"
+GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
+GRID_AREA = "{radius:g} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"
+GRID_WEB = "已按明确指定的 Web 墨卡托计算图面距离和面积，投影变形会影响数值，不能作为实地测量结果。"
 BUFFER_TITLE = "水源缓冲区分析"
 BUFFER_ANSWER = "{radius:g} 米缓冲区覆盖{side} {count} 个地块，实际覆盖约 {mu} 亩，已将重叠部分去重。"
 BUFFER_NOTE = "按每象限 64 段近似圆弧，只统计有面积的交集，相切不计入。"

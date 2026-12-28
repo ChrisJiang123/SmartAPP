@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 type Json = dict[str, Any]
 
@@ -66,6 +66,22 @@ class Query(Titled):
     radius: float = Field(gt=0, description="m")
     unit: Literal["m"]
     side: Literal["all", "east", "west"]
+
+
+class BufferQuery(Query):
+    shared_crs: bool = False
+    source: int | None = Field(default=None, gt=0, le=99999)
+    epsg: int | None = Field(default=None, gt=0, le=99999)
+    site_label: str | None = Field(default=None, min_length=1, max_length=64)
+    area_unit: Literal["亩", "平方米", "公顷", "平方公里"] | None = None
+
+    @model_validator(mode="after")
+    def paired(self) -> "BufferQuery":
+        if self.shared_crs and self.source is None:
+            raise ValueError
+        if (self.source is None) != (self.epsg is None):
+            raise ValueError
+        return self
 
 
 class WebQuery(Titled):

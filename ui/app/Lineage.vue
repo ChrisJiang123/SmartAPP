@@ -10,6 +10,9 @@ function parameters(node:HistoryNode) {
   if(node.command==='map.rename')return q.title
   const bits=[]
   if(q.red_band&&q.nir_band)bits.push(t.red+' '+q.red_band,t.nir+' '+q.nir_band)
+  if(q.band && q.threshold)bits.push(t.threshold(q.band,q.threshold))
+  if(q.site_label)bits.push(q.site_label)
+  if(q.area_unit)bits.push(q.area_unit)
   if(q.radius!=null)bits.push(q.radius+' '+t.m)
   if(q.side)bits.push(t[q.side])
   if(q.meridian)bits.push(t.cm+' '+q.meridian+'°',q.prefix?t.prefix:t.noPrefix)

@@ -170,7 +170,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </div>
       <div v-if="showLayers && data.analysis!=='projection' && data.analysis!=='ndvi' && data.analysis!=='change' && data.analysis!=='survey'" class="layers">
         <label v-for="(_,key) in visible" :key="key">
-          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{t[key]}}
+          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water'?(data.query.site_label||t.water):t[key]}}
         </label>
       </div>
     </div>
@@ -182,7 +182,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
         <span><i class="stable"></i>{{t.changeFields.stable}}</span>
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
-      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{t.water}}</span></template>
+      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
       <small>{{data.demo?t.demo:t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>

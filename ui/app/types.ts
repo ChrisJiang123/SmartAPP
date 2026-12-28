@@ -24,7 +24,7 @@ export type SurveyMap=Base & {
   rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
 }
 export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
-  query:{title:string; radius:number; side:'all'|'east'|'west'}
+  query:{title:string; radius:number; site_label?:string; area_unit?:string; side:'all'|'east'|'west'}
   analysis?:'near'|'buffer'
   area:number; mu:number; rows: Row[]
   parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
@@ -32,7 +32,7 @@ export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
 }
 export type HistoryNode = {
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
-  params:{title:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
+  params:{title:string; band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
   sources:{name:string; bytes:number; sha256:string; codec?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {

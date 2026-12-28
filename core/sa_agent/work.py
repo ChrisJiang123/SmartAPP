@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from sa_spec import zh
 from sa_spec.models import (
+    BufferQuery,
     ChangeQuery,
     File,
     GeographicQuery,
@@ -21,6 +22,12 @@ from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, lineage_request, parse
+
+
+def area_text(area: float) -> str:
+    if 0 < area < 1e-6:
+        return f"{area:.6g}"
+    return f"{area:,.6f}".rstrip("0").rstrip(".")
 
 
 class NeedsInput(Exception):
@@ -170,6 +177,8 @@ class Service:
                 words = last["retry"]
             if not job.files and last.get("askMeridian"):
                 previous = {"needMeridian": True, "prefix": last.get("prefix", False)}
+            if not job.files and state["pending"] and last.get("bufferRequest"):
+                previous = {"bufferRequest": last["bufferRequest"]}
             plan = self.planner(words[0], previous, bool(job.files))
             for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
@@ -214,7 +223,10 @@ class Service:
                 out = report.result
                 out.update(notices=report.notices, losses=report.losses, demo=False)
                 entry.update(
-                    answer=report.notices[0] + zh.CHANGE_SUMMARY.format(**out["stats"]),
+                    answer=report.notices[0]
+                    + zh.CHANGE_SUMMARY.format(
+                        area_text=area_text(out["stats"]["area"]), **out["stats"]
+                    ),
                     steps=job.steps,
                     notices=report.notices[1:],
                 )
@@ -305,6 +317,7 @@ class Service:
                         "pendingBuffer",
                         "needNdvi",
                         "pendingBands",
+                        "bufferRequest",
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
@@ -379,6 +392,12 @@ class Service:
                         answer += zh.ASSUMPTION
                 entry.update(answer=answer, steps=job.steps, notices=report.notices, inspection=layers)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action == "ask_grid":
+                if not job.files and not state["pending"]:
+                    raise Issue("missing")
+                key_missing = next(k for k in ("source", "epsg", "radius") if k not in plan.query)
+                entry.update(answer=zh.GRID_QUESTIONS[key_missing], bufferRequest=plan.query)
+                opts.update(files=job.files, pending=True)
             elif plan.action in ("ask", "ask_buffer"):
                 if not job.files and not state["pending"]:
                     raise Issue("missing")
@@ -420,6 +439,8 @@ class Service:
                         if current.get("crs") == 4490
                         else ProjectionQuery
                         if current.get("analysis") == "projection"
+                        else BufferQuery
+                        if current.get("analysis") == "buffer"
                         else Query
                     )
                     out["query"] = model.model_validate(plan.query).model_dump()
@@ -474,6 +495,19 @@ class Service:
                         count=out["count"],
                         mu=mu,
                     )
+                    if "displayUnit" in out:
+                        value = area_text(out["displayArea"])
+                        answer = zh.GRID_AREA.format(
+                            radius=plan.query["radius"],
+                            side=zh.SIDES[plan.query["side"]],
+                            count=out["count"],
+                            value=value,
+                            unit=out["displayUnit"],
+                        )
+                    if plan.query.get("source"):
+                        answer += notices[0]
+                    if zh.GRID_WEB in notices:
+                        answer += zh.GRID_WEB
                     if zh.ASSUMPTION in notices:
                         answer += zh.ASSUMPTION
                     if plan.query["side"] != "all":
@@ -520,6 +554,9 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if state["pending"] and last.get("bufferRequest") and not job.files:
+                entry["bufferRequest"] = last["bufferRequest"]
+                opts.update(pending=True)
             if state["pending"] and last.get("needNdvi") and not job.files:
                 entry.update(needNdvi=True, pendingBands=last.get("pendingBands", {}))
             if retrying and (
@@ -578,6 +615,9 @@ class Service:
                 "target_conflict",
                 "web_extent",
                 "web_datum",
+                "metric_required",
+                "source_conflict",
+                "site_conflict",
                 "band_repeat",
                 "band_same",
                 "band_range",

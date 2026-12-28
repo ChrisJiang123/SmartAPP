@@ -15,6 +15,7 @@ from sa_data.shp import EncodingChoice, normalize
 from sa_data.survey import survey
 from sa_spec.models import (
     BandQuery,
+    BufferQuery,
     ChangeQuery,
     CoordinateIssue,
     File,
@@ -143,7 +144,9 @@ COMMANDS: dict[str, Command[Any]] = {
     "gis.near": Command(
         "周边地块", "按距水源最近距离筛选地块，含边界，统计整块平面面积。", nearby, Query
     ),
-    "gis.buffer": Command("缓冲区分析", "合并水源缓冲区，按地块切分覆盖和剩余面积。", buffer, Query),
+    "gis.buffer": Command(
+        "缓冲区分析", "合并水源缓冲区，按地块切分覆盖和剩余面积。", buffer, BufferQuery
+    ),
 }
 
 
@@ -209,6 +212,8 @@ def execute(
             raise Issue("duplicate_file")
         for index, item in enumerate(inputs):
             if item.name.lower().endswith(".csv"):
+                if isinstance(query, BufferQuery) and query.source and item.source_epsg is None:
+                    item = item.model_copy(update={"source_epsg": query.source})
                 inputs[index], notice = convert(item)
                 notes.append(notice)
         reply = item_spec.handler(query, inputs, step)
