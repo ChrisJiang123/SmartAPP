@@ -91,7 +91,7 @@ def main() -> int:
     sources = job.add_mutually_exclusive_group(required=True)
     job.add_argument("--chat")
     sources.add_argument("--project", type=Path)
-    sources.add_argument("--input", type=Path, nargs="+")
+    sources.add_argument("--input", type=Path, nargs="+", action="extend")
     sources.add_argument("--sample", action="store_true")
     args = cli.parse_args()
     try:

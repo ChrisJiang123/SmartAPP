@@ -227,13 +227,13 @@ class Project:
     def lineage(self, key: str, number: int) -> list[Json]:
         return ProjectRef(self.path, key).trace(number)
 
-    def raster(self, key: str, version: int) -> bytes:
+    def raster(self, key: str, version: int, *, archive: bool = False) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
                 """SELECT r.sha256,r.content FROM versions v JOIN rasters r
                 ON json_extract(v.result,'$.rasterId')=r.sha256
-                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='ndvi'""",
-                (key, version),
+                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')=?""",
+                (key, version, "change" if archive else "ndvi"),
             ).fetchone()
             if row is None:
                 raise KeyError(version)
@@ -295,9 +295,10 @@ class Project:
                 ).fetchone()[0]
                 entry["version"] = head
             if output:
-                if "geotiff" in output:
+                payload = "archive" if output.get("analysis") == "change" else "geotiff"
+                if payload in output:
                     output = dict(output)
-                    content = base64.b64decode(output.pop("geotiff"), validate=True)
+                    content = base64.b64decode(output.pop(payload), validate=True)
                     digest = hashlib.sha256(content).hexdigest()
                     db.execute("INSERT OR IGNORE INTO rasters VALUES(?,?)", (digest, content))
                     output["rasterId"] = digest

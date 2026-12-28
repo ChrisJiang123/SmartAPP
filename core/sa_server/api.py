@@ -87,17 +87,21 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         return result
 
     @app.get("/api/chats/{key}/version/{num}/raster")
-    def raster(key: str, num: int) -> Response:
+    def raster(key: str, num: int, archive: bool = False) -> Response:
         if not 0 < num < 2**63:
             raise HTTPException(404)
         try:
-            data = service.db.raster(key, num)
+            data = service.db.raster(key, num, archive=archive)
         except Issue as exc:
             raise HTTPException(409) from exc
         return Response(
             content=data,
-            media_type="image/tiff",
-            headers={"content-disposition": f'attachment; filename="SmartApp-NDVI-v{num}.tif"'},
+            media_type="application/zip" if archive else "image/tiff",
+            headers={
+                "content-disposition": f'attachment; filename="SmartApp-change-v{num}.zip"'
+                if archive
+                else f'attachment; filename="SmartApp-NDVI-v{num}.tif"'
+            },
         )
 
     @app.post("/api/chats/{key}/say")

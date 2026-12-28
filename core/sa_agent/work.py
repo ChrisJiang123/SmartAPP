@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from sa_spec import zh
 from sa_spec.models import (
+    ChangeQuery,
     File,
     GeographicQuery,
     Issue,
@@ -115,6 +116,8 @@ class Service:
                 steps = (
                     zh.SURVEY_STEPS
                     if job.plan and job.plan.action == "survey"
+                    else zh.CHANGE_STEPS
+                    if job.plan and job.plan.action == "change"
                     else zh.NDVI_STEPS
                     if job.plan and job.plan.action == "ndvi"
                     else zh.INSPECT_STEPS
@@ -200,7 +203,23 @@ class Service:
             ):
                 plan = Intent("ndvi", plan.query)
             job.plan = plan
-            if plan.action == "ndvi":
+            if plan.action == "change":
+                scenes = job.files
+                if not scenes:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("pair")
+                    scenes, _ = self.db.files(dataset)
+                report = command("rs.change", plan.query, scenes)
+                out = report.result
+                out.update(notices=report.notices, losses=report.losses, demo=False)
+                entry.update(
+                    answer=report.notices[0] + zh.CHANGE_SUMMARY.format(**out["stats"]),
+                    steps=job.steps,
+                    notices=report.notices[1:],
+                )
+                opts.update(files=job.files, output=out, command="rs.change")
+            elif plan.action == "ndvi":
                 images = job.files
                 if not images:
                     dataset = state["pending"] or (current and current["dataset"])
@@ -391,6 +410,8 @@ class Service:
                     model = (
                         SurveyQuery
                         if current.get("analysis") == "survey"
+                        else ChangeQuery
+                        if current.get("analysis") == "change"
                         else NdviQuery
                         if current.get("analysis") == "ndvi"
                         else WebQuery

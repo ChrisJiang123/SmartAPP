@@ -7,10 +7,10 @@ const el=ref<HTMLCanvasElement>()
 function render(){
   const c=el.value!.getContext('2d')!
   const d=props.data
-  if(d.analysis==='ndvi'){
+  if(d.analysis==='ndvi'||d.analysis==='change'){
     const img=new Image()
     img.onload=()=>{
-      if(props.data.analysis!=='ndvi'||props.data.rasterId!==d.rasterId)return
+      if(props.data.analysis!==d.analysis||props.data.rasterId!==d.rasterId)return
       c.resetTransform();c.clearRect(0,0,224,164)
       const s=Math.min(224/d.width,164/d.height)
       c.drawImage(img,(224-d.width*s)/2,(164-d.height*s)/2,d.width*s,d.height*s)

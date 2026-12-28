@@ -26,8 +26,9 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const hint=computed(()=>busy.value?t.steer:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===3857?t.webHint:current.value.crs===4326?t.webGeoHint:current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
-const choices=computed(()=>files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
+const paired=computed(()=>files.value.length===2&&files.value.every(f=>/\.tiff?$/i.test(f.name)))
+const hint=computed(()=>busy.value?t.steer:paired.value?t.pairHint:current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===3857?t.webHint:current.value.crs===4326?t.webGeoHint:current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
+const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
 const clock=ref(Date.now())
@@ -287,19 +288,19 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='change'?t.changed(current.count):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
-                      <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
+                      <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
                       <button v-if="current.parent" data-control="undo" @click="say(t.undo)">{{t.undo}}</button>
                     </div>
                   </div>
                 </div>
                 <SurveyResults v-if="current.analysis==='survey'" :data="current" @resize="bottom"/>
-                <details v-else-if="current.analysis==='ndvi'" class="table" @toggle="bottom">
+                <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll"><table><tbody>
-                    <tr v-for="(label,field) in t.ndviFields" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
+                    <tr v-for="(label,field) in (current.analysis==='change'?t.changeFields:t.ndviFields)" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
                   </tbody></table></div>
                 </details>
                 <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">

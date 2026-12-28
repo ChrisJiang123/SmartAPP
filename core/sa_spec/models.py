@@ -48,6 +48,13 @@ class SurveyQuery(Titled):
     datum: HeightDatum | None = None
 
 
+class ChangeQuery(Titled):
+    title: str = Field(default="两期影像变化", min_length=1, max_length=64)
+    band: int = Field(gt=0)
+    # Validated range from the archived plan_templates.PAIR_THRESHOLD.
+    threshold: float = Field(ge=0.000001, le=1e10, description="原值单位")
+
+
 class NdviQuery(Titled):
     named_pair: bool = False
     title: str = Field(default="NDVI", min_length=1, max_length=64)

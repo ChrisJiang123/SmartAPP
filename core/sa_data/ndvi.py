@@ -183,6 +183,12 @@ def preview(values: Values) -> str:
         rgba[:, :, i] = np.interp(np.nan_to_num(small), stops, [c[i] for c in palette])
     rgba[:, :, 3] = np.isfinite(small) * 255
 
+    return png_preview(rgba)
+
+
+def png_preview(rgba: NDArray[np.uint8]) -> str:
+    h, w = rgba.shape[:2]
+
     def chunk(name: bytes, body: bytes) -> bytes:
         return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
 
@@ -199,6 +205,12 @@ def export(values: Values, plane: Grid, a: Json, b: Json) -> str:
     for role, band in (("red", a), ("nir", b)):
         for key in ("band", "scale", "offset"):
             ET.SubElement(tags, "Item", name=f"{role}_{key}").text = str(band[key])
+    return base64.b64encode(geotiff(values, plane, tags, "nan")).decode()
+
+
+def geotiff(
+    values: Values | NDArray[np.uint8], plane: Grid, tags: ET.Element, nodata: str
+) -> bytes:
     raw = BytesIO()
     tif.imwrite(
         raw,
@@ -212,10 +224,10 @@ def export(values: Values, plane: Grid, a: Json, b: Json) -> str:
             (33922, "d", 6, (0.0, 0.0, 0.0, plane.extent[0], plane.extent[3], 0.0), False),
             (34735, "H", 16, (1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, plane.code), False),
             (42112, "s", 0, ET.tostring(tags), False),
-            (42113, "s", 0, "nan", False),
+            (42113, "s", 0, nodata, False),
         ],
     )
-    return base64.b64encode(raw.getvalue()).decode()
+    return raw.getvalue()
 
 
 def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Reply:

@@ -12,10 +12,11 @@ function save(file:Blob,name:string){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 export async function download(data:MapData,key:string){
-  if(data.analysis==='ndvi'){
-    const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/raster')
+  if(data.analysis==='ndvi'||data.analysis==='change'){
+    const archive=data.analysis==='change'
+    const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/raster'+(archive?'?archive=true':''))
     if(!response.ok)throw new Error(String(response.status))
-    save(await response.blob(),'SmartApp-NDVI-v'+data.version+'.tif')
+    save(await response.blob(),archive?'SmartApp-change-v'+data.version+'.zip':'SmartApp-NDVI-v'+data.version+'.tif')
     return
   }
   if(data.analysis==='survey'){

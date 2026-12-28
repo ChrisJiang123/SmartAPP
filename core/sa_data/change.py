@@ -1,0 +1,155 @@
+"""Two aligned TIFFs, with explicit time order, band, and absolute threshold."""
+
+import base64
+import math
+from collections.abc import Callable
+from io import BytesIO
+from xml.etree import ElementTree as ET
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
+
+import numpy as np
+import tifffile as tif
+from numpy.typing import NDArray
+from sa_spec import zh
+from sa_spec.models import ChangeQuery, File, Issue, Json, Reply
+
+from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
+from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+
+
+def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
+    if page.axes not in ("YX", "YXS", "SYX") or page.dtype is None or page.dtype.kind not in "iuf":
+        raise Issue("pair")
+    if math.prod(page.chunks) * page.samplesperpixel * page.dtype.itemsize > MAX_BLOCK:
+        raise Issue("raster_block")
+    result = np.full((page.imagelength, page.imagewidth), np.nan)
+    for index, y, x, cells in samples(page, mask):
+        if index + 1 == band:
+            h, w = cells.shape
+            result[y : y + h, x : x + w] = cells
+    return result
+
+
+def compare(
+    before: Values, after: Values, scale: float, limit: float, step: Callable[[int], None]
+) -> tuple[Values, NDArray[np.uint8], Json]:
+    counts = np.zeros(4, dtype=np.int64)
+    classes = np.full(before.shape, 255, dtype=np.uint8)
+    windows = 0
+    for y in range(0, before.shape[0], 256):
+        for x in range(0, before.shape[1], 256):
+            step(2)
+            windows += 1
+            tile = np.s_[y : y + 256, x : x + 256]
+            a, b = before[tile], after[tile]
+            flags = (~np.isfinite(a)).astype(np.uint8)
+            flags[~np.isfinite(b)] |= 2
+            counts += np.bincount(flags.ravel(), minlength=4)
+            valid = flags == 0
+            with np.errstate(invalid="ignore", over="ignore"):
+                delta = (b - a) * scale
+            if not np.isfinite(delta[valid]).all():
+                raise Issue("pair_overflow")
+            delta[~valid] = np.nan
+            after[tile] = delta
+            classes[tile] = np.where(
+                ~valid, 255, np.where(delta >= limit, 1, np.where(delta <= -limit, 2, 0))
+            )
+    if not counts[0]:
+        raise Issue("pair_empty")
+    stats: Json = dict(
+        zip(("valid", "beforeInvalid", "afterInvalid", "bothInvalid"), counts.tolist(), strict=True)
+    )
+    for value, key in enumerate(("stable", "increase", "decrease")):
+        stats[key] = int(np.count_nonzero(classes == value))
+    stats.update(
+        windows=windows,
+        invalid=int(before.size) - stats["valid"],
+        changed=stats["increase"] + stats["decrease"],
+    )
+    return after, classes, stats
+
+
+def archive(delta: Values, classes: NDArray[np.uint8], plane: Grid, q: ChangeQuery, stats: Json) -> str:
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
+        for name, data, missing, description in (
+            ("change.tif", classes, "255", "0 stable, 1 increase, 2 decrease, 255 invalid"),
+            ("difference.tif", delta, "nan", "(after - before) * common_scale"),
+        ):
+            tags = ET.Element("GDALMetadata")
+            for key, value in (
+                ("DESCRIPTION", description),
+                ("threshold", q.threshold),
+                ("band", q.band),
+                ("common_scale", stats["scale"]),
+            ):
+                ET.SubElement(tags, "Item", name=key).text = str(value)
+            bundle.writestr(ZipInfo(name), geotiff(data, plane, tags, missing))
+        for filename, fields in (
+            ("pixels.csv", ("stable", "increase", "decrease", "invalid")),
+            ("validity.csv", ("valid", "beforeInvalid", "afterInvalid", "bothInvalid")),
+        ):
+            rows = ["class,pixels,area_m2"]
+            rows.extend(
+                f"{key},{stats[key]},{round(stats[key] * stats['pixelArea'], 6)}" for key in fields
+            )
+            bundle.writestr(ZipInfo(filename), "\r\n".join(rows) + "\r\n")
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 2 or any(not f.name.lower().endswith((".tif", ".tiff")) for f in files):
+        raise Issue("pair")
+    step(0)
+    with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
+        left, right = grid(a), grid(b)
+        if left != right or a.imagewidth != b.imagewidth or a.imagelength != b.imagelength:
+            raise Issue("pair_grid")
+        step(1)
+        if q.band > min(a.samplesperpixel, b.samplesperpixel):
+            raise Issue("band_range")
+        for page in (a, b):
+            metadata(page, False)
+        ca, cb = calibration(a, q.band), calibration(b, q.band)
+        if any(ca[key] != cb[key] for key in ("scale", "offset", "unit")):
+            raise Issue("pair_calibration")
+        notes = [
+            zh.CHANGE_ORDER.format(
+                before=files[0].name, after=files[1].name, band=q.band, threshold=q.threshold
+            )
+        ]
+        if raw_a == raw_b:
+            notes.append(zh.CHANGE_SAME)
+        if not ca["unit"]:
+            notes.append(zh.CHANGE_UNITS)
+        if ca["defaulted"] or cb["defaulted"]:
+            notes.append(zh.CHANGE_DEFAULT)
+        delta, classes, stats = compare(
+            read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step
+        )
+        h, w = delta.shape
+        pixel_area = left.dx * left.dy
+        stats.update(scale=ca["scale"], pixelArea=pixel_area, area=pixel_area * stats["changed"])
+        stride = max(1, math.ceil(max(h, w) / 1024))
+        colors = np.zeros((256, 4), dtype=np.uint8)
+        colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
+        preview = png_preview(colors[classes[::stride, ::stride]])
+        step(3)
+        return Reply(
+            outcome="changed",
+            notices=notes,
+            result={
+                "analysis": "change",
+                "query": q.model_dump(),
+                "crs": left.code,
+                "extent": left.extent,
+                "width": w,
+                "height": h,
+                "stats": stats,
+                "count": stats["changed"],
+                "preview": preview,
+                "archive": archive(delta, classes, left, q, stats),
+                "unit": ca["unit"],
+            },
+        )

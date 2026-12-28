@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
+from sa_agent.change import change_request
 from sa_agent.coordinates import coordinate_request
 from sa_agent.distance import normalize
 from sa_agent.vegetation import vegetation
@@ -44,6 +45,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"(?:请|帮我)?(?:识别|查找|核对)?b04(?:、|和|,|与)b08(?:分别)?(?:在第几层|在哪一层|的层号)?", raw
     ):
         return Intent("bands", {"named_pair": True})
+    if change := change_request(raw, None if has_files else previous):
+        return Intent("change", change)
     if vegetation_request := vegetation(raw):
         return Intent(*vegetation_request)
     survey = re.fullmatch(
@@ -87,6 +90,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         or "meridian" in old
         or "red_band" in old
         or "datum" in old
+        or "threshold" in old
     ):
         old = {}
     if re.search(

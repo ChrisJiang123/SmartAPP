@@ -1,0 +1,105 @@
+"""Replay external JSONL cases without writing their prompts, files or answers to disk."""
+
+import argparse
+import json
+import sys
+from collections import Counter
+from collections.abc import Iterable
+from pathlib import Path
+
+from sa_agent.intent import parse
+from sa_spec.models import Issue, Json
+from sa_tools.registry import validate
+
+ROUTES = {"raster": ("change", "rs.change"), "raster_ndvi": ("ndvi", "rs.ndvi")}
+
+
+def assess(case: Json) -> str:
+    expected = case["expect"]
+    behavior = expected["behavior"]
+    if behavior == "block":
+        try:
+            parse(case["ask"], None, True)
+        except Issue:
+            return "rejected"
+        return "missed_block"
+    route = ROUTES.get(expected["goal"])
+    if route is None:
+        return "uncovered"
+    action, command = route
+    try:
+        initial = parse(case["ask"], None, True)
+        if initial.action != action:
+            return "wrong_action"
+        fields = expected["values"]
+        values = initial.query
+        validate(command, values)
+        if behavior == "ask":
+            if set(fields) - set(values) != set(expected["missing"]):
+                return "wrong_missing"
+            if any(k in values and values[k] != v for k, v in fields.items()):
+                return "wrong_value"
+            followup = parse(case["followup"], None, False)
+            if followup.action != action:
+                return "wrong_action"
+            values = values | followup.query
+            validate(command, values)
+        elif behavior != "plan":
+            return "uncovered"
+        # A request naming the two sensor codes is distinct from an explicit pair of indices.
+        if set(values) - set(fields) - {"named_pair"}:
+            return "extra_value"
+        if any(values.get(k) != v for k, v in fields.items()):
+            return "wrong_value"
+        return "matched"
+    except Issue:
+        return "rejected_valid"
+
+
+def replay(lines: Iterable[str]) -> Json:
+    seen: set[str] = set()
+    counts: Counter[str] = Counter()
+    groups: dict[str, Counter[str]] = {}
+    failed: list[int] = []
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        item = json.loads(line)
+        key = item["id"]
+        if not isinstance(key, str) or not key.strip() or key in seen:
+            raise ValueError
+        seen.add(key)
+        outcome = assess(item)
+        counts[outcome] += 1
+        goal = item["expect"].get("goal")
+        category = (
+            goal if goal in ROUTES else "negative" if item["expect"]["behavior"] == "block" else "other"
+        )
+        groups.setdefault(category, Counter())[outcome] += 1
+        if outcome not in ("matched", "rejected", "uncovered"):
+            failed.append(number)
+    if not seen:
+        raise ValueError
+    return {"total": len(seen), "counts": dict(counts), "groups": groups, "failedLines": failed}
+
+
+def main() -> int:
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("cases", type=Path, help="External UTF-8 JSONL, or - for standard input")
+    cli.add_argument("--require-all", action="store_true", help="Fail if any task family is uncovered")
+    args = cli.parse_args()
+    try:
+        if str(args.cases) == "-":
+            report = replay(line.decode("utf-8-sig") for line in sys.stdin.buffer)
+        else:
+            with args.cases.open(encoding="utf-8-sig") as stream:
+                report = replay(stream)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print("输入无效。请核对 UTF-8 JSONL 格式、题目编号和预期字段。", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return int(bool(report["failedLines"] or (args.require_all and report["counts"].get("uncovered"))))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

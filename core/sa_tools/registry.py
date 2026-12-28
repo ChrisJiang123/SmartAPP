@@ -4,6 +4,7 @@ from typing import Any
 
 from pydantic import ValidationError
 from sa_data.bands import inspect_bands
+from sa_data.change import change
 from sa_data.csv_points import CsvChoice, RowErrors, convert
 from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
@@ -14,6 +15,7 @@ from sa_data.shp import EncodingChoice, normalize
 from sa_data.survey import survey
 from sa_spec.models import (
     BandQuery,
+    ChangeQuery,
     CoordinateIssue,
     File,
     GeographicQuery,
@@ -61,6 +63,15 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("survey_table",),
         (1,),
+    ),
+    "rs.change": Command(
+        "两期影像变化",
+        "按输入顺序比较相同网格上的波段，按绝对差阈值统计变化。",
+        change,
+        ChangeQuery,
+        True,
+        ("before", "after"),
+        (2,),
     ),
     "rs.ndvi": Command(
         "植被指数",
@@ -186,7 +197,7 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
-        if command in {"rs.bands", "rs.ndvi", "survey.fit"}:
+        if command in {"rs.bands", "rs.ndvi", "rs.change", "survey.fit"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":
