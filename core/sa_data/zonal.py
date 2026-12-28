@@ -54,11 +54,35 @@ class Zonal:
         if not (np.all(np.diff(self.x) > 0) and np.all(np.diff(self.y) < 0)):
             raise Issue("grid")
         self.counts = np.zeros((len(order) + 1, len(FIELDS)), dtype=np.int64)
+        self.windows: list[tuple[int, int, int, int]] = []
+        self.covered = 0
         self.centres = np.zeros(len(order) + 1, dtype=bool)
         self.shared = np.zeros(len(order) + 1, dtype=np.int64)
 
     def add(self, x: int, y: int, classes: NDArray[np.uint8], flags: NDArray[np.uint8]) -> None:
+        if (
+            classes.ndim != 2
+            or classes.shape != flags.shape
+            or classes.dtype != np.uint8
+            or flags.dtype != np.uint8
+        ):
+            raise Issue("zonal_flags")
         h, w = classes.shape
+        if (
+            type(x) is not int
+            or type(y) is not int
+            or not 0 <= x < x + w <= len(self.x)
+            or not 0 <= y < y + h <= len(self.y)
+        ):
+            raise Issue("zonal_window")
+        # Adjacent half-open windows may be supplied in any order.
+        if any(
+            x < right and left < x + w and y < bottom and top < y + h
+            for left, top, right, bottom in self.windows
+        ):
+            raise Issue("zonal_window")
+        if np.any((flags > 3) | np.where(flags == 0, classes > 2, classes != 255)):
+            raise Issue("zonal_flags")
         xs, ys = self.x[x : x + w], self.y[y : y + h]
         owners = np.zeros((h, w), dtype=np.int32)
         shared = np.zeros((h, w), dtype=bool)
@@ -80,10 +104,22 @@ class Zonal:
         category = np.where(flags == 0, classes, flags + 2)
         np.add.at(self.counts, (owners, category), 1)
         np.add.at(self.shared, owners[shared], 1)
+        self.windows.append((x, y, x + w, y + h))
+        self.covered += h * w
 
     def finish(self, stats: Json) -> Json:
-        if self.counts.sum(axis=0).tolist() != [stats[k] for k in FIELDS]:
-            raise Issue("balance")
+        if self.covered != len(self.x) * len(self.y):
+            raise Issue("zonal_incomplete")
+        totals = self.counts.sum(axis=0)
+        if (
+            totals.tolist() != [stats[k] for k in FIELDS]
+            or int(totals[:3].sum()) != stats["valid"]
+            or int(totals[1:3].sum()) != stats["changed"]
+            or int(totals[3:].sum()) != stats["invalid"]
+            or self.shared[0]
+            or (self.shared > self.counts.sum(axis=1)).any()
+        ):
+            raise Issue("zonal_balance")
         results = []
         parcels = []
         for i, key in enumerate(["", *self.keys]):
