@@ -84,6 +84,45 @@ def test_K17_07_steer_and_stop(tmp_path, monkeypatch):
     assert ready(service, key)["current"] == result
 
 
+def test_K17_07_steering_after_computation_and_before_commit(tmp_path, monkeypatch):
+    # Pause only the first job after the actual spatial command has returned.
+    # Check both sides of the commit boundary without depending on processor speed.
+    computed, release = threading.Event(), threading.Event()
+    threads = []
+    execute = work.execute
+
+    def pause_first(*args, **kwargs):
+        result = execute(*args, **kwargs)
+        if args[0] == "gis.near" and not threads:
+            threads.append(threading.current_thread())
+            computed.set()
+            assert release.wait(10)
+        return result
+
+    monkeypatch.setattr(work, "execute", pause_first)
+    db = tmp_path / "中途修改.smartapp"
+    service = Service(Project(db))
+    key = service.db.create()
+    service.submit(key, "离水源 500 米以内的地块有哪些", sample_files())
+    try:
+        assert computed.wait(5)
+        assert service.state(key)["busy"]
+        service.submit(key, "等等，只算东边那片", [])
+        corrected = ready(service, key)
+        assert len(corrected["entries"]) == 1
+        assert corrected["current"]["version"] == 1
+        assert corrected["current"]["query"]["side"] == "east"
+    finally:
+        release.set()
+    threads[0].join(5)
+    assert not threads[0].is_alive()
+    service = Service(Project(db))
+    assert ready(service, key) == corrected
+    service.submit(key, "改为800米", [])
+    after = ready(service, key)
+    assert len(after["entries"]) == 2 and after["current"]["version"] == 2
+
+
 def test_missing_distance_keeps_inputs(tmp_path):
     service = Service(Project(tmp_path / "p.smartapp"))
     key = service.db.create()

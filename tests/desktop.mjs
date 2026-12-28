@@ -910,10 +910,13 @@ try{
   await drag([{name:files[0].name,content:JSON.stringify(parcels)},files[1]])
   await say('离水源 500 米以内的地块有哪些')
   await page.locator('.processing').waitFor()
-  await page.screenshot({path:join(resultDir,'working.png')})
+  // Submit while the first computation is still active. Writing a screenshot
+  // before the follow-up can let that first version finish on a fast machine.
   await say('等等，只算东边那片')
+  await page.screenshot({path:join(resultDir,'working.png')})
   await page.locator('.mapname').filter({hasText:'东侧'}).waitFor({timeout:25000})
   assert.equal(await page.locator('article').count(),1)
+  assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
   await page.setViewportSize({width:840,height:680})
   await page.locator('.drawer').waitFor({state:'hidden'})
   await page.locator('.menu').click()

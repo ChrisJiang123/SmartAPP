@@ -13,6 +13,15 @@ from sa_tools.project import ProjectRef
 from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
 
 
+def bind_input(files: list[File], suffix: str, fields: Json) -> None:
+    # Resolve the unique target after expansion across all paths, never by ZIP order.
+    matches = [i for i, f in enumerate(files) if f.name.lower().endswith(suffix)]
+    if len(matches) != 1:
+        raise Issue("params")
+    index = matches[0]
+    files[index] = File.model_validate(files[index].model_dump() | fields)
+
+
 def run(args: argparse.Namespace) -> Json:
     if args.command not in COMMANDS:
         raise Issue("command")
@@ -34,8 +43,13 @@ def run(args: argparse.Namespace) -> Json:
             for p in args.input
         )
     )
+    archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
+    csv_count = sum(p.suffix.lower() == ".csv" for p in args.input or [])
+    gpkg_count = sum(p.suffix.lower() == ".gpkg" for p in args.input or [])
+    select_package = args.gpkg_layer is not None or args.gpkg_id is not None
     if args.site_columns is not None and (
-        sum(p.suffix.lower() == ".csv" for p in args.input or []) != 1
+        csv_count > 1
+        or not (csv_count or archives)
         or args.command
         not in {"gis.buffer", "gis.near", "gis.buffer_projection", "data.check", "data.summary"}
         or args.xy_order
@@ -46,12 +60,16 @@ def run(args: argparse.Namespace) -> Json:
         )
     ):
         raise Issue("params")
-    if (args.gpkg_layer is not None or args.gpkg_id is not None) and (
-        sum(p.suffix.lower() == ".gpkg" for p in args.input or []) != 1
+    if select_package and (
+        gpkg_count > 1
+        or not (gpkg_count or archives)
+        or any(
+            v is not None and (not v.strip() or not v.isprintable() or len(v) > 256)
+            for v in (args.gpkg_layer, args.gpkg_id)
+        )
         or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection", "rs.zonal"}
     ):
         raise Issue("params")
-    archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
     if archives and args.dry_run:
         # Resolve neither member names nor counts when dry-running a path.
         return {
@@ -84,15 +102,6 @@ def run(args: argparse.Namespace) -> Json:
                         codec=args.encoding,
                         source_epsg=args.source_epsg,
                         xy_order=args.xy_order,
-                        site_key=args.site_columns[0]
-                        if args.site_columns and path.suffix.lower() == ".csv"
-                        else None,
-                        site_east=args.site_columns[1]
-                        if args.site_columns and path.suffix.lower() == ".csv"
-                        else None,
-                        site_north=args.site_columns[2]
-                        if args.site_columns and path.suffix.lower() == ".csv"
-                        else None,
                     )
                 )
                 continue
@@ -102,15 +111,29 @@ def run(args: argparse.Namespace) -> Json:
                         name=path.name,
                         content=base64.b64encode(path.read_bytes()).decode(),
                         codec=args.encoding if path.suffix.lower() == ".shp" else None,
-                        gpkg_layer=args.gpkg_layer if path.suffix.lower() == ".gpkg" else None,
-                        gpkg_id=args.gpkg_id if path.suffix.lower() == ".gpkg" else None,
                     )
                 )
                 continue
             if path.suffix.lower() not in (".geojson", ".json"):
                 raise Issue("files")
             files.append(File(name=path.name, content=path.read_bytes().decode("utf-8")))
-    results = [execute(args.command, item, files).model_dump() for item in params]
+    notices: list[str] = []
+    if archives and (args.site_columns or select_package):
+        expanded = execute("data.unpack", {}, files)
+        if expanded.error:
+            return {"command": args.command, "results": [expanded.model_dump() for _ in params]}
+        files = [File.model_validate(member) for member in expanded.result["files"]]
+        notices = expanded.notices
+    if args.site_columns:
+        key, east, north = args.site_columns
+        bind_input(files, ".csv", {"site_key": key, "site_east": east, "site_north": north})
+    if select_package:
+        bind_input(files, ".gpkg", {"gpkg_layer": args.gpkg_layer, "gpkg_id": args.gpkg_id})
+    results = []
+    for item in params:
+        report = execute(args.command, item, files)
+        report.notices.extend(notices)
+        results.append(report.model_dump())
     return {"command": args.command, "results": results}
 
 
