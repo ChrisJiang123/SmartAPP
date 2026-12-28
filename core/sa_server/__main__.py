@@ -10,6 +10,11 @@ from sa_server.api import create_app
 
 
 def main() -> None:
+    if sys.argv[1:] == ["--mcp"]:
+        from sa_mcp.commands import main as serve
+
+        serve()
+        return
     secret = sys.stdin.readline().strip()
     if len(secret) < 32:
         raise SystemExit(2)

@@ -14,6 +14,9 @@ export const t={
   explore:'探索预览',demo:'示例数据，地点虚构',note:'仅供核对',unit:'亩',csv:'探索预览-地块明细',
   settings:'设置',model:'大模型',privacy:'数据外发',offline:'本机距离查询',locked:'不外发',cloud:'智谱标准 API',
   noMatch:'没有找到对话',data:'数据已留在本机',loading:'正在读取…',sample:'示例',scope:'按最近距离筛选，含边界',
+  onlySchema:'只发查询方位',stored:'已存入系统凭据库',key:'粘贴标准 API 密钥，回车保存',removeKey:'删除密钥',
+  keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
+  blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 GeoJSON 文件。按 Esc 可清空附件。'
 }

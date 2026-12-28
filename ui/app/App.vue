@@ -6,6 +6,7 @@ import {t} from './zh'
 import {download} from './export'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
+import Preferences from './Preferences.vue'
 import Thumbnail from '../preview/Thumbnail.vue'
 
 const state=shallowRef<State>()
@@ -241,9 +242,7 @@ onBeforeUnmount(()=>{generation++;window.clearTimeout(timer)})
         <small v-if="!filtered.length">{{query?t.noMatch:t.empty}}</small>
       </div>
       <button data-control="settings" @click="settings=!settings"><Icon name="settings"/>{{t.settings}}</button>
-      <div v-if="settings" class="preferences">
-        <p>{{t.model}}<span>{{t.offline}}</span></p><p>{{t.privacy}}<span>{{t.locked}}</span></p>
-      </div>
+      <Preferences v-if="settings"/>
     </aside>
   </div>
   <div v-if="drag" class="drop" @dragleave="drag=false">{{t.drop}}</div>

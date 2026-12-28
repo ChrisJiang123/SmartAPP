@@ -5,6 +5,7 @@ import json
 import os
 import queue
 import subprocess
+import sys
 import threading
 import time
 import tomllib
@@ -14,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 type Message = dict[str, Any]
-ASSETS = Path(__file__).resolve().parents[2] / "runtime"
+FROZEN = bool(getattr(sys, "frozen", False))
+ASSETS = (Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parents[2]) / "runtime"
 BUILTINS = frozenset(
     {
         "list_mcp_resources",
@@ -66,6 +68,14 @@ def verify_tools(tools: list[Message], allowed: set[str]) -> None:
                 if inner.get("type") != "function" or inner.get("name") not in allowed:
                     raise EngineError("tool")
                 registered.add(inner["name"])
+        elif name == "message_user" and item.get("type") == "namespace":
+            nested = item.get("tools", [])
+            if (
+                len(nested) != 1
+                or nested[0].get("type") != "function"
+                or nested[0].get("name") != "request_user_input"
+            ):
+                raise EngineError("tool")
         elif name not in BUILTINS or item.get("type") not in {"function", name} or item.get("tools"):
             raise EngineError("tool")
     if not registered or registered != allowed:
@@ -107,7 +117,7 @@ def configure(root: Path, port: int, python: Path, script: Path) -> None:
     for key, val in {
         "MODELS_JSON": ASSETS / "models.json",
         "PYTHON": python,
-        "GEO_TOOL": script,
+        "GEO_TOOL": "--mcp" if FROZEN else script,
         "GATEWAY_URL": f"http://127.0.0.1:{port}/v1",
     }.items():
         config = config.replace(

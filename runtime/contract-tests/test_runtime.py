@@ -31,6 +31,15 @@ def test_K17_02_tools():
         }
     ]
     verify_tools(tools, {"run_job"})
+    questions = {
+        "name": "message_user",
+        "type": "namespace",
+        "tools": [{"name": "request_user_input", "type": "function"}],
+    }
+    verify_tools([questions, *tools], {"run_job"})
+    questions["tools"].append({"name": "shell", "type": "function"})
+    with pytest.raises(EngineError):
+        verify_tools([questions, *tools], {"run_job"})
     with pytest.raises(EngineError):
         verify_tools(tools + [{"type": "shell"}], {"run_job"})
     tools[0]["tools"].append({"type": "function", "name": "shell"})

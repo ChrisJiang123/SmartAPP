@@ -4,10 +4,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from sa_agent.work import Service
+from sa_gateway.vault import Preferences, Vault
+from sa_runtime.planner import Planner
 from sa_spec.models import File, Json, Strict
 from sa_tools.project import Project
 
@@ -19,6 +22,8 @@ class Turn(Strict):
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:
     service = Service(Project(folder / "project.smartapp"))
+    vault = Vault(folder)
+    service.planner = Planner(vault)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
 
@@ -42,6 +47,21 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         response.headers["cache-control"] = "no-store"
         response.headers["x-content-type-options"] = "nosniff"
         return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, exc: RequestValidationError) -> Response:
+        return Response(status_code=422)
+
+    @app.get("/api/preferences")
+    def preferences() -> Json:
+        return vault.get()
+
+    @app.post("/api/preferences")
+    def save_preferences(prefs: Preferences) -> Json:
+        try:
+            return vault.save(prefs)
+        except ValueError as exc:
+            raise HTTPException(422) from exc
 
     @app.exception_handler(KeyError)
     async def missing(_: Request, exc: KeyError) -> JSONResponse:

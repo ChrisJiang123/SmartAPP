@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 if ((process.argv[2]||'T01')!=='T01')throw Error('No dialogue for this task')
-const resultDir=resolve('out/T01')
+const installed=process.env.SMARTAPP_TEST_EXE
+const resultDir=resolve(installed?'out/installed':'out/T01')
 await mkdir(resultDir,{recursive:true})
 const root=await mkdtemp(join(resultDir,'试用 空间-'))
 const env={...process.env,SMARTAPP_TEST_ROOT:root,PYTHONPATH:resolve('core'),PYTHONUTF8:'1'}
@@ -15,7 +16,9 @@ const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\
 const errors=[],checks=[]
 let app,page
 const start=async()=>{
-  app=await electron.launch({args:['.'],env,timeout:16000})
+  const launch=installed?{executablePath:installed,args:['--user-data-dir='+root]}:{args:['.']}
+  app=await electron.launch({...launch,env,timeout:20000})
+  assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
   app.process().stderr?.on('data',data=>{if(data.toString().includes('Error'))console.log(data.toString().slice(-600))})
   page=await app.firstWindow({timeout:18000})
   page.setDefaultTimeout(7500)
@@ -55,6 +58,11 @@ async function drag(items){
 try{
   await start()
   await shot('empty')
+  await page.locator('.menu').click()
+  await page.locator('[data-control=settings]').click()
+  await page.locator('.preferences select').first().waitFor()
+  assert.equal(await page.locator('.preferences select').first().inputValue(),'local')
+  await page.locator('.drawer .icon').click()
   await drag(files)
   await say('离水源 500 米以内的地块有哪些')
   await ready(1)
