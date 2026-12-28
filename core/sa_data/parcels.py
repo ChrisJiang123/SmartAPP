@@ -45,11 +45,28 @@ class Layer:
     attributes: list[Json | None] = field(default_factory=list)
     trimmed: int = 0
     package_notes: list[str] = field(default_factory=list)
+    generated: list[int] = field(default_factory=list)
 
     def notes(self) -> list[str]:
-        return self.package_notes + (
-            [zh.ID_STRIPPED.format(name=self.name, count=self.trimmed)] if self.trimmed else []
-        )
+        notes = self.package_notes.copy()
+        if self.trimmed:
+            notes.append(zh.ID_STRIPPED.format(name=self.name, count=self.trimmed))
+        if self.generated:
+            notes.append(zh.ID_GENERATED.format(name=self.name, count=len(self.generated)))
+        return notes
+
+    def conflict(self) -> str | None:
+        positions: dict[str, int] = {}
+        for index, value in enumerate(self.keys, 1):
+            first = positions.setdefault(value, index)
+            if first == index:
+                continue
+            detail = zh.ID_CONFLICT.format(name=self.name, first=first, second=index)
+            for position in (first, index):
+                if position in self.generated:
+                    detail += zh.ID_POSITION.format(position=position)
+            return detail
+        return None
 
 
 def check_coords(coords: Any, depth: int, polygon: bool) -> None:
@@ -104,14 +121,14 @@ def parse(file: File) -> Layer:
                 raise Issue("geometry")
             layer.attributes.append(row.get("properties"))
             props = row.get("properties") or {}
-            key = next(
-                (
-                    v
-                    for v in (row.get("id"), props.get("id"), props.get("编号"), props.get("name"))
-                    if v is not None
-                ),
-                i,
-            )
+            # An explicit null identifier is invalid even when another label exists.
+            for container, label in ((row, "id"), (props, "id"), (props, "编号"), (props, "name")):
+                if label in container:
+                    key = container[label]
+                    break
+            else:
+                layer.generated.append(i)
+                key = i
             try:
                 identifier = check_id(key)
             except (IdentifierTypeError, InvalidIdentifier) as exc:
@@ -157,8 +174,8 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     if len(polygons) != 1:
         raise Issue("roles")
     parcels, sites = layers[polygons[0]], layers[1 - polygons[0]]
-    if len(set(parcels.keys)) != len(parcels.keys):
-        raise Issue("duplicate")
+    if conflict := parcels.conflict():
+        raise DetailedIssue("duplicate", conflict)
     return parcels, sites
 
 

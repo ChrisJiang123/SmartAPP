@@ -4,7 +4,8 @@ import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
-from sa_spec.models import File, Issue, Json
+from sa_spec import zh
+from sa_spec.models import DetailedIssue, File, Issue, Json
 from shapely.geometry import mapping  # type: ignore[import-untyped]
 
 from sa_data.formats import csv_bytes
@@ -29,8 +30,12 @@ class Zonal:
         if not all("Polygon" in g.geom_type for g in layer.items):
             raise Issue("zonal_input")
         layer.code = source
-        if len(set(layer.keys)) != len(layer.keys):
-            raise Issue("duplicate")
+        if layer.generated:
+            raise DetailedIssue(
+                "zonal_id", zh.ZONAL_ID.format(name=layer.name, position=layer.generated[0])
+            )
+        if conflict := layer.conflict():
+            raise DetailedIssue("duplicate", conflict)
         try:
             project([layer], grid.code)
         except ProjError as exc:

@@ -7,6 +7,7 @@ from sa_crs.points import EN, project_points, projected_code
 from sa_crs.zones import candidate
 from sa_spec import zh
 from sa_spec.models import (
+    DetailedIssue,
     File,
     GeographicQuery,
     Issue,
@@ -31,8 +32,8 @@ def _input(
         raise Issue(missing)
     if any(g.geom_type != "Point" for g in layer.items):
         raise Issue("points")
-    if len(set(layer.keys)) != len(layer.keys):
-        raise Issue("point_id")
+    if conflict := layer.conflict():
+        raise DetailedIssue("point_id", conflict)
     step(1)
     return layer, [EN(east=g.x, north=g.y) for g in layer.items]
 

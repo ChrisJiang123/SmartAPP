@@ -1,6 +1,10 @@
 """简体中文。"""
 
 FEATURE_ERROR = "{name} 第 {position} 个要素。{reason}"
+ID_GENERATED = "{name} 有 {count} 个要素缺少编号，已按原文件顺序临时编号。调整要素顺序会改变编号。"
+ID_CONFLICT = "{name} 第 {first} 个要素和第 {second} 个要素的编号相同。"
+ID_POSITION = "第 {position} 个要素使用了顺序编号。"
+ZONAL_ID = "{name} 第 {position} 个要素缺少地块编号，请在原始图层中指定唯一编号。"
 ID_STRIPPED = "{name} 有 {count} 个编号去除了首尾空白，原文件未改动。"
 INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常见的坐标、属性或边界问题。"
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
@@ -227,6 +231,7 @@ ERRORS = {
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
+    "zonal_id": "按地块统计变化需要明确的地块编号，无法使用临时顺序编号。",
     "zonal_source": ZONAL_SOURCE,
     "zonal_metric": "你要按地块统计什么？要比较前后两期，可以说“按地块统计变化面积”。",
     "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份地块面图层，支持 GeoJSON、GeoPackage 或同名的 SHP、DBF、PRJ 文件组。",

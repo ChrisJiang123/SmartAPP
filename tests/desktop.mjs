@@ -630,6 +630,23 @@ try{
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   checks.push({duplicateFields:true,escapedIdentifiers:true})
+  const idSet=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_parcel_ids import numbered;print(json.dumps([f.model_dump() for f in numbered()]))"],{env,encoding:'utf8'}))
+  const collision=JSON.parse(idSet[1].content)
+  collision.features[1].id='1'
+  await drag([idSet[0],{name:idSet[1].name,content:JSON.stringify(collision)}])
+  await say('水源附近800米缓冲')
+  await page.locator('.problems li').filter({hasText:'第 1 个要素使用了顺序编号'}).waitFor()
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('parcel-id-conflict')
+  await drag(idSet)
+  await page.locator('.overview').filter({hasText:'按原文件顺序临时编号'}).waitFor()
+  await say('水源附近800米缓冲')
+  await ready(1)
+  assert.match(await readCsv(),/"1"/)
+  checks.push({parcelIdConflict:true,temporaryIdsDisclosed:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const mislabelled=JSON.parse(files[0].content)
   mislabelled.crs.properties.name='EPSG:4526'
   await drag([{name:'带号核对.geojson',content:JSON.stringify(mislabelled)},files[1]])

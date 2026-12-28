@@ -66,11 +66,12 @@ def examine(file: File) -> Json:
             kinds=sorted({g.geom_type for g in layer.items}),
             bounds=bounds,
         )
-        if len(set(layer.keys)) != len(layer.keys):
+        if conflict := layer.conflict():
             issues.append("duplicate")
+            report["detail"] = conflict
         fields = layer.attributes
-        if layer.trimmed:
-            report["notes"] = layer.notes()
+        if notes := layer.notes():
+            report["notes"] = notes
         first = (fields[0] or {}).keys()
         if any(p is None or p.keys() != first for p in fields):
             issues.append("fields")
