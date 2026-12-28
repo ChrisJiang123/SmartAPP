@@ -16,6 +16,7 @@ from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
 
 from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
+from sa_data.survey_review import review_positions
 
 FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
 LEGACY = ("id", "role", "x", "y", "z", "ref_x", "ref_y", "ref_z")
@@ -265,6 +266,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
     except ProjError as exc:
         raise Issue("survey_extent") from exc
     step(2)
+    stats.update(review_positions(rows, stats, summary, hull))
     notes = [
         zh.SURVEY_LOAD.format(name=f.name, encoding=encoding.upper(), epsg=code, datum=datum),
         zh.SURVEY_METHOD,
@@ -281,6 +283,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
             )
         )
         notes.append(zh.spatial_scope(stats["outside"], stats["spaceOutside"]))
+    notes.append(zh.SURVEY_REVIEWED.format(**stats))
     if stats["outside"]:
         notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
     return Reply(

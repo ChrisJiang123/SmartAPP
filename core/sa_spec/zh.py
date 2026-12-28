@@ -223,6 +223,9 @@ HELMERT_METHODS = {
 HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。三维范围依据源控制点的地心坐标。"
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
+SURVEY_REVIEWED = (
+    "已逐点核对平面位置，控制点凸包内部 {inside} 个检查点，边界 {boundary} 个，外推 {outside} 个。"
+)
 SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大外推距离 {distance:.3f} 米。"
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
@@ -274,6 +277,7 @@ ERRORS = {
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
     "survey_references": "源点与参考点需要使用同一投影和高程基准，请核对原始测量记录。",
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
+    "survey_review": "逐点核对时发现平面位置或外推距离不符，这次未保存结果。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
     "zonal_id": "按地块统计变化需要明确的地块编号，无法使用临时顺序编号。",

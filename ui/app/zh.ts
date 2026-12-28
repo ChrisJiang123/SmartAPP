@@ -31,6 +31,7 @@ export const t={
   spatialFit:{translationX:'地心 X 平移（米）',translationY:'地心 Y 平移（米）',translationZ:'地心 Z 平移（米）',scalePpm:'尺度差（ppm）'},
   spatialAngles:{rotationX:'绕 X 旋转（度）',rotationY:'绕 Y 旋转（度）',rotationZ:'绕 Z 旋转（度）'},
   spatialStats:{controlSpatial:'控制点三维 RMSE（米）',checkSpatial:'检查点三维 RMSE（米）'},
+  reviewScope:(area:number,inside:number|null,edge:number|null,outside:number|null)=>'平面控制点凸包面积 '+area+' 平方米。检查点内部 '+inside+' 个，边界 '+edge+' 个，外推 '+outside+' 个。',
   spatialScope:'地图为源点平面位置，东、北、高残差按参考投影计算。',
   fitLabels:{translationE:'东平移（米）',translationN:'北平移（米）',scale:'尺度',angle:'旋转角（度）',dh:'另计高程平移（米）'},
   fitStats:{controlRmse:'控制点平面 RMSE（米）',checkRmse:'检查点平面 RMSE（米）',controlHeight:'控制点高程 RMSE（米）',checkHeight:'检查点高程 RMSE（米）'},
