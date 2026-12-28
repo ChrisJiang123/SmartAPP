@@ -6,7 +6,20 @@ LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
 ENCODED = "{name} 的属性按 {codec} 读取。"
 PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
+PROJECTION_TITLE = "三度带坐标"
+CRS_PATH = "从 EPSG:{source} 转到 EPSG:{target}，东坐标在前，北坐标在后，单位为米。"
+ROUNDTRIP_NOTE = "往返差只反映数值计算，不代表实测精度。"
+PROJECTED = "已将 {count} 个点转成 CGCS2000 三度带，中央经线 {meridian}°，{prefix}。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
+PREFIX = "加带号"
+NO_PREFIX = "不加带号"
+PROJECT_STEPS = ["读取数据", "核对坐标和投影带", "转换坐标并反算核对", "保存点表"]
 ERRORS = {
+    "band": "点位与目标三度带不符，请核对中央经线或带号。",
+    "prefix": "东坐标的带号与声明的坐标系不符，请核对带号和坐标顺序。",
+    "datum": "需要明确标注 CGCS2000 的数据，暂不做不同大地基准之间的转换。",
+    "axes": "经纬度可能放反了，请核对是否经度在前、纬度在后。",
+    "points": "请添加一份二维点图层，每个要素一个点。",
+    "point_id": "点号有重复，请先核对点号。",
     "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8 和 GBK。",
     "parts": "请一起添加同名的 SHP、DBF、PRJ，若有 SHX 和 CPG 也一起添加，并核对文件是否完整。",
     "redo": "没有可恢复的修改。",

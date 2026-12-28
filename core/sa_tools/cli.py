@@ -23,7 +23,7 @@ def run(args: argparse.Namespace) -> Json:
     count = (
         2 if args.sample else sum(p.suffix.lower() in (".shp", ".geojson", ".json") for p in args.input)
     )
-    if count not in (1, 2) or COMMANDS[args.command].modifies and count != 2:
+    if count not in COMMANDS[args.command].counts:
         raise Issue("files")
     if args.dry_run:
         return {"dryRun": True, "command": args.command, "params": params, "inputs": count}

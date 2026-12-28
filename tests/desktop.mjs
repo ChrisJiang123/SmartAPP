@@ -60,7 +60,7 @@ async function drag(items){
     for(const file of data)transfer.items.add(new File([/\.(shp|dbf|shx|prj|cpg)$/i.test(file.name)?Uint8Array.from(atob(file.content),c=>c.charCodeAt(0)):file.content],file.name,{type:'application/geo+json'}))
     for(const type of ['dragover','drop'])root.dispatchEvent(new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true}))
   },items)
-  await page.locator('.attachments button').nth(1).waitFor()
+  await page.locator('.attachments button').nth(items.length-1).waitFor()
 }
 try{
   await start()
@@ -158,6 +158,41 @@ try{
   await page.locator('.options button').filter({hasText:'GBK'}).click()
   await ready(1)
   assert.equal(await page.locator('tbody tr').count(),1)
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  const positions=[[114,30],[114.003,30.002],[114.006,30.0005],[114.004,30.005],[114.001,30.004]]
+  await drag([{name:'测点.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
+      features:positions.map((coordinates,i)=>({type:'Feature',id:'P0'+(i+1),properties:{},geometry:{type:'Point',coordinates}}))
+  })}])
+  await say('这批坐标转成 2000 三度带 114 度')
+  await ready(1)
+  await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
+  await page.locator('.table summary').click()
+  assert.equal(await page.locator('tbody tr').count(),positions.length)
+  assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'500000.0000')
+  await shot('projection')
+  // Inspect the generated CSV without opening a native save dialog in the runner.
+  const csv=await page.evaluate(async()=>{
+    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
+    let blob
+    try{
+      URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
+      HTMLAnchorElement.prototype.click=()=>{}
+      document.querySelector('[data-control=result_export]').click()
+      return await blob.text()
+    }finally{
+      URL.createObjectURL=create
+      HTMLAnchorElement.prototype.click=click
+    }
+  })
+  assert.equal(csv.split('\r\n').length,positions.length+1)
+  assert.match(csv,/"P01","500000","3320113\.3978\d+","EPSG:4490","EPSG:4547"/)
+  checks.push({projectedPoints:positions.length,csvChecked:true})
+  await say('加带号')
+  await ready(2)
+  assert.equal(await page.locator('input[type=range]').count(),0)
+  assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).textContent(),'38500000.0000')
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)

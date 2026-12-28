@@ -124,7 +124,10 @@ class Project:
                 "pending": row["pending"],
                 "current": current,
                 "before": parent
-                if current and parent and current["dataset"] == parent["dataset"]
+                if current
+                and parent
+                and current["dataset"] == parent["dataset"]
+                and current["crs"] == parent["crs"]
                 else None,
             }
 

@@ -3,6 +3,7 @@ import {ref,onMounted,onBeforeUnmount,watch,shallowRef} from 'vue'
 import Map from 'ol/Map'
 import View from 'ol/View'
 import Feature from 'ol/Feature'
+import Point from 'ol/geom/Point'
 import GeoJSON from 'ol/format/GeoJSON'
 import VectorLayer from 'ol/layer/Vector'
 import VectorSource from 'ol/source/Vector'
@@ -42,7 +43,25 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   const waterStyle=new Style({stroke:new Stroke({width:5,color:line}),fill:new Fill({color:line}),
     image:new CircleStyle({radius:5,fill:new Fill({color:line}),stroke:new Stroke({color:'white',width:2})})})
   const zoneStyle=style(scheme?'#69b2ea14':'#70beef15',line,1.5,[6,5])
-  const old=new Set(p.before?.parcels.filter(o=>o.hit).map(o=>o.id))
+  if(d.analysis==='projection'){
+    const source=new VectorSource({features:d.rows.map(row=>new Feature({
+      geometry:new Point([row.east,row.north]),key:row.id
+    }))})
+    const layer=new VectorLayer({source,declutter:true,style:f=>new Style({
+      image:waterStyle.getImage()!,
+      text:new Text({text:String(f.get('key')),offsetY:-16,font:'12px system-ui',
+        fill:new Fill({color:scheme?'#eee':'#222'}),stroke:new Stroke({color:scheme?'#1b1b1b':'#fff',width:3})})
+    })})
+    const map=new Map({target:el,view,controls:[],layers:[layer],
+      interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
+    maps.push(map)
+    if(!compare){
+      map.updateSize()
+      view.fit(source.getExtent()!,{padding:[105,48,100,48],maxZoom:19})
+    }
+    return
+  }
+  const old=new Set(p.before && p.before.analysis!=='projection'?p.before.parcels.filter(o=>o.hit).map(o=>o.id):[])
   const changed:Feature[]=[]
   const parcels=new VectorLayer({source:new VectorSource({features:d.parcels.map(o=>{
     const f=read(o.geometry)
@@ -119,20 +138,20 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead">
-      <div class="mapname"><strong>{{data.query.title}}</strong><small>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
+      <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.meridian}}°</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
       <div class="toolbar">
-        <button data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
+        <button v-if="data.analysis!=='projection'" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
         <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>
         <button data-control="close_preview" :aria-label="t.close" @click="$emit('close')"><Icon name="close"/></button>
       </div>
-      <div v-if="showLayers" class="layers">
+      <div v-if="showLayers && data.analysis!=='projection'" class="layers">
         <label v-for="(_,key) in visible" :key="key">
           <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{t[key]}}
         </label>
       </div>
     </div>
     <div class="legend">
-      <span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{t.water}}</span>
+      <span v-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{t.water}}</span></template>
       <small>{{data.demo?t.demo:t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>

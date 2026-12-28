@@ -5,9 +5,10 @@ from typing import Any
 from pydantic import ValidationError
 from sa_data.inspect import inspect
 from sa_data.parcels import buffer, nearby
+from sa_data.projection import project
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
-from sa_spec.models import File, Issue, Json, Query, Reply, Strict
+from sa_spec.models import File, Issue, Json, ProjectionQuery, Query, Reply, Strict
 
 
 @dataclass(frozen=True)
@@ -17,10 +18,23 @@ class Command[T: Strict]:
     handler: Callable[[T, list[File], Callable[[int], None]], Reply]
     model: type[T]
     modifies: bool = True
+    inputs: tuple[str, ...] = ("parcel", "water")
+    counts: tuple[int, ...] = (2,)
 
 
 COMMANDS: dict[str, Command[Any]] = {
-    "data.check": Command("数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False),
+    "data.check": Command(
+        "数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False, ("vector",), (1, 2)
+    ),
+    "crs.project": Command(
+        "坐标转换",
+        "将 CGCS2000 点坐标转换到指定三度带。",
+        project,
+        ProjectionQuery,
+        True,
+        ("points",),
+        (1,),
+    ),
     "gis.near": Command(
         "周边地块", "按距水源最近距离筛选地块，含边界，统计整块平面面积。", nearby, Query
     ),
@@ -35,7 +49,8 @@ def describe(command: str) -> Json:
         "name": item.name,
         "description": item.description,
         "schema": item.model.model_json_schema(),
-        "inputs": ["parcel", "water"] if item.modifies else ["vector"],
+        "inputs": list(item.inputs),
+        "inputCounts": list(item.counts),
         "outputs": ["map", "table"] if item.modifies else ["report"],
         "modifies": item.modifies,
         "deterministic": True,

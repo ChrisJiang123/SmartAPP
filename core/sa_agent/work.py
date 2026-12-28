@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json, Query
+from sa_spec.models import File, Issue, Json, ProjectionQuery, Query
 from sa_tools.project import Project
 from sa_tools.registry import execute, sample_files
 
@@ -69,7 +69,8 @@ class Service:
             with self.lock:
                 if job.stopped.is_set():
                     raise Cancelled
-                job.steps.append(zh.STEPS[i])
+                steps = zh.PROJECT_STEPS if job.plan and job.plan.action == "project" else zh.STEPS
+                job.steps.append(steps[i])
 
         entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
         opts: Json = {}
@@ -78,12 +79,13 @@ class Service:
             previous = current["query"] if current and not state["pending"] else None
             words = job.words
             last = state["entries"][-1] if state["entries"] else {}
-            if (
+            retrying = bool(
                 state["pending"]
                 and not job.files
                 and last.get("retry")
                 and job.text in last.get("options", [])
-            ):
+            )
+            if retrying:
                 inputs, _ = self.db.files(state["pending"])
                 chosen = last["options"].index(job.text)
                 codec = last["codecs"][chosen]
@@ -103,7 +105,12 @@ class Service:
                 if state["pending"]
                 else current and current.get("analysis") == "buffer"
             )
-            if plan.action == "query" and not job.files and not plan.example and resume_buffer:
+            if (
+                plan.action == "query"
+                and (not job.files or retrying)
+                and not plan.example
+                and resume_buffer
+            ):
                 plan = Intent(
                     "buffer",
                     plan.query | {"title": plan.query["title"] if previous else zh.BUFFER_TITLE},
@@ -172,8 +179,23 @@ class Service:
                     ):
                         raise Issue("unknown")
                     out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
-                    out["query"] = Query.model_validate(plan.query).model_dump()
+                    model = ProjectionQuery if current.get("analysis") == "projection" else Query
+                    out["query"] = model.model_validate(plan.query).model_dump()
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
+                elif plan.action == "project":
+                    response = execute("crs.project", plan.query, files, step)
+                    if response.choice:
+                        raise NeedsEncoding(response.choice)
+                    if response.error:
+                        raise Issue(response.error)
+                    out = response.result
+                    out.update(notices=response.notices, losses=response.losses, demo=demo)
+                    entry["answer"] = zh.PROJECTED.format(
+                        count=out["count"],
+                        meridian=plan.query["meridian"],
+                        prefix=zh.PREFIX if plan.query["prefix"] else zh.NO_PREFIX,
+                        error=out["roundtripMm"],
+                    )
                 else:
                     is_buffer = plan.action == "buffer"
                     response = execute(
@@ -208,9 +230,12 @@ class Service:
                     files=source,
                     output=out,
                     demo=demo,
-                    command={"rename": "map.rename", "buffer": "gis.buffer", "query": "gis.near"}[
-                        plan.action
-                    ],
+                    command={
+                        "project": "crs.project",
+                        "rename": "map.rename",
+                        "buffer": "gis.buffer",
+                        "query": "gis.near",
+                    }[plan.action],
                 )
         except NeedsEncoding as exc:
             choice = exc.choice
@@ -221,13 +246,25 @@ class Service:
                 options=[k.upper() + " · " + v for k, v in options.items()],
                 codecs=list(options),
                 retry=words,
+                pendingBuffer=bool(job.plan and job.plan.action == "buffer"),
             )
             opts.update(files=job.files, pending=True)
         except Cancelled:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
-            if str(exc) in {"number", "params", "unknown", "scope", "missing"}:
+            if str(exc) in {
+                "number",
+                "params",
+                "unknown",
+                "scope",
+                "missing",
+                "band",
+                "prefix",
+                "axes",
+                "points",
+                "datum",
+            }:
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
         except Exception:  # noqa: BLE001 -- isolate backend faults without exposing raw file contents
             entry["answer"] = zh.ERRORS["failed"]

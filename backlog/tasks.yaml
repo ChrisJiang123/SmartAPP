@@ -268,7 +268,8 @@ tasks:
     - 投影正反算与 PROJ 差 ≤ 0.1 mm
     - 12 类坐标错误全部拦截
     - 60 种说法准确率 ≥ 97%
-    status: todo
+    status: doing
+    evidence: [tests/test_projection.py, tests/desktop.mjs]
   - id: T02.05
     title: 拖入即导入与入口预检
     covers:

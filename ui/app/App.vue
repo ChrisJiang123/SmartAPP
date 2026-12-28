@@ -23,7 +23,7 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?t.next:t.again)
+const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='projection'?t.projectionHint:current.value?t.next:t.again)
 const choices=computed(()=>files.value.length?files.value.filter(f=>/\.(geojson|json|shp)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
@@ -275,7 +275,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="download(current)">{{t.export}}</button>
@@ -283,7 +283,14 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </div>
                   </div>
                 </div>
-                <details class="table" @toggle="bottom">
+                <details v-if="current.analysis==='projection'" class="table" @toggle="bottom">
+                  <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
+                  <div class="scroll"><table>
+                    <thead><tr><th>{{t.pointId}}</th><th>{{t.pointEast}}</th><th>{{t.pointNorth}}</th></tr></thead>
+                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.east.toFixed(4)}}</td><td>{{row.north.toFixed(4)}}</td></tr></tbody>
+                  </table></div>
+                </details>
+                <details v-else class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}</summary>
                   <div class="scroll"><table>
                     <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered}}</th><th>{{t.remaining}}</th></template></tr></thead>

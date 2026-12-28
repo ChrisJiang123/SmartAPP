@@ -60,3 +60,18 @@ def test_K01_03_gbk_also_valid_utf8(tmp_path):
     assert result["count"] == 1
     service.submit(chat, "改成800米", [])
     assert ready(service, chat)["current"]["count"] == 2
+
+
+def test_K07_03_buffer_ask_then_encoding(tmp_path):
+    from sa_agent.work import Service
+    from sa_tools.project import Project
+    from test_service import ready
+
+    service = Service(Project(tmp_path / "缓冲.smartapp"))
+    chat = service.db.create()
+    service.submit(chat, "我要那个缓冲区分析", point() + [files()[1]])
+    assert ready(service, chat)["pending"]
+    service.submit(chat, "500米", [])
+    options = ready(service, chat)["entries"][-1]["options"]
+    service.submit(chat, next(opt for opt in options if "水源" in opt), [])
+    assert ready(service, chat)["current"]["analysis"] == "buffer"

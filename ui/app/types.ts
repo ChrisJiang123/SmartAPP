@@ -1,10 +1,18 @@
 import type {Geometry} from 'geojson'
 export type Row = {id:string; area:number; distance:number; covered?:number; remaining?:number}
-export type MapData = {
+type Base = {
+  count:number; crs:number; version:number; parent:number; demo:boolean; notices:string[]; dataset:string
+}
+export type PointMap=Base & {
+  analysis:'projection'
+  query:{title:string; meridian:number; prefix:boolean}
+  sourceCrs:number; roundtripMm:number
+  rows:{id:string;east:number;north:number}[]
+}
+export type MapData = PointMap | Base & {
   query:{title:string; radius:number; side:'all'|'east'|'west'}
   analysis?:'near'|'buffer'
-  count:number; crs:number; area:number; mu:number; version:number; parent:number
-  rows: Row[]; demo:boolean; notices:string[]; dataset:string
+  area:number; mu:number; rows: Row[]
   parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
   water:Geometry[]; zone:Geometry
 }

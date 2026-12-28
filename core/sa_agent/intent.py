@@ -40,6 +40,28 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old:
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    projection = re.fullmatch(
+        r"(?:请|帮我)?(?:把|将)?(?:这批|这些|这份)?(?:坐标|测点|点位|点数据)?"
+        r"(?:转成|转为|转换到|转换成|转换为|投影到|转到)?(?:cgcs|国家)?2000(?:坐标系)?"
+        r"(?:三|3)度带[,，]?(?:中央经线)?(\d{2,3})(?:度|°)(?:[,，]?(不加带号|加带号|带带号|不带带号))?",
+        raw,
+    )
+    if projection:
+        meridian = int(projection[1])
+        if not 75 <= meridian <= 135 or meridian % 3:
+            raise Issue("band")
+        return Intent(
+            "project",
+            {
+                "meridian": meridian,
+                "prefix": projection[2] in ("加带号", "带带号"),
+                "title": zh.PROJECTION_TITLE,
+            },
+        )
+    if "meridian" in old:
+        if raw in ("加带号", "带上带号", "加上带号", "不加带号", "去掉带号", "不要带号"):
+            return Intent("project", old | {"prefix": raw in ("加带号", "带上带号", "加上带号")})
+        old = {}
     if re.search(
         "不要|不算|以外|之外|超过|不少于|以北|以南|北边|南边|面积大|面积小|公顷|删除|删掉|标题|平方|以[上下]|[-−负]|[0-9]e[+0-9]",
         raw,

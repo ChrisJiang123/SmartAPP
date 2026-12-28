@@ -15,10 +15,7 @@ class File(Strict):
     codec: Literal["utf-8", "gbk"] | None = None
 
 
-class Query(Strict):
-    radius: float = Field(gt=0, description="m")
-    unit: Literal["m"]
-    side: Literal["all", "east", "west"]
+class Titled(Strict):
     title: str = Field(min_length=1, max_length=64)
 
     @field_validator("title")
@@ -27,6 +24,17 @@ class Query(Strict):
         if not s.strip() or not s.isprintable():
             raise ValueError
         return s.strip()
+
+
+class Query(Titled):
+    radius: float = Field(gt=0, description="m")
+    unit: Literal["m"]
+    side: Literal["all", "east", "west"]
+
+
+class ProjectionQuery(Titled):
+    meridian: int = Field(ge=75, le=135, multiple_of=3)
+    prefix: bool
 
 
 class Reply(Strict):

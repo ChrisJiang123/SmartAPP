@@ -7,6 +7,22 @@ const el=ref<HTMLCanvasElement>()
 function render(){
   const c=el.value!.getContext('2d')!
   const d=props.data
+  if(d.analysis==='projection'){
+    let minE=Infinity,minN=Infinity,maxE=-Infinity,maxN=-Infinity
+    for(const row of d.rows){
+      minE=Math.min(minE,row.east);maxE=Math.max(maxE,row.east)
+      minN=Math.min(minN,row.north);maxN=Math.max(maxN,row.north)
+    }
+    const ratio=Math.min(192/Math.max(1,maxE-minE),132/Math.max(1,maxN-minN))
+    c.resetTransform();c.fillStyle='#f2f6f8';c.fillRect(0,0,224,164)
+    c.fillStyle='#247db4'
+    for(const row of d.rows){
+      c.beginPath()
+      c.arc(112+(row.east-(minE+maxE)/2)*ratio,82-(row.north-(minN+maxN)/2)*ratio,5,0,Math.PI*2)
+      c.fill()
+    }
+    return
+  }
   const shapes=[...d.parcels.map(p=>p.geometry),...d.water]
   let w=Infinity,e=-Infinity,n=-Infinity,s=Infinity
   function visit(g:Geometry,draw=false){
