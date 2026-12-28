@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 if ((process.argv[2]||'T01')!=='T01')throw Error('No dialogue for this task')
 const installed=process.env.SMARTAPP_TEST_EXE
@@ -68,6 +68,7 @@ try{
   await page.locator('.settingsFoot [data-control=settings]').first().click()
   await page.locator('.preferences select').first().waitFor()
   assert.equal(await page.locator('.preferences select').first().inputValue(),'local')
+  assert.equal(await page.getByLabel('文件写入').inputValue(),'ask')
   await page.locator('.settingsFoot button').first().click()
   await page.locator('.menu').click()
   await page.locator('.drawer').waitFor({state:'hidden'})
@@ -78,6 +79,42 @@ try{
   const first=await page.locator('tbody tr').count()
   assert(first>0)
   await shot('result')
+  const sandboxDownloads=join(root,'测试下载')
+  await mkdir(sandboxDownloads)
+  await app.evaluate(({app},directory)=>app.setPath('downloads',directory),sandboxDownloads)
+  const writeSettings=async mode=>{
+    await page.locator('.settingsFoot button').first().click()
+    const select=page.getByLabel('文件写入')
+    await select.waitFor()
+    const saved=page.waitForResponse(r=>r.url().endsWith('/api/preferences')&&r.request().method()==='POST')
+    await select.selectOption(mode)
+    assert((await saved).ok())
+    await page.locator('.preferences select:disabled').first().waitFor({state:'hidden'})
+    assert.equal(await select.inputValue(),mode)
+    if(mode==='project')await shot('write-mode')
+    await page.locator('.settingsFoot button').first().click()
+  }
+  const writeCsv=async dir=>{
+    await page.locator('button[data-control=result_export]').first().click()
+    for(let attempt=0;attempt<80;attempt++){
+      const name=(await readdir(dir)).find(f=>f.endsWith('.csv'))
+      if(name){
+        const csv=await readFile(join(dir,name),'utf8')
+        if(csv.split('\r\n').length===first+1)return
+      }
+      await wait(60)
+    }
+    throw Error('Missing local test export')
+  }
+  await writeSettings('project')
+  await writeCsv(join(root,'projects','SmartApp.smartapp','deliverables'))
+  assert.equal((await readdir(sandboxDownloads)).length,0)
+  await writeSettings('full')
+  await writeCsv(sandboxDownloads)
+  await writeSettings('ask')
+  const log=(await readFile(join(root,'projects','write-events.jsonl'),'utf8')).trim().split('\n').map(JSON.parse)
+  assert.deepEqual(log.filter(r=>r.state==='completed').map(r=>r.mode),['project','full'])
+  checks.push({projectExport:true,isolatedDownloads:true})
   await say('改成 800 米')
   await ready(2)
   const second=await page.locator('tbody tr').count()

@@ -5,6 +5,8 @@ const { join } = require('node:path')
 const { createInterface } = require('node:readline')
 const { once } = require('node:events')
 
+const {handleDownload}=require('./write-policy.cjs')
+
 let backend
 const packaged = app.isPackaged
 const root = packaged ? process.resourcesPath : app.getAppPath()
@@ -49,8 +51,10 @@ async function launch(){
   nativeTheme.on('updated',()=>{if(!win.isDestroyed())win.setTitleBarOverlay(overlay())})
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   win.webContents.on('will-navigate',e=>e.preventDefault())
-  ses.on('will-download',(_,item)=>{
-    item.setSaveDialogOptions({defaultPath:join(app.getPath('downloads'),item.getFilename())})
+  ses.on('will-download',(event,item,owner)=>{
+    handleDownload({data,downloads:app.getPath('downloads'),origin:url,
+      trusted:owner===win.webContents,event,item,
+      failed:()=>dialog.showErrorBox('SmartApp','文件导出未完成，请检查保存位置和写入权限。')})
   })
   win.once('ready-to-show',()=>win.show())
   await win.loadURL(url)

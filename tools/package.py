@@ -128,6 +128,7 @@ def bundle(dest: Path) -> None:
         "utf8",
     )
     shutil.copy("ui/shell/main.cjs", app)
+    shutil.copy("ui/shell/write-policy.cjs", app)
     shutil.copytree("dist", dest / "resources/dist")
     backend = dest / "resources/backend"
     shutil.copytree(".run/frozen/smartappd", backend)

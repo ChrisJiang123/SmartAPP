@@ -1,4 +1,7 @@
 export const t={
+  writeLabel:'文件写入',
+  writeModes:{ask:'每次询问',project:'只限项目文件夹',full:'完全访问'},
+  writeHints:{ask:'导出时选择保存位置。',project:'导出到当前项目的 deliverables 文件夹。',full:'允许写入项目外，导出到 Windows 下载文件夹。'},
   hello:'今天想做什么？',first:'给 SmartApp 发消息，或拖入点表和地图数据',
   project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
   load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',

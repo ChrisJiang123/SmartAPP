@@ -1,0 +1,62 @@
+// Only the desktop main process can choose a save path. Never accept one from a message.
+const fs=require('node:fs')
+const path=require('node:path')
+const {randomUUID}=require('node:crypto')
+
+function modeAt(data){
+  let text
+  try{text=fs.readFileSync(path.join(data,'preferences.json'),'utf8')}
+  catch(error){if(error.code==='ENOENT')return 'ask';throw error}
+  const prefs=JSON.parse(text)
+  if(!prefs||typeof prefs!=='object'||Array.isArray(prefs))throw Error('preferences')
+  if(!Object.hasOwn(prefs,'writeMode'))return 'ask'
+  if(!['ask','project','full'].includes(prefs.writeMode))throw Error('mode')
+  return prefs.writeMode
+}
+
+function audit(data,mode,state,kind){
+  const file=path.join(data,'write-events.jsonl')
+  if(fs.existsSync(file)&&!fs.lstatSync(file).isFile())throw Error('log')
+  fs.appendFileSync(file,JSON.stringify({time:new Date().toISOString(),mode,state,kind})+'\n')
+}
+
+function destination(data,downloads,mode,name){
+  const ext=path.extname(name).toLowerCase()
+  if(!['.zip','.tif','.csv','.gpkg'].includes(ext)||
+    /[\\/:*?"<>|\x00-\x1f]/.test(name)||name.startsWith('.')||
+    /^(con|prn|aux|nul|com\d|lpt\d)\./i.test(name))throw Error('filename')
+  if(mode==='ask')return {kind:ext,path:path.join(downloads,name)}
+  const root=mode==='project'?data:downloads
+  const relative=mode==='project'?['SmartApp.smartapp','deliverables']:[]
+  const folder=path.join(root,...relative)
+  const base=fs.realpathSync.native(root)
+  // Resolve links before handing Chromium the path. A missing or redirected project must fail closed.
+  if(!fs.statSync(folder).isDirectory()||
+    path.relative(path.join(base,...relative),fs.realpathSync.native(folder))!=='')throw Error('root')
+  const stem=path.basename(name,path.extname(name))
+  const target=path.join(folder,stem+'-'+randomUUID()+ext)
+  if(path.dirname(target)!==folder||fs.existsSync(target))throw Error('target')
+  return {kind:ext,path:target}
+}
+
+function handleDownload({data,downloads,origin,trusted,event,item,failed}){
+  let mode='invalid',kind=''
+  try{
+    mode=modeAt(data)
+    if(!trusted||!item.getURL().startsWith('blob:'+origin+'/'))throw Error('source')
+    const output=destination(data,downloads,mode,item.getFilename())
+    kind=output.kind
+    audit(data,mode,mode==='ask'?'prompt':'allowed',kind)
+    if(mode==='ask')item.setSaveDialogOptions({defaultPath:output.path})
+    else item.setSavePath(output.path)
+    item.once('done',(_,state)=>{
+      try{audit(data,mode,state,kind)}catch{failed();return}
+      if(state==='interrupted')failed()
+    })
+  }catch{
+    event.preventDefault()
+    try{audit(data,mode,'denied',kind)}catch{}
+    failed()
+  }
+}
+module.exports={handleDownload}

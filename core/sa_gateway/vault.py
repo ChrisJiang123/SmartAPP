@@ -16,6 +16,7 @@ class Preferences(Strict):
     policy: Literal["local", "D0"] = "local"
     key: SecretStr | None = Field(default=None, max_length=512)
     forget: bool = False
+    writeMode: Literal["ask", "project", "full"] = "ask"
 
 
 def read_key() -> str:
@@ -41,14 +42,19 @@ class Vault:
                 if self.path.is_file()
                 else Preferences()
             )
-            return {"provider": prefs.provider, "policy": prefs.policy, "configured": bool(read_key())}
+            return {
+                "provider": prefs.provider,
+                "policy": prefs.policy,
+                "writeMode": prefs.writeMode,
+                "configured": bool(read_key()),
+            }
 
     def save(self, prefs: Preferences) -> Json:
         with self.lock:
             if prefs.forget:
                 if read_key():
                     win32cred.CredDelete(TARGET, win32cred.CRED_TYPE_GENERIC, 0)
-                prefs = Preferences()
+                prefs = Preferences(writeMode=prefs.writeMode)
             elif prefs.key:
                 key = prefs.key.get_secret_value().strip()
                 if not key or not key.isascii() or not key.isprintable() or " " in key:
@@ -63,11 +69,12 @@ class Vault:
                     },
                     0,
                 )
-            data = {"provider": prefs.provider, "policy": prefs.policy}
+            data = {"provider": prefs.provider, "policy": prefs.policy, "writeMode": prefs.writeMode}
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data), "utf-8")
             tmp.replace(self.path)
             record(self.audit, "preferences", prefs.policy)
+            record(self.audit, "fileAccess", prefs.writeMode)
             return self.get()
 
     def authorize(self) -> str:

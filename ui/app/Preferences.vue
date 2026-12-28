@@ -2,7 +2,7 @@
 import {ref,onMounted} from 'vue'
 import {api} from './types'
 import {t} from './zh'
-type Prefs={provider:'glm'|'local';policy:'D0'|'local';configured:boolean}
+type Prefs={provider:'glm'|'local';policy:'D0'|'local';configured:boolean;writeMode:'ask'|'project'|'full'}
 const emit=defineEmits<{change:[value:Prefs]}>()
 const prefs=ref<Prefs>()
 const error=ref(false),saving=ref(false)
@@ -15,8 +15,8 @@ async function save(forget=false){
   saving.value=true
   error.value=false
   try{
-    const {provider,policy}=prefs.value
-    prefs.value=await api<Prefs>('preferences',{provider,policy,forget,key:forget?null:key.value||null})
+    const {provider,policy,writeMode}=prefs.value
+    prefs.value=await api<Prefs>('preferences',{provider,policy,writeMode,forget,key:forget?null:key.value||null})
     emit('change',prefs.value)
   }catch{error.value=true}
   finally{saving.value=false;key.value=''}
@@ -35,6 +35,10 @@ async function save(forget=false){
       <label>{{t.privacy}} <select data-control="settings" :disabled="saving" v-model="prefs.policy" @change="save()">
         <option value="local">{{t.locked}}</option><option value="D0">{{t.onlySchema}}</option>
       </select></label>
+      <label>{{t.writeLabel}} <select data-control="settings" :aria-label="t.writeLabel" :disabled="saving" v-model="prefs.writeMode" @change="save()">
+        <option v-for="(name,mode) in t.writeModes" :value="mode" :key="mode">{{name}}</option>
+      </select></label>
+      <small>{{t.writeHints[prefs.writeMode]}}</small>
       <small v-if="prefs.provider==='glm'">{{prefs.policy==='local'?t.blocked:t.keyHint}}</small>
     </template>
     <small v-if="error" role="alert">{{t.settingsError}}</small>
@@ -44,5 +48,5 @@ async function save(forget=false){
 label, .preferences div{display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:6px 0}
 select,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px}
 input{width:100%;font-size:14px;padding:8px}
-small{font-size:12px} button{font-size:12px;text-decoration:underline}
+small{font-size:12px;display:block;color:var(--mute)} button{font-size:12px;text-decoration:underline}
 </style>

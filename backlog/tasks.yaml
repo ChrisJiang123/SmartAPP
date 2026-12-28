@@ -237,7 +237,7 @@ tasks:
     - 越权写入被拒绝
     - 搬来的功能全部可以用命令行复现
     status: doing
-    evidence: [tests/test_cli.py, tests/test_project.py, tests/test_lineage.py]
+    evidence: [tests/test_cli.py, tests/test_project.py, tests/test_lineage.py, tests/test_write_access.py, tests/write-access.cjs, tests/desktop.mjs]
   - id: T02.03
     title: 项目格式 .smartapp
     covers:
