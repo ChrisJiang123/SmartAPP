@@ -109,9 +109,9 @@ function display(value:State){
   preview.value=value.current
   prior.value=value.before
 }
-async function saveChecks(version:number,sha256:string){
+async function saveChecks(version:number,sha256:string,kind:'ndvi'|'survey'='survey'){
   if(!state.value)return
-  try{await downloadChecks(state.value.id,version,sha256)}catch{error.value=t.fail}
+  try{await downloadChecks(state.value.id,version,sha256,kind)}catch{error.value=t.fail}
 }
 async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
@@ -323,6 +323,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
             </details>
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p>{{entry.answer}}</p>
+            <button v-if="entry.ndviBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.ndviBundle.version,entry.ndviBundle.sha256,'ndvi')"><Icon name="download"/>{{t.ndviZip}}</button>
             <button v-if="entry.surveyBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.surveyBundle.version,entry.surveyBundle.sha256)"><Icon name="download"/>{{t.surveyZip}}</button>
             <Bands v-if="entry.bands" :report="entry.bands"/>
             <Branches v-if="entry.branches?.length" :nodes="entry.branches" :settings="entry.branchParams" @open="open"/>

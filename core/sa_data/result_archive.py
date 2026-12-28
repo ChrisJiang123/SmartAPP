@@ -60,6 +60,28 @@ def survey_package(result: Json) -> bytes:
     return bundle(files)
 
 
+def ndvi_package(result: Json, geotiff: bytes) -> bytes:
+    q = result["query"]
+    stats = result["stats"]
+    row = {
+        "red_band": q["red_band"],
+        "nir_band": q["nir_band"],
+        "total": stats["total"],
+        "valid": stats["valid"],
+        "nodata": result["validity"]["nodata"],
+        "min": stats["min"],
+        "max": stats["max"],
+        "mean": stats["mean"],
+        "outside_range": stats["outside"],
+        "red_only": stats["redInvalid"],
+        "nir_only": stats["nirInvalid"],
+        "both": stats["bothInvalid"],
+        "zero_denominator": stats["zero"],
+        "unstable_denominator": stats["unstable"],
+    }
+    return bundle({"ndvi.tif": geotiff, "ndvi.csv": csv_bytes(row.keys(), [row.values()])})
+
+
 def bundle(files: dict[str, bytes]) -> bytes:
     stream = io.BytesIO()
     with ZipFile(stream, "w") as output:

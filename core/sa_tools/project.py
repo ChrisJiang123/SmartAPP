@@ -165,9 +165,17 @@ class ProjectRef:
                 ).fetchone()
                 if row is None:
                     raise Issue("integrity")
+                result = json.loads(row["result"])
+                if result.get("analysis") == "ndvi":
+                    digest = result.get("rasterId")
+                    raster = db.execute(
+                        "SELECT content FROM rasters WHERE sha256=?", (digest,)
+                    ).fetchone()
+                    if raster is None or hashlib.sha256(raster[0]).hexdigest() != digest:
+                        raise Issue("integrity")
                 return (
                     n,
-                    json.loads(row["result"]),
+                    result,
                     [File.model_validate(f) for f in json.loads(row["files"])],
                 )
         except Issue:

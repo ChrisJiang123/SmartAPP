@@ -15,7 +15,7 @@ from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
 from sa_data.projection import custom, project, recommend, suggest, suggest_utm
-from sa_data.result_archive import canonical, restore_lengths, survey_package
+from sa_data.result_archive import canonical, ndvi_package, restore_lengths, survey_package
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -65,6 +65,46 @@ class Command[T: Strict]:
     inputs: tuple[str, ...] = ("parcel", "water")
     counts: tuple[int, ...] = (2,)
     project_handler: Callable[[T, ProjectRef, Callable[[int], None]], Reply] | None = None
+
+
+def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    n, record, files = project.checked_version(query.version)
+    if record.get("analysis") != "ndvi":
+        raise Issue("ndvi_only")
+    step(1)
+    replay = execute("rs.ndvi", record["query"], files)
+    if replay.error or not replay.result or "geotiff" not in replay.result:
+        raise Issue("integrity")
+    for field in (
+        "query",
+        "stats",
+        "width",
+        "height",
+        "crs",
+        "count",
+        "pixelArea",
+        "extent",
+        "calibration",
+    ):
+        if canonical(record.get(field)) != canonical(replay.result[field]):
+            raise Issue("integrity")
+    if "validity" in record and canonical(record["validity"]) != canonical(replay.result["validity"]):
+        raise Issue("integrity")
+    layer = base64.b64decode(replay.result.pop("geotiff"), validate=True)
+    if hashlib.sha256(layer).hexdigest() != record["rasterId"]:
+        raise Issue("integrity")
+    step(2)
+    binary = ndvi_package(replay.result, layer)
+    return Reply(
+        outcome="unchanged",
+        result={
+            "version": n,
+            "pixels": record["count"],
+            "sha256": hashlib.sha256(binary).hexdigest(),
+            "archive": base64.b64encode(binary).decode("ascii"),
+        },
+    )
 
 
 def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
@@ -178,6 +218,16 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("before", "after"),
         (2,),
+    ),
+    "rs.ndvi_archive": Command(
+        zh.NDVI_ZIP_TITLE,
+        zh.NDVI_ZIP_DESCRIPTION,
+        None,
+        VersionQuery,
+        False,
+        ("project",),
+        (0,),
+        ndvi_archive,
     ),
     "rs.ndvi": Command(
         "植被指数",

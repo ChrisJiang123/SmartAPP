@@ -21,6 +21,7 @@ export const t={
   project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
   load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',
   started:'刚刚',minAgo:'分钟前',hourAgo:'小时前',dayAgo:'天前',noChats:'暂无对话',results:'成果预览',
+  ndviZip:'导出植被指数包 ZIP',
   surveyZip:'导出检查包 ZIP',
   survey:'平面四参数',residuals:'逐点残差（米）',fit:'参数与检核',control:'控制点',checkPoint:'检查点',
   flatScope:'控制点围不成三维体，无法判断三维外推。',planeLabel:'平面位置',spaceLabel:'三维位置',planeDistance:'平面外推距离（米）',spaceLegend:'平面或三维外推',

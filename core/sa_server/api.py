@@ -141,9 +141,14 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
 
     @app.get("/api/chats/{key}/version/{num}/survey")
     def survey_files(key: str, num: int, sha256: str) -> Response:
-        report = execute(
-            "survey.archive", {"version": num}, [], workspace=ProjectRef(service.db.path, key)
-        )
+        return archive_response("survey.archive", "survey", key, num, sha256)
+
+    @app.get("/api/chats/{key}/version/{num}/ndvi")
+    def ndvi_files(key: str, num: int, sha256: str) -> Response:
+        return archive_response("rs.ndvi_archive", "NDVI", key, num, sha256)
+
+    def archive_response(command: str, label: str, key: str, num: int, sha256: str) -> Response:
+        report = execute(command, {"version": num}, [], workspace=ProjectRef(service.db.path, key))
         if report.error:
             raise HTTPException(409 if report.error == "integrity" else 404)
         if sha256 != report.result["sha256"]:
@@ -151,7 +156,7 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         return Response(
             content=base64.b64decode(report.result["archive"], validate=True),
             media_type="application/zip",
-            headers={"content-disposition": f'attachment; filename="SmartApp-survey-v{num}.zip"'},
+            headers={"content-disposition": f'attachment; filename="SmartApp-{label}-v{num}.zip"'},
         )
 
     @app.get("/api/chats/{key}/version/{num}/coverage")

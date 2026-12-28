@@ -25,6 +25,15 @@ class Intent:
 
 def lineage_request(text: str) -> Intent | None:
     raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
+    vegetation_bundle = re.fullmatch(
+        r"(?:请|帮我)?(?:打包|导出|下载)(?:第([1-9][0-9]{0,17})版的?)?(?:植被指数|ndvi)(?:统计包|成果包|压缩包)?",
+        raw.lower(),
+    )
+    if vegetation_bundle:
+        return Intent(
+            "lineage",
+            {"ndviBundle": True, "version": int(vegetation_bundle[1]) if vegetation_bundle[1] else None},
+        )
     request = re.fullmatch(
         r"(?:请|帮我)?(?:导出|下载|打包)(?:第([1-9][0-9]{0,17})版的?)?(?:检查点成果包|测绘检查包|平面四参数包|四参数结果)",
         raw,
@@ -81,12 +90,12 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if change.pop("needParcelSource", False):
             return Intent("ask_zonal", change)
         return Intent("change", change)
+    if trace_request := lineage_request(clean):
+        return trace_request
     if vegetation_request := vegetation(raw):
         return Intent(*vegetation_request)
     if spatial := spatial_request(raw, None if has_files else previous):
         return Intent(*spatial)
-    if trace_request := lineage_request(clean):
-        return trace_request
     survey = survey_request(raw)
     if survey is not None:
         return Intent("survey", survey)
