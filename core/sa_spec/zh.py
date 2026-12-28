@@ -164,6 +164,12 @@ CHANGE_STEPS = [
     "生成变化图和统计表",
 ]
 CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算后期减前期。第 {band} 层，绝对差达到 {threshold} 计入变化。"
+PAIR_INSPECT_TITLE = "两期影像预检"
+PAIR_INSPECT_DESCRIPTION = "只核对两期影像的网格和指定波段的定标信息，不读取像元或计算变化。"
+PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
+PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
+PAIR_INSPECT_ORDER = "按添加顺序，前期为 {before}，后期为 {after}。"
+PAIR_INSPECT_SCALE = "比例 {scale}，偏移 {offset}。"
 PAIR_DESCRIPTION = "两期所选波段的描述不一致，请核实是否代表同一种观测。"
 PAIR_CODE = "坐标系为 EPSG:{a} 和 EPSG:{b}"
 PAIR_SHAPE = "列数×行数为 {w1}×{h1} 和 {w2}×{h2}"

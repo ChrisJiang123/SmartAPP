@@ -6,7 +6,7 @@ from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 from sa_agent.buffer_request import declared_buffer
-from sa_agent.change import change_request
+from sa_agent.change import change_request, inspection_request
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
 from sa_agent.spatial_request import spatial_request
@@ -66,6 +66,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         raw,
     ):
         return Intent("recommend", {})
+    if request := inspection_request(clean):
+        return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
         if change.pop("needParcelSource", False):
             return Intent("ask_zonal", change)

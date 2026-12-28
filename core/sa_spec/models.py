@@ -82,6 +82,10 @@ class SurveyQuery(Titled):
     datum: HeightDatum | None = None
 
 
+class PairInspection(Strict):
+    band: int = Field(gt=0)
+
+
 class ChangeQuery(Titled):
     title: str = Field(default="两期影像变化", min_length=1, max_length=64)
     band: int = Field(gt=0)

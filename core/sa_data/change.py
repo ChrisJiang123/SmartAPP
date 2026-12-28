@@ -1,6 +1,7 @@
 """Two aligned TIFFs, with explicit time order, band, and absolute threshold."""
 
 import base64
+import hashlib
 import math
 from collections.abc import Callable
 from io import BytesIO
@@ -11,7 +12,16 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import ChangeQuery, DetailedIssue, File, Issue, Json, Reply, ZonalQuery
+from sa_spec.models import (
+    ChangeQuery,
+    DetailedIssue,
+    File,
+    Issue,
+    Json,
+    PairInspection,
+    Reply,
+    ZonalQuery,
+)
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
@@ -21,11 +31,15 @@ from sa_data.shp import normalize
 from sa_data.zonal import Zonal, balance_rows, csv_rows
 
 
-def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
+def check_storage(page: tif.TiffPage) -> None:
     if page.axes not in ("YX", "YXS", "SYX") or page.dtype is None or page.dtype.kind not in "iuf":
         raise Issue("pair")
     if math.prod(page.chunks) * page.samplesperpixel * page.dtype.itemsize > MAX_BLOCK:
         raise Issue("raster_block")
+
+
+def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
+    check_storage(page)
     result = np.full((page.imagelength, page.imagewidth), np.nan)
     for index, y, x, cells in samples(page, mask):
         if index + 1 == band:
@@ -154,6 +168,69 @@ def check_pair_calibration(a: Json, b: Json, band: int) -> None:
         )
 
 
+def selected_pair(
+    a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
+) -> tuple[Grid, Json, list[str]]:
+    left, right = grid(a), grid(b)
+    check_pair_grid(left, right, a, b)
+    step(1)
+    if band > min(a.samplesperpixel, b.samplesperpixel):
+        raise Issue("band_range")
+    for page in (a, b):
+        check_storage(page)
+        metadata(page, False)
+    ca, cb = calibration(a, band, pair=True), calibration(b, band, pair=True)
+    check_pair_calibration(ca, cb, band)
+    notes: list[str] = []
+    if same:
+        notes.append(zh.CHANGE_SAME)
+    if (
+        ca["description"] != cb["description"]
+        and ca["description"].strip()
+        and cb["description"].strip()
+    ):
+        notes.append(zh.PAIR_DESCRIPTION)
+    if not (ca["unit"] or "").strip():
+        notes.append(zh.CHANGE_UNITS)
+    if ca["defaulted"] or cb["defaulted"]:
+        notes.append(zh.CHANGE_DEFAULT)
+    return left, ca, notes
+
+
+def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 2:
+        raise Issue("pair")
+    step(0)
+    with open_scene([files[0]]) as (raw_a, a, _), open_scene([files[1]]) as (raw_b, b, _):
+        grid_a, ca, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        result: Json = {
+            "band": q.band,
+            "width": a.imagewidth,
+            "height": a.imagelength,
+            "crs": grid_a.code,
+            "cellSize": [grid_a.dx, grid_a.dy],
+            "pixelArea": grid_a.dx * grid_a.dy,
+            "bounds": grid_a.extent,
+            "inputs": [
+                {"name": file.name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+                for file, raw in zip(files, (raw_a, raw_b), strict=True)
+            ],
+            "scale": ca["scale"],
+            "offset": ca["offset"],
+            "unit": (ca["unit"] or "").strip() or None,
+        }
+        result["summary"] = zh.PAIR_INSPECT_SUMMARY.format(**result, dx=grid_a.dx, dy=grid_a.dy)
+        return Reply(
+            outcome="unchanged",
+            result=result,
+            notices=[
+                zh.PAIR_INSPECT_ORDER.format(before=files[0].name, after=files[1].name),
+                zh.PAIR_INSPECT_SCALE.format(**result),
+                *notes,
+            ],
+        )
+
+
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     parcels = None
     vector_notes: list[str] = []
@@ -173,32 +250,13 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
-        left, right = grid(a), grid(b)
-        check_pair_grid(left, right, a, b)
-        step(1)
-        if q.band > min(a.samplesperpixel, b.samplesperpixel):
-            raise Issue("band_range")
-        for page in (a, b):
-            metadata(page, False)
-        ca, cb = calibration(a, q.band, pair=True), calibration(b, q.band, pair=True)
-        check_pair_calibration(ca, cb, q.band)
-        notes = [
+        left, ca, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        notes.insert(
+            0,
             zh.CHANGE_ORDER.format(
                 before=files[0].name, after=files[1].name, band=q.band, threshold=q.threshold
-            )
-        ]
-        if raw_a == raw_b:
-            notes.append(zh.CHANGE_SAME)
-        if (
-            ca["description"] != cb["description"]
-            and ca["description"].strip()
-            and cb["description"].strip()
-        ):
-            notes.append(zh.PAIR_DESCRIPTION)
-        if not (ca["unit"] or "").strip():
-            notes.append(zh.CHANGE_UNITS)
-        if ca["defaulted"] or cb["defaulted"]:
-            notes.append(zh.CHANGE_DEFAULT)
+            ),
+        )
         zones = (
             Zonal(parcels, q.source, left, a.imagewidth, a.imagelength)
             if parcels and isinstance(q, ZonalQuery)

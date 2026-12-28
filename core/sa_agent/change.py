@@ -26,6 +26,20 @@ ZONE_WORDS = (
 )
 
 
+def inspection_request(clean: str) -> Json | None:
+    if re.search(r"\d\s+\d", clean):
+        return None
+    raw = re.sub(r"\s+", "", clean).lower()
+    pattern = rf"(?:请|帮我)?(?:检查|核对|预检)(?:一下)?{SCENE},?{BAND}"
+    ask = rf"{SCENE},?{BAND}(?:能否|能|可以)(?:直接)?(?:比较|对比|做差)(?:吗)?"
+    if match := re.fullmatch(pattern, raw) or re.fullmatch(ask, raw):
+        number = int(match[1] or match[2])
+        if "单波段" in raw and number != 1:
+            raise Issue("band_range")
+        return {"band": number}
+    return None
+
+
 def change_request(text: str, previous: Json | None) -> Json | None:
     if (
         previous
@@ -34,6 +48,8 @@ def change_request(text: str, previous: Json | None) -> Json | None:
     ):
         to_geo(int(answer[1]))
         return dict(previous["zonalPending"]) | {"source": int(answer[1])}
+    if previous and "checkedBand" in previous and (answer := re.fullmatch(LIMIT, text)):
+        return {"band": previous["checkedBand"], "threshold": float(answer[1])}
     if previous and "threshold" in previous and (update := re.fullmatch(LIMIT, text)):
         return previous | {"threshold": float(update[1])}
     if "阈值" not in text:

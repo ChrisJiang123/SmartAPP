@@ -206,6 +206,8 @@ class Service:
                 steps = (
                     zh.SURVEY_STEPS
                     if job.plan and job.plan.action == "survey"
+                    else zh.PAIR_INSPECT_STEPS
+                    if job.plan and job.plan.action == "inspect_pair"
                     else zh.CHANGE_STEPS
                     if job.plan and job.plan.action == "change"
                     else zh.NDVI_STEPS
@@ -274,6 +276,8 @@ class Service:
                 inputs, _ = self.db.files(state["pending"])
                 job.files = resolve_input(last, job.text, inputs)
                 words = last["retry"]
+            if not job.files and last.get("checkedBand") and "阈值" in job.text:
+                previous = {"checkedBand": last["checkedBand"]}
             if not job.files and last.get("askMeridian"):
                 previous = {
                     "needMeridian": True,
@@ -389,6 +393,8 @@ class Service:
                         for k, v in old.items()
                         if v is not None
                     }
+                if plan.action == "change" and last.get("checkedBand") and not job.files:
+                    prior = last["pendingOrigins"]
                 origins = request_origins(
                     plan.query,
                     job.words if not retrying else [],
@@ -431,6 +437,26 @@ class Service:
                     raise Issue("zonal_input")
                 entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query, pendingOrigins=origins)
                 opts.update(files=job.files, pending=True)
+            elif plan.action == "inspect_pair":
+                images = job.files
+                if not images:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("pair")
+                    images, _ = self.db.files(dataset)
+                report = command("rs.check_pair", plan.query, images)
+                band_source = request_origins(
+                    plan.query, job.words, len(state["entries"]) + 1, {}, False
+                )
+                verify_origins(band_source, plan.query, [*state["entries"], entry])
+                entry.update(
+                    answer=report.result["summary"],
+                    steps=job.steps,
+                    notices=report.notices,
+                    checkedBand=plan.query["band"],
+                    pendingOrigins=band_source,
+                )
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "change":
                 scenes = job.files
                 if not scenes:
@@ -542,6 +568,8 @@ class Service:
                     )
                 opts.update(files=job.files, pending=True)
             elif plan.action in ("lineage", "audit"):
+                if last.get("checkedBand") and not job.files:
+                    entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
                 if state["pending"]:
                     opts["pending"] = True
                     for field_name in (
@@ -1005,6 +1033,13 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if (
+                last.get("checkedBand")
+                and not job.files
+                and str(exc) in ("unknown", "scope", "params", "number")
+            ):
+                entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
+                opts.update(pending=bool(state["pending"]))
             if state["pending"] and last.get("spatialPending") and not job.files:
                 entry["spatialPending"] = last["spatialPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})

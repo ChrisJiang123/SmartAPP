@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import ValidationError
 from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
-from sa_data.change import change
+from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.geopackage import GpkgChoice, catalog
 from sa_data.inspect import inspect, inspect_raster, parcel_check
@@ -34,6 +34,7 @@ from sa_spec.models import (
     Json,
     LineageQuery,
     NdviQuery,
+    PairInspection,
     ProjectionQuery,
     Query,
     Reply,
@@ -106,6 +107,15 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("before", "after", "parcels"),
         (3,),
+    ),
+    "rs.check_pair": Command(
+        zh.PAIR_INSPECT_TITLE,
+        zh.PAIR_INSPECT_DESCRIPTION,
+        inspect_pair,
+        PairInspection,
+        False,
+        ("before", "after"),
+        (2,),
     ),
     "rs.change": Command(
         "两期影像变化",
@@ -369,6 +379,7 @@ def execute(
             "data.gpkg_catalog",
             "rs.bands",
             "rs.ndvi",
+            "rs.check_pair",
             "rs.change",
             "rs.zonal",
             "survey.fit",

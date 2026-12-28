@@ -516,6 +516,10 @@ try{
   const pair=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
     "import sys,json;sys.path.insert(0,'tests');from test_change import demo;print(json.dumps([item.model_dump() for item in demo()]))"],{env,encoding:'utf8'}))
   await drag(pair)
+  await say('核对两期影像，第1波段')
+  await page.locator('.response > p').filter({hasText:'未读取像元'}).waitFor()
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('pair-inspection')
   await say('比较两期影像，第 1 波段，阈值 20')
   await ready(1)
   await page.locator('.legend .increase').waitFor()
