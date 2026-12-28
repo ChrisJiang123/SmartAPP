@@ -113,6 +113,22 @@ class BufferQuery(Query):
         return self
 
 
+def is_utm(code: int) -> bool:
+    return 32601 <= code <= 32660 or 32701 <= code <= 32760
+
+
+class UtmQuery(Titled):
+    title: str = Field(default="WGS 84 点表", min_length=1, max_length=64)
+    target: int
+
+    @field_validator("target")
+    @classmethod
+    def supported(cls, code: int) -> int:
+        if code != 4326 and not is_utm(code):
+            raise ValueError
+        return code
+
+
 class WebQuery(Titled):
     title: str = Field(default="Web 影像点表", min_length=1, max_length=64)
     target: Literal[3857, 4326]

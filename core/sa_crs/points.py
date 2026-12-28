@@ -1,11 +1,11 @@
-"""Explicit E/N axis order for 2D CGCS2000 point sets."""
+"""Explicit E/N axis order for declared two-dimensional point sets."""
 
 from dataclasses import dataclass
 from math import hypot, isfinite
 
 from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
-from sa_spec.models import Issue
+from sa_spec.models import Issue, is_utm
 
 from sa_crs.plane import check_extent, check_locations, expected_prefix, to_geo
 
@@ -57,14 +57,28 @@ def _check(code: int, coordinates: list[EN]) -> None:
         raise Issue("web_extent" if code == 3857 else "source_extent") from exc
 
 
-def project_points(source: int, target: int, points: list[EN]) -> tuple[list[EN], float]:
-    if target in (3857, 4326):
+def project_points(
+    source: int, target: int, points: list[EN], *, utm: bool = False
+) -> tuple[list[EN], float]:
+    if utm:
+        if any(code != 4326 and not is_utm(code) for code in (source, target)):
+            raise Issue("utm_datum")
+    elif target in (3857, 4326):
         if source not in (3857, 4326):
             raise Issue("web_datum")
     elif to_geo(source) != 4490 or to_geo(target) != 4490:
         raise Issue("datum")
     try:
         _check(source, points)
+        if utm and source == 4326 and is_utm(target):
+            # Reject points outside the requested band before projecting. A wrapped
+            # or folded longitude must not be accepted by an inverse check alone.
+            area = CRS.from_epsg(target).area_of_use
+            if area is None or any(
+                not (area.west <= p.east <= area.east and area.south <= p.north <= area.north)
+                for p in points
+            ):
+                raise Issue("utm_band")
         forward = Transformer.from_crs(source, target, always_xy=True, allow_ballpark=False)
         inverse = Transformer.from_crs(target, source, always_xy=True, allow_ballpark=False)
         geod = CRS.from_epsg(to_geo(source)).get_geod()
@@ -86,7 +100,7 @@ def project_points(source: int, target: int, points: list[EN]) -> tuple[list[EN]
         try:
             _check(target, output)
         except Issue as exc:
-            raise Issue("web_extent" if target == 3857 else "band") from exc
+            raise Issue("utm_band" if utm else "web_extent" if target == 3857 else "band") from exc
         return output, maximum * 1000
     except ProjError as exc:
         raise Issue("crs") from exc

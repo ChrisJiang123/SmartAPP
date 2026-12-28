@@ -6,6 +6,13 @@ LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
 ENCODED = "{name} 的属性按 {codec} 读取。"
 PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
+UTM_TITLE = "WGS 84 UTM {zone} 点表"
+UTM_ANSWER = "已列出 {count} 个点的{target}（EPSG:{code}），最大往返差为 {error:.6g} 毫米。"
+UTM_OPTION = "EPSG:{code}"
+UTM_INVERSE = "UTM 反算为 WGS 84 经纬度"
+UTM_ASK = "全部点位都在 {label} 的适用范围内。使用 EPSG:{epsg} 吗？"
+UTM_MISSING = "无法确定唯一的适用带。请核对所有点的位置，再指定 UTM 带号和南北半球，或查看经纬度。"
+UTM_CONFLICT = "指定的带号与点位范围不符。请核对 UTM 带号和南北半球，或查看经纬度。"
 WEB_TITLE = "Web 墨卡托点表"
 WGS_TITLE = "WGS 84 经纬度点表"
 WEB_ANSWER = "已将 {count} 个点转为{target}，最大往返差为 {error:.6g} 毫米。"
@@ -199,6 +206,8 @@ ERRORS = {
     "zip_group": "同名 SHP 组件分散在不同位置，请放在同一目录并一起打包。",
     "zip_order": "无法从压缩包确定影像的前后期。请按前期、后期顺序分别添加两幅 TIFF。",
     "web_extent": "点坐标超出 Web 墨卡托的计算投影适用区域，请核对坐标单位与范围。",
+    "utm_datum": "请使用明确标注 WGS 84 经纬度或 WGS 84 UTM 分带的点表，暂不做基准转换。",
+    "utm_band": "请核对 UTM 带号、南北半球和全部点位的适用范围。",
     "web_datum": "请使用明确标注 WGS 84 经纬度或 Web 墨卡托的点表，暂不做基准转换。",
     "spatial_height": "三维拟合需要两侧各自的椭球高，缺少高程转换模型时不能使用正常高。",
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
@@ -241,7 +250,7 @@ ERRORS = {
     "metres": "源坐标疑似经纬度，但文件声明的单位为米，请核对原始坐标系。",
     "projected_axes": "东、北坐标可能颠倒，请核对两列的顺序。",
     "source_extent": "有点位不在源投影适用区域内，请核对文件声明的坐标系。",
-    "target_code": "请指定一个可用的目标坐标系。可用 CGCS2000 经纬度 EPSG:4490 和三度带 EPSG:4513 至 4554。网页点表可说“转成 Web 墨卡托”或“转回 WGS84 经纬度”。",
+    "target_code": "请指定一个可用的目标坐标系。可用 CGCS2000 经纬度 EPSG:4490、三度带 EPSG:4513 至 4554 或 WGS 84 UTM 分带（如 UTM 50N）。网页点表可说“转成 Web 墨卡托”或“转回 WGS84 经纬度”。",
     "target_conflict": "目标 EPSG 编号与带号要求矛盾。请核对后重新指定目标坐标系。",
     "band": "中央经线或点位不符合计算投影适用区域，请核对中央经线或带号。",
     "prefix": "东坐标的带号与计算投影适用区域不符，请核对带号和坐标顺序。",

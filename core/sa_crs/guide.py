@@ -11,7 +11,7 @@ from pyproj.database import query_crs_info
 from pyproj.enums import PJType
 from pyproj.exceptions import ProjError
 from sa_spec import zh
-from sa_spec.models import Json
+from sa_spec.models import Issue, Json, is_utm
 
 from sa_crs.zones import Limits, strictly_inside, three_degree_limits, utm_limits
 
@@ -52,12 +52,7 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
             )
             label = zh.GUIDE_UTM.format(zone=match[1])
         code = int(info.code)
-        if (
-            source == 4490
-            and not 4534 <= code <= 4554
-            or source == 4326
-            and not (32601 <= code <= 32660 or 32701 <= code <= 32760)
-        ):
+        if source == 4490 and not 4534 <= code <= 4554 or source == 4326 and not is_utm(code):
             raise ProjError(zh.GUIDE_UNAVAILABLE)
         # 同一编号重复登记是查询异常，不把它缓存成正常的多候选结果。
         if code in seen_codes:
@@ -100,6 +95,13 @@ def _candidate(source: int, bounds: Sequence[float], radius: float) -> Candidate
         if not strictly_inside(padded, limits):
             return None
     return {"epsg": code, "label": label, "limits": list(limits)}
+
+
+def utm_candidate(bounds: Sequence[float]) -> Candidate | None:
+    try:
+        return _candidate(4326, bounds, 0)
+    except (ProjError, ValueError, ArithmeticError) as exc:
+        raise Issue("crs") from exc
 
 
 def common(source: int, sites: list[float], parcels: list[float], radius: float) -> Json:

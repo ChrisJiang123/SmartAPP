@@ -1,7 +1,8 @@
 import {t} from './zh'
 import {fitLabels} from './surveyFields'
 import type {MapData} from './types'
-function cell(value:string){
+function cell(value:string|number){
+  if(typeof value==='number')return '"'+String(value)+'"'
   const safe=/^[\s]*[=+\-@]/.test(value)?"'"+value:value
   return '"'+safe.replaceAll('"','""')+'"'
 }
@@ -37,7 +38,7 @@ export async function download(data:MapData,key:string,uncovered=false){
   const split=data.analysis==='buffer'
   const table=data.analysis==='projection'?
     [[t.pointId,data.unit==='degree'?t.longitude:t.pointEast,data.unit==='degree'?t.latitude:t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore],
-     ...data.rows.map(r=>[r.id,String(r.east),String(r.north),'EPSG:'+data.sourceCrs,'EPSG:'+data.crs,String(data.roundtripMm),t.note])]:
+     ...data.rows.map(r=>[r.id,r.east,r.north,'EPSG:'+data.sourceCrs,'EPSG:'+data.crs,String(data.roundtripMm),t.note])]:
     [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.version(data.version),t.zone,split?t.bufferScope:t.scope],
     ...data.rows.map(r=>[r.id,String(r.distance),String(r.area),...(split?[String(r.covered),String(r.remaining)]:[]),
       data.demo?t.demo:t.note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]

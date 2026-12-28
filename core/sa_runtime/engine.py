@@ -156,7 +156,7 @@ class Engine:
             self.call(
                 "initialize",
                 {
-                    "clientInfo": {"name": "smartapp", "title": "SmartApp", "version": "0.0.38"},
+                    "clientInfo": {"name": "smartapp", "title": "SmartApp", "version": "0.0.39"},
                     "capabilities": {"experimentalApi": True},
                 },
             )

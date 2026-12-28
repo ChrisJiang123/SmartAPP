@@ -19,8 +19,10 @@ from sa_spec.models import (
     Query,
     Reply,
     SurveyQuery,
+    UtmQuery,
     WebQuery,
     ZonalQuery,
+    is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
 from sa_tools.project import Project, ProjectRef
@@ -191,7 +193,9 @@ class Service:
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
                     else zh.PROJECT_STEPS
-                    if job.plan and job.plan.action in ("project", "geographic", "web", "ask_meridian")
+                    if job.plan
+                    and job.plan.action
+                    in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian")
                     else zh.STEPS
                 )
                 if not job.steps or job.steps[-1] != steps[i]:
@@ -349,9 +353,9 @@ class Service:
                     plan.action == "rename",
                 )
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
-            if plan.action in ("ask_meridian", "project", "geographic", "web"):
+            if plan.action in ("ask_meridian", "project", "geographic", "web", "utm", "ask_utm"):
                 origins = projection_origins(
-                    plan.query,
+                    {} if plan.action == "ask_utm" else plan.query,
                     job.words,
                     last,
                     current if not state["pending"] else None,
@@ -495,6 +499,7 @@ class Service:
                         "choiceValues",
                         "codecs",
                         "askMeridian",
+                        "askUtm",
                         "prefix",
                         "pendingBuffer",
                         "surveyParams",
@@ -533,6 +538,25 @@ class Service:
                 if not job.files and not state["pending"] and not current:
                     raise Issue("missing")
                 entry.update(answer=zh.ASK_CRS, options=zh.CRS_CHOICES)
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action == "ask_utm":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    inputs, _ = self.db.files(dataset)
+                report = command("crs.utm_suggest", {}, inputs)
+                candidate = report.result["candidate"]
+                answer = zh.UTM_MISSING
+                options = [zh.UTM_INVERSE]
+                if candidate:
+                    if "zone" in plan.query and plan.query["zone"] != candidate["epsg"] % 100:
+                        answer = zh.UTM_CONFLICT
+                    else:
+                        answer = zh.UTM_ASK.format(**candidate)
+                        options.insert(0, zh.UTM_OPTION.format(code=candidate["epsg"]))
+                entry.update(answer=answer, options=options, askUtm=True, pendingOrigins=origins)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "ask_meridian":
                 inputs = job.files
@@ -662,6 +686,9 @@ class Service:
                         if current.get("analysis") == "change"
                         else NdviQuery
                         if current.get("analysis") == "ndvi"
+                        else UtmQuery
+                        if current.get("analysis") == "projection"
+                        and (is_utm(current["crs"]) or is_utm(current.get("sourceCrs", 0)))
                         else WebQuery
                         if current.get("crs") in (3857, 4326) and current.get("analysis") == "projection"
                         else GeographicQuery
@@ -723,7 +750,7 @@ class Service:
                         entry["answer"] += zh.SURVEY_OUTSIDE.format(
                             count=stats["outside"], distance=stats["maxOutside"]
                         )
-                elif plan.action in ("project", "geographic", "web"):
+                elif plan.action in ("project", "geographic", "web", "utm"):
                     response = command(
                         "crs." + plan.action,
                         plan.query,
@@ -732,7 +759,14 @@ class Service:
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
                     out["origins"] = projection_proof(out, origins, [*state["entries"], entry])
-                    if plan.action == "web":
+                    if plan.action == "utm":
+                        entry["answer"] = zh.UTM_ANSWER.format(
+                            count=out["count"],
+                            target=plan.query["title"],
+                            code=out["crs"],
+                            error=out["roundtripMm"],
+                        )
+                    elif plan.action == "web":
                         entry["answer"] = (
                             zh.WEB_ANSWER.format(
                                 count=out["count"], target=plan.query["title"], error=out["roundtripMm"]
@@ -802,6 +836,7 @@ class Service:
                         "project": "crs.project",
                         "geographic": "crs.geographic",
                         "web": "crs.web",
+                        "utm": "crs.utm",
                         "rename": "map.rename",
                         "buffer": "gis.buffer",
                         "query": "gis.near",
@@ -868,6 +903,7 @@ class Service:
                         "csv_units",
                         "web_extent",
                         "web_datum",
+                        "utm_datum",
                         "survey_extent",
                         "axes",
                         "projected_axes",
@@ -899,6 +935,25 @@ class Service:
                 job.files = []
                 opts.update(pending=True)
             if (
+                last.get("askUtm")
+                and not job.files
+                and str(exc)
+                in {
+                    "unknown",
+                    "number",
+                    "utm_band",
+                    "target_code",
+                    "target_conflict",
+                    "datum",
+                    "web_datum",
+                }
+            ):
+                entry.update(
+                    askUtm=True,
+                    options=last.get("options", []),
+                    pendingOrigins=last.get("pendingOrigins", {}),
+                )
+            if (
                 last.get("askMeridian")
                 and not job.files
                 and str(exc) in {"unknown", "band", "number", "target_code", "target_conflict"}
@@ -918,6 +973,8 @@ class Service:
                 "target_conflict",
                 "web_extent",
                 "web_datum",
+                "utm_band",
+                "utm_datum",
                 "metric_required",
                 "source_conflict",
                 "site_conflict",

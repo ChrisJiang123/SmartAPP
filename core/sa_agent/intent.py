@@ -95,7 +95,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if command:
         return Intent(*command)
     if (
-        old.get("target") in (4490, 3857, 4326)
+        "target" in old
         or old.get("needMeridian")
         or "meridian" in old
         or "red_band" in old

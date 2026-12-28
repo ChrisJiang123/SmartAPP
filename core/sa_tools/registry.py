@@ -11,7 +11,7 @@ from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
-from sa_data.projection import project, suggest
+from sa_data.projection import project, suggest, suggest_utm
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -35,6 +35,7 @@ from sa_spec.models import (
     Reply,
     Strict,
     SurveyQuery,
+    UtmQuery,
     WebQuery,
     ZonalQuery,
 )
@@ -203,6 +204,24 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "crs.suggest": Command(
         "三度带建议", "按全部点位和适用范围给出候选中央经线。", suggest, Strict, False, ("points",), (1,)
+    ),
+    "crs.utm_suggest": Command(
+        "UTM 分带建议",
+        "按全部点位的经纬度核对 WGS 84 UTM 带号和半球。",
+        suggest_utm,
+        Strict,
+        False,
+        ("points",),
+        (1,),
+    ),
+    "crs.utm": Command(
+        "UTM 点坐标转换",
+        "在 WGS 84 经纬度与 UTM 分带之间变换二维点。",
+        project,
+        UtmQuery,
+        True,
+        ("points",),
+        (1,),
     ),
     "crs.web": Command(
         "网页点坐标转换",

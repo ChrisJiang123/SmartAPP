@@ -71,6 +71,8 @@ export const t={
   rawExport:'CSV 和未覆盖面文件保留平方米数值。',
   exportUncovered:'导出未覆盖面',coverage:'覆盖区域',covered:'覆盖面积（平方米）',remaining:'剩余面积（平方米）',bufferScope:'缓冲并集覆盖，排除相切',
   pointSummary:(n:number)=>n+' 个点',points:'转换点位',pointTitle:'坐标明细',pointId:'点号',
+  utmZone:(code:number)=>code>=32601&&code<=32660?'UTM '+(code%100)+'N':code>=32701&&code<=32760?'UTM '+(code%100)+'S':'',
+  utmHint:'接着说，比如“转回经纬度”',utmGeoHint:'接着说，比如“转成 UTM”',
   webLabel:'Web 墨卡托',webHint:'接着说，比如“转回 WGS84 经纬度”',webGeoHint:'接着说，比如“转成 Web 墨卡托”',
   longitude:'经度（度）',latitude:'纬度（度）',degree:'度',geoLabel:'经纬度',geoHint:'接着说，比如“转成 2000 三度带”',
   pointEast:'东坐标 E（米）',pointNorth:'北坐标 N（米）',pointSource:'源坐标系',pointTarget:'目标坐标系',
@@ -84,7 +86,7 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
-  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'

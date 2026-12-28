@@ -1,13 +1,13 @@
 from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
-from sa_spec.models import Issue
+from sa_spec.models import Issue, is_utm
 
 
 def to_geo(code: int) -> int:
     if code == 4490 or 4513 <= code <= 4554:
         return 4490
-    if code in (4326, 3857) or 32601 <= code <= 32660 or 32701 <= code <= 32760:
+    if code in (4326, 3857) or is_utm(code):
         return 4326
     raise Issue("crs")
 

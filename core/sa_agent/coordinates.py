@@ -4,7 +4,7 @@ import re
 
 from sa_crs.points import projected_code, projection_parameters
 from sa_spec import zh
-from sa_spec.models import Issue, Json
+from sa_spec.models import Issue, Json, is_utm
 
 from sa_agent.distance import integer
 
@@ -38,7 +38,33 @@ def _project(meridian: int, prefix: bool, title: str = zh.PROJECTION_TITLE) -> t
     return "project", {"meridian": meridian, "prefix": prefix, "title": title}
 
 
+def _utm(code: int) -> tuple[str, Json]:
+    label = str(code % 100) + ("S" if code >= 32700 else "N")
+    title = zh.WGS_TITLE if code == 4326 else zh.UTM_TITLE.format(zone=label)
+    return "utm", {"target": code, "title": title}
+
+
 def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
+    if re.fullmatch(
+        r"(?:请)?(?:把|将)?(?:wgs84)?utm(?:点表|坐标)?(?:转成|转回|反算为|反算成|反算)(?:wgs84)?(?:经纬度|地理坐标)",
+        text,
+    ):
+        return _utm(4326)
+    if match := re.fullmatch(
+        START + r"(?:wgs84/?)?utm(?:投影|坐标)?(?:(?:zone|第)?(\d{1,2})带?(n|s|北半球|南半球)?)?", text
+    ):
+        if match[1] is None:
+            return "ask_utm", {}
+        zone = int(match[1])
+        if not 1 <= zone <= 60:
+            raise Issue("utm_band")
+        if match[2] is None:
+            return "ask_utm", {"zone": zone}
+        return _utm((32600 if match[2] in ("n", "北半球") else 32700) + zone)
+    if is_utm(old.get("target", 0)) and re.fullmatch(
+        START + r"(?:wgs84)?(?:经纬度|地理坐标|经纬度坐标)(?:epsg:?4326)?", text
+    ):
+        return _utm(4326)
     if re.fullmatch(START + r"(?:web|网页|伪)墨卡托(?:投影|坐标)?(?:epsg:?3857)?", text):
         return "web", {"target": 3857, "title": zh.WEB_TITLE}
     if re.fullmatch(START + r"wgs84(?:经纬度|地理坐标|经纬度坐标)(?:epsg:?4326)?", text):
@@ -49,6 +75,10 @@ def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
         code = re.fullmatch(START + r"epsg:?([1-9][0-9]{3,4})" + SUFFIX, text)
         if not code:
             raise Issue("target_code")
+        if is_utm(int(code[1])):
+            if code["prefix"]:
+                raise Issue("target_conflict")
+            return _utm(int(code[1]))
         if code[1] == "4490":
             if code["prefix"]:
                 raise Issue("target_code")

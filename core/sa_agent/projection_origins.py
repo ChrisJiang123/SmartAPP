@@ -24,7 +24,7 @@ def projection_origins(
     *,
     retrying: bool,
 ) -> Json:
-    if retrying or (last.get("askMeridian") and not files):
+    if retrying or ((last.get("askMeridian") or last.get("askUtm")) and not files):
         prior = last.get("pendingOrigins", {})
     elif current and current.get("analysis") == "projection" and not files:
         prior = current.get("origins", {})
