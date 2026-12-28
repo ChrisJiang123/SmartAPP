@@ -40,6 +40,7 @@
 | 平面与三维解算的参数来源 | 0.0.32 首批 | tests/test_survey_origins.py 验证拒绝的约定不参与追溯、同投影不同角色、旧追问和改写记录的拦截。桌面版截图为 helmert-origins。 |
 | 点表投影及追问来源 | 0.0.33 首批 | tests/test_projection_origins.py 验证 62 句、接续追问和原始坐标系一致性，桌面回归见 projection-origins。 |
 | 发送前只读附件摘要 | 0.0.34 首批 | tests/test_attachment_summary.py 对账 30 组干净样例和 15 组异常或歧义。样例为 10 组 GeoJSON、7 组点 CSV、4 组含 SHP 输入、4 组 TIFF、2 组同名点表、3 组 ZIP。未验证全部外部数据。桌面截图为 attachments。 |
+| 缓冲覆盖面积的显示单位 | 0.0.35 首批 | 从归档 B 的 area_units 和 revision 迁入单位提取与单项修改。原 test_area_units.py 的 12 条单位与半径解析和 25 条拒绝用例已逐句核对。tests/test_area_display.py 覆盖分支、半径和单位保持，桌面核对 CSV 表头与明细。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

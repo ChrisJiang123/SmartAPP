@@ -171,6 +171,7 @@ ATTACHMENT_VECTOR = "{count} 个{kinds}要素"
 ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 ERRORS = {
+    "area_context": "请先说明要统计哪一处缓冲区的覆盖面积和半径。",
     "format_unknown": "未识别文件类型，请核对扩展名和格式。",
     "encoding_choice": "有多种可用编码，发送后请按样例选择。",
     "zip_member": "压缩包含有不支持的文件、空文件、加密项或无法核对的路径。请只打包数据文件，中文文件名用 UTF-8。",
@@ -276,6 +277,7 @@ GRID_QUESTIONS = {
 }
 GRID_SHARED = "源坐标和计算投影按指令共用同一编号。"
 GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
+AREA_DISPLAY_NOTE = "表格按{unit}显示，CSV 与空间文件保留原始平方米数值。"
 GRID_AREA = "{radius:g} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"
 GRID_WEB = "已按明确指定的 Web 墨卡托计算图面距离和面积，投影变形会影响数值，不能作为实地测量结果。"
 BUFFER_TITLE = "水源缓冲区分析"

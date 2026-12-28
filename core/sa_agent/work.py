@@ -251,7 +251,11 @@ class Service:
             for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
                 plan = Intent(
-                    updated.action, updated.query, plan.example or updated.example, updated.defaulted
+                    updated.action,
+                    updated.query,
+                    plan.example or updated.example,
+                    updated.defaulted,
+                    updated.options,
                 )
             resume_buffer = (
                 last.get("pendingBuffer")
@@ -466,6 +470,7 @@ class Service:
                         "needNdvi",
                         "pendingBands",
                         "bufferRequest",
+                        "radiusOptions",
                         "spatialPending",
                         "zonalPending",
                         "pendingOrigins",
@@ -550,8 +555,18 @@ class Service:
             elif plan.action == "ask_grid":
                 if not job.files and not state["pending"]:
                     raise Issue("missing")
-                key_missing = next(k for k in ("source", "epsg", "radius") if k not in plan.query)
+                keys = (
+                    ("source", "epsg", "radius")
+                    if "source" in plan.query or "epsg" in plan.query
+                    else ("radius",)
+                )
+                key_missing = next(k for k in keys if k not in plan.query)
                 entry.update(answer=zh.GRID_QUESTIONS[key_missing], bufferRequest=plan.query)
+                alternatives = plan.options or (last.get("radiusOptions") if not job.files else None)
+                if alternatives:
+                    entry["radiusOptions"] = list(alternatives)
+                    if key_missing == "radius":
+                        entry["options"] = list(alternatives)
                 opts.update(files=job.files, pending=True)
             elif plan.action in ("ask", "ask_buffer"):
                 if not job.files and not state["pending"]:
@@ -772,6 +787,9 @@ class Service:
                 opts.update(pending=True)
             if state["pending"] and last.get("bufferRequest") and not job.files:
                 entry["bufferRequest"] = last["bufferRequest"]
+                if last.get("radiusOptions"):
+                    entry["radiusOptions"] = last["radiusOptions"]
+                    entry["options"] = last.get("options", [])
                 opts.update(pending=True)
             if state["pending"] and last.get("needNdvi") and not job.files:
                 entry.update(

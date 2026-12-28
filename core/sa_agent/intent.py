@@ -20,6 +20,7 @@ class Intent:
     query: Json
     example: bool = False
     defaulted: bool = False
+    options: tuple[str, ...] = ()
 
 
 def lineage_request(text: str) -> Intent | None:
@@ -82,8 +83,12 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    if re.search(r"[\d.]\s+[\d.]", clean) and re.search(r"(?:半径|缓冲|改成|改到|改为|调整|换成)", raw):
+        raise Issue("number")
     if explicit := declared_buffer(raw, old):
-        return Intent(*explicit)
+        action, params = explicit
+        options = tuple(params.pop("radiusChoices", []))
+        return Intent(action, params, options=options)
     if old.get("bufferRequest"):
         raise Issue("number")
     command = coordinate_request(raw, old)
@@ -131,7 +136,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     default = not numbers and (sample or "你定" in raw)
     if not (numbers or default or old):
         return Intent("ask_buffer" if buffer else "ask", {})
-    if old.get("export_uncovered") or (old.get("epsg") and old.get("source")):
+    if "export_uncovered" in old or old.get("area_unit") or (old.get("epsg") and old.get("source")):
         return Intent(
             "buffer",
             old

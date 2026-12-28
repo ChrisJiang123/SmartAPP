@@ -37,6 +37,17 @@ watch(files,async (batch,_previous,onCleanup)=>{
 })
 const busy=computed(()=>state.value?.busy)
 const current=computed(()=>state.value?.current)
+const areaDisplay=computed(()=>{
+  const data=current.value
+  return data?.analysis==='buffer'&&data.displayFactor&&data.displayUnit?
+    {factor:data.displayFactor,unit:data.displayUnit}:{factor:1,unit:t.m2}
+})
+function areaValue(squareMetres?:number){
+  if(squareMetres==null)return ''
+  const {factor}=areaDisplay.value
+  const value=squareMetres*factor
+  return factor===1&&(!value||value>=0.01)?value.toFixed(2):String(Number(value.toPrecision(8)))
+}
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
@@ -347,10 +358,11 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   </table></div>
                 </details>
                 <details v-else class="table" @toggle="bottom">
-                  <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}</summary>
+                  <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
+                  <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
                   <div class="scroll"><table>
-                    <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered}}</th><th>{{t.remaining}}</th></template></tr></thead>
-                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{row.area.toFixed(2)}}</td><template v-if="current.analysis==='buffer'"><td>{{row.covered?.toFixed(2)}}</td><td>{{row.remaining?.toFixed(2)}}</td></template></tr></tbody>
+                    <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></tr></thead>
+                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></tr></tbody>
                   </table><p v-if="!current.rows.length">{{t.none}}</p></div>
                 </details>
               </div>

@@ -208,12 +208,13 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             raise Issue("metric_required")
         if specified.shared_crs and specified.epsg != specified.source:
             raise Issue("target_conflict")
-        if (
-            specified.site_label
-            and specified.site_label not in sites.name
-            and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
-        ):
-            raise Issue("site_conflict")
+    if (
+        specified
+        and specified.site_label
+        and specified.site_label not in sites.name
+        and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
+    ):
+        raise Issue("site_conflict")
     try:
         plane = project(layers, specified.epsg if specified else None)
     except ProjError as exc:
@@ -307,9 +308,12 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             notices.append(zh.GPKG_NOTE)
         if specified and specified.area_unit:
             factors = {"平方米": 1.0, "公顷": 1e-4, "平方公里": 1e-6, "亩": 15 / 10000}
+            factor = factors[specified.area_unit]
             result.update(
-                displayArea=covered * factors[specified.area_unit], displayUnit=specified.area_unit
+                displayArea=covered * factor, displayUnit=specified.area_unit, displayFactor=factor
             )
+            if specified.area_unit != "平方米":
+                notices.append(zh.AREA_DISPLAY_NOTE.format(unit=specified.area_unit))
         result.update(
             covered=covered,
             remaining=remaining,
