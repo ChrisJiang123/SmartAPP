@@ -21,7 +21,9 @@ def run(args: argparse.Namespace) -> Json:
         raise Issue("params")
     params = [validate(args.command, item).model_dump() for item in jobs]
     count = (
-        2 if args.sample else sum(p.suffix.lower() in (".shp", ".geojson", ".json") for p in args.input)
+        2
+        if args.sample
+        else sum(p.suffix.lower() in (".shp", ".geojson", ".json", ".csv") for p in args.input)
     )
     if count not in COMMANDS[args.command].counts:
         raise Issue("files")
@@ -34,6 +36,17 @@ def run(args: argparse.Namespace) -> Json:
         for path in args.input:
             if not path.is_file():
                 raise Issue("files")
+            if path.suffix.lower() == ".csv":
+                files.append(
+                    File(
+                        name=path.name,
+                        content=base64.b64encode(path.read_bytes()).decode(),
+                        codec=args.encoding,
+                        source_epsg=args.source_epsg,
+                        xy_order=args.xy_order,
+                    )
+                )
+                continue
             if path.suffix.lower() in SUFFIXES:
                 files.append(
                     File(
@@ -58,7 +71,9 @@ def main() -> int:
     job = sub.add_parser("run")
     job.add_argument("command")
     job.add_argument("--params", required=True)
-    job.add_argument("--encoding", choices=["utf-8", "gbk"])
+    job.add_argument("--encoding", choices=["utf-8", "gbk", "gb18030"])
+    job.add_argument("--source-epsg", type=int)
+    job.add_argument("--xy-order", choices=["EN", "NE"])
     job.add_argument("--dry-run", action="store_true")
     sources = job.add_mutually_exclusive_group(required=True)
     sources.add_argument("--input", type=Path, nargs="+")

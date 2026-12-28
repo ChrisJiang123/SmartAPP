@@ -221,7 +221,7 @@ tasks:
     - 新旧结果逐项一致，或写明原因由用户确认
     - 旧名扫描通过
     status: doing
-    evidence: [docs/migration/report.md, tests/test_partition.py, tests/test_inspect.py]
+    evidence: [docs/migration/report.md, tests/test_partition.py, tests/test_inspect.py, tests/test_csv_points.py]
   - id: T02.02
     title: 命令执行：撤销、权限、命令行
     covers:
@@ -284,7 +284,7 @@ tasks:
     - 缺陷样例全部检出，干净样例零误报
     - 中文路径、GBK 字段正常
     status: doing
-    evidence: [tests/test_inspect.py, tests/test_shp.py, tests/desktop.mjs]
+    evidence: [tests/test_inspect.py, tests/test_shp.py, tests/test_csv_points.py, tests/desktop.mjs]
   - id: T02.06
     title: 波段名识别收尾
     covers:
@@ -312,7 +312,7 @@ tasks:
     - 静默错误假设 ≤ 1%
     - EPSG:999999、坐标越界、带号错误在第一步被拒绝
     status: doing
-    evidence: [tests/test_geographic.py, tests/test_projection.py, tests/test_shp.py]
+    evidence: [tests/test_geographic.py, tests/test_projection.py, tests/test_shp.py, tests/test_csv_points.py]
   - id: T02.08
     title: 小型实测：可借用的开源工具库 GeoLibre、RustGIS
     covers: []

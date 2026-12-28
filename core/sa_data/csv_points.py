@@ -1,0 +1,246 @@
+"""Read point tables without assuming an axis order or a coordinate system."""
+
+import base64
+import codecs
+import csv
+import io
+import json
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+
+from sa_crs.plane import to_geo
+from sa_spec import zh
+from sa_spec.models import File, Issue, Json
+
+from sa_data.shp import EncodingChoice
+
+# Limits follow the archived point-table reader (site_columns and csv_reading).
+MAX_LINE = 1024
+MAX_COLUMNS = 64
+MAX_NAME = 80
+MAX_EXAMPLES = 8
+NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+
+
+class CsvChoice(Issue):
+    def __init__(self, kind: str, name: str, options: dict[str, str]):
+        super().__init__(kind)
+        self.choice = {"kind": kind, "name": name, "options": options}
+
+
+class RowErrors(Issue):
+    def __init__(self, total: int, problems: list[str]):
+        super().__init__("csv_rows")
+        self.notices = problems
+        if total > len(problems):
+            self.notices.insert(0, zh.CSV_ROWS_TOTAL.format(total=total, shown=len(problems)))
+
+
+def _normalize(name: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", name)).casefold()
+
+
+def code(value: str) -> int:
+    match = re.fullmatch(r"(?:epsg[:：]?)?([0-9]{4,5})", _normalize(value))
+    if not match:
+        raise Issue("csv_source")
+    result = int(match[1])
+    to_geo(result)
+    return result
+
+
+@dataclass(frozen=True)
+class Columns:
+    key: int
+    east: int
+    north: int
+    crs: int | None
+    kind: str
+
+
+def _columns(names: list[str], file: File) -> Columns:
+    keys = [_normalize(s) for s in names]
+    if (
+        not 3 <= len(keys) <= MAX_COLUMNS
+        or len(keys) != len(set(keys))
+        or any(not s or not s.isprintable() or len(s) > MAX_NAME for s in names)
+    ):
+        raise Issue("csv_header")
+
+    def find(*aliases: str) -> int | None:
+        matches = [i for i, k in enumerate(keys) if k in aliases]
+        if len(matches) > 1:
+            raise Issue("csv_header")
+        return matches[0] if matches else None
+
+    key = find("id", "编号", "点号", "点编号", "pointid", "point_id", "站号")
+    # Source and destination together are the metadata of a table exported by this app.
+    crs = find("epsg", "crs", "坐标系", "目标坐标系", "epsg编号")
+    if crs is None:
+        crs = find("源坐标系")
+    pairs = [
+        (
+            "angular",
+            find("lon", "lng", "longitude", "经度", "经度(度)"),
+            find("lat", "latitude", "纬度", "纬度(度)"),
+        ),
+        (
+            "linear",
+            find("e", "east", "easting", "东坐标", "东坐标e", "东坐标e(米)", "东坐标(米)"),
+            find("n", "north", "northing", "北坐标", "北坐标n", "北坐标n(米)", "北坐标(米)"),
+        ),
+        ("xy", find("x", "x坐标"), find("y", "y坐标")),
+    ]
+    present = [pair for pair in pairs if pair[1] is not None or pair[2] is not None]
+    if key is None or len(present) != 1:
+        raise Issue("csv_header")
+    kind, e, n = present[0]
+    if e is None or n is None:
+        raise Issue("csv_header")
+    if kind == "xy":
+        if file.xy_order is None:
+            raise CsvChoice("xy_order", file.name, zh.CSV_AXIS_OPTIONS)
+        if file.xy_order == "NE":
+            e, n = n, e
+    return Columns(key, e, n, crs, kind)
+
+
+def _read_line(line: str) -> list[str]:
+    if len(line) > MAX_LINE:
+        raise Issue("length")
+    try:
+        return [field.strip() for field in next(csv.reader([line], strict=True))]
+    except (csv.Error, StopIteration) as exc:
+        raise Issue("quote") from exc
+
+
+def _decode(file: File) -> tuple[str, str]:
+    try:
+        raw = base64.b64decode(file.content, validate=True)
+    except ValueError as exc:
+        raise Issue("csv_encoding") from exc
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_BE)):
+        raise Issue("csv_encoding")
+    codecs_to_test = [file.codec] if file.codec else ["utf-8", "gbk", "gb18030"]
+    if raw.startswith(codecs.BOM_UTF8):
+        if file.codec and file.codec != "utf-8":
+            raise Issue("csv_encoding")
+        codecs_to_test = ["utf-8-sig"]
+    candidates: dict[str, str] = {}
+    for codec in codecs_to_test:
+        try:
+            text = raw.decode(codec)
+            if (
+                text.encode(codec) != raw
+                or "\ufffd" in text
+                or "\0" in text
+                or text in candidates.values()
+            ):
+                continue
+        except UnicodeError:
+            continue
+        candidates[codec] = text
+    if not candidates:
+        raise Issue("csv_encoding")
+    if len(candidates) > 1:
+        # A readable set of recognised column names can disambiguate a garbled header.
+        plausible = {}
+        for codec, text in candidates.items():
+            try:
+                first = io.StringIO(text, newline="").readline(MAX_LINE + 1)
+                _columns(_read_line(first), file)
+            except CsvChoice:
+                pass
+            except Issue:
+                continue
+            plausible[codec] = text
+        if len(plausible) == 1:
+            return next(iter(plausible.items()))
+        variants = plausible or candidates
+        examples = {}
+        for codec, text in variants.items():
+            examples[codec] = next(
+                (s[:60] for s in io.StringIO(text) if not s.isascii()), text[:60]
+            ).strip()
+        raise EncodingChoice(file.name, examples)
+    return next(iter(candidates.items()))
+
+
+def convert(file: File) -> tuple[File, str]:
+    encoding, text = _decode(file)
+    stream = io.StringIO(text, newline="")
+    try:
+        header = _read_line(stream.readline(MAX_LINE + 1))
+    except Issue as exc:
+        raise Issue("csv_header") from exc
+    columns = _columns(header, file)
+    epsg = file.source_epsg
+    if epsg is not None:
+        to_geo(epsg)
+    features: list[Json] = []
+    seen = set()
+    problems: list[str] = []
+    failures = 0
+    for line_no, line in enumerate(stream, 2):
+        try:
+            row = _read_line(line)
+            if len(row) != len(header):
+                raise Issue("width")
+            key = row[columns.key]
+            if not key or not key.isprintable():
+                raise Issue("id")
+            if key in seen:
+                raise Issue("duplicate")
+            coords = [row[columns.east], row[columns.north]]
+            if not all(NUMBER.fullmatch(x) and math.isfinite(float(x)) for x in coords):
+                raise Issue("coordinate")
+            if columns.crs is not None:
+                try:
+                    current = code(row[columns.crs])
+                except Issue as exc:
+                    raise Issue("code") from exc
+                if epsg is not None and epsg != current:
+                    raise Issue("code")
+                epsg = current
+            seen.add(key)
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": key,
+                    "geometry": {"type": "Point", "coordinates": [float(c) for c in coords]},
+                    "properties": dict(zip(header, row, strict=True)),
+                }
+            )
+        except Issue as exc:
+            failures += 1
+            if len(problems) < MAX_EXAMPLES:
+                problems.append(zh.CSV_DETAIL.format(line=line_no, reason=zh.CSV_ISSUES[str(exc)]))
+    if failures:
+        raise RowErrors(failures, problems)
+    if not features:
+        raise Issue("empty")
+    if epsg is None:
+        options = (
+            {"4490": "EPSG:4490 · CGCS2000", "4326": "EPSG:4326 · WGS 84"}
+            if columns.kind == "angular"
+            else {}
+        )
+        raise CsvChoice("source_epsg", file.name, options)
+    if columns.kind != "xy" and (columns.kind == "angular") != (epsg in (4490, 4326)):
+        raise Issue("csv_units")
+    geo = {
+        "type": "FeatureCollection",
+        "features": features,
+        "crs": {"type": "name", "properties": {"name": f"EPSG:{epsg}"}},
+    }
+    note = zh.CSV_LOAD.format(
+        name=file.name,
+        encoding=encoding.upper(),
+        code=epsg,
+        key=header[columns.key],
+        east=header[columns.east],
+        north=header[columns.north],
+    )
+    return File(name=file.name, content=json.dumps(geo, ensure_ascii=False, allow_nan=False)), note

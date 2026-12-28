@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
+from sa_data.csv_points import CsvChoice, RowErrors, convert
 from sa_data.inspect import inspect
 from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
@@ -91,9 +92,22 @@ def execute(
     try:
         query = validate(command, params)
         inputs, notes = normalize(files)
+        tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
+        if len(set(tables)) != len(tables):
+            raise Issue("duplicate_file")
+        for index, item in enumerate(inputs):
+            if item.name.lower().endswith(".csv"):
+                inputs[index], notice = convert(item)
+                notes.append(notice)
         reply = COMMANDS[command].handler(query, inputs, step)
         reply.notices.extend(notes)
         return reply
+    except RowErrors as exc:
+        return Reply(error="csv_rows", notices=exc.notices)
+    except CsvChoice as exc:
+        return Reply(
+            error="csv_source" if exc.choice["kind"] == "source_epsg" else "csv_axes", choice=exc.choice
+        )
     except EncodingChoice as exc:
         return Reply(error="encoding", choice={"name": exc.name, "options": exc.choices})
     except ValidationError:

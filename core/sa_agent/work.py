@@ -1,18 +1,46 @@
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sa_spec import zh
-from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query
+from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query, Reply
 from sa_tools.project import Project
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, parse
 
 
-class NeedsEncoding(Exception):
+class NeedsInput(Exception):
     def __init__(self, choice: Json):
         self.choice = choice
+
+
+def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
+    kind = last.get("choiceKind", "codec")
+    if kind not in {"source_epsg", "xy_order", "codec"}:
+        raise Issue("integrity")
+    options = last["options"]
+    keys: list[str] = last.get("choiceValues") or last.get("codecs") or []
+    raw = answer.strip()
+    if raw in options:
+        raw = keys[options.index(raw)]
+    value: str | int
+    if kind == "source_epsg":
+        match = re.fullmatch(r"(?:epsg\s*[:：]?\s*)?([0-9]{4,5})", raw, re.IGNORECASE)
+        if not match or int(match[1]) < 1000:
+            raise Issue("csv_source")
+        value = int(match[1])
+    else:
+        value = raw.upper() if kind == "xy_order" else raw.lower()
+        if value not in keys:
+            raise Issue("csv_axes" if kind == "xy_order" else "encoding")
+    if sum(f.name == last["pickFile"] for f in inputs) != 1:
+        raise Issue("files")
+    return [
+        File.model_validate(f.model_dump() | {kind: value}) if f.name == last["pickFile"] else f
+        for f in inputs
+    ]
 
 
 class Cancelled(Exception):
@@ -78,7 +106,19 @@ class Service:
 
         entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
         opts: Json = {}
+
+        def command(name: str, params: Json, inputs: list[File]) -> Reply:
+            reply = execute(name, params, inputs, step)
+            if reply.choice:
+                raise NeedsInput(reply.choice)
+            if reply.error:
+                if reply.notices:
+                    entry["problems"] = reply.notices
+                raise Issue(reply.error)
+            return reply
+
         current = state["current"]
+        retrying = False
         try:
             previous = current["query"] if current and not state["pending"] else None
             words = job.words
@@ -87,16 +127,11 @@ class Service:
                 state["pending"]
                 and not job.files
                 and last.get("retry")
-                and job.text in last.get("options", [])
+                and job.text not in {"撤回", "撤销", "重做"}
             )
             if retrying:
                 inputs, _ = self.db.files(state["pending"])
-                chosen = last["options"].index(job.text)
-                codec = last["codecs"][chosen]
-                job.files = [
-                    f.model_copy(update={"codec": codec}) if f.name == last["pickFile"] else f
-                    for f in inputs
-                ]
+                job.files = resolve_input(last, job.text, inputs)
                 words = last["retry"]
             if not job.files and last.get("askMeridian"):
                 previous = {"needMeridian": True, "prefix": last.get("prefix", False)}
@@ -146,11 +181,7 @@ class Service:
                     if not dataset:
                         raise Issue("missing")
                     inputs, _ = self.db.files(dataset)
-                report = execute("crs.suggest", {}, inputs, step)
-                if report.choice:
-                    raise NeedsEncoding(report.choice)
-                if report.error:
-                    raise Issue(report.error)
+                report = command("crs.suggest", {}, inputs)
                 cm = report.result["meridian"]
                 options = [zh.CRS_CHOICES[0]]
                 answer = zh.ASK_BAND_EDGE
@@ -168,11 +199,7 @@ class Service:
                     if not dataset:
                         raise Issue("missing")
                     inputs, _ = self.db.files(dataset)
-                report = execute("data.check", {}, inputs, step)
-                if report.choice:
-                    raise NeedsEncoding(report.choice)
-                if report.error:
-                    raise Issue(report.error)
+                report = command("data.check", {}, inputs)
                 issues = report.result["issues"]
                 layers = report.result["layers"]
                 count = sum(l.get("count", 0) for l in layers)
@@ -222,16 +249,11 @@ class Service:
                     out["query"] = model.model_validate(plan.query).model_dump()
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action in ("project", "geographic"):
-                    response = execute(
+                    response = command(
                         "crs.project" if plan.action == "project" else "crs.geographic",
                         plan.query,
                         files,
-                        step,
                     )
-                    if response.choice:
-                        raise NeedsEncoding(response.choice)
-                    if response.error:
-                        raise Issue(response.error)
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
                     if plan.action == "geographic":
@@ -247,13 +269,7 @@ class Service:
                         )
                 else:
                     is_buffer = plan.action == "buffer"
-                    response = execute(
-                        "gis.buffer" if is_buffer else "gis.near", plan.query, files, step
-                    )
-                    if response.choice:
-                        raise NeedsEncoding(response.choice)
-                    if response.error:
-                        raise Issue(response.error)
+                    response = command("gis.buffer" if is_buffer else "gis.near", plan.query, files)
                     out = response.result
                     notices = response.notices
                     if plan.defaulted:
@@ -287,14 +303,19 @@ class Service:
                         "query": "gis.near",
                     }[plan.action],
                 )
-        except NeedsEncoding as exc:
+        except NeedsInput as exc:
             choice = exc.choice
             options = choice["options"]
             entry.update(
-                answer=zh.PICK_CODEC.format(name=choice["name"]),
+                answer={"source_epsg": zh.CSV_SOURCE, "xy_order": zh.CSV_AXIS}.get(
+                    choice.get("kind", "codec"), zh.PICK_CODEC
+                ).format(name=choice["name"]),
                 pickFile=choice["name"],
-                options=[k.upper() + " · " + v for k, v in options.items()],
-                codecs=list(options),
+                options=list(options.values())
+                if "kind" in choice
+                else [k.upper() + " · " + v for k, v in options.items()],
+                choiceKind=choice.get("kind", "codec"),
+                choiceValues=list(options),
                 retry=words,
                 pendingBuffer=bool(job.plan and job.plan.action == "buffer"),
             )
@@ -303,6 +324,42 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if retrying and (
+                not job.files
+                or (
+                    last.get("choiceKind") == "source_epsg"
+                    and str(exc)
+                    in {
+                        "crs",
+                        "prefix",
+                        "csv_units",
+                        "axes",
+                        "projected_axes",
+                        "source_extent",
+                        "datum",
+                        "metres",
+                        "degrees",
+                    }
+                )
+            ):
+                entry.update(
+                    {
+                        k: v
+                        for k, v in last.items()
+                        if k
+                        in {
+                            "pickFile",
+                            "choiceKind",
+                            "choiceValues",
+                            "options",
+                            "codecs",
+                            "retry",
+                            "pendingBuffer",
+                        }
+                    }
+                )
+                job.files = []
+                opts.update(pending=True)
             if last.get("askMeridian") and not job.files and str(exc) in {"unknown", "band", "number"}:
                 entry.update(
                     askMeridian=True, prefix=last.get("prefix", False), options=last.get("options", [])

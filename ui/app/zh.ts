@@ -3,12 +3,13 @@ export const t={
   project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
   load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',
   started:'刚刚',minAgo:'分钟前',hourAgo:'小时前',dayAgo:'天前',noChats:'暂无对话',results:'成果预览',
+  sourceHint:'请输入原始坐标系编号，例如 EPSG:4547',
   next:'接着说，比如“改成 800 米”',steer:'随时可以补充，按回车发出',ask:'直接回答，或选择上面的选项',
   suggestions:['用示例数据试试','示例只算东边','示例改成 800 米'],
   inspect:['这份数据有什么问题','这批坐标转成 2000 三度带 114 度'],attached:['离水源 500 米以内的地块有哪些','我要那个缓冲区分析','只算东边 800 米以内的地块'],
   menu:'对话列表',newChat:'新对话',recent:'最近的对话',search:'搜索对话',empty:'还没有对话',
-  edit:'改这句话',attach:'添加 GeoJSON 或同名 SHP 文件组',send:'发送',stop:'停止',input:'说说你要什么',
-  drop:'拖入 GeoJSON 或同名 SHP 文件组',fileError:'请添加 UTF-8 的 GeoJSON 或同名 SHP、DBF、PRJ 等文件。',clear:'移除',
+  edit:'改这句话',attach:'添加 CSV 点表、GeoJSON 或同名 SHP 文件组',send:'发送',stop:'停止',input:'说说你要什么',
+  drop:'拖入 CSV 点表、GeoJSON 或同名 SHP 文件组',fileError:'请添加 CSV 点表、UTF-8 的 GeoJSON 或同名 SHP、DBF、PRJ 等文件。',clear:'移除',
   fail:'连接中断了，请稍后再试。',status:'正在理解你的要求…',inspection:'检查记录',check:'查看计算过程',steps:'正在',
   version:(n:number)=>'第 '+n+' 版',summary:(n:number)=>n+' 个地块',open:'打开',export:'导出表格',
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',
@@ -26,5 +27,5 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
-  east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'
+  east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'
 }

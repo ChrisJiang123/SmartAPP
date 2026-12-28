@@ -12,7 +12,9 @@ class Strict(BaseModel):
 class File(Strict):
     name: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
-    codec: Literal["utf-8", "gbk"] | None = None
+    codec: Literal["utf-8", "gbk", "gb18030"] | None = None
+    source_epsg: int | None = Field(default=None, gt=0, le=99999)
+    xy_order: Literal["EN", "NE"] | None = None
 
 
 class Titled(Strict):

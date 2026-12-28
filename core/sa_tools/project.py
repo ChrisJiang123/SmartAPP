@@ -20,7 +20,7 @@ def fingerprint(files: list[File]) -> list[Json]:
     sources = []
     for file in files:
         data = file.content.encode("utf-8")
-        if Path(file.name).suffix.lower() in {".shp", ".dbf", ".shx", ".prj", ".cpg"}:
+        if Path(file.name).suffix.lower() in {".shp", ".dbf", ".shx", ".prj", ".cpg", ".csv"}:
             try:
                 data = base64.b64decode(data, validate=True)
             except ValueError as exc:
@@ -30,7 +30,7 @@ def fingerprint(files: list[File]) -> list[Json]:
                 "name": file.name,
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
-                **({"codec": file.codec} if file.codec else {}),
+                **file.model_dump(include={"codec", "source_epsg", "xy_order"}, exclude_none=True),
             }
         )
     return sources
