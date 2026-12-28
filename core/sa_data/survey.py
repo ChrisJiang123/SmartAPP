@@ -9,9 +9,10 @@ import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
+from sa_crs import helmert
 from sa_crs.plane import OutOfExtent, check_locations
 from sa_spec import zh
-from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply, SurveyQuery
+from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
 
 from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
 
@@ -94,7 +95,9 @@ def positions(source: Matrix, controls: int) -> tuple[list[str], list[float], li
     return labels.tolist(), distances.tolist(), sh.get_coordinates(hull).tolist()
 
 
-def solve(rows: list[PointPair]) -> tuple[Json, Json, list[Json], list[list[float]]]:
+def solve(
+    rows: list[PointPair], spatial: HelmertQuery | None = None
+) -> tuple[Json, Json, list[Json], list[list[float]]]:
     count = sum(r.role == "control" for r in rows)
     if min(count, len(rows) - count) < 3:
         raise Issue("survey_count")
@@ -107,6 +110,58 @@ def solve(rows: list[PointPair]) -> tuple[Json, Json, list[Json], list[list[floa
             s = np.linalg.svd(group - group.mean(axis=0), compute_uv=False)
             if s[0] < 1e-6 or s[1] / s[0] < 1e-6:
                 raise Issue("survey_degenerate")
+    if spatial:
+        source = helmert.transform(src, spatial.epsg)
+        reference = helmert.reference_coordinates(dst, spatial.target_epsg)
+        fit, predicted = helmert.fit_geocentric(source, reference, count, spatial.variant)
+        adjusted = helmert.transform(predicted, spatial.target_epsg, inverse=True)
+        check_locations(spatial.target_epsg, adjusted[:, 0].tolist(), adjusted[:, 1].tolist())
+        delta = adjusted - dst
+        error_3d = np.linalg.norm(predicted - reference, axis=1)
+    else:
+        fit, delta = plane_fit(src, dst, count)
+        error_3d = None
+    dz = delta[:, 2]
+    horizontal = np.hypot(delta[:, 0], delta[:, 1])
+    labels, distances, hull = positions(src, count)
+    result: list[Json] = []
+    for i, row in enumerate(rows):
+        result.append(
+            {
+                "id": row.name,
+                "role": row.role,
+                "east": row.east,
+                "north": row.north,
+                "deltaE": float(delta[i, 0]),
+                "deltaN": float(delta[i, 1]),
+                "deltaH": float(dz[i]),
+                "horizontal": float(horizontal[i]),
+                "position": "control" if i < count else labels[i - count],
+                "outsideM": 0.0 if i < count else distances[i - count],
+            }
+        )
+        if error_3d is not None:
+            result[-1]["spatial"] = float(error_3d[i])
+
+    def rms(values: Matrix) -> float:
+        return float(np.sqrt(np.mean(values**2)))
+
+    stats: Json = {
+        "controls": count,
+        "checks": len(rows) - count,
+        "controlRmse": rms(horizontal[:count]),
+        "checkRmse": rms(horizontal[count:]),
+        "controlHeight": rms(dz[:count]),
+        "checkHeight": rms(dz[count:]),
+        "outside": labels.count("outside"),
+        "maxOutside": max(distances),
+    }
+    if error_3d is not None:
+        stats.update(controlSpatial=rms(error_3d[:count]), checkSpatial=rms(error_3d[count:]))
+    return fit, stats, result, hull
+
+
+def plane_fit(src: Matrix, dst: Matrix, count: int) -> tuple[Json, Matrix]:
     start = src[:count].mean(axis=0)
     end = dst[:count].mean(axis=0)
     centered = src - start
@@ -131,39 +186,7 @@ def solve(rows: list[PointPair]) -> tuple[Json, Json, list[Json], list[list[floa
     }
     residual = xy * factor - ref
     dz = src[:, 2] + dh - dst[:, 2]
-    horizontal = np.abs(residual)
-    labels, distances, hull = positions(src, count)
-    result = []
-    for i, row in enumerate(rows):
-        result.append(
-            {
-                "id": row.name,
-                "role": row.role,
-                "east": row.east,
-                "north": row.north,
-                "deltaE": float(residual[i].real),
-                "deltaN": float(residual[i].imag),
-                "deltaH": float(dz[i]),
-                "horizontal": float(horizontal[i]),
-                "position": "control" if i < count else labels[i - count],
-                "outsideM": 0.0 if i < count else distances[i - count],
-            }
-        )
-
-    def rms(values: Matrix) -> float:
-        return float(np.sqrt(np.mean(values**2)))
-
-    stats = {
-        "controls": count,
-        "checks": len(rows) - count,
-        "controlRmse": rms(horizontal[:count]),
-        "checkRmse": rms(horizontal[count:]),
-        "controlHeight": rms(dz[:count]),
-        "checkHeight": rms(dz[count:]),
-        "outside": labels.count("outside"),
-        "maxOutside": max(distances),
-    }
-    return fit, stats, result, hull
+    return fit, np.column_stack((residual.real, residual.imag, dz))
 
 
 def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
@@ -189,7 +212,7 @@ def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
         raise Issue("survey_extent") from exc
 
 
-def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     if len(files) != 1 or not files[0].name.lower().endswith(".csv"):
         raise Issue("survey_header")
     step(0)
@@ -205,7 +228,8 @@ def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Re
     if code in (4490, 4326, 3857):
         raise Issue("survey_extent")
     verify_pairs(code, rows, reference=False)
-    verify_pairs(code, rows, reference=True)
+    spatial = q if isinstance(q, HelmertQuery) else None
+    verify_pairs(spatial.target_epsg if spatial else code, rows, reference=True)
     if q.datum and f.height_datum and q.datum != f.height_datum:
         raise Issue("survey_references")
     datum = q.datum or f.height_datum
@@ -214,14 +238,27 @@ def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Re
     step(1)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
-            fit, stats, summary, hull = solve(rows)
+            fit, stats, summary, hull = solve(rows, spatial)
     except (np.linalg.LinAlgError, FloatingPointError) as exc:
         raise Issue("survey_degenerate") from exc
+    except ProjError as exc:
+        raise Issue("survey_extent") from exc
     step(2)
     notes = [
         zh.SURVEY_LOAD.format(name=f.name, encoding=encoding.upper(), epsg=code, datum=datum),
         zh.SURVEY_METHOD,
     ]
+    if spatial:
+        notes[0] = zh.HELMERT_LOAD.format(name=f.name, encoding=encoding.upper())
+        notes[1] = zh.HELMERT_NOTE.format(method=zh.HELMERT_METHODS[spatial.variant])
+        notes.append(
+            zh.HELMERT_CRS.format(
+                source=code,
+                target=spatial.target_epsg,
+                a=helmert.frame(code),
+                b=helmert.frame(spatial.target_epsg),
+            )
+        )
     if stats["outside"]:
         notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
     return Reply(
@@ -236,6 +273,8 @@ def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Re
             "fit": fit,
             "stats": stats,
             "hull": hull,
-            "query": {"title": q.title, "epsg": code, "datum": datum},
+            "query": spatial.model_dump()
+            if spatial
+            else {"title": q.title, "epsg": code, "datum": datum},
         },
     )

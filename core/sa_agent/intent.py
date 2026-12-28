@@ -9,6 +9,7 @@ from sa_agent.buffer_request import declared_buffer
 from sa_agent.change import change_request
 from sa_agent.coordinates import coordinate_request
 from sa_agent.distance import normalize
+from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation
 
@@ -53,6 +54,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent("change", change)
     if vegetation_request := vegetation(raw):
         return Intent(*vegetation_request)
+    if spatial := spatial_request(raw, None if has_files else previous):
+        return Intent(*spatial)
     survey = survey_request(raw)
     if survey is not None:
         return Intent("survey", survey)

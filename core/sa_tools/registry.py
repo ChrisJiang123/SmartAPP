@@ -22,6 +22,7 @@ from sa_spec.models import (
     CoordinateIssue,
     File,
     GeographicQuery,
+    HelmertQuery,
     Issue,
     Json,
     LineageQuery,
@@ -60,6 +61,15 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "survey.helmert": Command(
+        "三维公共点拟合",
+        "用显式投影、椭球高和约定模型拟合地心七参数或三平移一尺度，独立检核并检查平面外推。",
+        survey,
+        HelmertQuery,
+        True,
+        ("survey_table",),
+        (1,),
+    ),
     "survey.fit": Command(
         "平面四参数",
         "仅按控制点拟合平面相似变换与高程平移，使用独立检查点检核。",
@@ -262,7 +272,7 @@ def execute(
             reply = execute(command, params, members, step)
             reply.notices.extend(batch.notices)
             return reply
-        if command in {"rs.bands", "rs.ndvi", "rs.change", "rs.zonal", "survey.fit"}:
+        if command in {"rs.bands", "rs.ndvi", "rs.change", "rs.zonal", "survey.fit", "survey.helmert"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":
@@ -284,7 +294,10 @@ def execute(
     except CoordinateIssue as exc:
         return Reply(error=str(exc), notices=[exc.notice])
     except RowErrors as exc:
-        return Reply(error="survey_rows" if command == "survey.fit" else "csv_rows", notices=exc.notices)
+        return Reply(
+            error="survey_rows" if command in ("survey.fit", "survey.helmert") else "csv_rows",
+            notices=exc.notices,
+        )
     except CsvChoice as exc:
         return Reply(
             error={"source_epsg": "csv_source", "height_datum": "survey_height"}.get(

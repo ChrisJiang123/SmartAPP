@@ -1,4 +1,5 @@
 import {t} from './zh'
+import {fitLabels} from './surveyFields'
 import type {MapData} from './types'
 function cell(value:string){
   const safe=/^[\s]*[=+\-@]/.test(value)?"'"+value:value
@@ -26,10 +27,11 @@ export async function download(data:MapData,key:string,uncovered=false){
     return
   }
   if(data.analysis==='survey'){
-    const fields=Object.keys(t.fitLabels) as (keyof typeof t.fitLabels)[]
-    const header=[t.pointId,t.role,t.pointEast,t.pointNorth,t.deltaE,t.deltaN,t.deltaH,t.horizontal,t.locationLabel,t.outsideM,t.pointSource,t.heightDatum,...fields.map(k=>t.fitLabels[k]),t.explore]
-    const rows=data.rows.map(r=>[cell(r.id),cell(r.role==='control'?t.control:t.checkPoint),r.east,r.north,r.deltaE,r.deltaN,r.deltaH,r.horizontal,cell(t.locations[r.position]),r.outsideM,cell('EPSG:'+data.crs),cell(data.query.datum),...fields.map(k=>data.fit[k]),cell(t.note)].join(','))
-    save(new Blob(['\ufeff',[header.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}),t.residualCsv+'-v'+data.version+'.csv')
+    const labels=fitLabels(data),fields=Object.keys(labels)
+    const model=data.query.variant
+    const header=[t.pointId,t.role,t.pointEast,t.pointNorth,t.deltaE,t.deltaN,t.deltaH,t.horizontal,t.locationLabel,t.outsideM,t.pointSource,t.heightDatum,...(model?[t.pointTarget,t.spatialMethod,t.spatial]:[]),...fields.map(k=>labels[k]),t.explore]
+    const rows=data.rows.map(r=>[cell(r.id),cell(r.role==='control'?t.control:t.checkPoint),r.east,r.north,r.deltaE,r.deltaN,r.deltaH,r.horizontal,cell(t.locations[r.position]),r.outsideM,cell('EPSG:'+data.crs),cell(data.query.datum),...(model?[cell('EPSG:'+data.query.target_epsg),cell(t.spatialModels[model]),r.spatial]:[]),...fields.map(k=>data.fit[k]),cell(t.note)].join(','))
+    save(new Blob(['\ufeff',[header.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}),(model?t.spatialCsv:t.residualCsv)+'-v'+data.version+'.csv')
     return
   }
   const split=data.analysis==='buffer'

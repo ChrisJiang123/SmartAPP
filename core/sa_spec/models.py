@@ -50,6 +50,14 @@ class Titled(Strict):
         return s.strip()
 
 
+class HelmertQuery(Titled):
+    title: str = Field(default="三维公共点拟合", min_length=1, max_length=64)
+    epsg: int = Field(gt=0, le=99999, description="源点投影坐标系")
+    target_epsg: int = Field(gt=0, le=99999, description="参考点投影坐标系")
+    datum: Literal["椭球高"]
+    variant: Literal["translation_scale", "position_vector", "coordinate_frame"]
+
+
 class SurveyQuery(Titled):
     title: str = Field(default="平面四参数", min_length=1, max_length=64)
     epsg: int | None = Field(default=None, gt=0, le=99999)

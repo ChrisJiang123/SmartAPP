@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type {SurveyMap} from './types'
 import {t} from './zh'
+import {fitLabels,fitStats} from './surveyFields'
 defineProps<{data:SurveyMap}>()
 defineEmits<{resize:[]}>()
 function value(input:number|number[]){return Number(Number(input).toPrecision(12))}
@@ -9,17 +10,21 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
   <details class="table fit" @toggle="$emit('resize')">
     <summary data-control="step_toggle">{{t.fit}} · {{data.query.datum}}</summary>
     <table><tbody>
-      <tr v-for="(label,k) in t.fitLabels" :key="k"><td>{{label}}</td><td>{{value(data.fit[k])}}</td></tr>
-      <tr v-for="(label,k) in t.fitStats" :key="k"><td>{{label}}</td><td>{{data.stats[k].toFixed(6)}}</td></tr>
+      <tr v-if="data.query.variant"><td>{{t.spatialMethod}}</td><td>{{t.spatialModels[data.query.variant]}}</td></tr>
+      <tr v-if="data.query.variant"><td>{{t.pointTarget}}</td><td>EPSG:{{data.query.target_epsg}}</td></tr>
+      <tr v-for="(label,k) in fitLabels(data)" :key="k"><td>{{label}}</td><td>{{value(data.fit[k])}}</td></tr>
+      <tr v-for="(label,k) in fitStats(data)" :key="k"><td>{{label}}</td><td>{{data.stats[k].toFixed(6)}}</td></tr>
     </tbody></table>
   </details>
   <details class="table residuals" @toggle="$emit('resize')">
     <summary data-control="step_toggle">{{t.residuals}}</summary>
+    <p v-if="data.query.variant">{{t.spatialScope}}</p>
     <div class="scroll"><table>
-      <thead><tr><th>{{t.pointId}}</th><th>{{t.locationLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{t.outsideM}}</th></tr></thead>
+      <thead><tr><th>{{t.pointId}}</th><th>{{t.locationLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></tr></thead>
       <tbody><tr v-for="r in data.rows" :key="r.id">
         <td>{{r.id}}</td><td>{{t.locations[r.position]}}</td>
         <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field">{{Number(r[field].toFixed(6))}}</td>
+        <td v-if="r.spatial!=null">{{Number(r.spatial.toPrecision(6))}}</td>
       </tr></tbody>
     </table></div>
   </details>

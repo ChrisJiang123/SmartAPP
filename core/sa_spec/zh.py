@@ -68,8 +68,15 @@ ORIGIN_LEGACY = "旧版本未记录此参数的来源。"
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
 ZONAL_RULE = "按像元中心归属，边界共享 {shared} 个，按编号排序归入首个地块。面积按像元计，不做边缘加权。图中仅描绘影像范围内的地块。"
-ZONAL_SUMMARY = "地块内共有 {changed} 个变化像元，{unobserved} 个地块缺少有效观测。分地块明细已收入导出包。"
-CHANGE_STEPS = ["按添加顺序读取前后两期影像", "核对网格与波段标定", "逐块比较有效像元", "生成变化图和统计表"]
+ZONAL_SUMMARY = (
+    "地块内共有 {changed} 个变化像元，{unobserved} 个地块缺少有效观测。分地块明细已收入导出包。"
+)
+CHANGE_STEPS = [
+    "按添加顺序读取前后两期影像",
+    "核对网格与波段标定",
+    "逐块比较有效像元",
+    "生成变化图和统计表",
+]
 CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算后期减前期。第 {band} 层，绝对差达到 {threshold} 计入变化。"
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
 CHANGE_UNITS = "文件未标注波段单位，阈值按两期共同标定后的数值解释。"
@@ -104,11 +111,29 @@ SURVEY_DATUMS = {v: v for v in ("1985 国家高程基准", "椭球高", "同一�
 SURVEY_EPSG = "请提供 {name} 源点与参考点共同使用的米制投影 EPSG 编号。"
 SURVEY_LOAD = "{name}，编码 {encoding}。源点和参考点采用 EPSG:{epsg}，高程为{datum}。"
 SURVEY_STEPS = ["读取点对", "核对坐标与点位分布", "拟合并独立检查", "保存检核结果"]
+HELMERT_TITLES = {
+    "translation_scale": "三维四参数",
+    "position_vector": "七参数 · 位置矢量法",
+    "coordinate_frame": "七参数 · 坐标框架法",
+}
+SPATIAL_REFERENCES = "请分别标明源点和参考点的投影，例如“源 EPSG:4547，参考 EPSG:32650”。"
+SPATIAL_DATUM = "两侧高程是否都是椭球高？请按原始资料回答。"
+SPATIAL_MODEL = {
+    7: "请说明用位置矢量法还是坐标框架法，两种方法的旋转符号相反。",
+    4: "请核对模型。若使用三平移和一个尺度差，请回复“三平移一尺度”。",
+}
+SPATIAL_SUMMARY = "{controls} 个控制点参与拟合，{checks} 个检查点的三维均方根误差为 {checkSpatial:.6g} 米。{method}，外推按源点平面凸包检查。"
+HELMERT_LOAD = "{name}，编码 {encoding}。源点与参考点均按投影东、北坐标和椭球高读取。"
+HELMERT_METHODS = {
+    "translation_scale": "三维四参数，三平移和一个尺度差，固定零旋转",
+    "position_vector": "布尔沙七参数，位置矢量法，小角度线性化",
+    "coordinate_frame": "布尔沙七参数，坐标框架法，小角度线性化",
+}
+HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。外推按源点平面凸包检查。"
+HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
 SURVEY_OUTSIDE = "{count} 个检查点位于控制点凸包之外，最大外推距离 {distance:.3f} 米。"
-SURVEY_SUMMARY = (
-    "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
-)
+SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
 ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
 ERRORS = {
@@ -119,6 +144,7 @@ ERRORS = {
     "zip_order": "无法从压缩包确定影像的前后期。请按前期、后期顺序分别添加两幅 TIFF。",
     "web_extent": "点坐标超出 Web 墨卡托的计算投影适用区域，请核对坐标单位与范围。",
     "web_datum": "请使用明确标注 WGS 84 经纬度或 Web 墨卡托的点表，暂不做基准转换。",
+    "spatial_height": "三维拟合需要两侧各自的椭球高，缺少高程转换模型时不能使用正常高。",
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
     "survey_rows": "点对数据有误，未进行拟合。",
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
@@ -203,7 +229,9 @@ ERRORS = {
 SAMPLE = "用示例数据试试"
 UNCOVERED = "未覆盖图层含 {count} 个地块，可导出为 GeoPackage。"
 UNCOVERED_EMPTY = "全部地块均已覆盖，导出的未覆盖图层为空。"
-GPKG_NOTE = "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
+GPKG_NOTE = (
+    "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
+)
 GRID_TITLE = "缓冲区分析"
 GRID_QUESTIONS = {
     "radius": "缓冲半径需要一个明确的距离和单位，例如 300 米。你要用多远？",

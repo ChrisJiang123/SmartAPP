@@ -19,10 +19,11 @@ export type ChangeMap=Omit<NdviMap,'analysis'|'query'> & {
   analysis:'change'; query:{title:string;band:number;threshold:number;source?:number|null}
   zonal?:{parcels?:{id:string; geometry:Geometry}[]; rows:{id:string;status:string;changed:number;valid:number;area:number}[]; shared:number;changed:number}
 }
+type SpatialModel='position_vector'|'coordinate_frame'|'translation_scale'
 export type SurveyMap=Base & {
-  analysis:'survey'; hull:number[][]; query:{title:string;epsg:number;datum:string}
+  analysis:'survey'; hull:number[][]; query:{title:string;epsg:number;datum:string;variant?:SpatialModel;target_epsg?:number}
   stats:Record<string,number>; fit:Record<string,number|number[]>
-  rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
+  rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;spatial?:number;horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
 }
 export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
   query:{title:string; radius:number; site_label?:string; area_unit?:string; side:'all'|'east'|'west'}
@@ -37,7 +38,7 @@ export type ParameterOrigin={
 export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
-  params:{title:string; band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
+  params:{title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
   sources:{name:string; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {

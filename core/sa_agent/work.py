@@ -11,6 +11,7 @@ from sa_spec.models import (
     ChangeQuery,
     File,
     GeographicQuery,
+    HelmertQuery,
     Issue,
     Json,
     NdviQuery,
@@ -27,6 +28,7 @@ from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.raster_origins import band_origins, complete_origins, request_origins
+from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_request import survey_request
 
 
@@ -237,7 +239,12 @@ class Service:
                 previous = {"bufferRequest": last["bufferRequest"]}
             if not job.files and state["pending"] and last.get("zonalPending"):
                 previous = {"zonalPending": last["zonalPending"]}
-            plan = self.planner(words[0], previous, bool(job.files))
+            if not job.files and state["pending"] and last.get("spatialPending"):
+                previous = {"spatialPending": last["spatialPending"]}
+            if retrying and "variant" in last.get("surveyParams", {}):
+                plan = Intent("survey", last["surveyParams"])
+            else:
+                plan = self.planner(words[0], previous, bool(job.files))
             for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
                 plan = Intent(
@@ -302,7 +309,12 @@ class Service:
                     plan.action == "rename",
                 )
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
-            if plan.action == "ask_zonal":
+            if plan.action == "ask_helmert":
+                if not job.files and not state["pending"]:
+                    raise Issue("survey_header")
+                entry.update(answer=missing_spatial(plan.query), spatialPending=plan.query)
+                opts.update(files=job.files, pending=True)
+            elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
                     raise Issue("zonal_input")
                 entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query, pendingOrigins=origins)
@@ -434,6 +446,7 @@ class Service:
                         "needNdvi",
                         "pendingBands",
                         "bufferRequest",
+                        "spatialPending",
                         "zonalPending",
                         "pendingOrigins",
                     ):
@@ -545,7 +558,9 @@ class Service:
                         raise Issue("unknown")
                     out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
                     model = (
-                        SurveyQuery
+                        HelmertQuery
+                        if "variant" in plan.query
+                        else SurveyQuery
                         if current.get("analysis") == "survey"
                         else ZonalQuery
                         if "zonal" in current
@@ -572,10 +587,18 @@ class Service:
                         )
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action == "survey":
-                    response = command("survey.fit", plan.query, files)
+                    response = command(
+                        "survey.helmert" if "variant" in plan.query else "survey.fit", plan.query, files
+                    )
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=False)
-                    entry["answer"] = zh.SURVEY_SUMMARY.format(**out["stats"])
+                    entry["answer"] = (
+                        zh.SPATIAL_SUMMARY.format(
+                            method=zh.HELMERT_METHODS[plan.query["variant"]], **out["stats"]
+                        )
+                        if "variant" in plan.query
+                        else zh.SURVEY_SUMMARY.format(**out["stats"])
+                    )
                     if out["stats"]["outside"]:
                         entry["answer"] += response.notices[-1]
                 elif plan.action in ("project", "geographic", "web"):
@@ -649,7 +672,7 @@ class Service:
                     output=out,
                     demo=demo,
                     command={
-                        "survey": "survey.fit",
+                        "survey": "survey.helmert" if "variant" in plan.query else "survey.fit",
                         "project": "crs.project",
                         "geographic": "crs.geographic",
                         "web": "crs.web",
@@ -687,6 +710,9 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if state["pending"] and last.get("spatialPending") and not job.files:
+                entry["spatialPending"] = last["spatialPending"]
+                opts.update(pending=True)
             if state["pending"] and last.get("zonalPending") and not job.files:
                 entry["zonalPending"] = last["zonalPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})

@@ -9,6 +9,7 @@ function parameters(node:HistoryNode) {
   const q=node.params
   if(node.command==='map.rename')return q.title
   const bits=[]
+  if(q.variant)bits.push(t.spatialModels[q.variant])
   if(q.red_band&&q.nir_band)bits.push(t.red+' '+q.red_band,t.nir+' '+q.nir_band)
   if(q.band && q.threshold)bits.push(t.threshold(q.band,q.threshold))
   if(q.site_label)bits.push(q.site_label)
@@ -16,7 +17,7 @@ function parameters(node:HistoryNode) {
   if(q.radius!=null)bits.push(q.radius+' '+t.m)
   if(q.side)bits.push(t[q.side])
   if(q.meridian)bits.push(t.cm+' '+q.meridian+'°',q.prefix?t.prefix:t.noPrefix)
-  bits.push((node.sourceCrs?'EPSG:'+node.sourceCrs+' → ':'')+'EPSG:'+node.crs)
+  bits.push((node.sourceCrs?'EPSG:'+node.sourceCrs+' → ':'')+'EPSG:'+node.crs+(q.target_epsg?' → EPSG:'+q.target_epsg:''))
   return bits.join(' · ')
 }
 </script>
