@@ -357,7 +357,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                       <tr v-for="field in rasterMetrics" :key="field"><td>{{rasterLabels[field]}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
                     </tbody></table>
                     <table v-if="current.validity" class="validity">
-                      <caption>{{t.gridTotal(current.validity.total,current.validity.nodata)}}</caption>
+                      <caption>{{t.gridTotal(current.validity.total,current.validity.nodata)}}<div v-if="current.readback" class="readback">{{t.checkedGrids(current.readback.grids,current.readback.pixels)}}</div></caption>
                       <thead><tr><th>{{t.gridClass}}</th><th>{{t.gridPixels}}</th><th>{{t.gridArea}}</th><th>{{t.gridShare}}</th></tr></thead>
                       <tbody><tr v-for="row in current.validity.rows" :key="row.class">
                         <td>{{rasterLabels[row.class]}}</td><td>{{row.pixels}}</td><td>{{row.area_m2}}</td><td>{{row.grid_percent}}%</td>

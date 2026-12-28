@@ -16,6 +16,7 @@ from sa_spec.models import ChangeQuery, File, Issue, Json, Reply, ZonalQuery
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
 from sa_data.pixel_table import PAIR, change_table
+from sa_data.raster_review import verify_geotiff
 from sa_data.shp import normalize
 from sa_data.zonal import Zonal, csv_rows
 
@@ -86,7 +87,8 @@ def archive(
     stats: Json,
     zones: Json | None,
     validity: Json,
-) -> str:
+) -> tuple[str, int]:
+    checked = 0
     buffer = BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
         if zones is not None:
@@ -98,12 +100,15 @@ def archive(
             tags = ET.Element("GDALMetadata")
             for key, value in (
                 ("DESCRIPTION", description),
+                ("classes" if name == "change.tif" else "formula", description),
                 ("threshold", q.threshold),
                 ("band", q.band),
                 ("common_scale", stats["scale"]),
             ):
                 ET.SubElement(tags, "Item", name=key).text = str(value)
-            bundle.writestr(ZipInfo(name), geotiff(data, plane, tags, missing))
+            raw = geotiff(data, plane, tags, missing)
+            checked += verify_geotiff(raw, data, plane, tags)
+            bundle.writestr(ZipInfo(name), raw)
         rows = ["class,pixels,area_m2"]
         rows.extend(
             f"{key},{stats[key]},{round(stats[key] * stats['pixelArea'], 6)}"
@@ -114,7 +119,7 @@ def archive(
         rows = [",".join(fields)]
         rows.extend(",".join(str(row[key]) for key in fields) for row in validity["rows"])
         bundle.writestr(ZipInfo("validity.csv"), "\r\n".join(rows) + "\r\n")
-    return base64.b64encode(buffer.getvalue()).decode()
+    return base64.b64encode(buffer.getvalue()).decode(), checked
 
 
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -184,6 +189,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
         preview = png_preview(colors[classes[::stride, ::stride]])
         step(3)
+        payload, checked = archive(delta, classes, left, q, stats, partition, validity)
         return Reply(
             outcome="changed",
             notices=notes,
@@ -198,7 +204,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "count": stats["changed"],
                 "preview": preview,
                 "validity": validity,
-                "archive": archive(delta, classes, left, q, stats, partition, validity),
+                "archive": payload,
+                "readback": {"grids": 2, "pixels": 2 * h * w, "tiles": checked},
                 **({"zonal": partition, "sourceCrs": zones.source} if zones else {}),
                 **({"zonalReference": "gpkg"} if zones and zones.gpkg else {}),
                 "unit": ca["unit"],

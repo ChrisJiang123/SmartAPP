@@ -21,6 +21,7 @@ from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
 from sa_data.bands import band_report, open_scene, samples
 from sa_data.pixel_table import NDVI as COUNTS
 from sa_data.pixel_table import ndvi_table
+from sa_data.raster_review import verify_geotiff
 
 type Values = NDArray[np.float64]
 
@@ -200,13 +201,17 @@ def png_preview(rgba: NDArray[np.uint8]) -> str:
     return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
-def export(values: Values, plane: Grid, a: Json, b: Json) -> str:
+def export(values: Values, plane: Grid, a: Json, b: Json) -> tuple[str, int]:
     tags = ET.Element("GDALMetadata")
     ET.SubElement(tags, "Item", name="DESCRIPTION", sample="0", role="description").text = "NDVI"
     for role, band in (("red", a), ("nir", b)):
         for key in ("band", "scale", "offset"):
             ET.SubElement(tags, "Item", name=f"{role}_{key}").text = str(band[key])
-    return base64.b64encode(geotiff(values, plane, tags, "nan")).decode()
+    ET.SubElement(tags, "Item", name="formula").text = "(nir - red) / (nir + red)"
+    ET.SubElement(tags, "Item", name="method").text = "ndvi/1"
+    raw = geotiff(values, plane, tags, "nan")
+    checked = verify_geotiff(raw, values, plane, tags)
+    return base64.b64encode(raw).decode(), checked
 
 
 def geotiff(values: Values | NDArray[np.uint8], plane: Grid, tags: ET.Element, nodata: str) -> bytes:
@@ -267,6 +272,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 layers[index + 1][y : y + h, x : x + w] = block
         pixels, stats = calculate(layers[red], layers[nir], a, b, step)
         layers.clear()
+        payload, checked = export(pixels, plane, a, b)
         if stats["outside"]:
             notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
         return Reply(
@@ -291,7 +297,8 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "height": page.imagelength,
                 "mode": "explore",
                 "preview": preview(pixels),
-                "geotiff": export(pixels, plane, a, b),
+                "geotiff": payload,
+                "readback": {"grids": 1, "pixels": pixels.size, "tiles": checked},
             },
             notices=notices,
             losses=[zh.NDVI_PREVIEW],
