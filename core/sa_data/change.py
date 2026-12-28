@@ -18,7 +18,7 @@ from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
 from sa_data.pixel_table import PAIR, change_table
 from sa_data.raster_review import verify_geotiff
 from sa_data.shp import normalize
-from sa_data.zonal import Zonal, csv_rows
+from sa_data.zonal import Zonal, balance_rows, csv_rows
 
 
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
@@ -93,6 +93,7 @@ def archive(
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
         if zones is not None:
             bundle.writestr(ZipInfo("zonal.csv"), csv_rows(zones))
+            bundle.writestr(ZipInfo("zonal_balance.csv"), balance_rows(zones))
         for name, data, missing, description in (
             ("change.tif", classes, "255", "0 stable, 1 increase, 2 decrease, 255 invalid"),
             ("difference.tif", delta, "nan", "(after - before) * common_scale"),
@@ -184,6 +185,10 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         partition = zones.finish(stats) if zones else None
         if partition:
             notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
+            if partition["partial"]:
+                notes.append(zh.ZONAL_PARTIAL.format(count=partition["partial"]))
+            if partition["unobserved"]:
+                notes.append(zh.ZONAL_UNOBSERVED)
         stride = max(1, math.ceil(max(h, w) / 1024))
         colors = np.zeros((256, 4), dtype=np.uint8)
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]

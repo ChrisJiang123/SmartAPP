@@ -67,6 +67,7 @@
 | GeoPackage 面范围与登记信息核对 | 0.0.59 首批 | tests/test_gpkg_extents.py、桌面 gpkg-extent。归档 B 读取函数与新版比较 2800 组二维面和多面，含两种头与 WKB 字节序，解码几何一致。1600 组范围过小、倒序或无穷值均提示，其他 1200 组无误报。 |
 | 平面控制范围与逐检查点复核 | 0.0.60 首批 | tests/test_survey_review.py、桌面 survey-residuals 和 helmert-residuals。以归档 B survey_review.verify 核对 35 组，5632 个控制点、8205 个检查点均一致，含一组一万行乱序点表。旧版预览抽样仅用于对账，新版保留全部行。 |
 | 影像分区窗口与像元归属检查 | 0.0.61 首批 | tests/test_zonal_windows.py 和 test_zonal_oracle.py。另对 100 组随机影像打乱 5227 个分块的次序，逐像元独立计算 3651958 个像元的六类归属，结果一致。逐块重复提交均已拦截，未影响有效块。 |
+| 地块分区的面积覆盖率、有效率与变化率 | 0.0.62 首批 | tests/test_zonal_coverage.py、桌面 change-zonal。以解析矩形和行列号独立分类 3039840 个像元，再用归档 B zonal 和 zonal_table 生成 45 份对账表，270 行、所有列与当前导出的 zonal_balance.csv 逐字节相同。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

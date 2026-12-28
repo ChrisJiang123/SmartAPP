@@ -893,6 +893,8 @@ try{
   await page.locator('.table summary').click()
   await page.locator('table.zonal').waitFor()
   assert.equal(await page.locator('table.zonal tbody tr').count(),3)
+  assert.match(await page.locator('table.zonal caption').innerText(),/全图 107520 个像元，地块内 107520 个，地块外 0 个.*100%/)
+  assert.match(await page.locator('table.zonal thead').innerText(),/面积覆盖率.*有效像元占比.*有效像元变化率/s)
   const areaSum=await page.locator('table.zonal tbody tr td:last-child').allTextContents()
   assert.equal(areaSum.reduce((a,b)=>a+Number(b),0),area2)
   const parcelLayer=page.locator('.layers input')

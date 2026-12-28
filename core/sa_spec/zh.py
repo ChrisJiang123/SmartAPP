@@ -136,6 +136,8 @@ ORIGIN_LEGACY = "旧版本未记录此参数的来源。"
 ZONAL_GPKG = "地块坐标系来自 GeoPackage 所选图层的空间参考记录，已核对 EPSG:{code} 定义。"
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
+ZONAL_PARTIAL = "有 {count} 个地块只有部分面积落在影像内，覆盖率按投影面积统计。"
+ZONAL_UNOBSERVED = "没有有效观测的地块，变化面积和变化率留空。有效且未变化的地块记为零。"
 ZONAL_RULE = "按像元中心归属，边界共享 {shared} 个，按编号排序归入首个地块。面积按像元计，不做边缘加权。图中仅描绘影像范围内的地块。"
 ZONAL_SUMMARY = (
     "地块内共有 {changed} 个变化像元，{unobserved} 个地块缺少有效观测。分地块明细已收入导出包。"
@@ -284,6 +286,7 @@ ERRORS = {
     "zonal_flags": "变化分类与两期有效像元标记不符，未保存分区统计。",
     "zonal_incomplete": "有影像分块遗漏，未保存分区统计。",
     "zonal_balance": "地块内外像元数、变化分类或共边归属没有对上，未保存分区统计。",
+    "zonal_area": "地块投影面积与影像内覆盖面积无法核对，未保存分区统计。",
     "zonal_id": "按地块统计变化需要明确的地块编号，无法使用临时顺序编号。",
     "zonal_source": ZONAL_SOURCE,
     "zonal_metric": "你要按地块统计什么？要比较前后两期，可以说“按地块统计变化面积”。",

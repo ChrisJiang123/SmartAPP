@@ -346,11 +346,19 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
                     <table v-if="current.analysis==='change' && current.zonal" class="zonal">
-                      <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th><th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
+                      <caption v-if="current.zonal.inside&&current.zonal.outside">{{t.zoneBalance(current.width*current.height,current.zonal.inside.pixels,current.zonal.outside.pixels)}} · {{t.gridCovered}} {{t.gridRate(current.zonal.inside.gridPercent,current.zonal.inside.extent)}}</caption>
+                      <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th>
+                        <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>
+                        <th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
                       <tbody @mouseleave="parcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
                         :class="{focused:row.id===parcelId}" @mouseenter="parcelId=row.id">
                         <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
-                        <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid?Number(row.area.toPrecision(9)):'—'}}</td>
+                        <template v-if="current.zonal.inside">
+                          <td>{{t.gridRate(row.gridPercent,row.extent)}}</td>
+                          <td>{{t.gridRate(row.validPercent??undefined)}}</td>
+                          <td>{{t.gridRate(row.changedPercent??undefined)}}</td>
+                        </template>
+                        <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
                     </table>
                     <table><tbody>

@@ -1,5 +1,7 @@
 """Assign pixel centres to disjoint parcels, with deterministic ownership on boundaries."""
 
+import math
+
 import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
@@ -14,6 +16,43 @@ from sa_data.parcel_geometry import overlap
 from sa_data.parcels import parse, project
 
 FIELDS = ("stable", "increase", "decrease", "beforeInvalid", "afterInvalid", "bothInvalid")
+
+
+def _summary(values: list[int], pixel_area: float, shared: int) -> Json:
+    row: Json = dict(zip(FIELDS, values, strict=True))
+    pixels = sum(values)
+    valid = sum(values[:3])
+    changed = values[1] + values[2]
+    row.update(
+        pixels=pixels,
+        valid=valid,
+        nodata=pixels - valid,
+        changed=changed,
+        shared=shared,
+        area=changed * pixel_area if valid else None,
+        validPercent=round(100 * valid / pixels, 6) if pixels else None,
+        changedPercent=round(100 * changed / valid, 6) if valid else None,
+    )
+    return row
+
+
+def _areas(total: float, covered: float, extent: str) -> Json:
+    # The archival zonal._area_stats check addresses overlay roundoff, not survey accuracy.
+    if (
+        not math.isfinite(total)
+        or total <= 0
+        or not math.isfinite(covered)
+        or covered < 0
+        or (covered > total and not math.isclose(covered, total, rel_tol=1e-9))
+    ):
+        raise Issue("zonal_area")
+    covered = min(total, covered)
+    return {
+        "extent": extent,
+        "gridArea": covered,
+        "parcelArea": total,
+        "gridPercent": round(100 * covered / total, 6),
+    }
 
 
 class Zonal:
@@ -123,23 +162,19 @@ class Zonal:
         results = []
         parcels = []
         for i, key in enumerate(["", *self.keys]):
-            row = dict(zip(FIELDS, self.counts[i].tolist(), strict=True))
-            count = sum(row.values())
-            valid = sum(row[k] for k in FIELDS[:3])
-            changed = row["increase"] + row["decrease"]
-            row.update(
-                pixels=count,
-                valid=valid,
-                changed=changed,
-                shared=int(self.shared[i]),
-                area=changed * stats["pixelArea"],
-            )
+            row = _summary(self.counts[i].tolist(), stats["pixelArea"], int(self.shared[i]))
+            count, valid = row["pixels"], row["valid"]
             if not i:
                 outside = row
                 continue
             poly = self.shapes[i - 1]
-            clipped = self.frame.intersection(poly)
+            full = self.frame.covers(poly)
+            clipped = poly if full else self.frame.intersection(poly)
             overlap = float(clipped.area)
+            extent = "full" if full else "partial" if overlap > 0 else "outside"
+            row.update(_areas(float(poly.area), overlap, extent))
+            if not overlap and (count or self.centres[i]):
+                raise Issue("zonal_balance")
             if overlap:
                 # A multipolygon may touch the grid along a line on a second island.
                 if clipped.geom_type == "GeometryCollection":
@@ -156,10 +191,21 @@ class Zonal:
                 if overlap > 0
                 else "outside_grid"
             )
-            results.append(
-                {"id": key, "status": status, "gridArea": overlap, "parcelArea": poly.area, **row}
+            results.append({"id": key, "status": status, **row})
+        extents = {r["extent"] for r in results}
+        inside = _summary(
+            self.counts[1:].sum(axis=0).tolist(), stats["pixelArea"], int(self.shared.sum())
+        )
+        inside.update(
+            _areas(
+                math.fsum(r["parcelArea"] for r in results),
+                math.fsum(r["gridArea"] for r in results),
+                next(iter(extents)) if len(extents) == 1 else "partial",
             )
+        )
         return {
+            "partial": sum(r["extent"] == "partial" for r in results),
+            "inside": inside,
             "rows": results,
             "parcels": parcels,
             "outside": outside,
@@ -183,3 +229,39 @@ def csv_rows(zones: Json) -> bytes:
         "area",
     ]
     return csv_bytes(columns, ([row[k] for k in columns] for row in zones["rows"]))
+
+
+def balance_rows(zones: Json) -> bytes:
+    # Preserve the archive's complete ledger without mixing a subtotal into the rows.
+    names = {
+        "pixels": "pixels",
+        "valid": "valid",
+        "nodata": "nodata",
+        "stable": "stable",
+        "increase": "increase",
+        "decrease": "decrease",
+        "before_only_invalid": "beforeInvalid",
+        "after_only_invalid": "afterInvalid",
+        "both_invalid": "bothInvalid",
+        "changed": "changed",
+        "changed_area_m2": "area",
+        "changed_percent": "changedPercent",
+        "shared_center_pixels": "shared",
+        "coverage_status": "status",
+        "grid_extent": "extent",
+        "parcel_area_m2": "parcelArea",
+        "in_grid_area_m2": "gridArea",
+        "grid_coverage_percent": "gridPercent",
+        "valid_pixel_percent": "validPercent",
+    }
+    return csv_bytes(
+        ["zone_type", "parcel_id", *names],
+        (
+            [
+                "parcel" if "id" in row else "outside",
+                row.get("id"),
+                *(row.get(k) for k in names.values()),
+            ]
+            for row in [*zones["rows"], zones["outside"]]
+        ),
+    )
