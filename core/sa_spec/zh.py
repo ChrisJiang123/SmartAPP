@@ -63,6 +63,13 @@ NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射�
 NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，请复核定标。"
 NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
 INSPECT_STEPS = ["读取图层和空间参考", "检查坐标、几何与属性"]
+ORIGIN_METRIC = "根据输入图层的坐标系和范围选取米制计算投影。"
+ORIGIN_UNIT = "距离统一换算为米，原始单位见半径引文。"
+GIS_DEFAULTS: dict[str, tuple[str | bool, str]] = {
+    "side": ("all", "未限定方向，检查全部地块。"),
+    "shared_crs": (False, "未要求原始与计算坐标系共用一个声明。"),
+    "export_uncovered": (False, "未要求单独导出未覆盖面。"),
+}
 ORIGIN_TITLE = "使用命令的默认标题。"
 ORIGIN_POINT_LAYER = "读取原始点图层的坐标系声明。"
 ORIGIN_PREFIX = "未指定带号，按三度带命令默认不加带号。"

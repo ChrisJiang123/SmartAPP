@@ -6,10 +6,14 @@ defineProps<{rows:HistoryNode[]}>()
 defineEmits<{open:[version:number]; resize:[]}>()
 
 function displayOrigin(key:string, value:string|number|boolean){
+  if(key==='radius')return value+' '+t.m
+  if(key==='unit'&&value==='m')return t.m
+  if(key==='side'&&(value==='east'||value==='west'||value==='all'))return t[value]
+  if(key==='sites_format'&&value==='csv')return 'CSV'
   if(key==='meridian')return value+'°'
   if(typeof value==='boolean')return value?t.yes:t.no
   if(key==='variant'&&Object.hasOwn(t.spatialModels,value))return t.spatialModels[value as keyof typeof t.spatialModels]
-  return ['source','sourceCrs','target','epsg','target_epsg'].includes(key)?'EPSG:'+value:value
+  return ['source','sourceCrs','target','epsg','target_epsg','calculationCrs'].includes(key)?'EPSG:'+value:value
 }
 function parameters(node:HistoryNode) {
   const q=node.params
@@ -37,7 +41,7 @@ function parameters(node:HistoryNode) {
       <details class="origins" v-if="row.origins" @toggle="$emit('resize')">
         <summary data-control="step_toggle">{{t.originTitle}}</summary>
         <div v-for="(item,key) in row.origins" :key="key" class="file">
-          <strong>{{t.originKeys[key]||key}} · {{displayOrigin(String(key),item.value)}}</strong>
+          <strong>{{row.params.radius!=null&&key==='epsg'?t.originKeys.calculationCrs:row.params.radius!=null&&key==='source'?t.originalCrs:t.originKeys[key]||key}} · {{displayOrigin(String(key),item.value)}}</strong>
           <span> · {{t.originSource[item.source]}}</span>
           <p v-if="item.turn">{{t.turnNumber(item.turn)}}　“{{item.quote}}”</p>
           <p v-else>{{item.reason}}</p>

@@ -12,7 +12,8 @@ import numpy as np
 import tifffile as tif
 from pyproj import Transformer
 from sa_agent.work import Service
-from sa_spec.models import File
+from sa_spec.models import File, Issue
+from sa_spec.provenance import resolved_params, verify_origins
 from sa_tools.project import Project
 from test_csv_points import table
 from test_gis import layer
@@ -86,7 +87,7 @@ def make(e):
     return files
 
 
-def one(r, app):
+def one(r, app, origins=None):
     e = r["expect"]
     k = app.db.create()
     files = make(e)
@@ -105,6 +106,15 @@ def one(r, app):
         return "no-result"
     if any(c["query"].get(k) != v for k, v in q.items()):
         return "wrong-params"
+    if origins is not None:
+        records = c.get("origins", {})
+        try:
+            verify_origins(records, resolved_params(c), state["entries"])
+        except Issue:
+            return "invalid-origin"
+        origins.update(v["source"] for v in records.values())
+        if any(v["source"] == "unknown" for v in records.values()):
+            return "missing-origin"
     g = e["goal"]
     if g == "survey" and (c["stats"]["checkRmse"] > 1e-9 or c["stats"]["checkHeight"] > 1e-9):
         return "survey-diff"
@@ -134,6 +144,7 @@ def main():
             print(json.dumps(first, ensure_ascii=False))
             return 1
         counts = collections.Counter()
+        origins = collections.Counter()
         failed = []
         followups = 0
         with tempfile.TemporaryDirectory() as tmp:
@@ -142,7 +153,7 @@ def main():
                 if not line.strip():
                     continue
                 case = json.loads(line)
-                outcome = one(case, app)
+                outcome = one(case, app, origins)
                 counts[outcome] += 1
                 followups += int(case["expect"]["behavior"] == "ask")
                 if outcome not in ("completed", "blocked"):
@@ -153,6 +164,7 @@ def main():
                     "total": first["total"],
                     "counts": counts,
                     "followups": followups,
+                    "origins": origins,
                     "failedLines": failed,
                 }
             )

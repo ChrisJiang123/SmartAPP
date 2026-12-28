@@ -22,10 +22,11 @@ from sa_spec.models import (
     WebQuery,
     ZonalQuery,
 )
-from sa_spec.provenance import verify_origins
+from sa_spec.provenance import resolved_params, verify_origins
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
+from sa_agent.gis_origins import gis_origins
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.origins import complete_origins
 from sa_agent.projection_origins import projection_origins, projection_proof
@@ -290,6 +291,36 @@ class Service:
                 if any(f.name.lower().endswith(".shp") for f in attached):
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
+            if plan.action in ("ask_grid", "query", "buffer"):
+                prior = (
+                    last.get("pendingOrigins", {})
+                    if state["pending"] and (not job.files or retrying)
+                    else current.get("origins", {})
+                    if current
+                    and current.get("analysis") in ("near", "buffer")
+                    and not job.files
+                    and not plan.example
+                    else {}
+                )
+                if not prior and not plan.example and (not job.files or retrying):
+                    legacy = (
+                        last.get("bufferRequest", plan.query if retrying else {})
+                        if state["pending"]
+                        else previous or {}
+                    )
+                    if "radius" in legacy or last.get("bufferRequest"):
+                        prior = {
+                            k: {"source": "unknown", "reason": zh.ORIGIN_LEGACY, "value": v}
+                            for k, v in legacy.items()
+                            if v is not None
+                        }
+                origins = gis_origins(
+                    plan.query,
+                    [] if retrying else job.words,
+                    prior,
+                    [*state["entries"], entry],
+                    defaulted=plan.defaulted,
+                )
             if plan.action in ("ask_zonal", "change") or (
                 plan.action == "rename"
                 and current
@@ -563,7 +594,11 @@ class Service:
                     else ("radius",)
                 )
                 key_missing = next(k for k in keys if k not in plan.query)
-                entry.update(answer=zh.GRID_QUESTIONS[key_missing], bufferRequest=plan.query)
+                entry.update(
+                    answer=zh.GRID_QUESTIONS[key_missing],
+                    bufferRequest=plan.query,
+                    pendingOrigins=origins,
+                )
                 if (
                     key_missing == "epsg"
                     and plan.query.get("source") in (4490, 4326)
@@ -638,14 +673,15 @@ class Service:
                         else Query
                     )
                     out["query"] = model.model_validate(plan.query).model_dump(
-                        exclude_unset=out.get("analysis") == "ndvi"
+                        exclude_unset=out.get("analysis") == "ndvi",
+                        exclude_none=out.get("analysis") == "buffer",
                     )
                     if out.get("analysis") in ("change", "ndvi", "survey"):
                         out["origins"] = complete_origins(
                             out, plan.query, origins, current, [*state["entries"], entry]
                         )
-                    if out.get("analysis") == "projection":
-                        params = out["query"] | {"sourceCrs": out["sourceCrs"]}
+                    if out.get("analysis") in ("projection", "near", "buffer"):
+                        params = resolved_params(out)
                         origins = request_origins(
                             params,
                             job.words,
@@ -718,6 +754,9 @@ class Service:
                     is_buffer = plan.action == "buffer"
                     response = command("gis.buffer" if is_buffer else "gis.near", plan.query, files)
                     out = response.result
+                    out["origins"] = gis_origins(
+                        resolved_params(out), [], origins, [*state["entries"], entry]
+                    )
                     notices = response.notices
                     if plan.defaulted:
                         notices.insert(0, zh.DEFAULT_DISTANCE)
@@ -807,6 +846,7 @@ class Service:
                 opts.update(pending=True)
             if state["pending"] and last.get("bufferRequest") and not job.files:
                 entry["bufferRequest"] = last["bufferRequest"]
+                entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 if last.get("radiusOptions"):
                     entry["radiusOptions"] = last["radiusOptions"]
                     entry["options"] = last.get("options", [])
