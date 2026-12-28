@@ -37,6 +37,7 @@ def group_files(files: list[File]) -> list[tuple[str, list[File]]]:
                         ".json": "geojson",
                         ".geojson": "geojson",
                         ".csv": "csv",
+                        ".gpkg": "gpkg",
                     }.get(ext, "unknown"),
                     [file],
                 )
@@ -97,6 +98,8 @@ def inspect_group(kind: str, files: list[File]) -> Json:
 
 
 def describe(layer: Json) -> str:
+    if layer["format"] == "gpkg" and "summary" in layer:
+        return str(layer["summary"])
     label = zh.ATTACHMENT_TYPES[layer["format"]]
     parts = [label]
     if "count" in layer:

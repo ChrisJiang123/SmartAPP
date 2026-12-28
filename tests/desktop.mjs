@@ -57,7 +57,7 @@ async function ready(version){
 async function drag(items){
   await page.locator('main').evaluate((root,data)=>{
     const transfer=new DataTransfer()
-    for(const file of data)transfer.items.add(new File([/\.(shp|dbf|shx|prj|cpg|zip|tiff?)$/i.test(file.name)?Uint8Array.from(atob(file.content),c=>c.charCodeAt(0)):file.content],file.name,{type:'application/geo+json'}))
+    for(const file of data)transfer.items.add(new File([/\.(shp|dbf|shx|prj|cpg|zip|gpkg|tiff?)$/i.test(file.name)?Uint8Array.from(atob(file.content),c=>c.charCodeAt(0)):file.content],file.name,{type:'application/geo+json'}))
     for(const type of ['dragover','drop'])root.dispatchEvent(new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true}))
   },items)
   await page.locator('.attachments button').nth(items.length-1).waitFor()
@@ -549,6 +549,19 @@ try{
   await page.locator('.mapname').filter({hasText:'EPSG:4326'}).waitFor()
   assert.match(await readCsv(),/"01","153","-33","EPSG:4326","EPSG:4326"/)
   checks.push({utmSuggestion:32756,hemisphere:'S',originalRestored:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  const gpkgFixture=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys;sys.path.insert(0,'tests');from test_geopackage import package;print(package().model_dump_json())"],{env,encoding:'utf8'}))
+  await drag([gpkgFixture])
+  await page.locator('.overview').filter({hasText:'1 个矢量图层'}).waitFor()
+  await say('查看图层')
+  await page.locator('.response > p').filter({hasText:'未读取要素'}).waitFor()
+  await page.getByText('检查记录').click()
+  assert.match(await page.locator('details.step').innerText(),/uncovered.*MULTIPOLYGON.*EPSG:4547.*parcel_id/)
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('gpkg-catalog')
+  checks.push({gpkgCatalog:true,readOnlyDirectory:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const malformed='{"type":"FeatureCollection","features":[],"features":[]}'

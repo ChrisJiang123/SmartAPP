@@ -55,7 +55,7 @@ const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase
 const parcelId=ref<string>()
 const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length===2)
 const hint=computed(()=>busy.value?t.steer:paired.value?(files.value.length===2?t.pairHint:t.zonalHint):current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===3857?t.webHint:t.utmZone(current.value.crs)?t.utmHint:current.value.crs===4326?(t.utmZone(current.value.sourceCrs)?t.utmGeoHint:t.webGeoHint):current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
-const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
+const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|gpkg|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
 const clock=ref(Date.now())
@@ -397,7 +397,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
         </div>
         <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
-          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
+          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.gpkg,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
           <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>

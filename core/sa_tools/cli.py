@@ -30,7 +30,7 @@ def run(args: argparse.Namespace) -> Json:
         else 2
         if args.sample
         else sum(
-            p.suffix.lower() in (".shp", ".geojson", ".json", ".csv", ".tif", ".tiff")
+            p.suffix.lower() in (".shp", ".geojson", ".json", ".csv", ".tif", ".tiff", ".gpkg")
             for p in args.input
         )
     )
@@ -70,7 +70,7 @@ def run(args: argparse.Namespace) -> Json:
                     )
                 )
                 continue
-            if path.suffix.lower() in SUFFIXES or path.suffix.lower() in (".tif", ".tiff"):
+            if path.suffix.lower() in SUFFIXES or path.suffix.lower() in (".tif", ".tiff", ".gpkg"):
                 files.append(
                     File(
                         name=path.name,

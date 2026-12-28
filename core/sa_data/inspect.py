@@ -11,6 +11,7 @@ from sa_spec.models import BandQuery, CoordinateIssue, DetailedIssue, File, Issu
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
 from sa_data.bands import band_report, open_scene
+from sa_data.geopackage import overview
 from sa_data.ndvi import grid
 from sa_data.parcels import check_source, overlaps, parse
 
@@ -51,6 +52,8 @@ def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
 
 
 def examine(file: File) -> Json:
+    if file.name.lower().endswith(".gpkg"):
+        return overview(file)
     report: Json = {"name": file.name, "issues": []}
     issues: list[str] = report["issues"]
     try:
@@ -109,6 +112,8 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     notes = []
     for layer in layers:
         prefix = layer["name"]
+        if layer.get("summary"):
+            prefix += " · " + layer["summary"]
         if "crs" in layer:
             prefix += zh.LAYER.format(
                 count=layer["count"],
@@ -123,8 +128,11 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
         if "detail" in layer:
             notes.append(layer["detail"])
         notes.extend(zh.ERRORS[c] for c in layer["issues"] if c != "crs" or "detail" not in layer)
+    result: Json = {"issues": issues, "layers": layers}
+    if any("summary" in value for value in layers):
+        result["summary"] = notes[0] if len(layers) == 1 else zh.GPKG_CHECKED
     return Reply(
         outcome="unchanged",
-        result={"issues": issues, "layers": layers},
+        result=result,
         notices=list(dict.fromkeys(notes)),
     )

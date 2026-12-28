@@ -31,6 +31,7 @@ def fingerprint(files: list[File]) -> list[Json]:
             ".csv",
             ".tif",
             ".tiff",
+            ".gpkg",
         }:
             try:
                 data = base64.b64decode(data, validate=True)

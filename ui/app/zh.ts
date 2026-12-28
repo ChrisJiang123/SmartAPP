@@ -56,7 +56,7 @@ export const t={
   suggestions:['用示例数据试试','示例只算东边','示例改成 800 米'],
   inspect:['这份数据有什么问题','这批坐标转成 2000 三度带 114 度'],attached:['离水源 500 米以内的地块有哪些','我要那个缓冲区分析','只算东边 800 米以内的地块'],
   menu:'对话列表',newChat:'新对话',recent:'最近的对话',search:'搜索对话',empty:'还没有对话',
-  edit:'改这句话',attach:'添加 TIFF 影像、CSV 点表、GeoJSON 或同名 SHP 文件组',send:'发送',stop:'停止',input:'说说你要什么',
+  edit:'改这句话',attach:'添加 TIFF 影像、CSV 点表、GeoJSON、GeoPackage 或同名 SHP 文件组',send:'发送',stop:'停止',input:'说说你要什么',
   nameCollision:(name:string)=>'“'+name+'”有重名文件。请分开添加，这次拖入的文件还未加入。',
   unknownFile:(name:string)=>'暂时无法读取“'+name+'”。请单独添加支持的文件，这次拖入的文件还未加入。',
   emptyFile:(name:string)=>'“'+name+'”是空文件。请检查后重新添加。',
@@ -64,7 +64,7 @@ export const t={
   sceneOrder:'文件夹里无法核对影像时相。请按前期、后期顺序分别添加两幅 TIFF。',
   splitShape:'同一组 SHP 文件分散在不同目录。请把同名文件放在一起再拖入。',
   readOverview:'正在本机识别数据…',summaryFail:'未能读取附件摘要，可以继续输入或重试。',
-  drop:'拖入文件或文件夹，支持 ZIP、TIFF、CSV、GeoJSON 和 SHP 文件组',fileError:'请添加 TIFF、CSV、UTF-8 的 GeoJSON、同名 SHP 文件组或包含上述数据的 ZIP。',clear:'移除',
+  drop:'拖入文件或文件夹，支持 ZIP、TIFF、CSV、GeoJSON、GeoPackage 和 SHP 文件组',fileError:'请添加 TIFF、CSV、GeoPackage、UTF-8 的 GeoJSON、同名 SHP 文件组或包含上述数据的 ZIP。',clear:'移除',
   fail:'连接中断了，请稍后再试。',status:'正在理解你的要求…',inspection:'检查记录',check:'查看计算过程',steps:'正在',
   version:(n:number)=>'第 '+n+' 版',summary:(n:number)=>n+' 个地块',open:'打开',export:'导出表格',
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',
@@ -89,5 +89,5 @@ export const t={
   operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
-  east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'
+  east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON、GeoPackage 或 SHP 文件组。按 Esc 可清空附件。'
 }

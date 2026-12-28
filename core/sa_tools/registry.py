@@ -7,6 +7,7 @@ from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
+from sa_data.geopackage import catalog
 from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
@@ -25,6 +26,7 @@ from sa_spec.models import (
     DetailedIssue,
     File,
     GeographicQuery,
+    GpkgQuery,
     HelmertQuery,
     Issue,
     Json,
@@ -175,6 +177,15 @@ COMMANDS: dict[str, Command[Any]] = {
         ("zip", "file"),
         tuple(range(1, MAX_FILES + 1)),
     ),
+    "data.gpkg_catalog": Command(
+        "地块图层目录",
+        "只读核对 GeoPackage 图层登记、坐标系与候选编号字段。不会查询要素行。",
+        catalog,
+        GpkgQuery,
+        False,
+        ("gpkg",),
+        (1,),
+    ),
     "data.summary": Command(
         "附件摘要",
         "只读识别图层、影像网格和测量点表，列出坐标范围与待核对信息。",
@@ -312,6 +323,7 @@ def execute(
             return reply
         if command in {
             "data.summary",
+            "data.gpkg_catalog",
             "rs.bands",
             "rs.ndvi",
             "rs.change",

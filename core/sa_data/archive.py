@@ -20,7 +20,7 @@ from sa_data.shp import SUFFIXES
 BUDGET = MAX_BLOCK
 RASTERS = {".tif", ".tiff"}
 TEXT = {".geojson", ".json"}
-SUPPORTED = SUFFIXES | TEXT | RASTERS | {".csv"}
+SUPPORTED = SUFFIXES | TEXT | RASTERS | {".csv", ".gpkg"}
 
 
 def check_member(member: ZipInfo) -> PurePosixPath:

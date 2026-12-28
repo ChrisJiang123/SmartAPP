@@ -35,6 +35,10 @@ class BandQuery(Strict):
     nir_band: int | None = Field(default=None, gt=0)
 
 
+class GpkgQuery(Strict):
+    source: int | None = Field(default=None, gt=0, le=99999)
+
+
 class LineageQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
 

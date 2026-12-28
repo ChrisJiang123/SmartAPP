@@ -180,6 +180,7 @@ ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
 ATTACHMENT_TYPES = {
     "tiff": "TIFF",
     "geojson": "GeoJSON",
+    "gpkg": "GeoPackage",
     "csv": "CSV 点表",
     "shp": "SHP",
     "survey": "CSV 同名点",
@@ -278,6 +279,8 @@ ERRORS = {
     "json": "文件读不出来。请检查是不是 UTF-8 编码的 GeoJSON 要素集合。",
     "geometry": "坐标或边界有问题。请检查是否为有效、闭合的二维几何，东坐标在前。",
     "overlap": "地块相互重叠，合计会重复。请核对边界后再试。",
+    "gpkg_input": "地块文件无法读取。请核对 GeoPackage 目录和文件是否完整。",
+    "gpkg_layer": "部分图层不符合地块面要求，请在检查记录中核对。",
     "gpkg": "未能校验导出的未覆盖面，请核对原始地块边界。",
     "sites_format": "这条指令要求 CSV 点表，请同时提供一份 CSV 点表和一份地块图层。",
     "metric_required": "缓冲分析需要以米为单位的计算投影，请核对目标 EPSG 编号。",
@@ -302,6 +305,37 @@ ERRORS = {
 SAMPLE = "用示例数据试试"
 UNCOVERED = "未覆盖图层含 {count} 个地块，可导出为 GeoPackage。"
 UNCOVERED_EMPTY = "全部地块均已覆盖，导出的未覆盖图层为空。"
+GPKG_NAME = "图层、字段或类型名称为空、过长或包含控制字符。"
+GPKG_COLUMNS = "无法读取字段或单层列数超过 {MAX_FIELDS}。"
+GPKG_NO_CRS = "坐标参考记录缺失或重复。"
+GPKG_NO_EPSG = "缺少可核验的 EPSG 标识。"
+GPKG_MISMATCH = "坐标系定义与 EPSG 标识不一致。"
+GPKG_UNVERIFIED = "缺少可核验的坐标系定义。"
+GPKG_UNKNOWN_CRS = "无法解析 EPSG 或坐标系定义。"
+GPKG_TABLE = "缺少对应的普通要素表。"
+GPKG_REGISTRATION = "几何列登记缺失或重复。"
+GPKG_POLYGON = "地块仅接受 Polygon 或 MultiPolygon。"
+GPKG_XY = "地块要求纯二维 XY，不能含 Z 或 M 维声明。"
+GPKG_GEOMETRY_COLUMN = "几何列名称或实际声明类型与登记不符。"
+GPKG_PRIMARY = "缺少唯一的整数主键。"
+GPKG_UNSPECIFIED = "未声明"
+GPKG_SRS_ID = "目录和几何列的坐标参考编号不一致。"
+GPKG_SOURCE = "与当前方案源 EPSG:{source} 不一致。"
+GPKG_EXTENT = "登记范围不完整或坐标顺序异常。"
+GPKG_DIRECTORY = "缺少 GeoPackage 矢量目录表。"
+GPKG_EMPTY = "没有已登记的矢量图层，请选择包含地块面的 GeoPackage。"
+GPKG_LAYER_LIMIT = "单次最多核对 {MAX_LAYERS} 个矢量图层。"
+GPKG_DUPLICATE = "矢量图层重复登记，请重新导出。"
+GPKG_FILE = "请提供独立、完整的 .gpkg 文件。"
+GPKG_PAGE = "文件页不完整或页大小无效，请重新导出。"
+GPKG_SIZE = "文件长度与登记页数不符，请重新导出。"
+GPKG_WAL = "请关闭写入并导出独立 GeoPackage，不支持依赖 WAL 的文件。"
+GPKG_BUDGET = "目录损坏、不完整或超出读取预算，请重新导出标准 GeoPackage。"
+GPKG_CHECKED = "已检查附件，GeoPackage 仅核对图层目录，未读取要素。"
+GPKG_LIMIT = "此文件超过单次内存读取上限 64 MiB。"
+GPKG_UNSUPPORTED = "暂不支持这个图层的坐标系。"
+GPKG_FIELDS = "可用编号字段 {fields}"
+GPKG_SUMMARY = "GeoPackage 有 {count} 个矢量图层，{candidates} 个符合地块面目录要求。仅核对目录，未读取要素。"
 GPKG_NOTE = (
     "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )

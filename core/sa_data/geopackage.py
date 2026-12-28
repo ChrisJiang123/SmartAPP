@@ -1,0 +1,313 @@
+"""Read GeoPackage metadata in an isolated in-memory SQLite database."""
+
+import base64
+import hashlib
+import math
+import re
+import sqlite3
+from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
+from typing import NotRequired, TypedDict
+
+from pyproj import CRS
+from pyproj.exceptions import CRSError
+from sa_crs.plane import to_geo
+from sa_spec import zh
+from sa_spec.models import DetailedIssue, File, GpkgQuery, Issue, Json, Reply
+
+from sa_data.bands import MAX_BLOCK
+
+
+class Problem(DetailedIssue):
+    def __init__(self, notice: str):
+        super().__init__("gpkg_input", notice)
+
+
+MAX_LAYERS = 64
+MAX_FIELDS = 256
+CORE = {"gpkg_contents", "gpkg_geometry_columns", "gpkg_spatial_ref_sys"}
+
+
+class FieldInfo(TypedDict):
+    name: str
+    type: str
+    primary: bool
+
+
+class LayerInfo(TypedDict):
+    """未通过登记检查的图层也要返回名称和问题，供用户重新选择。"""
+
+    name: str
+    geometry: str | None
+    column: str | None
+    epsg: int | None
+    fields: list[FieldInfo]
+    extent: list[float] | None
+    issues: list[str]
+    srs_id: NotRequired[int | None]
+    id_fields: NotRequired[list[str]]
+
+
+class Catalog(TypedDict):
+    sha256: str
+    source: int | None
+    layers: list[LayerInfo]
+    candidates: int
+
+
+def _name(value: object) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 256 or not value.isprintable():
+        raise Problem(zh.GPKG_NAME)
+    return value
+
+
+def _columns(db: sqlite3.Connection, table: str) -> list[sqlite3.Row]:
+    rows = db.execute(
+        "SELECT name,type,pk,hidden FROM pragma_table_xinfo(?, 'main') LIMIT ?",
+        (table, MAX_FIELDS + 1),
+    ).fetchall()
+    if not rows or len(rows) > MAX_FIELDS:
+        raise Problem(zh.GPKG_COLUMNS.format(MAX_FIELDS=MAX_FIELDS))
+    return rows
+
+
+def _crs(db: sqlite3.Connection, srs_id: int, has_wkt2: bool) -> tuple[int | None, str | None]:
+    # srs_id 是文件内键，不能直接当作 EPSG 代码。
+    fields = "organization, organization_coordsys_id, definition"
+    if has_wkt2:
+        fields += ", definition_12_063"
+    refs = db.execute(
+        f"SELECT {fields} FROM gpkg_spatial_ref_sys WHERE srs_id=? LIMIT 2", (srs_id,)
+    ).fetchall()
+    if len(refs) != 1:
+        return None, zh.GPKG_NO_CRS
+    authority, code, *definitions = refs[0]
+    if str(authority).upper() != "EPSG" or type(code) is not int or not 1000 <= code <= 999999:
+        return None, zh.GPKG_NO_EPSG
+    try:
+        crs = CRS.from_epsg(code)
+        valid = False
+        for wkt in definitions:
+            if wkt is None or (isinstance(wkt, str) and wkt.strip().lower() in ("", "undefined")):
+                continue
+            if (
+                not isinstance(wkt, str)
+                or len(wkt) > 65536
+                # GDAL WKT1 omits projected axis order for some CGCS2000 strips.
+                # Accept that precise registry encoding, never an EPSG string alone.
+                or (
+                    wkt != crs.to_wkt(version="WKT1_GDAL")
+                    and not CRS.from_wkt(wkt).equals(crs, ignore_axis_order=True)
+                )
+            ):
+                return code, zh.GPKG_MISMATCH
+            valid = True
+        if not valid:
+            return code, zh.GPKG_UNVERIFIED
+    except CRSError:
+        return code, zh.GPKG_UNKNOWN_CRS
+    try:
+        to_geo(code)
+    except Issue:
+        return code, zh.GPKG_UNSUPPORTED
+    return code, None
+
+
+def _layer(
+    db: sqlite3.Connection, tables: set[str], entry: sqlite3.Row, source: int | None, has_wkt2: bool
+) -> LayerInfo:
+    name = _name(entry["table_name"])
+    issues: list[str] = []
+    result: LayerInfo = {
+        "name": name,
+        "geometry": None,
+        "column": None,
+        "epsg": None,
+        "fields": [],
+        "extent": None,
+        "issues": issues,
+    }
+    if name not in tables or name.lower().startswith(("gpkg_", "sqlite_")):
+        issues.append(zh.GPKG_TABLE)
+        return result
+    registrations = db.execute(
+        "SELECT column_name,geometry_type_name,srs_id,z,m FROM gpkg_geometry_columns WHERE table_name=? LIMIT 2",
+        (name,),
+    ).fetchall()
+    if len(registrations) != 1:
+        issues.append(zh.GPKG_REGISTRATION)
+        return result
+    geom, kind, srs, z, m = registrations[0]
+    geom = _name(geom)
+    kind = _name(kind).upper()
+    result["geometry"] = kind
+    result["column"] = geom
+    result["srs_id"] = srs if type(srs) is int else None
+    if kind not in {"POLYGON", "MULTIPOLYGON"}:
+        issues.append(zh.GPKG_POLYGON)
+    if (z, m) != (0, 0):
+        issues.append(zh.GPKG_XY)
+    columns = _columns(db, name)
+    if not any(c["name"] == geom and c["type"].upper() == kind and not c["hidden"] for c in columns):
+        issues.append(zh.GPKG_GEOMETRY_COLUMN)
+    keys = [c for c in columns if c["pk"]]
+    if len(keys) != 1 or keys[0]["type"].upper() != "INTEGER":
+        issues.append(zh.GPKG_PRIMARY)
+    for c in columns:
+        if c["name"] != geom and not c["hidden"]:
+            result["fields"].append(
+                {
+                    "name": _name(c["name"]),
+                    "type": _name(c["type"] or zh.GPKG_UNSPECIFIED),
+                    "primary": bool(c["pk"]),
+                }
+            )
+    result["id_fields"] = [
+        f["name"]
+        for f in result["fields"]
+        if re.fullmatch(r"TEXT(?:\(\d+\))?|TINYINT|SMALLINT|MEDIUMINT|INT|INTEGER", f["type"].upper())
+    ]
+    if type(srs) is not int or entry["srs_id"] != srs:
+        issues.append(zh.GPKG_SRS_ID)
+    else:
+        code, problem = _crs(db, srs, has_wkt2)
+        result["epsg"] = code
+        if problem:
+            issues.append(problem)
+        elif source is not None and code != source:
+            issues.append(zh.GPKG_SOURCE.format(source=source))
+    extent = [entry[x] for x in ("min_x", "min_y", "max_x", "max_y")]
+    if any(x is not None for x in extent):
+        if (
+            not all(isinstance(x, (int, float)) and math.isfinite(x) for x in extent)
+            or extent[0] > extent[2]
+            or extent[1] > extent[3]
+        ):
+            issues.append(zh.GPKG_EXTENT)
+        else:
+            result["extent"] = extent
+    return result
+
+
+def _catalog(db: sqlite3.Connection, source: int | None) -> list[LayerInfo]:
+    tables = {
+        row[0]
+        for row in db.execute(
+            "SELECT name FROM main.sqlite_schema WHERE type='table' AND upper(sql) LIKE 'CREATE TABLE %'"
+        )
+    }
+    if not CORE.issubset(tables):
+        raise Problem(zh.GPKG_DIRECTORY)
+    has_wkt2 = any(c["name"] == "definition_12_063" for c in _columns(db, "gpkg_spatial_ref_sys"))
+    rows = db.execute(
+        """SELECT table_name,srs_id,min_x,min_y,max_x,max_y FROM gpkg_contents
+        WHERE data_type='features' ORDER BY table_name LIMIT ?""",
+        (MAX_LAYERS + 1,),
+    ).fetchall()
+    if not rows:
+        raise Problem(zh.GPKG_EMPTY)
+    if len(rows) > MAX_LAYERS:
+        raise Problem(zh.GPKG_LAYER_LIMIT.format(MAX_LAYERS=MAX_LAYERS))
+    if len({_name(r["table_name"]).casefold() for r in rows}) != len(rows):
+        raise Problem(zh.GPKG_DUPLICATE)
+    return [_layer(db, tables, row, source, has_wkt2) for row in rows]
+
+
+@contextmanager
+def _open(raw: bytes) -> Iterator[sqlite3.Connection]:
+    if raw[:16] != b"SQLite format 3\x00" or raw[68:72] != b"GPKG":
+        raise Problem(zh.GPKG_FILE)
+    page_size = int.from_bytes(raw[16:18], "big")
+    if page_size == 1:
+        page_size = 65536
+    if page_size < 512 or page_size & (page_size - 1) or len(raw) % page_size:
+        raise Problem(zh.GPKG_PAGE)
+    pages = int.from_bytes(raw[28:32], "big")
+    if pages and raw[24:28] == raw[92:96] and pages * page_size != len(raw):
+        raise Problem(zh.GPKG_SIZE)
+    if raw[18:20] != b"\x01\x01":
+        raise Problem(zh.GPKG_WAL)
+    try:
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
+            db.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
+            db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_BLOCK)
+            db.deserialize(raw)
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("PRAGMA query_only=ON")
+            db.execute("PRAGMA temp_store=MEMORY")
+            budget = iter(range(5000))
+            db.set_progress_handler(lambda: next(budget, None) is None, 1000)
+            yield db
+    except (sqlite3.Error, UnicodeError, OverflowError):
+        raise Problem(zh.GPKG_BUDGET) from None
+
+
+def inspect(raw: bytes, source: int | None) -> Catalog:
+    with _open(raw) as db:
+        layers = _catalog(db, source)
+    return {
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "source": source,
+        "layers": layers,
+        "candidates": sum(not item["issues"] for item in layers),
+    }
+
+
+def raw_bytes(file: File) -> bytes:
+    if not file.name.lower().endswith(".gpkg"):
+        raise Issue("files")
+    if len(file.content) > (MAX_BLOCK + 2) // 3 * 4:
+        raise Problem(zh.GPKG_LIMIT)
+    try:
+        data = base64.b64decode(file.content, validate=True)
+    except ValueError as exc:
+        raise Problem(zh.GPKG_FILE) from exc
+    if len(data) > MAX_BLOCK:
+        raise Problem(zh.GPKG_LIMIT)
+    return data
+
+
+def summary(info: Catalog) -> str:
+    return zh.GPKG_SUMMARY.format(count=len(info["layers"]), candidates=info["candidates"])
+
+
+def describe_layer(item: LayerInfo) -> str:
+    parts = [item["name"]]
+    if item["geometry"]:
+        parts.append(item["geometry"])
+    if item["epsg"]:
+        parts.append(f"EPSG:{item['epsg']}")
+    if item["issues"]:
+        parts.extend(item["issues"])
+    elif item.get("id_fields"):
+        parts.append(zh.GPKG_FIELDS.format(fields="、".join(item["id_fields"])))
+    return " · ".join(parts)
+
+
+def overview(file: File) -> Json:
+    try:
+        info = inspect(raw_bytes(file), None)
+    except DetailedIssue as exc:
+        return {"name": file.name, "issues": [str(exc)], "detail": exc.notice}
+    rows = info["layers"]
+    return {
+        "name": file.name,
+        "issues": ["gpkg_layer"] if any(r["issues"] for r in rows) else [],
+        "summary": summary(info),
+        "notes": [describe_layer(r) for r in rows],
+    }
+
+
+def catalog(q: GpkgQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 1:
+        raise Issue("files")
+    step(0)
+    info = inspect(raw_bytes(files[0]), q.source)
+    step(1)
+    return Reply(
+        outcome="unchanged",
+        result={"catalog": info, "summary": summary(info)},
+        notices=[describe_layer(r) for r in info["layers"]],
+    )
