@@ -391,6 +391,13 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                 </details>
                 <details v-else class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
+                  <dl v-if="current.analysis==='buffer'&&current.zoneArea!=null&&current.covered!=null&&current.remaining!=null&&current.outside!=null" class="balance" :aria-label="t.balanceTitle">
+                    <div v-for="key in t.balanceKeys" :key="key">
+                      <dt>{{t.balance[key]}}</dt>
+                      <dd>{{areaValue(current[key])}} {{areaDisplay.unit}}</dd>
+                      <dd v-if="areaDisplay.factor!==1" class="raw">{{Number(current[key]!.toPrecision(10))}} {{t.m2}}</dd>
+                    </div>
+                  </dl>
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
                   <div class="scroll"><table>
                     <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></tr></thead>

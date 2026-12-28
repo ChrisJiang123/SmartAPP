@@ -53,6 +53,11 @@ textarea::placeholder{color:var(--mute)}
 .step,.actions button,.past,.table{font-size:13px}
 .card strong{font-size:15px}.card{gap:12px;padding:12px}
 .response{margin-bottom:32px}
+.balance{display:grid;gap:5px 16px;margin:10px 12px 12px;font-size:12px;line-height:1.5}
+.balance>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.balance dt{color:var(--mute);margin-right:auto}
+.balance dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.balance .raw{font-size:11px;color:var(--mute);min-width:11em}
 .answer{overflow-wrap:anywhere;text-wrap:pretty}
 .answer .quantity{white-space:nowrap;font-variant-numeric:tabular-nums}
 .thumb{width:88px;height:66px}.actions{gap:15px}
