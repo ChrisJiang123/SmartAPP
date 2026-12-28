@@ -22,8 +22,8 @@ export type ChangeMap=Omit<NdviMap,'analysis'|'query'> & {
 type SpatialModel='position_vector'|'coordinate_frame'|'translation_scale'
 export type SurveyMap=Base & {
   analysis:'survey'; hull:number[][]; query:{title:string;epsg:number;datum:string;variant?:SpatialModel;target_epsg?:number}
-  stats:Record<string,number>; fit:Record<string,number|number[]>
-  rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;spatial?:number;horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
+  stats:Record<string,number | null>&{controls:number;checks:number}; fit:Record<string,number|number[]>
+  rows:{id:string;role:'control'|'check';east:number;north:number;deltaE:number;deltaN:number;deltaH:number;spatial?:number;spacePosition?:'control'|'inside'|'boundary'|'outside'|'flat';horizontal:number;outsideM:number;position:'control'|'inside'|'boundary'|'outside'}[]
 }
 export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
   query:{title:string; radius:number; site_label?:string; area_unit?:string; side:'all'|'east'|'west'}

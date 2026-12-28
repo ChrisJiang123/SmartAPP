@@ -94,7 +94,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     const marker=(color:string)=>new CircleStyle({radius:5,fill:new Fill({color}),stroke:new Stroke({color:'white',width:1.5})})
     const check=marker('#278966'),outside=marker('#de6735')
     const source=new VectorSource({features:d.rows.map(row=>new Feature({
-      geometry:new Point([row.east,row.north]),key:row.id,position:'position' in row?row.position:'control'
+      geometry:new Point([row.east,row.north]),key:row.id,position:'position' in row?(row.spacePosition==='outside'?'outside':row.position):'control'
     }))})
     const layer=new VectorLayer({source,declutter:true,style:f=>new Style({
       image:f.get('position')==='control'?waterStyle.getImage()!:f.get('position')==='outside'?outside:check,
@@ -207,7 +207,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </div>
     </div>
     <div class="legend">
-      <template v-if="data.analysis==='survey'"><span><i class="survey-control"></i>{{t.control}}</span><span><i class="survey-check"></i>{{t.checkPoint}}</span><span><i class="survey-outside"></i>{{t.outside}}</span></template>
+      <template v-if="data.analysis==='survey'"><span><i class="survey-control"></i>{{t.control}}</span><span><i class="survey-check"></i>{{t.checkPoint}}</span><span><i class="survey-outside"></i>{{data.stats.spaceOutside!=null?t.spaceLegend:t.outside}}</span></template>
       <template v-else-if="data.analysis==='change'">
         <span><i class="increase"></i>{{t.changeFields.increase}}</span>
         <span><i class="decrease"></i>{{t.changeFields.decrease}}</span>

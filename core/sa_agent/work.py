@@ -599,8 +599,13 @@ class Service:
                         if "variant" in plan.query
                         else zh.SURVEY_SUMMARY.format(**out["stats"])
                     )
-                    if out["stats"]["outside"]:
-                        entry["answer"] += response.notices[-1]
+                    stats = out["stats"]
+                    if "spaceOutside" in stats:
+                        entry["answer"] += zh.spatial_scope(stats["outside"], stats["spaceOutside"])
+                    elif stats["outside"]:
+                        entry["answer"] += zh.SURVEY_OUTSIDE.format(
+                            count=stats["outside"], distance=stats["maxOutside"]
+                        )
                 elif plan.action in ("project", "geographic", "web"):
                     response = command(
                         "crs." + plan.action,

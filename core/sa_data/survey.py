@@ -1,4 +1,4 @@
-"""Least-squares 2D similarity on common points, with independent check residuals."""
+"""Planar and geocentric least-squares fits on common points, with independent check residuals."""
 
 import io
 import math
@@ -10,6 +10,7 @@ import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
 from sa_crs import helmert
+from sa_crs.hull import classify
 from sa_crs.plane import OutOfExtent, check_locations
 from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
@@ -110,6 +111,7 @@ def solve(
             s = np.linalg.svd(group - group.mean(axis=0), compute_uv=False)
             if s[0] < 1e-6 or s[1] / s[0] < 1e-6:
                 raise Issue("survey_degenerate")
+    locations: list[str] = []
     if spatial:
         source = helmert.transform(src, spatial.epsg)
         reference = helmert.reference_coordinates(dst, spatial.target_epsg)
@@ -118,6 +120,7 @@ def solve(
         check_locations(spatial.target_epsg, adjusted[:, 0].tolist(), adjusted[:, 1].tolist())
         delta = adjusted - dst
         error_3d = np.linalg.norm(predicted - reference, axis=1)
+        locations = classify(source, count)
     else:
         fit, delta = plane_fit(src, dst, count)
         error_3d = None
@@ -142,6 +145,7 @@ def solve(
         )
         if error_3d is not None:
             result[-1]["spatial"] = float(error_3d[i])
+            result[-1]["spacePosition"] = "control" if i < count else locations[i - count]
 
     def rms(values: Matrix) -> float:
         return float(np.sqrt(np.mean(values**2)))
@@ -157,7 +161,11 @@ def solve(
         "maxOutside": max(distances),
     }
     if error_3d is not None:
-        stats.update(controlSpatial=rms(error_3d[:count]), checkSpatial=rms(error_3d[count:]))
+        stats.update(
+            controlSpatial=rms(error_3d[:count]),
+            checkSpatial=rms(error_3d[count:]),
+            spaceOutside=None if "flat" in locations else locations.count("outside"),
+        )
     return fit, stats, result, hull
 
 
@@ -259,6 +267,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
                 b=helmert.frame(spatial.target_epsg),
             )
         )
+        notes.append(zh.spatial_scope(stats["outside"], stats["spaceOutside"]))
     if stats["outside"]:
         notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
     return Reply(

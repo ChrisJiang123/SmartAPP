@@ -122,17 +122,27 @@ SPATIAL_MODEL = {
     7: "请说明用位置矢量法还是坐标框架法，两种方法的旋转符号相反。",
     4: "请核对模型。若使用三平移和一个尺度差，请回复“三平移一尺度”。",
 }
-SPATIAL_SUMMARY = "{controls} 个控制点参与拟合，{checks} 个检查点的三维均方根误差为 {checkSpatial:.6g} 米。{method}，外推按源点平面凸包检查。"
+SPATIAL_SUMMARY = (
+    "{controls} 个控制点参与拟合，{checks} 个检查点的三维均方根误差为 {checkSpatial:.6g} 米。{method}。"
+)
+
+
+def spatial_scope(planar: int, space: int | None) -> str:
+    if space is None:
+        return f"平面外推 {planar} 个，控制点围不成三维体，无法判断三维外推。"
+    return f"平面外推 {planar} 个，三维外推 {space} 个，分别按源点的平面和地心凸包统计。"
+
+
 HELMERT_LOAD = "{name}，编码 {encoding}。源点与参考点均按投影东、北坐标和椭球高读取。"
 HELMERT_METHODS = {
     "translation_scale": "三维四参数，三平移和一个尺度差，固定零旋转",
     "position_vector": "布尔沙七参数，位置矢量法，小角度线性化",
     "coordinate_frame": "布尔沙七参数，坐标框架法，小角度线性化",
 }
-HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。外推按源点平面凸包检查。"
+HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。三维范围依据源控制点的地心坐标。"
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
-SURVEY_OUTSIDE = "{count} 个检查点位于控制点凸包之外，最大外推距离 {distance:.3f} 米。"
+SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大外推距离 {distance:.3f} 米。"
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
 ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
