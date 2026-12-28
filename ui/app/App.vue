@@ -4,6 +4,7 @@ import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
 import {download} from './export'
+import {AttachmentError,readAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
 import SurveyResults from './SurveyResults.vue'
@@ -88,7 +89,10 @@ function resize(){
     input.value.style.height=input.value.scrollHeight+'px'
   }
 }
+let readTicket=0
 function reset(){
+  ++readTicket
+  reading.value=false
   if(window.innerWidth<=1080)drawer.value=false
   search.value=false
   settings.value=false
@@ -173,31 +177,25 @@ function keydown(e:KeyboardEvent){
     void say()
   }
 }
-async function upload(items:FileList|null){
+async function upload(source:FileList|DataTransfer|null){
   drag.value=false
-  if(!items?.length)return
+  if(!source||reading.value)return
+  const ticket=++readTicket
   error.value=''
   reading.value=true
   try{
-    const incoming=Array.from(items)
-    if(incoming.some(f=>!/\.(geojson|json|csv|tiff?|shp|shx|dbf|cpg|prj)$/i.test(f.name))||incoming.length+files.value.length>10)
-      throw new Error()
-    const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
-    const data=await Promise.all(incoming.map(async f=>{
-      if(!f.size)throw new Error()
-      if(/\.(geojson|json)$/i.test(f.name))return {name:f.name,content:decoder.decode(await f.arrayBuffer())}
-      const content=await new Promise<string>((resolve,reject)=>{
-        const reader=new FileReader()
-        reader.onload=()=>resolve(String(reader.result).split(',')[1])
-        reader.onerror=reject
-        reader.readAsDataURL(f)
-      })
-      return {name:f.name,content}
-    }))
+    const data=await readAttachments(source,files.value)
+    if(ticket!==readTicket)return
     files.value=[...files.value,...data]
     input.value?.focus()
-  }catch{error.value=t.fileError}
-  finally{if(picker.value)picker.value.value='';reading.value=false}
+  }catch(e){
+    if(ticket===readTicket)error.value=e instanceof AttachmentError?e.message:t.fileError
+  }finally{
+    if(ticket===readTicket){
+      if(picker.value)picker.value.value=''
+      reading.value=false
+    }
+  }
 }
 async function open(v:number){
   try{
@@ -226,7 +224,7 @@ onMounted(async()=>{
 onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
 </script>
 <template>
-<main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @drop.prevent="upload($event.dataTransfer?.files??null)">
+<main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @dragleave="!$event.relatedTarget && (drag=false)" @drop.prevent="upload($event.dataTransfer)">
   <header class="chrome">
     <div class="navigation">
       <button data-control="drawer" class="menu" :aria-label="t.toggle" :title="t.toggle+'  Ctrl+B'" @click="menu"><Icon name="panel"/></button>
@@ -370,6 +368,6 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
     </div>
   </section>
   <MapPane v-if="preview" v-model:parcel-id="parcelId" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
-  <div v-if="drag" class="drop" @dragleave="drag=false">{{t.drop}}</div>
+  <div v-if="drag" class="drop">{{t.drop}}</div>
 </main>
 </template>

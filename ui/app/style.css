@@ -43,7 +43,7 @@ textarea{min-width:0;resize:none;flex:1;max-height:162px;outline:none;line-heigh
 .attachments{margin:3px 4px 9px;gap:6px}
 .attachments button{font-size:13px;line-height:1.5;padding:6px 9px;overflow-wrap:anywhere;background:var(--soft);border-radius:10px}
 .attachments svg{width:16px;height:16px}
-.drop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 95%,transparent);outline:2px dashed var(--mute);outline-offset:-19px;font-size:22px}
+.drop{pointer-events:none;position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 95%,transparent);outline:2px dashed var(--mute);outline-offset:-19px;font-size:22px}
 .error{margin:10px 0;font-size:14px}
 .log{flex:1;min-height:0;overflow:auto;padding:74px 0 12px}
 .me{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:21px}
