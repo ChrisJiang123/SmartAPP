@@ -10,7 +10,7 @@ from contextlib import closing
 from sa_data.formats import unique_object
 from sa_spec.models import Issue, Json, Reply, Strict
 
-from sa_tools.project import ProjectRef, encode
+from sa_tools.project import ProjectRef, encode, record_identity
 
 TABLES = ("redo", "actions", "versions", "source_hashes", "inputs", "rasters", "vector_exports", "chats")
 
@@ -100,6 +100,11 @@ def review(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> R
         with closing(sqlite3.connect(uri, uri=True)) as db:
             db.execute("BEGIN")
             result = snapshot(db)
+            if (
+                project.reviewed_file is not None
+                and record_identity(project.path) != project.reviewed_file
+            ):
+                raise Issue("records_changed")
     except (sqlite3.Error, OSError) as exc:
         raise Issue("integrity") from exc
     return Reply(outcome="unchanged", result=result)
@@ -107,7 +112,7 @@ def review(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> R
 
 def clear(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     # An untrusted tool argument, attachment or CLI flag cannot authorize this operation.
-    if not project.confirmed_revision:
+    if not project.confirmed_revision or project.reviewed_file is None:
         raise Issue("denied")
     step(0)
     try:
@@ -117,6 +122,8 @@ def clear(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Re
             db.execute("PRAGMA temp_store=MEMORY")
             with db:
                 db.execute("BEGIN IMMEDIATE")
+                if record_identity(project.path) != project.reviewed_file:
+                    raise Issue("records_changed")
                 old = snapshot(db)
                 if old["revision"] != project.confirmed_revision:
                     raise Issue("records_changed")

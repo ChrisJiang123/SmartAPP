@@ -214,12 +214,31 @@ def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: J
         raise Issue("integrity")
 
 
+def record_identity(path: Path) -> tuple[int, int]:
+    """A deletion review cannot carry over to a new file at the same path."""
+    try:
+        info = path.stat()
+        if (
+            not info.st_ino
+            or info.st_nlink != 1
+            or not path.is_file()
+            or path.is_symlink()
+            or path.parent.is_symlink()
+            or path.parent.is_junction()
+        ):
+            raise Issue("records_changed")
+        return info.st_dev, info.st_ino
+    except OSError as exc:
+        raise Issue("records_changed") from exc
+
+
 @dataclass(frozen=True)
 class ProjectRef:
     path: Path
     chat: str
     confirmed_revision: str | None = None
     retention_days: int | None = None
+    reviewed_file: tuple[int, int] | None = None
 
     def checked_version(self, number: int | None) -> tuple[int, Json, list[File]]:
         # Keep the history, version and original inputs in the same read transaction.

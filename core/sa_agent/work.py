@@ -28,7 +28,7 @@ from sa_spec.models import (
     is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
-from sa_tools.project import Project, ProjectRef
+from sa_tools.project import Project, ProjectRef, record_identity
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.gis_origins import gis_origins
@@ -141,7 +141,7 @@ class Service:
         self.db = db
         self.jobs: dict[str, Job] = {}
         self.lock = threading.RLock()
-        self._review: tuple[str, str] | None = None
+        self._review: tuple[str, str, tuple[int, int]] | None = None
         self.planner: Callable[[str, Json | None, bool], Intent] = parse
 
     def records(self, ticket: str | None = None) -> Json:
@@ -154,18 +154,25 @@ class Service:
                 if not prior or not secrets.compare_digest(ticket.encode(), prior[0].encode()):
                     raise Issue("denied")
                 revision = prior[1]
+                identity = prior[2]
+                if record_identity(self.db.path) != identity:
+                    raise Issue("records_changed")
+            else:
+                identity = record_identity(self.db.path)
             reply = execute(
                 "project.clear" if revision else "project.records",
                 {},
                 [],
-                workspace=ProjectRef(self.db.path, "", confirmed_revision=revision),
+                workspace=ProjectRef(
+                    self.db.path, "", confirmed_revision=revision, reviewed_file=identity
+                ),
             )
             if reply.error:
                 raise Issue(reply.error)
             result = reply.result
             if revision is None:
                 token = secrets.token_hex(32)
-                self._review = (token, result.pop("revision"))
+                self._review = (token, result.pop("revision"), identity)
                 result["ticket"] = token
             return result
 
