@@ -60,7 +60,7 @@ class OutOfExtent(Issue):
         self.index = index
 
 
-def check_locations(code: int, east: list[float], north: list[float]) -> None:
+def check_locations(code: int, east: list[float], north: list[float]) -> tuple[list[float], list[float]]:
     # Corners of a projected bounding box may lie outside the strip even when all points are inside it.
     if not east or len(east) != len(north):
         raise Issue("crs")
@@ -81,6 +81,7 @@ def check_locations(code: int, east: list[float], north: list[float]) -> None:
     for index, (lon, lat) in enumerate(zip(east, north, strict=True)):
         if not (area.west <= lon <= area.east and area.south <= lat <= area.north):
             raise OutOfExtent(index)
+    return east, north
 
 
 def check_extent(code: int, bounds: tuple[float, ...]) -> None:

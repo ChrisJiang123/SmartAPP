@@ -211,6 +211,12 @@ def check_layer(code: int, items: list[Any]) -> None:
 
 
 def project(layers: list[Layer], requested: int | None = None) -> int:
+    for layer in layers:
+        check_source(layer)
+    return _project_checked(layers, requested)
+
+
+def _project_checked(layers: list[Layer], requested: int | None) -> int:
     first = layers[0].items[0].centroid
     if requested is None:
         plane = target([layer.code for layer in layers], first.x, first.y)
@@ -221,7 +227,6 @@ def project(layers: list[Layer], requested: int | None = None) -> int:
             raise Issue("datum")
         plane = requested
     for layer in layers:
-        check_source(layer)
         if layer.code != plane:
             converter = Transformer.from_crs(layer.code, plane, always_xy=True, allow_ballpark=False)
             layer.items = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]
@@ -262,9 +267,9 @@ def buffer_projection(q: BufferGuideQuery, files: list[File], step: Callable[[in
     layers = [parse(f) for f in files]
     parcels, sites = roles(layers)
     source_layers(layers, q.source)
-    step(1)
     for layer in layers:
         check_source(layer)
+    step(1)
     if conflict := overlap(parcels.items, parcels.name):
         raise DetailedIssue("overlap", conflict)
     result = projection_guide(sites, parcels, q.radius)
@@ -291,7 +296,6 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         raise Issue("files")
     step(0)
     layers = [parse(f) for f in files]
-    step(1)
     parcels, sites = roles(layers)
     specified = q if isinstance(q, BufferQuery) else None
     if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
@@ -309,11 +313,17 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
     ):
         raise Issue("site_conflict")
+    try:
+        for layer in layers:
+            check_source(layer)
+    except ProjError as exc:
+        raise Issue("crs") from exc
+    step(1)
     guide = None
     if specified and specified.source in (4326, 4490):
         guide = projection_guide(sites, parcels, q.radius)
     try:
-        plane = project(layers, specified.epsg if specified else None)
+        plane = _project_checked(layers, specified.epsg if specified else None)
     except ProjError as exc:
         raise Issue("crs") from exc
     if conflict := overlap(parcels.items, parcels.name):

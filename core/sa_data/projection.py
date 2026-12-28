@@ -39,14 +39,15 @@ def _input(
         raise Issue("points")
     if conflict := layer.conflict():
         raise DetailedIssue("point_id", conflict)
-    step(1)
     return layer, [EN(east=g.x, north=g.y) for g in layer.items]
 
 
 def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, points = _input(files, step)
     base = to_geo(layer.code)
-    geographic, _error = project_points(layer.code, base, points, utm=is_utm(layer.code))
+    geographic, _error = project_points(
+        layer.code, base, points, utm=is_utm(layer.code), progress=lambda n: step(1) if n == 1 else None
+    )
     east = [p.east for p in geographic]
     north = [p.north for p in geographic]
     bounds = [min(east), min(north), max(east), max(north)]
@@ -83,7 +84,7 @@ def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Repl
 
 def suggest(q: StripAdvice, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, source = _input(files, step)
-    coordinates, _error = project_points(layer.code, 4490, source)
+    coordinates, _error = project_points(layer.code, 4490, source, progress=step)
     return Reply(
         outcome="unchanged",
         result={
@@ -96,7 +97,7 @@ def suggest(q: StripAdvice, files: list[File], step: Callable[[int], None]) -> R
 
 def suggest_utm(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, points = _input(files, step, missing="utm_datum")
-    geographic, _error = project_points(layer.code, 4326, points, utm=True)
+    geographic, _error = project_points(layer.code, 4326, points, utm=True, progress=step)
     east, north = [p.east for p in geographic], [p.north for p in geographic]
     bounds = [min(east), min(north), max(east), max(north)]
     return Reply(
@@ -112,8 +113,7 @@ def suggest_utm(_: Strict, files: list[File], step: Callable[[int], None]) -> Re
 
 def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, source = _input(files, step)
-    step(2)
-    points, error, wkt = local_points(layer.code, source, q)
+    points, error, wkt = local_points(layer.code, source, q, progress=step)
     rows = [
         {"id": key, "east": p.east, "north": p.north} for key, p in zip(layer.keys, points, strict=True)
     ]
@@ -148,8 +148,7 @@ def project(
         if isinstance(q, ProjectionQuery)
         else q.target
     )
-    step(2)
-    points, error = project_points(layer.code, target, source, utm=utm)
+    points, error = project_points(layer.code, target, source, utm=utm, progress=step)
     rows = [
         {"id": key, "east": p.east, "north": p.north} for key, p in zip(layer.keys, points, strict=True)
     ]

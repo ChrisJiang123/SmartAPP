@@ -20,7 +20,7 @@ from test_gis import layer
 from test_service import ready
 from test_survey import survey_points
 
-from tools.replay_nlu import replay
+from tools.replay_nlu import replay, same_value
 
 
 def vector(q, e):
@@ -87,7 +87,23 @@ def make(e):
     return files
 
 
-def one(r, app, origins=None):
+def check_fields(expected, result, counters):
+    ok = True
+    for key, value in expected["values"].items():
+        exact = key in result["query"] and same_value(value, result["query"][key])
+        evidence = result.get("origins", {}).get(key, {})
+        given = evidence.get("source") == "user"
+        counters["matched" if exact else "mismatched"] += 1
+        counters["explicit" if given else "notExplicit"] += 1
+        if key in expected.get("missing", []):
+            supplied = evidence.get("turn") == 2
+            counters["followup" if supplied else "premature"] += 1
+            ok = ok and supplied
+        ok = ok and exact and given
+    return ok
+
+
+def one(r, app, origins=None, fields=None):
     e = r["expect"]
     k = app.db.create()
     files = make(e)
@@ -104,7 +120,9 @@ def one(r, app, origins=None):
     q = e["values"]
     if not c:
         return "no-result"
-    if any(c["query"].get(k) != v for k, v in q.items()):
+    if fields is not None and not check_fields(e, c, fields):
+        return "field-diff"
+    if any(k not in c["query"] or not same_value(c["query"][k], v) for k, v in q.items()):
         return "wrong-params"
     if origins is not None:
         records = c.get("origins", {})
@@ -145,6 +163,7 @@ def main():
             return 1
         counts = collections.Counter()
         origins = collections.Counter()
+        fields = collections.Counter()
         failed = []
         followups = 0
         with tempfile.TemporaryDirectory() as tmp:
@@ -153,7 +172,7 @@ def main():
                 if not line.strip():
                     continue
                 case = json.loads(line)
-                outcome = one(case, app, origins)
+                outcome = one(case, app, origins, fields)
                 counts[outcome] += 1
                 followups += int(case["expect"]["behavior"] == "ask")
                 if outcome not in ("completed", "blocked"):
@@ -165,6 +184,7 @@ def main():
                     "counts": counts,
                     "followups": followups,
                     "origins": origins,
+                    "fields": fields,
                     "failedLines": failed,
                 }
             )

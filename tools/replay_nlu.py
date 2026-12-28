@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from sa_agent.intent import parse
+from sa_data.formats import unique_object
 from sa_spec.models import Issue, Json
 from sa_tools.registry import validate
 
@@ -18,6 +19,14 @@ ROUTES = {
     "raster": ("change", "rs.change"),
     "raster_ndvi": ("ndvi", "rs.ndvi"),
 }
+
+
+def same_value(a: object, b: object) -> bool:
+    # JSON true/false are not numeric labels. A physical value may be an integer
+    # in the fixture and a float after model validation.
+    if type(a) in (int, float) and type(b) in (int, float):
+        return a == b
+    return type(a) is type(b) and a == b
 
 
 def assess(case: Json) -> str:
@@ -46,7 +55,7 @@ def assess(case: Json) -> str:
         if behavior == "ask":
             if set(fields) - set(values) != set(expected["missing"]):
                 return "wrong_missing"
-            if any(k in values and values[k] != v for k, v in fields.items()):
+            if any(k in values and not same_value(values[k], v) for k, v in fields.items()):
                 return "wrong_value"
             followup = parse(
                 case["followup"],
@@ -85,7 +94,7 @@ def assess(case: Json) -> str:
             }
         if set(values) - set(fields) - known:
             return "extra_value"
-        if any(values.get(k) != v for k, v in fields.items()):
+        if any(k not in values or not same_value(values[k], v) for k, v in fields.items()):
             return "wrong_value"
         return "matched"
     except Issue:
@@ -100,7 +109,7 @@ def replay(lines: Iterable[str]) -> Json:
     for number, line in enumerate(lines, 1):
         if not line.strip():
             continue
-        item = json.loads(line)
+        item = json.loads(line, object_pairs_hook=unique_object)
         key = item["id"]
         if not isinstance(key, str) or not key.strip() or key in seen:
             raise ValueError

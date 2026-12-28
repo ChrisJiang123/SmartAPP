@@ -1,5 +1,6 @@
 """Explicit E/N axis order for declared two-dimensional point sets."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import hypot, isfinite
 
@@ -38,7 +39,7 @@ def projection_parameters(code: int) -> tuple[int, bool]:
     return (25 + code - first) * 3, with_zone
 
 
-def _check(code: int, coordinates: list[EN]) -> None:
+def _check(code: int, coordinates: list[EN]) -> tuple[list[float], list[float]]:
     if not coordinates:
         raise Issue("empty")
     if code in (4490, 4326):
@@ -60,13 +61,18 @@ def _check(code: int, coordinates: list[EN]) -> None:
                         raise Issue("projected_axes")
                 raise Issue("prefix")
     try:
-        check_locations(code, [p.east for p in coordinates], [p.north for p in coordinates])
+        return check_locations(code, [p.east for p in coordinates], [p.north for p in coordinates])
     except (Issue, ProjError) as exc:
         raise Issue("web_extent" if code == 3857 else "source_extent") from exc
 
 
 def project_points(
-    source: int, target: int, points: list[EN], *, utm: bool = False
+    source: int,
+    target: int,
+    points: list[EN],
+    *,
+    utm: bool = False,
+    progress: Callable[[int], None] | None = None,
 ) -> tuple[list[EN], float]:
     if utm:
         if any(code != 4326 and not is_utm(code) for code in (source, target)):
@@ -77,21 +83,25 @@ def project_points(
     elif to_geo(source) != 4490 or to_geo(target) != 4490:
         raise Issue("datum")
     try:
-        _check(source, points)
-        if utm and source == 4326 and is_utm(target):
-            # Reject points outside the requested band before projecting. A wrapped
-            # or folded longitude must not be accepted by an inverse check alone.
+        longitude, latitude = _check(source, points)
+        if target != source and target not in (4326, 4490):
+            # Reuse the checked geographic coordinates, including for a strip change.
+            # A folded projection can pass an inverse check in the wrong zone.
             area = CRS.from_epsg(target).area_of_use
             if area is None or any(
-                not (area.west <= p.east <= area.east and area.south <= p.north <= area.north)
-                for p in points
+                not (area.west <= lon <= area.east and area.south <= lat <= area.north)
+                for lon, lat in zip(longitude, latitude, strict=True)
             ):
-                raise Issue("utm_band")
+                raise Issue("utm_band" if utm else "web_extent" if target == 3857 else "band")
+        if progress:
+            progress(1)
         forward = Transformer.from_crs(source, target, always_xy=True, allow_ballpark=False)
         inverse = Transformer.from_crs(target, source, always_xy=True, allow_ballpark=False)
         geod = CRS.from_epsg(to_geo(source)).get_geod()
         if geod is None:
             raise Issue("crs")
+        if progress:
+            progress(2)
         output: list[EN] = []
         maximum = 0.0
         for point in points:

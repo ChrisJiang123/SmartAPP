@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 
+from sa_crs.plane import to_geo
+from sa_data.formats import unique_object
 from sa_data.shp import SUFFIXES
 from sa_spec.models import File, Issue, Json
 
@@ -25,7 +27,7 @@ def bind_input(files: list[File], suffix: str, fields: Json) -> None:
 def run(args: argparse.Namespace) -> Json:
     if args.command not in COMMANDS:
         raise Issue("command")
-    payload = json.loads(args.params)
+    payload = json.loads(args.params, object_pairs_hook=unique_object)
     jobs = payload if isinstance(payload, list) else [payload]
     if not jobs or not all(isinstance(item, dict) for item in jobs):
         raise Issue("params")
@@ -46,6 +48,13 @@ def run(args: argparse.Namespace) -> Json:
     archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
     csv_count = sum(p.suffix.lower() == ".csv" for p in args.input or [])
     gpkg_count = sum(p.suffix.lower() == ".gpkg" for p in args.input or [])
+    has_shp = any(p.suffix.lower() == ".shp" for p in args.input or [])
+    if args.source_epsg is not None:
+        to_geo(args.source_epsg)
+    if not (csv_count or archives) and (
+        args.source_epsg is not None or args.xy_order or (args.encoding and not has_shp)
+    ):
+        raise Issue("params")
     select_package = args.gpkg_layer is not None or args.gpkg_id is not None
     if args.site_columns is not None and (
         csv_count > 1
@@ -119,11 +128,25 @@ def run(args: argparse.Namespace) -> Json:
                 raise Issue("files")
             files.append(File(name=path.name, content=path.read_bytes().decode("utf-8")))
     notices: list[str] = []
-    if archives and (args.site_columns or select_package):
+    if archives and (
+        args.site_columns
+        or select_package
+        or args.xy_order
+        or args.source_epsg is not None
+        or args.encoding
+    ):
         expanded = execute("data.unpack", {}, files)
         if expanded.error:
             return {"command": args.command, "results": [expanded.model_dump() for _ in params]}
         files = [File.model_validate(member) for member in expanded.result["files"]]
+        if not any(f.name.lower().endswith(".csv") for f in files) and (
+            args.xy_order
+            or args.source_epsg is not None
+            or (args.encoding and not any(f.name.lower().endswith(".shp") for f in files))
+        ):
+            raise Issue("params")
+        if args.command == "data.unpack":
+            return {"command": args.command, "results": [expanded.model_dump() for _ in params]}
         notices = expanded.notices
     if args.site_columns:
         key, east, north = args.site_columns

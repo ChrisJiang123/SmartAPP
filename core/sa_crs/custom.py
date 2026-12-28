@@ -1,5 +1,6 @@
 """Local CGCS2000 grid with explicit offsets and an auditable WKT2 definition."""
 
+from collections.abc import Callable
 from math import hypot, isfinite, ulp
 
 from pyproj import CRS, Transformer
@@ -35,7 +36,9 @@ def custom_crs(q: CustomQuery) -> CRS:
     )
 
 
-def local_points(source: int, points: list[EN], q: CustomQuery) -> tuple[list[EN], float, str]:
+def local_points(
+    source: int, points: list[EN], q: CustomQuery, *, progress: Callable[[int], None] | None = None
+) -> tuple[list[EN], float, str]:
     geographic, _ = project_points(source, 4490, points)
     try:
         base = CRS.from_epsg(4490)
@@ -50,8 +53,12 @@ def local_points(source: int, points: list[EN], q: CustomQuery) -> tuple[list[EN
                 and abs(p.east - q.central) <= 3 / 2
             ):
                 raise Issue("custom_extent")
+        if progress:
+            progress(1)
         target = custom_crs(q)
         transform = Transformer.from_crs(source, target, always_xy=True, allow_ballpark=False)
+        if progress:
+            progress(2)
         output: list[EN] = []
         maximum = 0.0
         for point in points:
