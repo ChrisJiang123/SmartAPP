@@ -14,10 +14,10 @@ function modeAt(data){
   return prefs.writeMode
 }
 
-function audit(data,mode,state,kind){
+function audit(data,mode,state,kind,reason){
   const file=path.join(data,'write-events.jsonl')
   if(fs.existsSync(file)&&!fs.lstatSync(file).isFile())throw Error('log')
-  fs.appendFileSync(file,JSON.stringify({time:new Date().toISOString(),mode,state,kind})+'\n')
+  fs.appendFileSync(file,JSON.stringify({time:new Date().toISOString(),mode,state,kind,reason})+'\n')
 }
 
 function destination(data,downloads,mode,name){
@@ -53,9 +53,11 @@ function handleDownload({data,downloads,origin,trusted,event,item,failed}){
       try{audit(data,mode,state,kind)}catch{failed();return}
       if(state==='interrupted')failed()
     })
-  }catch{
+  }catch(error){
     event.preventDefault()
-    try{audit(data,mode,'denied',kind)}catch{}
+    const known=['source','filename','root','target','preferences','mode','log']
+    const reason=known.includes(error.message)?error.message:mode==='invalid'?'preferences':'io'
+    try{audit(data,mode,'denied',kind,reason)}catch{}
     failed()
   }
 }

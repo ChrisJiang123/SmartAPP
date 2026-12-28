@@ -1,4 +1,10 @@
 export const t={
+  keepDays:'自动保留天数',days:'天数',forever:'自动清理已关闭。',wholeDays:'请填正整数天数。',
+  keepFor:(n:number)=>'启动时自动清理超过 '+n+' 天未更新的对话。',
+  expiryWarning:(n:string)=>'从下次启动起，永久清除超过 '+n+' 天未更新的对话和各版数据，包括未完成的对话。',
+  enableRetention:'确认自动清理',disableRetention:'关闭自动清理',
+  expiredCount:(n:number)=>'本次启动已清理 '+n+' 个过期对话。',
+  retentionFailed:'自动清理未完成。请核对当前项目后重新设置。',
   manageRecords:'管理本机记录',confirmClear:'永久清除',keepRecords:'保留记录',
   reviewCount:(n:number,v:number,d:number)=>n+' 个对话 · '+v+' 个版本 · '+d+' 批数据',
   recordWarning:'将永久清除当前项目的对话、导入副本、待处理数据和所有结果版本。保留原始文件、导出文件及设置。',

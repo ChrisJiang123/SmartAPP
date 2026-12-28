@@ -36,7 +36,7 @@ from sa_spec.models import (
 )
 
 from sa_tools.project import ProjectRef
-from sa_tools.records import clear, review
+from sa_tools.records import clear, expire, review
 
 
 @dataclass(frozen=True)
@@ -104,6 +104,16 @@ COMMANDS: dict[str, Command[Any]] = {
         False,
         ("raster",),
         (1,),
+    ),
+    "project.expire": Command(
+        "按保留期清理",
+        "启动时按用户设置的保留天数清理过期对话，保留仍在使用的数据。",
+        None,
+        Strict,
+        True,
+        ("project",),
+        (0,),
+        expire,
     ),
     "project.records": Command(
         "核对本机记录",

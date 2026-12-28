@@ -2,6 +2,7 @@
 
 import hashlib
 import sqlite3
+import time
 from collections.abc import Callable
 from contextlib import closing
 
@@ -24,6 +25,57 @@ def snapshot(db: sqlite3.Connection) -> Json:
         "datasets": counts["inputs"],
         "pending": db.execute("SELECT count(*) FROM chats WHERE pending IS NOT NULL").fetchone()[0],
     }
+
+
+def expire(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    days = project.retention_days
+    if not days or days < 1:
+        raise Issue("denied")
+    cutoff = max(0, time.time_ns() - days * 86400 * 10**9)
+    step(0)
+    try:
+        uri = project.path.resolve().as_uri() + "?mode=rw"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA secure_delete=ON")
+            db.execute("PRAGMA temp_store=MEMORY")
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute(
+                    "CREATE TEMP TABLE expired AS SELECT id FROM chats WHERE touched < ?", (cutoff,)
+                )
+                removed = db.execute("SELECT count(*) FROM expired").fetchone()[0]
+                if not removed:
+                    return Reply(outcome="unchanged", result={"cleared": 0})
+                step(1)
+                for table in ("redo", "actions", "versions"):
+                    db.execute(f"DELETE FROM {table} WHERE chat IN (SELECT id FROM expired)")
+                db.execute("DELETE FROM chats WHERE id IN (SELECT id FROM expired)")
+                # Pending questions retain their original input. All branches count, even after undo.
+                db.execute("""
+                    DELETE FROM inputs WHERE id NOT IN (
+                        SELECT dataset FROM versions WHERE dataset IS NOT NULL
+                        UNION SELECT pending FROM chats WHERE pending IS NOT NULL
+                    )
+                """)
+                db.execute("DELETE FROM source_hashes WHERE id NOT IN (SELECT id FROM inputs)")
+                for table, key in (("rasters", "rasterId"), ("vector_exports", "gpkgId")):
+                    db.execute(f"""
+                        DELETE FROM {table} WHERE sha256 NOT IN (
+                            SELECT json_extract(result,'$.{key}') FROM versions
+                            WHERE json_extract(result,'$.{key}') IS NOT NULL
+                        )
+                    """)
+            pending = checkpoint_pending(db)
+    except (sqlite3.Error, OSError) as exc:
+        raise Issue("integrity") from exc
+    return Reply(outcome="changed", result={"cleared": removed, "checkpointPending": pending})
+
+
+def checkpoint_pending(db: sqlite3.Connection) -> bool:
+    try:
+        return bool(db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0])
+    except sqlite3.Error:
+        return True
 
 
 def review(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
@@ -57,10 +109,7 @@ def clear(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Re
                 for name in TABLES:
                     db.execute(f"DELETE FROM {name}")
             # The transaction is committed. A reader can still hold the old WAL open.
-            try:
-                pending = bool(db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0])
-            except sqlite3.Error:
-                pending = True
+            pending = checkpoint_pending(db)
     except (sqlite3.Error, OSError) as exc:
         raise Issue("integrity") from exc
     return Reply(outcome="changed", result={"cleared": old["chats"], "checkpointPending": pending})

@@ -13,6 +13,7 @@ from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_tools.project import Project
+from sa_tools.retention import Retention, RetentionChoice
 
 
 class Clearance(Strict):
@@ -33,6 +34,7 @@ class Turn(Strict):
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:
     service = Service(Project(folder / "SmartApp.smartapp", legacy=folder / "project.smartapp"))
+    retention = Retention(service.db.path)
     vault = Vault(folder)
     service.planner = Planner(vault)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -77,6 +79,17 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
     @app.exception_handler(KeyError)
     async def missing(_: Request, exc: KeyError) -> JSONResponse:
         return JSONResponse({}, status_code=404)
+
+    @app.get("/api/records/retention")
+    def retention_status() -> Json:
+        return retention.status()
+
+    @app.post("/api/records/retention")
+    def configure_retention(choice: RetentionChoice) -> Json:
+        try:
+            return retention.configure(choice)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(409) from exc
 
     @app.post("/api/records/review")
     def review_records() -> Json:

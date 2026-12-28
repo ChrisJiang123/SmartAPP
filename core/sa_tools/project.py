@@ -55,6 +55,7 @@ class ProjectRef:
     path: Path
     chat: str
     confirmed_revision: str | None = None
+    retention_days: int | None = None
 
     def trace(self, number: int | None) -> list[Json]:
         try:
