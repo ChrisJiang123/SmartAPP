@@ -564,6 +564,24 @@ class Service:
                 )
                 key_missing = next(k for k in keys if k not in plan.query)
                 entry.update(answer=zh.GRID_QUESTIONS[key_missing], bufferRequest=plan.query)
+                if (
+                    key_missing == "epsg"
+                    and plan.query.get("source") in (4490, 4326)
+                    and "radius" in plan.query
+                ):
+                    inputs = job.files or self.db.files(state["pending"])[0]
+                    guidance = execute(
+                        "gis.buffer_projection",
+                        {"source": plan.query["source"], "radius": plan.query["radius"]},
+                        inputs,
+                    )
+                    if guidance.error:
+                        scope = zh.ERRORS.get(guidance.error, zh.GUIDE_INCOMPLETE)
+                        entry["answer"] = scope + entry["answer"]
+                    else:
+                        entry["answer"] = guidance.result["reason"] + entry["answer"]
+                        if candidate := guidance.result.get("candidate"):
+                            entry["options"] = [zh.GUIDE_ANSWER.format(**candidate)]
                 alternatives = plan.options or (last.get("radiusOptions") if not job.files else None)
                 if alternatives:
                     entry["radiusOptions"] = list(alternatives)

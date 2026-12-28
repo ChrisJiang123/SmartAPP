@@ -10,7 +10,7 @@ from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
-from sa_data.parcels import buffer, nearby
+from sa_data.parcels import buffer, buffer_projection, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
@@ -19,6 +19,7 @@ from sa_data.survey import survey
 from sa_spec.models import (
     MAX_FILES,
     BandQuery,
+    BufferGuideQuery,
     BufferQuery,
     ChangeQuery,
     CoordinateIssue,
@@ -63,6 +64,13 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "gis.buffer_projection": Command(
+        "缓冲投影建议",
+        "对两层经纬度范围和缓冲半径核对共同投影带，不修改数据。",
+        buffer_projection,
+        BufferGuideQuery,
+        False,
+    ),
     "survey.helmert": Command(
         "三维公共点拟合",
         "用显式投影、椭球高和约定模型拟合地心七参数或三平移一尺度，独立检核并检查平面与地心三维外推。",
@@ -308,7 +316,11 @@ def execute(
             raise Issue("duplicate_file")
         for index, item in enumerate(inputs):
             if item.name.lower().endswith(".csv"):
-                if isinstance(query, BufferQuery) and query.source and item.source_epsg is None:
+                if (
+                    isinstance(query, (BufferQuery, BufferGuideQuery))
+                    and query.source
+                    and item.source_epsg is None
+                ):
                     item = item.model_copy(update={"source_epsg": query.source})
                 inputs[index], notice = convert(item, decoded)
                 notes.append(notice)

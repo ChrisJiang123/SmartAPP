@@ -72,7 +72,9 @@ class ChangeQuery(Titled):
 
 
 class ZonalQuery(ChangeQuery):
-    source: int | None = Field(default=None, gt=0, le=99999, description="地块源 EPSG，SHP 可由 PRJ 提供")
+    source: int | None = Field(
+        default=None, gt=0, le=99999, description="地块源 EPSG，SHP 可由 PRJ 提供"
+    )
 
 
 class NdviQuery(Titled):
@@ -86,6 +88,11 @@ class Query(Titled):
     radius: float = Field(gt=0, description="m")
     unit: Literal["m"]
     side: Literal["all", "east", "west"]
+
+
+class BufferGuideQuery(Strict):
+    source: Literal[4490, 4326]
+    radius: float = Field(gt=0, description="m")
 
 
 class BufferQuery(Query):

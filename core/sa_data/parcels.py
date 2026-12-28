@@ -8,9 +8,19 @@ from typing import Any
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj import Transformer
 from pyproj.exceptions import ProjError
+from sa_crs.guide import common
 from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
 from sa_spec import zh
-from sa_spec.models import BufferQuery, CoordinateIssue, File, Issue, Json, Query, Reply
+from sa_spec.models import (
+    BufferGuideQuery,
+    BufferQuery,
+    CoordinateIssue,
+    File,
+    Issue,
+    Json,
+    Query,
+    Reply,
+)
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
 from sa_data.uncovered import layer as uncovered_layer
@@ -172,6 +182,40 @@ def overlaps(items: list[Any]) -> bool:
     )
 
 
+def source_layers(layers: list[Layer], source: int) -> None:
+    to_geo(source)
+    for layer in layers:
+        if not layer.assumed and layer.code != source:
+            raise Issue("source_conflict")
+        layer.code = source
+        layer.assumed = False
+
+
+def projection_guide(sites: Layer, parcels: Layer, radius: float) -> Json:
+    return common(
+        sites.code,
+        sh.total_bounds(sites.items).tolist(),
+        sh.total_bounds(parcels.items).tolist(),
+        radius,
+    )
+
+
+def buffer_projection(q: BufferGuideQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 2:
+        raise Issue("files")
+    step(0)
+    layers = [parse(f) for f in files]
+    parcels, sites = roles(layers)
+    source_layers(layers, q.source)
+    step(1)
+    for layer in layers:
+        check_source(layer)
+    if overlaps(parcels.items):
+        raise Issue("overlap")
+    result = projection_guide(sites, parcels, q.radius)
+    return Reply(outcome="unchanged", result=result, notices=[result["reason"]])
+
+
 def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
     return _measure(q, files, step, False)
 
@@ -198,12 +242,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
         raise Issue("sites_format")
     if specified and specified.source is not None:
-        to_geo(specified.source)
-        for layer in layers:
-            if not layer.assumed and layer.code != specified.source:
-                raise Issue("source_conflict")
-            layer.code = specified.source
-            layer.assumed = False
+        source_layers(layers, specified.source)
         if specified.epsg in (4326, 4490):
             raise Issue("metric_required")
         if specified.shared_crs and specified.epsg != specified.source:
@@ -215,6 +254,9 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
     ):
         raise Issue("site_conflict")
+    guide = None
+    if specified and specified.source in (4326, 4490):
+        guide = projection_guide(sites, parcels, q.radius)
     try:
         plane = project(layers, specified.epsg if specified else None)
     except ProjError as exc:
@@ -295,6 +337,9 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     }
     if specified and specified.source is not None:
         result["sourceCrs"] = specified.source
+        if guide:
+            result["projectionGuide"] = guide
+            notices.append(zh.GUIDE_USED.format(epsg=plane, reason=guide["reason"]))
     if split:
         covered = math.fsum(r["covered"] for r in rows)
         remaining = math.fsum(r["remaining"] for r in rows)

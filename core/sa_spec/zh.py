@@ -282,6 +282,15 @@ GPKG_NOTE = (
     "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )
 GRID_TITLE = "缓冲区分析"
+GUIDE_CGCS = "CGCS2000 三度带，中央经线 {central}°E，东坐标不含带号"
+GUIDE_UTM = "WGS 84，UTM {zone} 带"
+GUIDE_GEOGRAPHIC = "目前仅为 CGCS2000 或 WGS 84 经纬度提供分带建议。"
+GUIDE_UNAVAILABLE = "本机投影登记信息无法完整核对，未给出候选。"
+GUIDE_NO_COMMON = "地块与外扩后的缓冲对象未落在同一投影带内，或靠近带界，未给出候选。"
+GUIDE_OPTION = "按地块范围和缓冲半径核对，候选 EPSG:{epsg}（{label}）。"
+GUIDE_ANSWER = "计算投影 EPSG:{epsg}"
+GUIDE_USED = "实际计算 EPSG:{epsg}。{reason}"
+GUIDE_INCOMPLETE = "输入尚未完整核对，未给出候选。"
 GRID_QUESTIONS = {
     "radius": "缓冲半径需要一个明确的距离和单位，例如 300 米。你要用多远？",
     "source": "输入数据用的是哪个坐标系？请按资料填写源 EPSG 编号。",

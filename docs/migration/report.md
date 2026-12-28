@@ -42,6 +42,7 @@
 | 发送前只读附件摘要 | 0.0.34 首批 | tests/test_attachment_summary.py 对账 30 组干净样例和 15 组异常或歧义。样例为 10 组 GeoJSON、7 组点 CSV、4 组含 SHP 输入、4 组 TIFF、2 组同名点表、3 组 ZIP。未验证全部外部数据。桌面截图为 attachments。 |
 | 缓冲覆盖面积的显示单位 | 0.0.35 首批 | 从归档 B 的 area_units 和 revision 迁入单位提取与单项修改。原 test_area_units.py 的 12 条单位与半径解析和 25 条拒绝用例已逐句核对。tests/test_area_display.py 覆盖分支、半径和单位保持，桌面核对 CSV 表头与明细。 |
 | 同名点表预检和范围 | 0.0.36 首批 | tests/test_survey_check.py 核对两组坐标范围、同名点分布、源点投影声明、ZIP 内存导入和项目重启。桌面核对检查阶段无拟合版本。 |
+| 按输入范围与半径核对缓冲投影 | 0.0.37 首批 | 参考旧后端 projection_guide 的适用范围检查，重写 CGCS2000 三度带和 WGS 84 UTM 唯一候选筛选。tests/test_buffer_guide.py 与桌面 buffer-projection 覆盖多图层、边界、指定优先与选后计算。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
