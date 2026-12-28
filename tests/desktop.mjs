@@ -378,6 +378,21 @@ try{
   checks.push({webPointRoundtrip:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const mislabelled=JSON.parse(files[0].content)
+  mislabelled.crs.properties.name='EPSG:4526'
+  await drag([{name:'带号核对.geojson',content:JSON.stringify(mislabelled)},files[1]])
+  await say('离水源 500 米以内的地块有哪些')
+  const detail=page.locator('.problems li').last()
+  await detail.waitFor()
+  assert.match(await detail.innerText(),/带号核对.geojson.+EPSG:4526.+带号 38/)
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('layer-prefix')
+  await drag(files)
+  await say('离水源 500 米以内的地块有哪些')
+  await ready(1)
+  checks.push({layerPrefix:true,correctedWithoutOverwrite:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)
   parcels.features=Array.from({length:5500},(_,i)=>{
     const e=499500+i%100*10,n=3319700+Math.floor(i/100)*10

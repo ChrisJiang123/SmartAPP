@@ -85,3 +85,9 @@ class Reply(Strict):
 
 class Issue(ValueError):
     pass
+
+
+class CoordinateIssue(Issue):
+    def __init__(self, code: str, notice: str):
+        super().__init__(code)
+        self.notice = notice

@@ -8,9 +8,9 @@ from typing import Any
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj import Transformer
 from pyproj.exceptions import ProjError
-from sa_crs.plane import check_extent, check_locations, target, to_geo
+from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json, Query, Reply
+from sa_spec.models import CoordinateIssue, File, Issue, Json, Query, Reply
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
 
@@ -116,6 +116,16 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     return parcels, sites
 
 
+def check_source(layer: Layer) -> None:
+    zone = expected_prefix(layer.code)
+    if zone is not None:
+        bounds = sh.total_bounds(layer.items)
+        if any(e // 1_000_000 != zone for e in bounds[::2]):
+            template = zh.LAYER_ZONE if zone else zh.LAYER_NO_ZONE
+            raise CoordinateIssue("prefix", template.format(name=layer.name, code=layer.code, zone=zone))
+    check_layer(layer.code, layer.items)
+
+
 def check_layer(code: int, items: list[Any]) -> None:
     if all(item.geom_type in ("Point", "MultiPoint") for item in items):
         coordinates = sh.get_coordinates(items)
@@ -128,7 +138,7 @@ def project(layers: list[Layer]) -> int:
     first = layers[0].items[0].centroid
     plane = target([layer.code for layer in layers], first.x, first.y)
     for layer in layers:
-        check_layer(layer.code, layer.items)
+        check_source(layer)
         if layer.code != plane:
             converter = Transformer.from_crs(layer.code, plane, always_xy=True)
             layer.items = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]

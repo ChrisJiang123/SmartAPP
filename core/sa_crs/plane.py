@@ -12,6 +12,14 @@ def to_geo(code: int) -> int:
     raise Issue("crs")
 
 
+def expected_prefix(code: int) -> int | None:
+    if 4513 <= code <= 4533:
+        return code - 4513 + 25
+    if 4534 <= code <= 4554:
+        return 0
+    return None
+
+
 def target(codes: list[int], east: float, north: float) -> int:
     if len({to_geo(c) for c in codes}) != 1:
         raise Issue("crs")

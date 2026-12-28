@@ -7,7 +7,7 @@ from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
 from sa_spec.models import Issue
 
-from sa_crs.plane import check_extent, check_locations, to_geo
+from sa_crs.plane import check_extent, check_locations, expected_prefix, to_geo
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,8 +38,7 @@ def _check(code: int, coordinates: list[EN]) -> None:
             raise Issue("axes")
         if any(abs(p.east) > 180 or abs(p.north) > 90 for p in coordinates):
             raise Issue("degrees")
-    elif code != 3857:
-        prefix = code - 4513 + 25 if code <= 4533 else 0
+    elif (prefix := expected_prefix(code)) is not None:
         for p in coordinates:
             if abs(p.east) <= 180 and abs(p.north) <= 90:
                 raise Issue("metres")

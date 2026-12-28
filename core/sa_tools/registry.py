@@ -11,9 +11,10 @@ from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
-from sa_data.survey import CoordinateIssue, survey
+from sa_data.survey import survey
 from sa_spec.models import (
     BandQuery,
+    CoordinateIssue,
     File,
     GeographicQuery,
     Issue,

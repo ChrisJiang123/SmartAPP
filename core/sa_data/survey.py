@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
 from sa_crs.plane import OutOfExtent, check_locations
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json, Reply, SurveyQuery
+from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply, SurveyQuery
 
 from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
 
@@ -166,12 +166,6 @@ def solve(rows: list[PointPair]) -> tuple[Json, Json, list[Json], list[list[floa
     return fit, stats, result, hull
 
 
-class CoordinateIssue(Issue):
-    def __init__(self, notice: str):
-        super().__init__("survey_extent")
-        self.notice = notice
-
-
 def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
     east = [r.ref_east if reference else r.east for r in rows]
     north = [r.ref_north if reference else r.north for r in rows]
@@ -190,7 +184,7 @@ def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
                 pass
             else:
                 problem = zh.SURVEY_SWAPPED
-        raise CoordinateIssue(problem.format(name=rows[i].name, role=role)) from exc
+        raise CoordinateIssue("survey_extent", problem.format(name=rows[i].name, role=role)) from exc
     except (Issue, ProjError) as exc:
         raise Issue("survey_extent") from exc
 

@@ -7,10 +7,10 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
 from sa_crs.plane import to_geo
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json, Reply, Strict
+from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
-from sa_data.parcels import check_layer, overlaps, parse
+from sa_data.parcels import check_source, overlaps, parse
 
 
 def examine(file: File) -> Json:
@@ -41,7 +41,10 @@ def examine(file: File) -> Json:
             issues.append("nulls")
         if all("Polygon" in kind for kind in report["kinds"]) and overlaps(layer.items):
             issues.append("overlap")
-        check_layer(layer.code, layer.items)
+        check_source(layer)
+    except CoordinateIssue as exc:
+        issues.extend(["crs", str(exc)])
+        report["detail"] = exc.notice
     except Issue as exc:
         issues.append(str(exc))
     except ProjError:
@@ -73,7 +76,9 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
         notes.append(prefix)
         if layer.get("assumed"):
             notes.append(zh.ASSUMPTION)
-        notes.extend(zh.ERRORS[c] for c in layer["issues"])
+        if "detail" in layer:
+            notes.append(layer["detail"])
+        notes.extend(zh.ERRORS[c] for c in layer["issues"] if c != "crs" or "detail" not in layer)
     return Reply(
         outcome="unchanged",
         result={"issues": issues, "layers": layers},
