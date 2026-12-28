@@ -1,0 +1,1 @@
+"""SmartApp · sa_spec."""

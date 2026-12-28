@@ -1,0 +1,20 @@
+name: SmartApp
+on: [push, pull_request]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --python 3.12
+      - run: npm ci
+      - run: uv run --frozen python tools/dev.py test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: out/

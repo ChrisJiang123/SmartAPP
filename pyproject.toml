@@ -1,0 +1,24 @@
+[project]
+name = "smartapp"
+version = "0.0.1"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+ "fastapi", "uvicorn", "httpx", "pydantic>=2", "shapely>=2", "pyproj", "pyshp>=3", "mcp>=2"
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy", "import-linter", "pyyaml", "jsonschema", "types-PyYAML", "pyinstaller"]
+
+[tool.mypy]
+strict = true
+files = ["core", "packs"]
+mypy_path = "core"
+
+[tool.pytest.ini_options]
+pythonpath = ["core", "."]
+testpaths = ["tests", "runtime/contract-tests"]
+
+[tool.ruff]
+line-length = 105
+target-version = "py312"
+include = ["core/**/*.py", "packs/**/*.py", "tests/**/*.py", "runtime/contract-tests/**/*.py", "tools/guard.py"]

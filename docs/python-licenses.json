@@ -1,0 +1,267 @@
+{
+  "altgraph": {
+    "license": "MIT",
+    "version": "0.17.5"
+  },
+  "annotated-doc": {
+    "license": "MIT",
+    "version": "0.0.7"
+  },
+  "annotated-types": {
+    "license": "MIT",
+    "version": "0.9.0"
+  },
+  "anyio": {
+    "license": "MIT",
+    "version": "4.16.0"
+  },
+  "ast-serialize": {
+    "license": "MIT",
+    "version": "0.13.1"
+  },
+  "attrs": {
+    "license": "MIT",
+    "version": "26.1.0"
+  },
+  "certifi": {
+    "license": "MPL-2.0",
+    "version": "2026.11.20"
+  },
+  "cffi": {
+    "license": "MIT-0",
+    "version": "2.1.1"
+  },
+  "click": {
+    "license": "BSD-3-Clause",
+    "version": "8.5.1"
+  },
+  "colorama": {
+    "license": "BSD-3-Clause",
+    "version": "0.4.6"
+  },
+  "cryptography": {
+    "license": "Apache-2.0 OR BSD-3-Clause",
+    "version": "51.0.1"
+  },
+  "fastapi": {
+    "license": "MIT",
+    "version": "0.169.1"
+  },
+  "grimp": {
+    "license": "BSD 2-Clause License",
+    "version": "3.21"
+  },
+  "h11": {
+    "license": "MIT",
+    "version": "0.16.0"
+  },
+  "httpcore": {
+    "license": "BSD-3-Clause",
+    "version": "1.0.9"
+  },
+  "httpcore2": {
+    "license": "BSD-3-Clause",
+    "version": "2.18.3"
+  },
+  "httpx": {
+    "license": "BSD-3-Clause",
+    "version": "0.29.0"
+  },
+  "httpx2": {
+    "license": "BSD-3-Clause",
+    "version": "2.18.3"
+  },
+  "httpx2-jsfetch": {
+    "license": "BSD-3-Clause",
+    "scope": "other-platform",
+    "version": "1.0"
+  },
+  "idna": {
+    "license": "BSD-3-Clause",
+    "version": "3.22"
+  },
+  "import-linter": {
+    "license": "BSD 2-Clause License",
+    "version": "2.18"
+  },
+  "iniconfig": {
+    "license": "MIT",
+    "version": "2.3.1"
+  },
+  "jsonschema": {
+    "license": "MIT",
+    "version": "4.26.0"
+  },
+  "jsonschema-specifications": {
+    "license": "MIT",
+    "version": "2025.9.1"
+  },
+  "librt": {
+    "license": "MIT",
+    "version": "0.17.0"
+  },
+  "macholib": {
+    "license": "MIT",
+    "scope": "other-platform",
+    "version": "1.16.4"
+  },
+  "markdown-it-py": {
+    "license": "MIT",
+    "version": "4.4.0"
+  },
+  "mcp": {
+    "license": "MIT",
+    "version": "2.4.1"
+  },
+  "mcp-types": {
+    "license": "MIT",
+    "version": "2.4.1"
+  },
+  "mdurl": {
+    "license": "MIT",
+    "version": "0.1.2"
+  },
+  "mypy": {
+    "license": "MIT",
+    "version": "2.5.0"
+  },
+  "mypy-extensions": {
+    "license": "MIT",
+    "version": "1.2.0"
+  },
+  "numpy": {
+    "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "version": "2.5.5"
+  },
+  "opentelemetry-api": {
+    "license": "Apache-2.0",
+    "version": "1.46.2"
+  },
+  "packaging": {
+    "license": "Apache-2.0 OR BSD-2-Clause",
+    "version": "26.4"
+  },
+  "pathspec": {
+    "license": "MPL-2.0",
+    "scope": "build-only",
+    "version": "1.1.1"
+  },
+  "pefile": {
+    "license": "MIT",
+    "version": "2024.8.26"
+  },
+  "pluggy": {
+    "license": "MIT",
+    "version": "1.7.0"
+  },
+  "pycparser": {
+    "license": "BSD-3-Clause",
+    "version": "3.12"
+  },
+  "pydantic": {
+    "license": "MIT",
+    "version": "2.14.4"
+  },
+  "pydantic-core": {
+    "license": "MIT",
+    "version": "2.50.5"
+  },
+  "pygments": {
+    "license": "BSD-2-Clause",
+    "version": "2.21.1"
+  },
+  "pyinstaller": {
+    "license": "GPL-2.0-or-later WITH Bootloader-exception",
+    "scope": "build-only",
+    "version": "6.22.3"
+  },
+  "pyinstaller-hooks-contrib": {
+    "license": "Apache-2.0 OR GPL-2.0-or-later WITH Bootloader-exception",
+    "scope": "build-only",
+    "version": "2026.11"
+  },
+  "pyjwt": {
+    "license": "MIT",
+    "version": "2.15.1"
+  },
+  "pyproj": {
+    "license": "MIT",
+    "version": "3.8.0"
+  },
+  "pyshp": {
+    "license": "MIT",
+    "version": "3.2.0"
+  },
+  "pytest": {
+    "license": "MIT",
+    "version": "9.2.0"
+  },
+  "python-multipart": {
+    "license": "Apache-2.0",
+    "version": "0.0.37"
+  },
+  "pywin32": {
+    "license": "PSF",
+    "version": "312"
+  },
+  "pywin32-ctypes": {
+    "license": "BSD-3-Clause",
+    "version": "0.2.3"
+  },
+  "pyyaml": {
+    "license": "MIT",
+    "version": "6.0.5"
+  },
+  "referencing": {
+    "license": "MIT",
+    "version": "0.37.0"
+  },
+  "rich": {
+    "license": "MIT",
+    "version": "15.0.0"
+  },
+  "rpds-py": {
+    "license": "MIT",
+    "version": "2026.12.2"
+  },
+  "ruff": {
+    "license": "MIT",
+    "version": "0.17.8"
+  },
+  "setuptools": {
+    "license": "MIT",
+    "version": "84.2.1"
+  },
+  "shapely": {
+    "license": "BSD-3-Clause",
+    "version": "2.2.0"
+  },
+  "sse-starlette": {
+    "license": "BSD-3-Clause",
+    "version": "5.0.0"
+  },
+  "starlette": {
+    "license": "BSD-3-Clause",
+    "version": "1.11.2"
+  },
+  "truststore": {
+    "license": "MIT",
+    "version": "0.10.5"
+  },
+  "types-pyyaml": {
+    "license": "Apache-2.0",
+    "version": "6.0.12.20261226"
+  },
+  "typing-extensions": {
+    "license": "PSF-2.0",
+    "version": "4.16.0"
+  },
+  "typing-inspection": {
+    "license": "MIT",
+    "version": "0.4.5"
+  },
+  "uvicorn": {
+    "license": "BSD-3-Clause",
+    "version": "0.58.0"
+  }
+}

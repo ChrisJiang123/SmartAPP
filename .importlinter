@@ -1,0 +1,54 @@
+[importlinter]
+root_packages =
+    packs
+    sa_server
+    sa_runtime
+    sa_mcp
+    sa_agent
+    sa_engine
+    sa_qc
+    sa_carto
+    sa_report
+    sa_tools
+    sa_data
+    sa_crs
+    sa_spec
+    sa_gateway
+    sa_pack
+    sa_audit
+    sa_license
+
+[importlinter:contract:layers]
+name = Architecture 01.3
+type = layers
+layers =
+    packs
+    sa_server
+    sa_runtime
+    sa_mcp
+    sa_agent
+    sa_engine | sa_qc | sa_carto | sa_report
+    sa_tools
+    sa_data
+    sa_crs
+    sa_spec
+
+[importlinter:contract:gateway]
+name = Only server and runtime may reach the gateway
+type = forbidden
+source_modules =
+    sa_mcp
+    sa_agent
+    sa_engine
+    sa_qc
+    sa_carto
+    sa_report
+    sa_tools
+    sa_data
+    sa_crs
+    sa_spec
+    sa_pack
+    sa_audit
+    sa_license
+forbidden_modules =
+    sa_gateway
