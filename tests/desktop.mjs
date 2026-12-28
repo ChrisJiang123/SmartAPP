@@ -302,6 +302,45 @@ try{
   checks.push({labelPair:[3,2],validPixels:304,userPair:[3,1]})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const raster=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_ndvi import desktop_scene;print(json.dumps(desktop_scene().model_dump()))"],{env,encoding:'utf8'}))
+  await drag([raster])
+  await say('计算 NDVI')
+  await ready(1)
+  await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
+  await page.locator('.table summary').click()
+  await page.locator('.ndvi-scale').waitFor()
+  await page.waitForFunction(()=>{
+    const c=document.querySelector('.preview .canvas canvas')
+    if(!c)return false
+    const bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+    return bytes.some((x,i)=>i%4===3&&x>0)
+  })
+  await shot('ndvi')
+  const exportInfo=await page.evaluate(async()=>{
+    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
+    let resolve,fail
+    const result=new Promise((ok,bad)=>{resolve=ok;fail=bad})
+    const timer=setTimeout(()=>fail(Error('Raster download timed out')),5000)
+    try{
+      let blob
+      URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
+      HTMLAnchorElement.prototype.click=function(){resolve({name:this.download,size:blob.size,type:blob.type})}
+      document.querySelector('[data-control=result_export]').click()
+      return await result
+    }finally{
+      clearTimeout(timer);URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click
+    }
+  })
+  assert.equal(exportInfo.type,'image/tiff')
+  assert.match(exportInfo.name,/NDVI.*\.tif$/)
+  assert(exportInfo.size>1000)
+  await say('把标题改成测区植被指数')
+  await ready(2)
+  await page.locator('.mapname').filter({hasText:'测区植被指数'}).waitFor()
+  checks.push({rasterBytes:exportInfo.size,ndvi:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)
   parcels.features=Array.from({length:5500},(_,i)=>{
     const e=499500+i%100*10,n=3319700+Math.floor(i/100)*10

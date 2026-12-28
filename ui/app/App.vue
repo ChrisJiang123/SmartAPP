@@ -25,7 +25,7 @@ const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
-const hint=computed(()=>busy.value?t.steer:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='projection'?(current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
+const hint=computed(()=>busy.value?t.steer:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:current.value?.analysis==='ndvi'?t.ndviHint:current.value?.analysis==='projection'?(current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
 const choices=computed(()=>files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
@@ -70,6 +70,10 @@ function close(){preview.value=null;prior.value=null;full.value=false}
 function display(value:State){
   preview.value=value.current
   prior.value=value.before
+}
+async function saveResult(data:MapData){
+  if(!state.value)return
+  try{await download(data,state.value.id)}catch{error.value=t.fail}
 }
 function bottom(){
   nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight})
@@ -282,15 +286,21 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
-                      <button data-control="result_export" @click="download(current)">{{t.export}}</button>
+                      <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
                       <button v-if="current.parent" data-control="undo" @click="say(t.undo)">{{t.undo}}</button>
                     </div>
                   </div>
                 </div>
-                <details v-if="current.analysis==='projection'" class="table" @toggle="bottom">
+                <details v-if="current.analysis==='ndvi'" class="table" @toggle="bottom">
+                  <summary data-control="step_toggle">{{t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
+                  <div class="scroll"><table><tbody>
+                    <tr v-for="(label,field) in t.ndviFields" :key="field"><td>{{label}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
+                  </tbody></table></div>
+                </details>
+                <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
                   <div class="scroll"><table>
                     <thead><tr><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></tr></thead>

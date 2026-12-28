@@ -4,13 +4,15 @@ import base64
 import hashlib
 import html
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from io import BytesIO
 from struct import error as StructError
 from xml.etree import ElementTree as ET
 
 import numpy as np
 import tifffile as tif
+from numpy.typing import NDArray
 from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, Reply
 
@@ -54,7 +56,9 @@ def metadata(page: tif.TiffPage, named: bool) -> band_labels.BandMapping:
     return band_labels.resolve(names, tags, eo, named_pair=named)
 
 
-def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
+def samples(
+    page: tif.TiffPage, mask: tif.TiffPage | None
+) -> Iterator[tuple[int, int, int, NDArray[np.float64]]]:
     valid_mask = None
     if mask is not None:
         if mask.shape != (page.imagelength, page.imagewidth) or mask.dtype != np.dtype(bool):
@@ -62,10 +66,6 @@ def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
         if max(mask.size, math.prod(mask.chunks)) > MAX_BLOCK:
             raise Issue("raster_block")
         valid_mask = mask.asarray(maxworkers=1)
-    stats: list[Json] = [
-        {"valid": 0, "min": None, "max": None, "mean": None} for _ in range(page.samplesperpixel)
-    ]
-    sums = [0.0] * page.samplesperpixel
     missing = page.nodata if 42113 in page.tags else None
     for data, position, _ in page.segments(maxworkers=1):
         if data is None:
@@ -79,28 +79,37 @@ def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
                 keep &= valid_mask[y : y + cells.shape[0], x : x + cells.shape[1]]
             if missing is not None:
                 keep &= cells != missing
-            values = cells[keep]
-            n = int(values.size)
-            if not n:
-                continue
-            row = stats[sample + offset]
-            low, high = float(values.min()), float(values.max())
-            total = n + row["valid"]
-            with np.errstate(over="ignore", invalid="ignore"):
-                sums[sample + offset] += float(values.sum(dtype=np.float64))
-            combined = sums[sample + offset] / total
-            if not math.isfinite(combined):
-                raise Issue("raster")
-            row.update(
-                valid=total,
-                mean=combined,
-                min=min(low, row["min"]) if row["valid"] else low,
-                max=max(high, row["max"]) if row["valid"] else high,
-            )
+            yield sample + offset, y, x, np.where(keep, cells, np.nan).astype(np.float64, copy=False)
+
+
+def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
+    stats: list[Json] = [
+        {"valid": 0, "min": None, "max": None, "mean": None} for _ in range(page.samplesperpixel)
+    ]
+    sums = [0.0] * page.samplesperpixel
+    for index, _, _, cells in samples(page, mask):
+        values = cells[np.isfinite(cells)]
+        n = int(values.size)
+        if not n:
+            continue
+        row = stats[index]
+        low, high = float(values.min()), float(values.max())
+        total = n + row["valid"]
+        with np.errstate(over="ignore", invalid="ignore"):
+            sums[index] += float(values.sum(dtype=np.float64))
+        combined = sums[index] / total
+        if not math.isfinite(combined):
+            raise Issue("raster")
+        row.update(
+            valid=total,
+            mean=combined,
+            min=min(low, row["min"]) if row["valid"] else low,
+            max=max(high, row["max"]) if row["valid"] else high,
+        )
     return stats
 
 
-def _report(
+def band_report(
     q: BandQuery, page: tif.TiffPage, step: Callable[[int], None], mask: tif.TiffPage | None
 ) -> Json:
     if (
@@ -159,10 +168,10 @@ def _report(
     }
 
 
-def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+@contextmanager
+def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.TiffPage | None]]:
     if len(files) != 1 or not files[0].name.lower().endswith((".tif", ".tiff")):
         raise Issue("raster")
-    step(0)
     try:
         raw = base64.b64decode(files[0].content, validate=True)
         with tif.TiffFile(BytesIO(raw), _multifile=False) as tiff:
@@ -177,11 +186,7 @@ def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) 
             page = tiff.pages[0]
             if not isinstance(page, tif.TiffPage):
                 raise Issue("raster")
-            report = _report(q, page, step, mask)
-        report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
-        return Reply(
-            result=report, outcome="unchanged", notices=[] if report["selected"] else [zh.BAND_STATS]
-        )
+            yield raw, page, mask
     except Issue:
         raise
     except (
@@ -197,3 +202,13 @@ def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) 
         AttributeError,
     ) as exc:
         raise Issue("raster") from exc
+
+
+def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    step(0)
+    with open_scene(files) as (raw, page, mask):
+        report = band_report(q, page, step, mask)
+    report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
+    return Reply(
+        result=report, outcome="unchanged", notices=[] if report["selected"] else [zh.BAND_STATS]
+    )

@@ -3,6 +3,9 @@ export const t={
   project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
   load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',
   started:'刚刚',minAgo:'分钟前',hourAgo:'小时前',dayAgo:'天前',noChats:'暂无对话',results:'成果预览',
+  ndvi:'计算 NDVI',ndviHint:'接着说，比如“查看来源”',ndviStats:'像元统计',exportTiff:'导出 GeoTIFF',
+  ndviFields:{valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',outside:'超出 −1 至 1',redInvalid:'仅红光无效',nirInvalid:'仅近红外无效',bothInvalid:'两层均无效',zero:'分母为零',unstable:'分母接近零'},
+  ndviCount:(n:number)=>n.toLocaleString()+' 个有效像元',
   identify:['识别红光和近红外','B04 和 B08 分别在第几层'],bandHint:'按资料填写，例如“红光第3层，近红外第1层”',
   layer:'层',tag:'标签',center:'中心波长（μm）',valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',
   red:'红光',nir:'近红外',role:'用途',bandCode:'查询编号',raw:'原始像元统计，已排除空值和非有限值',bandInfo:'波段信息',
@@ -30,7 +33,7 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
-  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.project':'三度带投影'} as Record<string,string>,
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.project':'三度带投影','rs.ndvi':'计算 NDVI'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'

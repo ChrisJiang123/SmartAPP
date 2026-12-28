@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sa_spec import zh
-from sa_spec.models import File, GeographicQuery, Issue, Json, ProjectionQuery, Query, Reply
+from sa_spec.models import File, GeographicQuery, Issue, Json, NdviQuery, ProjectionQuery, Query, Reply
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
@@ -98,7 +98,9 @@ class Service:
                 if job.stopped.is_set():
                     raise Cancelled
                 steps = (
-                    zh.BAND_STEPS
+                    zh.NDVI_STEPS
+                    if job.plan and job.plan.action == "ndvi"
+                    else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
@@ -106,7 +108,8 @@ class Service:
                     if job.plan and job.plan.action in ("project", "geographic", "ask_meridian")
                     else zh.STEPS
                 )
-                job.steps.append(steps[i])
+                if not job.steps or job.steps[-1] != steps[i]:
+                    job.steps.append(steps[i])
 
         entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
         opts: Json = {}
@@ -166,8 +169,61 @@ class Service:
                     plan.example,
                     plan.defaulted,
                 )
+            if (
+                plan.action == "bands"
+                and "red_band" in plan.query
+                and not job.files
+                and (
+                    (state["pending"] and last.get("needNdvi")) or (previous and "red_band" in previous)
+                )
+            ):
+                plan = Intent("ndvi", plan.query)
             job.plan = plan
-            if plan.action == "bands" or (
+            if plan.action == "ndvi":
+                images = job.files
+                if not images:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("raster")
+                    images, _ = self.db.files(dataset)
+                params = plan.query
+                previous_bands = last.get("bands")
+                if (
+                    not job.files
+                    and not params
+                    and state["pending"]
+                    and previous_bands
+                    and previous_bands.get("origin") == "user"
+                    and not previous_bands["namedPair"]
+                ):
+                    params = previous_bands["selected"]
+                report = command("rs.ndvi", params, images)
+                if report.outcome == "unchanged":
+                    details = report.result["bands"]
+                    prompt = zh.BAND_ASK if details["canChoose"] else zh.BAND_REVIEW
+                    entry.update(
+                        answer=prompt.format(reason=details["reason"]),
+                        bands=details,
+                        needNdvi=details["canChoose"],
+                        notices=report.notices,
+                        steps=job.steps,
+                    )
+                    opts.update(files=job.files, pending=True)
+                else:
+                    out = report.result
+                    out.update(notices=report.notices, losses=report.losses, demo=False)
+                    stats = out["stats"]
+                    answer = (
+                        zh.NDVI_SUMMARY if stats["total"] != stats["valid"] else zh.NDVI_COMPLETE
+                    ).format(
+                        valid=stats["valid"], mean=stats["mean"], invalid=stats["total"] - stats["valid"]
+                    )
+                    if len(report.notices) > 1:
+                        answer += zh.NDVI_REVIEW
+                    step(3)
+                    entry.update(answer=answer, steps=job.steps, notices=report.notices + report.losses)
+                    opts.update(files=job.files, output=out, command="rs.ndvi")
+            elif plan.action == "bands" or (
                 plan.action == "check"
                 and any(f.name.lower().endswith((".tif", ".tiff")) for f in job.files)
             ):
@@ -201,6 +257,7 @@ class Service:
                         "askMeridian",
                         "prefix",
                         "pendingBuffer",
+                        "needNdvi",
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
@@ -296,7 +353,9 @@ class Service:
                         raise Issue("unknown")
                     out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
                     model = (
-                        GeographicQuery
+                        NdviQuery
+                        if current.get("analysis") == "ndvi"
+                        else GeographicQuery
                         if current.get("crs") == 4490
                         else ProjectionQuery
                         if current.get("analysis") == "projection"
@@ -380,6 +439,8 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if state["pending"] and last.get("needNdvi") and not job.files:
+                entry.update(needNdvi=True)
             if retrying and (
                 not job.files
                 or (

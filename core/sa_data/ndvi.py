@@ -1,0 +1,271 @@
+"""Single-scene Float64 NDVI. Preserve the declared plane, grid and original input."""
+
+import base64
+import hashlib
+import math
+import struct
+import zlib
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from io import BytesIO
+from xml.etree import ElementTree as ET
+
+import numpy as np
+import tifffile as tif
+from numpy.typing import NDArray
+from pyproj.exceptions import ProjError
+from sa_crs.plane import check_extent
+from sa_spec import zh
+from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
+
+from sa_data.bands import band_report, open_scene, samples
+
+type Values = NDArray[np.float64]
+COUNTS = ("valid", "redInvalid", "nirInvalid", "bothInvalid", "zero", "unstable")
+
+
+@dataclass(frozen=True)
+class Grid:
+    code: int
+    extent: list[float]
+    dx: float
+    dy: float
+
+
+def grid(page: tif.TiffPage) -> Grid:
+    # Limits and affine-transform bounds follow the archived geotiff checks.
+    w, h = page.imagewidth, page.imagelength
+    if w * h > 16777216 or max(w, h) > 16384 or page.samplesperpixel > 32:
+        raise Issue("grid_size")
+    tags = page.tags
+    if (
+        any(k not in tags for k in (33550, 33922, 34735))
+        or 34264 in tags
+        or (274 in tags and tags[274].value != 1)
+    ):
+        raise Issue("grid")
+    keys = tags[34735].value
+    if len(keys) < 4 or len(keys) != 4 + 4 * keys[3]:
+        raise Issue("grid")
+    codes = {}
+    for i in range(4, len(keys), 4):
+        key, location, count, value = keys[i : i + 4]
+        if key in (1024, 1025, 3072, 3076):
+            if key in codes or location or count != 1:
+                raise Issue("grid")
+            codes[key] = value
+    code = codes.get(3072, 0)
+    if (
+        codes.get(1024) != 1
+        or codes.get(1025, 1) != 1
+        or codes.get(3076, 9001) != 9001
+        or code in (4326, 4490)
+    ):
+        raise Issue("grid")
+    scale = tags[33550].value
+    tie = tags[33922].value
+    if len(scale) != 3 or len(tie) != 6 or not all(math.isfinite(v) for v in (*scale, *tie)):
+        raise Issue("grid")
+    dx, dy = scale[:2]
+    if dx <= 0 or dy <= 0 or not 1e-10 <= dx * dy <= 1e10:
+        raise Issue("grid")
+    west, north = tie[3] - dx * tie[0], tie[4] + dy * tie[1]
+    bounds = [west, north - h * dy, west + w * dx, north]
+    try:
+        check_extent(code, tuple(bounds))
+    except (Issue, ProjError) as exc:
+        raise Issue("grid") from exc
+    return Grid(code, bounds, dx, dy)
+
+
+def calibration(page: tif.TiffPage, index: int) -> Json:
+    attrs: dict[str, str] = {}
+    if 42112 in page.tags:
+        for item in ET.fromstring(page.tags[42112].value).findall("Item"):
+            if int(item.get("sample", "-1")) != index - 1:
+                continue
+            key = item.get("role", item.get("name", "")).lower()
+            if key in ("scale", "offset", "unittype"):
+                value = (item.text or "").strip()
+                if key in attrs and attrs[key] != value:
+                    raise Issue("calibration")
+                attrs[key] = value
+    try:
+        scale = float(attrs.get("scale", "1"))
+        offset = float(attrs.get("offset", "0"))
+    except ValueError as exc:
+        raise Issue("calibration") from exc
+    if not scale or not math.isfinite(scale) or not math.isfinite(offset):
+        raise Issue("calibration")
+    return {
+        "band": index,
+        "scale": scale,
+        "offset": offset,
+        "unit": attrs.get("unittype") or None,
+        "defaulted": not {"scale", "offset"}.issubset(attrs),
+    }
+
+
+def _window(red: Values, nir: Values, a: Json, b: Json) -> tuple[Values, NDArray[np.int64]]:
+    # The six disjoint classes and signal-relative tolerance are from the archived NDVI algorithm.
+    flags = (~np.isfinite(red)).astype(np.uint8)
+    flags[~np.isfinite(nir)] |= 2
+    counts = np.bincount(flags.ravel(), minlength=6)
+    usable = flags == 0
+    pixels = np.full(red.shape, np.nan, dtype=np.float64)
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            r = red[usable] * a["scale"] + a["offset"]
+            n = nir[usable] * b["scale"] + b["offset"]
+            denominator = r + n
+            magnitude = np.maximum(
+                np.maximum(np.abs(r), np.abs(n)), max(abs(a["offset"]), abs(b["offset"]))
+            )
+            safe = np.abs(denominator) > 4 * np.finfo("float64").eps * magnitude
+            counts[4] = np.count_nonzero(denominator == 0)
+            counts[5] = np.count_nonzero(~safe) - counts[4]
+            counts[0] = np.count_nonzero(safe)
+            valid = (n[safe] - r[safe]) / denominator[safe]
+            values = np.full(denominator.shape, np.nan)
+            values[safe] = valid
+            pixels[usable] = values
+        return pixels, counts.astype(np.int64, copy=False)
+    except (OverflowError, FloatingPointError) as exc:
+        raise Issue("ndvi_overflow") from exc
+
+
+def calculate(
+    red: Values, nir: Values, a: Json, b: Json, step: Callable[[int], None]
+) -> tuple[Values, Json]:
+    # Reduce over individual finite values, not means of differently sized tiles.
+    counts = np.zeros(len(COUNTS), dtype=np.int64)
+    pixels = np.empty_like(red)
+    stats: Json = {"total": pixels.size, "windows": 0, "outside": 0, "min": math.inf, "max": -math.inf}
+
+    def finite() -> Iterator[float]:
+        for y in range(0, red.shape[0], 256):
+            for x in range(0, red.shape[1], 256):
+                step(2)
+                tile = np.s_[y : y + 256, x : x + 256]
+                result, partition = _window(red[tile], nir[tile], a, b)
+                pixels[tile] = result
+                counts[:] += partition
+                stats["windows"] += 1
+                values = result[np.isfinite(result)]
+                if values.size != partition[0]:
+                    raise Issue("ndvi_overflow")
+                if values.size:
+                    stats["min"] = min(stats["min"], float(values.min()))
+                    stats["max"] = max(stats["max"], float(values.max()))
+                    stats["outside"] += int(np.count_nonzero(np.abs(values) > 1))
+                    yield from values.tolist()
+
+    try:
+        total = math.fsum(finite())
+    except OverflowError as exc:
+        raise Issue("ndvi_overflow") from exc
+    if not counts[0]:
+        raise Issue("ndvi_empty")
+    stats.update(zip(COUNTS, counts.tolist(), strict=True))
+    stats["mean"] = total / int(counts[0])
+    return pixels, stats
+
+
+def preview(values: Values) -> str:
+    # Nearest-neighbour sampling for display only. No classification or change to export values.
+    stride = max(1, math.ceil(max(values.shape) / 1024))
+    small = values[::stride, ::stride]
+    h, w = small.shape
+    rgba = np.empty((h, w, 4), dtype=np.uint8)
+    palette = ((36, 101, 157), (174, 204, 215), (245, 231, 187), (130, 183, 109), (15, 99, 73))
+    stops = np.linspace(-1, 1, len(palette))
+    for i in range(3):
+        rgba[:, :, i] = np.interp(np.nan_to_num(small), stops, [c[i] for c in palette])
+    rgba[:, :, 3] = np.isfinite(small) * 255
+
+    def chunk(name: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+    png += chunk(b"IDAT", zlib.compress(b"".join(b"\0" + line.tobytes() for line in rgba))) + chunk(
+        b"IEND", b""
+    )
+    return "data:image/png;base64," + base64.b64encode(png).decode()
+
+
+def export(values: Values, plane: Grid, a: Json, b: Json) -> str:
+    tags = ET.Element("GDALMetadata")
+    ET.SubElement(tags, "Item", name="DESCRIPTION", sample="0", role="description").text = "NDVI"
+    for role, band in (("red", a), ("nir", b)):
+        for key in ("band", "scale", "offset"):
+            ET.SubElement(tags, "Item", name=f"{role}_{key}").text = str(band[key])
+    raw = BytesIO()
+    tif.imwrite(
+        raw,
+        values,
+        metadata=None,
+        photometric="minisblack",
+        compression="deflate",
+        tile=(256, 256),
+        extratags=[
+            (33550, "d", 3, (plane.dx, plane.dy, 0.0), False),
+            (33922, "d", 6, (0.0, 0.0, 0.0, plane.extent[0], plane.extent[3], 0.0), False),
+            (34735, "H", 16, (1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, plane.code), False),
+            (42112, "s", 0, ET.tostring(tags), False),
+            (42113, "s", 0, "nan", False),
+        ],
+    )
+    return base64.b64encode(raw.getvalue()).decode()
+
+
+def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    step(0)
+    with open_scene(files) as (raw, page, mask):
+        plane = grid(page)
+        step(1)
+        selection = BandQuery(red_band=query.red_band, nir_band=query.nir_band)
+        details = band_report(selection, page, lambda _: None, mask)
+        chosen = details["selected"]
+        if not chosen:
+            details.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
+            return Reply(result={"bands": details}, outcome="unchanged", notices=[zh.BAND_STATS])
+        red, nir = chosen["red_band"], chosen["nir_band"]
+        a, b = calibration(page, red), calibration(page, nir)
+        if a["unit"] != b["unit"]:
+            raise Issue("calibration")
+        notices = [zh.NDVI_NOTE.format(**chosen, origin=zh.BAND_ORIGINS[details["origin"]])]
+        if a["defaulted"] or b["defaulted"]:
+            notices.append(zh.NDVI_DEFAULT)
+        if not a["unit"]:
+            notices.append(zh.NDVI_UNIT)
+        step(2)
+        layers = {i: np.full((page.imagelength, page.imagewidth), np.nan) for i in (red, nir)}
+        for index, y, x, block in samples(page, mask):
+            if index + 1 in layers:
+                h, w = block.shape
+                layers[index + 1][y : y + h, x : x + w] = block
+        pixels, stats = calculate(layers[red], layers[nir], a, b, step)
+        layers.clear()
+        if stats["outside"]:
+            notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
+        return Reply(
+            outcome="changed",
+            result={
+                "analysis": "ndvi",
+                "query": {"title": query.title, **chosen},
+                "stats": stats,
+                "count": stats["valid"],
+                "crs": plane.code,
+                "extent": plane.extent,
+                "pixelArea": plane.dx * plane.dy,
+                "calibration": {"red": a, "nir": b},
+                "origin": details["origin"],
+                "width": page.imagewidth,
+                "height": page.imagelength,
+                "mode": "explore",
+                "preview": preview(pixels),
+                "geotiff": export(pixels, plane, a, b),
+            },
+            notices=notices,
+            losses=[zh.NDVI_PREVIEW],
+        )

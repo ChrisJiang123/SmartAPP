@@ -10,7 +10,12 @@ export type PointMap=Base & {
   sourceCrs:number; roundtripMm:number
   rows:{id:string;east:number;north:number}[]
 }
-export type MapData = PointMap | Base & {
+export type NdviMap=Base & {
+  analysis:'ndvi'; preview:string; extent:number[]; rasterId:string; width:number; height:number
+  query:{title:string; red_band:number; nir_band:number}
+  stats:Record<string,number>
+}
+export type MapData = PointMap | NdviMap | Base & {
   query:{title:string; radius:number; side:'all'|'east'|'west'}
   analysis?:'near'|'buffer'
   area:number; mu:number; rows: Row[]
@@ -19,7 +24,7 @@ export type MapData = PointMap | Base & {
 }
 export type HistoryNode = {
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
-  params:{title:string; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
+  params:{title:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
   sources:{name:string; bytes:number; sha256:string; codec?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {

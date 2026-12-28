@@ -43,6 +43,11 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"(?:请|帮我)?(?:识别|查找|核对)?b04(?:、|和|,|与)b08(?:分别)?(?:在第几层|在哪一层|的层号)?", raw
     ):
         return Intent("bands", {"named_pair": True})
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:计算|算一下|算|生成|做|重新计算)?(?:单景|这景影像的?)?(?:ndvi|归一化植被指数|归一化差值植被指数|植被指数)",
+        raw,
+    ):
+        return Intent("ndvi", {})
     manual = re.fullmatch(
         r"(?:红光|红光波段)(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段),?近红外(?:波段)?(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段)",
         raw,
@@ -75,7 +80,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     command = coordinate_request(raw, old)
     if command:
         return Intent(*command)
-    if old.get("target") == 4490 or old.get("needMeridian") or "meridian" in old:
+    if old.get("target") == 4490 or old.get("needMeridian") or "meridian" in old or "red_band" in old:
         old = {}
     if re.search(
         "不要|不算|以外|之外|超过|不少于|以北|以南|北边|南边|面积大|面积小|公顷|删除|删掉|标题|平方|以[上下]|[-−负]|[0-9]e[+0-9]",

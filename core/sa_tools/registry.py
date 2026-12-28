@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sa_data.bands import inspect_bands
 from sa_data.csv_points import CsvChoice, RowErrors, convert
 from sa_data.inspect import inspect
+from sa_data.ndvi import ndvi
 from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
@@ -17,6 +18,7 @@ from sa_spec.models import (
     Issue,
     Json,
     LineageQuery,
+    NdviQuery,
     ProjectionQuery,
     Query,
     Reply,
@@ -47,6 +49,15 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "rs.ndvi": Command(
+        "植被指数",
+        "计算单景 GeoTIFF 的 NDVI，保留原网格和空值。",
+        ndvi,
+        NdviQuery,
+        True,
+        ("raster",),
+        (1,),
+    ),
     "rs.bands": Command(
         "影像波段识别",
         "识别红光和近红外对应的实际层号，缺少依据时提供像元统计。",
@@ -147,7 +158,7 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
-        if command == "rs.bands":
+        if command in {"rs.bands", "rs.ndvi"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             raise Issue("raster")

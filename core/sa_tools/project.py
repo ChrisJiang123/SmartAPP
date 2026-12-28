@@ -141,6 +141,7 @@ class Project:
             CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY, files TEXT, demo INTEGER);
             CREATE TABLE IF NOT EXISTS source_hashes(id TEXT PRIMARY KEY,sources TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS actions(chat TEXT,num INTEGER,command TEXT,PRIMARY KEY(chat,num));
+            CREATE TABLE IF NOT EXISTS rasters(sha256 TEXT PRIMARY KEY,content BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS redo(seq INTEGER PRIMARY KEY,chat TEXT,num INTEGER);
             CREATE TABLE IF NOT EXISTS versions(
                 chat TEXT, num INTEGER, parent INTEGER, dataset TEXT, result TEXT,
@@ -224,6 +225,21 @@ class Project:
     def lineage(self, key: str, number: int) -> list[Json]:
         return ProjectRef(self.path, key).trace(number)
 
+    def raster(self, key: str, version: int) -> bytes:
+        with closing(self.connect()) as db:
+            row = db.execute(
+                """SELECT r.sha256,r.content FROM versions v JOIN rasters r
+                ON json_extract(v.result,'$.rasterId')=r.sha256
+                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='ndvi'""",
+                (key, version),
+            ).fetchone()
+            if row is None:
+                raise KeyError(version)
+            data = bytes(row["content"])
+            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+                raise Issue("integrity")
+            return data
+
     def redo_target(self, key: str) -> int:
         with closing(self.connect()) as db:
             row = db.execute(
@@ -277,6 +293,12 @@ class Project:
                 ).fetchone()[0]
                 entry["version"] = head
             if output:
+                if "geotiff" in output:
+                    output = dict(output)
+                    content = base64.b64decode(output.pop("geotiff"), validate=True)
+                    digest = hashlib.sha256(content).hexdigest()
+                    db.execute("INSERT OR IGNORE INTO rasters VALUES(?,?)", (digest, content))
+                    output["rasterId"] = digest
                 if not dataset:
                     dataset = db.execute(
                         "SELECT dataset FROM versions WHERE chat=? AND num=?", (key, head)

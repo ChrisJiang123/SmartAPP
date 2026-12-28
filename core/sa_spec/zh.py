@@ -45,6 +45,15 @@ CSV_ISSUES = {
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
 LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作。已核对项目内保存的原始数据。"
 LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
+NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指数", "保存影像"]
+NDVI_COMPLETE = "已计算 {valid:,} 个像元的 NDVI，均值 {mean:.6g}。"
+NDVI_SUMMARY = "已计算 {valid} 个有效像元的 NDVI，均值 {mean:.6g}。{invalid} 个像元不参与统计。"
+NDVI_REVIEW = "有定标或数值范围提示，请展开计算过程核对。"
+NDVI_NOTE = "红光第 {red_band} 层，近红外第 {nir_band} 层，依据为{origin}。"
+NDVI_DEFAULT = "影像缺少部分定标信息，已按缺省缩放 1、偏移 0 计算，请按产品说明核对。"
+NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射率。"
+NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，请复核定标。"
+NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
 BAND_STEPS = ["读取影像", "核对波段标签", "整理波段信息"]
 BAND_REVIEW = "{reason}请复核产品说明及波段标签后重新拖入影像。"
 BAND_ASK = "{reason}红光和近红外分别在第几层？请按产品说明回答。"
@@ -57,6 +66,11 @@ BAND_ORIGINS = {
 }
 BAND_STATS = "统计使用原始像元值，排除无效值和文件声明的空值，未进行定标。"
 ERRORS = {
+    "grid": "需要具有有效投影坐标、北向上且无旋转的单景 GeoTIFF，请核对投影编号和影像范围。",
+    "grid_size": "当前仅支持最多 32 个波段、单边不超过 16384 且总像元数不超过 16777216 的影像。",
+    "calibration": "波段缩放、偏移或单位无法用于一致的定标，请核对影像。",
+    "ndvi_empty": "没有可用于计算植被指数的像元，请检查空值、掩膜及波段之和。",
+    "ndvi_overflow": "计算超过数值范围，请复核像元和定标信息。",
     "raster": "请添加一份二维多波段 TIFF 影像，检查文件、内嵌标签及压缩格式。",
     "raster_block": "影像单块解压体积过大，请按较小的瓦片重新导出。",
     "band_same": "红光和近红外必须使用不同的层。",

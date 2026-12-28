@@ -11,7 +11,7 @@ from pydantic import Field
 from sa_agent.work import Service
 from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
-from sa_spec.models import File, Json, Strict
+from sa_spec.models import File, Issue, Json, Strict
 from sa_tools.project import Project
 
 
@@ -85,6 +85,20 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         if result["current"] is None:
             raise HTTPException(404)
         return result
+
+    @app.get("/api/chats/{key}/version/{num}/raster")
+    def raster(key: str, num: int) -> Response:
+        if not 0 < num < 2**63:
+            raise HTTPException(404)
+        try:
+            data = service.db.raster(key, num)
+        except Issue as exc:
+            raise HTTPException(409) from exc
+        return Response(
+            content=data,
+            media_type="image/tiff",
+            headers={"content-disposition": f'attachment; filename="SmartApp-NDVI-v{num}.tif"'},
+        )
 
     @app.post("/api/chats/{key}/say")
     def say(key: str, turn: Turn) -> Json:
