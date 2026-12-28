@@ -208,7 +208,7 @@ def survey(q: SurveyQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("survey_extent")
     if len(rows) < 6:
         raise Issue("survey_count")
-    if code in (4490, 4326):
+    if code in (4490, 4326, 3857):
         raise Issue("survey_extent")
     verify_pairs(code, rows, reference=False)
     verify_pairs(code, rows, reference=True)

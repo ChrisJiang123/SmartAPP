@@ -27,6 +27,7 @@ export const t={
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',
   coverage:'覆盖区域',covered:'覆盖面积（平方米）',remaining:'剩余面积（平方米）',bufferScope:'缓冲并集覆盖，排除相切',
   pointSummary:(n:number)=>n+' 个点',points:'转换点位',pointTitle:'坐标明细',pointId:'点号',
+  webLabel:'Web 墨卡托',webHint:'接着说，比如“转回 WGS84 经纬度”',webGeoHint:'接着说，比如“转成 Web 墨卡托”',
   longitude:'经度（度）',latitude:'纬度（度）',degree:'度',geoLabel:'经纬度',geoHint:'接着说，比如“转成 2000 三度带”',
   pointEast:'东坐标 E（米）',pointNorth:'北坐标 N（米）',pointSource:'源坐标系',pointTarget:'目标坐标系',
   roundtrip:'最大往返差（毫米）',pointCsv:'探索预览-点坐标',projectionHint:'接着说，比如“加带号”或“去掉带号”',
@@ -39,7 +40,7 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
-  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','survey.fit':'平面四参数'} as Record<string,string>,
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON 或 SHP 文件组。按 Esc 可清空附件。'

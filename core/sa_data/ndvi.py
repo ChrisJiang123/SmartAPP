@@ -59,7 +59,7 @@ def grid(page: tif.TiffPage) -> Grid:
         codes.get(1024) != 1
         or codes.get(1025, 1) != 1
         or codes.get(3076, 9001) != 9001
-        or code in (4326, 4490)
+        or code in (4326, 4490, 3857)
     ):
         raise Issue("grid")
     scale = tags[33550].value

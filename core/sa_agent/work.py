@@ -14,6 +14,7 @@ from sa_spec.models import (
     Query,
     Reply,
     SurveyQuery,
+    WebQuery,
 )
 from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
@@ -121,7 +122,7 @@ class Service:
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
                     else zh.PROJECT_STEPS
-                    if job.plan and job.plan.action in ("project", "geographic", "ask_meridian")
+                    if job.plan and job.plan.action in ("project", "geographic", "web", "ask_meridian")
                     else zh.STEPS
                 )
                 if not job.steps or job.steps[-1] != steps[i]:
@@ -373,6 +374,8 @@ class Service:
                         if current.get("analysis") == "survey"
                         else NdviQuery
                         if current.get("analysis") == "ndvi"
+                        else WebQuery
+                        if current.get("crs") in (3857, 4326) and current.get("analysis") == "projection"
                         else GeographicQuery
                         if current.get("crs") == 4490
                         else ProjectionQuery
@@ -388,15 +391,22 @@ class Service:
                     entry["answer"] = zh.SURVEY_SUMMARY.format(**out["stats"])
                     if out["stats"]["outside"]:
                         entry["answer"] += response.notices[-1]
-                elif plan.action in ("project", "geographic"):
+                elif plan.action in ("project", "geographic", "web"):
                     response = command(
-                        "crs.project" if plan.action == "project" else "crs.geographic",
+                        "crs." + plan.action,
                         plan.query,
                         files,
                     )
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
-                    if plan.action == "geographic":
+                    if plan.action == "web":
+                        entry["answer"] = (
+                            zh.WEB_ANSWER.format(
+                                count=out["count"], target=plan.query["title"], error=out["roundtripMm"]
+                            )
+                            + zh.WEB_NOTE
+                        )
+                    elif plan.action == "geographic":
                         entry["answer"] = (
                             zh.ALREADY_GEO if out["sourceCrs"] == 4490 else zh.GEOGRAPHIC
                         ).format(count=out["count"], error=out["roundtripMm"])
@@ -439,6 +449,7 @@ class Service:
                         "survey": "survey.fit",
                         "project": "crs.project",
                         "geographic": "crs.geographic",
+                        "web": "crs.web",
                         "rename": "map.rename",
                         "buffer": "gis.buffer",
                         "query": "gis.near",
@@ -480,6 +491,8 @@ class Service:
                         "crs",
                         "prefix",
                         "csv_units",
+                        "web_extent",
+                        "web_datum",
                         "survey_extent",
                         "axes",
                         "projected_axes",
@@ -523,6 +536,8 @@ class Service:
                 "scope",
                 "target_code",
                 "target_conflict",
+                "web_extent",
+                "web_datum",
                 "band_same",
                 "band_range",
                 "band_disagreement",

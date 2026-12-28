@@ -5,7 +5,7 @@ type Base = {
 }
 export type PointMap=Base & {
   analysis:'projection'
-  query:{title:string; meridian?:number; prefix?:boolean; target?:4490}
+  query:{title:string; meridian?:number; prefix?:boolean; target?:4490|4326|3857}
   unit?:'m'|'degree'
   sourceCrs:number; roundtripMm:number
   rows:{id:string;east:number;north:number}[]

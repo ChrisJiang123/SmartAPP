@@ -1,4 +1,4 @@
-from math import floor, isfinite
+from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
 from sa_spec.models import Issue
@@ -7,7 +7,7 @@ from sa_spec.models import Issue
 def to_geo(code: int) -> int:
     if code == 4490 or 4513 <= code <= 4554:
         return 4490
-    if code == 4326 or 32601 <= code <= 32660 or 32701 <= code <= 32760:
+    if code in (4326, 3857) or 32601 <= code <= 32660 or 32701 <= code <= 32760:
         return 4326
     raise Issue("crs")
 
@@ -15,7 +15,7 @@ def to_geo(code: int) -> int:
 def target(codes: list[int], east: float, north: float) -> int:
     if len({to_geo(c) for c in codes}) != 1:
         raise Issue("crs")
-    projections = [c for c in codes if c not in (4490, 4326)]
+    projections = [c for c in codes if c not in (4490, 4326, 3857)]
     if projections:
         return projections[0]
     if codes[0] == 4490:
@@ -23,6 +23,11 @@ def target(codes: list[int], east: float, north: float) -> int:
         if not 25 <= zone <= 45:
             raise Issue("crs")
         return 4534 + zone - 25
+    if codes[0] == 3857:
+        check_locations(3857, [east], [north])
+        east, north = Transformer.from_crs(3857, 4326, always_xy=True).transform(
+            east, north, errcheck=True
+        )
     if not (-80 <= north <= 84 and -180 <= east <= 180):
         raise Issue("crs")
     return (32600 if north >= 0 else 32700) + min(60, floor((east + 180) / 6) + 1)
@@ -39,7 +44,14 @@ def check_locations(code: int, east: list[float], north: list[float]) -> None:
     if not east or len(east) != len(north):
         raise Issue("crs")
     geo = to_geo(code)
-    area = CRS.from_epsg(code).area_of_use
+    crs = CRS.from_epsg(code)
+    if code == 3857:
+        if crs.ellipsoid is None:
+            raise Issue("crs")
+        limit = crs.ellipsoid.semi_major_metre * pi
+        if any(abs(x) > limit for x in east):
+            raise Issue("web_extent")
+    area = crs.area_of_use
     if area is None:
         raise Issue("crs")
     if code != geo:
@@ -51,6 +63,9 @@ def check_locations(code: int, east: list[float], north: list[float]) -> None:
 
 
 def check_extent(code: int, bounds: tuple[float, ...]) -> None:
+    if code == 3857:
+        check_locations(code, list(bounds[::2]), list(bounds[1::2]))
+        return
     crs = CRS.from_epsg(code)
     area = crs.area_of_use
     if area is None or not all(isfinite(v) for v in bounds):

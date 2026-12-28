@@ -5,18 +5,20 @@ from collections.abc import Callable
 from sa_crs.points import EN, project_points, projected_code
 from sa_crs.zones import candidate
 from sa_spec import zh
-from sa_spec.models import File, GeographicQuery, Issue, ProjectionQuery, Reply, Strict
+from sa_spec.models import File, GeographicQuery, Issue, ProjectionQuery, Reply, Strict, WebQuery
 
 from sa_data.parcels import Layer, parse
 
 
-def _input(files: list[File], step: Callable[[int], None]) -> tuple[Layer, list[EN]]:
+def _input(
+    files: list[File], step: Callable[[int], None], *, web: bool = False
+) -> tuple[Layer, list[EN]]:
     if len(files) != 1:
         raise Issue("points")
     step(0)
     layer = parse(files[0])
     if layer.assumed:
-        raise Issue("datum")
+        raise Issue("web_datum" if web else "datum")
     if any(g.geom_type != "Point" for g in layer.items):
         raise Issue("points")
     if len(set(layer.keys)) != len(layer.keys):
@@ -35,9 +37,9 @@ def suggest(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
 
 
 def project(
-    q: ProjectionQuery | GeographicQuery, files: list[File], step: Callable[[int], None]
+    q: ProjectionQuery | GeographicQuery | WebQuery, files: list[File], step: Callable[[int], None]
 ) -> Reply:
-    layer, source = _input(files, step)
+    layer, source = _input(files, step, web=isinstance(q, WebQuery))
     target = projected_code(q.meridian, q.prefix) if isinstance(q, ProjectionQuery) else q.target
     step(2)
     points, error = project_points(layer.code, target, source)
@@ -50,7 +52,7 @@ def project(
             "analysis": "projection",
             "query": q.model_dump(),
             "sourceCrs": layer.code,
-            "unit": "degree" if target == 4490 else "m",
+            "unit": "degree" if target in (4490, 4326) else "m",
             "crs": target,
             "roundtripMm": error,
             "rows": rows,
@@ -58,7 +60,10 @@ def project(
             "mode": "explore",
         },
         notices=[
-            (zh.GEO_PATH if target == 4490 else zh.CRS_PATH).format(source=layer.code, target=target),
+            (zh.GEO_PATH if target in (4490, 4326) else zh.CRS_PATH).format(
+                source=layer.code, target=target
+            ),
             zh.ROUNDTRIP_NOTE,
+            *([zh.WEB_NOTE] if isinstance(q, WebQuery) else []),
         ],
     )

@@ -39,6 +39,12 @@ def _project(meridian: int, prefix: bool, title: str = zh.PROJECTION_TITLE) -> t
 
 
 def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
+    if re.fullmatch(START + r"(?:web|网页|伪)墨卡托(?:投影|坐标)?(?:epsg:?3857)?", text):
+        return "web", {"target": 3857, "title": zh.WEB_TITLE}
+    if re.fullmatch(START + r"wgs84(?:经纬度|地理坐标|经纬度坐标)(?:epsg:?4326)?", text):
+        return "web", {"target": 4326, "title": zh.WGS_TITLE}
+    if old.get("target") in (4326, 3857) and re.fullmatch(START + r"(?:经纬度|地理坐标)", text):
+        return "web", {"target": 4326, "title": zh.WGS_TITLE}
     if "epsg" in text:
         code = re.fullmatch(START + r"epsg:?([1-9][0-9]{3,4})" + SUFFIX, text)
         if not code:

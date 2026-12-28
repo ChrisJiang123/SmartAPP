@@ -25,6 +25,7 @@ from sa_spec.models import (
     Reply,
     Strict,
     SurveyQuery,
+    WebQuery,
 )
 
 from sa_tools.project import ProjectRef
@@ -102,6 +103,15 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "crs.suggest": Command(
         "三度带建议", "按全部点位和适用范围给出候选中央经线。", suggest, Strict, False, ("points",), (1,)
+    ),
+    "crs.web": Command(
+        "网页点坐标转换",
+        "在 WGS 84 经纬度与 Web 墨卡托之间变换二维点。",
+        project,
+        WebQuery,
+        True,
+        ("points",),
+        (1,),
     ),
     "crs.project": Command(
         "坐标转换",

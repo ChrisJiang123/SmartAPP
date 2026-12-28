@@ -6,6 +6,10 @@ LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
 ENCODED = "{name} 的属性按 {codec} 读取。"
 PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
+WEB_TITLE = "Web 墨卡托点表"
+WGS_TITLE = "WGS 84 经纬度点表"
+WEB_ANSWER = "已将 {count} 个点转为{target}，最大往返差为 {error:.6g} 毫米。"
+WEB_NOTE = "Web 墨卡托仅用于显示，不能直接用图上距离或面积代替实地测量。"
 GEO_TITLE = "经纬度点表"
 GEO_PATH = "从 EPSG:{source} 转到 EPSG:{target}，经度在前，纬度在后，单位为度。"
 GEOGRAPHIC = "已将 {count} 个点转换为 CGCS2000 经纬度。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
@@ -82,6 +86,8 @@ SURVEY_SUMMARY = (
 )
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
 ERRORS = {
+    "web_extent": "点坐标超出 Web 墨卡托的计算投影适用区域，请核对坐标单位与范围。",
+    "web_datum": "请使用明确标注 WGS 84 经纬度或 Web 墨卡托的点表，暂不做基准转换。",
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
     "survey_rows": "点对数据有误，未进行拟合。",
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
@@ -111,7 +117,7 @@ ERRORS = {
     "metres": "源坐标疑似经纬度，但文件声明的单位为米，请核对原始坐标系。",
     "projected_axes": "东、北坐标可能颠倒，请核对两列的顺序。",
     "source_extent": "有点位不在源投影适用区域内，请核对文件声明的坐标系。",
-    "target_code": "请指定一个可用的目标坐标系。支持 CGCS2000 经纬度 EPSG:4490 和三度带 EPSG:4513 至 4554。",
+    "target_code": "请指定一个可用的目标坐标系。可用 CGCS2000 经纬度 EPSG:4490 和三度带 EPSG:4513 至 4554。网页点表可说“转成 Web 墨卡托”或“转回 WGS84 经纬度”。",
     "target_conflict": "目标 EPSG 编号与带号要求矛盾。请核对后重新指定目标坐标系。",
     "band": "中央经线或点位不符合计算投影适用区域，请核对中央经线或带号。",
     "prefix": "东坐标的带号与计算投影适用区域不符，请核对带号和坐标顺序。",

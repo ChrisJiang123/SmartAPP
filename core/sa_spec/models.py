@@ -60,6 +60,11 @@ class Query(Titled):
     side: Literal["all", "east", "west"]
 
 
+class WebQuery(Titled):
+    title: str = Field(default="Web 影像点表", min_length=1, max_length=64)
+    target: Literal[3857, 4326]
+
+
 class GeographicQuery(Titled):
     target: Literal[4490] = 4490
 
