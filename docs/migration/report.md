@@ -98,6 +98,7 @@
 | 核对版本记录里的命令 | 0.0.90 首批 | tests/test_action_lineage.py。核对各分析类型及改标题前后，阻止错误命令、脱离父版本改名、原始批次变化、统计被改写。从 UTM 和 Web 墨卡托回到原始 WGS 84 经纬度时，输出坐标系和输入相同。新记录保留命令名，旧记录按原有网页投影提示区分。 |
 | 自定义投影比例因子 | 0.0.91 首批 | tests/test_custom_scale.py 与桌面 custom-scale。按 [PROJ 横轴墨卡托参数](https://proj.org/en/stable/operations/projections/tmerc.html) 使用中央经线比例因子，独立比较直接管道结果和扣除加常数后的坐标缩放。未根据高程推算比例因子。 |
 | 成果回读与旧记录清理 | 0.0.92 首批 | tests/test_change_readback.py 模拟压缩包内 6 个成员分别丢失、截短或内容改变，并独立检测公用 CSV 写出顺序出错。测试覆盖有分区及无分区结果，未改变既有表头。 tests/test_clear_storage.py 对分支、待答和已撤销记录逐项检查，覆盖数据库空闲页、日志和本机临时目录。 |
+| 安装后旧名检查 | 0.0.93 首批 | tests/test_installed_names.py 验证嵌套函数、资源、文件路径及缺失后端等情形。Windows CI 扫描打包前界面，本机另查实际安装目录。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

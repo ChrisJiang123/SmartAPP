@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     os.chdir(ROOT)
+    from tools.product_scan import installed
+
     version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
     setup = ROOT / f"out/SmartApp-{version}-win-x64.exe"
     with setup.open("rb") as file:
@@ -25,12 +27,15 @@ def main() -> None:
     app = folder / "SmartApp.exe"
     if not app.is_file():
         raise RuntimeError("No installed executable")
+    names = installed(folder)
+    print("Installed product scan", names, flush=True)
     env = {**os.environ, "SMARTAPP_TEST_EXE": str(app)}
     subprocess.run(
         [shutil.which("node") or "node", "tests/desktop.mjs"], env=env, check=True, timeout=120
     )
     proof = Path("out/installed/desktop.json")
     info = json.loads(proof.read_text())
+    info["productScan"] = names
     info["sha256"] = digest
     info["installer"] = setup.name
     proof.write_text(json.dumps(info, indent=2) + "\n", "utf8")

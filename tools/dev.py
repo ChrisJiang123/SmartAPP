@@ -38,6 +38,7 @@ if __name__ == "__main__":
         run("npm", "run", "check")
     if target in {"test", "run", "say", "package"}:
         run("npm", "run", "build")
+        run("python", "-m", "tools.product_scan")
         if target == "run":
             run("npm", "start")
         else:
