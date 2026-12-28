@@ -84,6 +84,7 @@ ORIGIN_POINT_LAYER = "读取原始点图层的坐标系声明。"
 ORIGIN_PREFIX = "未指定带号，按三度带命令默认不加带号。"
 ORIGIN_ATTACHED = "从输入文件的随附声明读取。"
 ORIGIN_LEGACY = "旧版本未记录此参数的来源。"
+ZONAL_GPKG = "地块坐标系来自 GeoPackage 所选图层的空间参考记录，已核对 EPSG:{code} 定义。"
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
 ZONAL_RULE = "按像元中心归属，边界共享 {shared} 个，按编号排序归入首个地块。面积按像元计，不做边缘加权。图中仅描绘影像范围内的地块。"
@@ -222,7 +223,7 @@ ERRORS = {
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
     "zonal_source": ZONAL_SOURCE,
     "zonal_metric": "你要按地块统计什么？要比较前后两期，可以说“按地块统计变化面积”。",
-    "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份地块面图层，支持 GeoJSON 或同名的 SHP、DBF、PRJ 文件组。",
+    "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份地块面图层，支持 GeoJSON、GeoPackage 或同名的 SHP、DBF、PRJ 文件组。",
     "pair": "请按前期、后期顺序添加两份 TIFF 影像，并指定波段和绝对差阈值。",
     "pair_grid": "两期的坐标系、大小、像元分辨率或原点不一致，未重采样。请先核实网格。",
     "pair_calibration": "两期所选波段的比例、偏移或单位不一致，未做差值计算。",

@@ -126,7 +126,9 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             raise Issue("zonal_input")
         # Normalize only vector sidecars. The order of the two scenes must not change.
         layers, vector_notes = normalize(vectors)
-        if len(layers) != 1 or not layers[0].name.lower().endswith((".geojson", ".json", ".shp")):
+        if len(layers) != 1 or not layers[0].name.lower().endswith(
+            (".geojson", ".json", ".shp", ".gpkg")
+        ):
             raise Issue("zonal_input")
         parcels = layers[0]
     if len(files) != 2 or any(not f.name.lower().endswith((".tif", ".tiff")) for f in files):
@@ -161,7 +163,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             else None
         )
         if zones and isinstance(q, ZonalQuery) and q.source is None:
-            notes.append(zh.ZONAL_PRJ.format(code=zones.source))
+            reason = zh.ZONAL_GPKG if zones.gpkg else zh.ZONAL_PRJ
+            notes.append(reason.format(code=zones.source))
         if zones:
             notes.extend(zones.notes)
         notes.extend(vector_notes)
@@ -194,6 +197,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "preview": preview,
                 "archive": archive(delta, classes, left, q, stats, partition),
                 **({"zonal": partition, "sourceCrs": zones.source} if zones else {}),
+                **({"zonalReference": "gpkg"} if zones and zones.gpkg else {}),
                 "unit": ca["unit"],
             },
         )

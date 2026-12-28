@@ -29,7 +29,8 @@ def complete_origins(
         if key == "title" and key not in query:
             source, reason = "default", zh.ORIGIN_TITLE
         elif key == "source" and query[key] is None:
-            source, reason = "inferred", zh.ZONAL_PRJ.format(code=value)
+            label = zh.ZONAL_GPKG if result.get("zonalReference") == "gpkg" else zh.ZONAL_PRJ
+            source, reason = "inferred", label.format(code=value)
         elif key in result.get("bandSources", {}) and result["bandSources"][key] != "user":
             source, reason = "inferred", zh.BAND_ORIGINS[result["bandSources"][key]]
         elif previous and "origins" not in previous and resolved_params(previous).get(key) == value:

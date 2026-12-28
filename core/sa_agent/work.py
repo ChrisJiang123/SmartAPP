@@ -265,7 +265,7 @@ class Service:
                 previous = {"spatialPending": last["spatialPending"]}
             if retrying and last.get("gisRetry"):
                 retry = last["gisRetry"]
-                if retry["action"] not in ("query", "buffer"):
+                if retry["action"] not in ("query", "buffer", "change"):
                     raise Issue("integrity")
                 plan = Intent(retry["action"], retry["query"], defaulted=retry["defaulted"])
             elif retrying and "variant" in last.get("surveyParams", {}):
@@ -311,7 +311,7 @@ class Service:
                 attached = job.files
                 if not attached and state["pending"]:
                     attached, _ = self.db.files(state["pending"])
-                if any(f.name.lower().endswith(".shp") for f in attached):
+                if any(f.name.lower().endswith((".shp", ".gpkg")) for f in attached):
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
             if plan.action == "buffer" and not BUFFER_MIN <= plan.query["radius"] <= BUFFER_MAX:
@@ -879,7 +879,7 @@ class Service:
                 entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
-            if job.plan and job.plan.action in ("query", "buffer"):
+            if job.plan and job.plan.action in ("query", "buffer", "change"):
                 entry["gisRetry"] = {
                     "action": job.plan.action,
                     "query": job.plan.query,

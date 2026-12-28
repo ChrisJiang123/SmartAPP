@@ -17,8 +17,9 @@ FIELDS = ("stable", "increase", "decrease", "beforeInvalid", "afterInvalid", "bo
 class Zonal:
     def __init__(self, file: File, source: int | None, grid: Grid, width: int, height: int):
         layer = parse(file)
+        self.gpkg = file.name.lower().endswith(".gpkg")
         if source is None:
-            if not file.name.lower().endswith(".shp") or layer.assumed:
+            if not file.name.lower().endswith((".shp", ".gpkg")) or layer.assumed:
                 raise Issue("zonal_source")
             source = layer.code
         self.source = source

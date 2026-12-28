@@ -36,7 +36,7 @@ def run(args: argparse.Namespace) -> Json:
     )
     if (args.gpkg_layer is not None or args.gpkg_id is not None) and (
         sum(p.suffix.lower() == ".gpkg" for p in args.input or []) != 1
-        or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection"}
+        or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection", "rs.zonal"}
     ):
         raise Issue("params")
     archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
