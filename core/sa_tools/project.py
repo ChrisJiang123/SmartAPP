@@ -129,6 +129,7 @@ class ProjectRef:
                     **({"origins": result["origins"]} if "origins" in result else {}),
                     "sources": verified[dataset],
                     "crs": result["crs"],
+                    **({"customWkt": result["customWkt"]} if "customWkt" in result else {}),
                     "sourceCrs": result.get("sourceCrs"),
                     "demo": result.get("demo", False),
                 }
@@ -231,6 +232,7 @@ class Project:
                 and parent
                 and current["dataset"] == parent["dataset"]
                 and current["crs"] == parent["crs"]
+                and current.get("customWkt") == parent.get("customWkt")
                 else None,
             }
 

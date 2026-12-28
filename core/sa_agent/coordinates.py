@@ -24,6 +24,48 @@ PREFIX = r"(?P<prefix>" + "|".join((*WITH, *WITHOUT)) + r")"
 SUFFIX = rf"(?:,?{PREFIX})?"
 
 
+_NUMBER = r"[-+]?[0-9]+(?:\.[0-9]+)?"
+_CHANGE = r"(?:改成|改为|换成|设为|为|是|:)?"
+LOCAL_FIELDS = {
+    "central": rf"(?:中央经线|中央子午线){_CHANGE}({_NUMBER})(?:度|°)",
+    "false_east": rf"东加常数{_CHANGE}({_NUMBER})(?:米|m)",
+    "false_north": rf"北加常数{_CHANGE}({_NUMBER})(?:米|m)",
+}
+
+
+def custom_request(clean: str, old: Json) -> Json | None:
+    text = re.sub(r"\s+", "", clean).lower()
+    if "抵偿" in text:
+        raise Issue("custom_height")
+    if not (
+        "自定义" in text
+        or "加常数" in text
+        or ("central" in old and text.startswith(("中央经线", "中央子午线")))
+    ):
+        return None
+    if re.search(r"[\d.]\s+[\d.]", clean):
+        raise Issue("custom_params")
+    header = re.match(START + DATUM + r"自定义(?:3|三)度分?带(?:坐标)?[,:]?", text)
+    if not header and "central" not in old:
+        raise Issue("custom_params")
+    parts = re.split("[,、]", text[header.end() :] if header else text)
+    params: Json = {}
+    for item in parts:
+        for key, pattern in LOCAL_FIELDS.items():
+            if m := re.fullmatch(pattern, item):
+                if key in params:
+                    raise Issue("custom_params")
+                params[key] = float(m[1])
+                break
+        else:
+            raise Issue("custom_params")
+    if header:
+        if params.keys() != LOCAL_FIELDS.keys():
+            raise Issue("custom_params")
+        return {"title": zh.CUSTOM_TITLE, **params}
+    return old | params
+
+
 def _meridian(match: re.Match[str]) -> int:
     raw = match["lon"] or match["zone"]
     try:

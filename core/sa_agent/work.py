@@ -11,6 +11,7 @@ from sa_spec.models import (
     BUFFER_MIN,
     BufferQuery,
     ChangeQuery,
+    CustomQuery,
     File,
     GeographicQuery,
     HelmertQuery,
@@ -221,7 +222,7 @@ class Service:
                     else zh.PROJECT_STEPS
                     if job.plan
                     and job.plan.action
-                    in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian", "recommend")
+                    in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian", "custom")
                     else zh.STEPS
                 )
                 if not job.steps or job.steps[-1] != steps[i]:
@@ -388,6 +389,7 @@ class Service:
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
             if plan.action in (
                 "ask_meridian",
+                "custom",
                 "project",
                 "geographic",
                 "web",
@@ -761,6 +763,8 @@ class Service:
                         if current.get("analysis") == "change"
                         else NdviQuery
                         if current.get("analysis") == "ndvi"
+                        else CustomQuery
+                        if "central" in plan.query
                         else UtmQuery
                         if current.get("analysis") == "projection"
                         and (is_utm(current["crs"]) or is_utm(current.get("sourceCrs", 0)))
@@ -825,7 +829,7 @@ class Service:
                         entry["answer"] += zh.SURVEY_OUTSIDE.format(
                             count=stats["outside"], distance=stats["maxOutside"]
                         )
-                elif plan.action in ("project", "geographic", "web", "utm"):
+                elif plan.action in ("project", "geographic", "web", "utm", "custom"):
                     response = command(
                         "crs." + plan.action,
                         plan.query,
@@ -834,7 +838,11 @@ class Service:
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
                     out["origins"] = projection_proof(out, origins, [*state["entries"], entry])
-                    if plan.action == "utm":
+                    if plan.action == "custom":
+                        entry["answer"] = zh.CUSTOM_ANSWER.format(
+                            count=out["count"], error=out["roundtripMm"], **plan.query
+                        )
+                    elif plan.action == "utm":
                         entry["answer"] = zh.UTM_ANSWER.format(
                             count=out["count"],
                             target=plan.query["title"],
@@ -912,6 +920,7 @@ class Service:
                         "geographic": "crs.geographic",
                         "web": "crs.web",
                         "utm": "crs.utm",
+                        "custom": "crs.custom",
                         "rename": "map.rename",
                         "buffer": "gis.buffer",
                         "query": "gis.near",
@@ -1070,6 +1079,10 @@ class Service:
             if str(exc) in {
                 "number",
                 "radius_range",
+                "custom_params",
+                "custom_height",
+                "custom_precision",
+                "custom_extent",
                 "params",
                 "unknown",
                 "scope",

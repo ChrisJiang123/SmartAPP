@@ -7,7 +7,7 @@ from sa_spec.models import Issue, Json
 
 from sa_agent.buffer_request import declared_buffer
 from sa_agent.change import change_request
-from sa_agent.coordinates import coordinate_request
+from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
@@ -95,6 +95,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    if local := custom_request(clean, old):
+        return Intent("custom", local)
     if re.search(r"[\d.]\s+[\d.]", clean) and re.search(r"(?:半径|缓冲|改成|改到|改为|调整|换成)", raw):
         raise Issue("number")
     if explicit := declared_buffer(raw, old):
@@ -107,7 +109,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if command:
         return Intent(*command)
     if (
-        "target" in old
+        "central" in old
+        or "target" in old
         or old.get("needMeridian")
         or "meridian" in old
         or "red_band" in old

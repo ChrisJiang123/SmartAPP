@@ -6,7 +6,7 @@ from sa_spec import zh
 from sa_spec.models import File, Json
 from sa_spec.provenance import resolved_params, verify_origins
 
-from sa_agent.coordinates import CENTRE, PREFIX, STRIP, ZONE
+from sa_agent.coordinates import CENTRE, LOCAL_FIELDS, PREFIX, STRIP, ZONE
 from sa_agent.origins import fragments
 
 
@@ -44,6 +44,13 @@ def projection_origins(
         clean, offsets = fragments(word)
         clean = clean.rstrip("。！？!?")
 
+        if "central" in query:
+            if "自定义" in clean:
+                records.pop("title", None)
+            for field, pattern in LOCAL_FIELDS.items():
+                if matched := re.search(pattern, clean):
+                    explicit(field, quote(word, offsets, matched), query[field])
+            continue
         code = re.search(r"epsg:?[1-9]\d{3,4}", clean)
         suffix = re.search(PREFIX + "$", clean)
         strip = re.search(STRIP, clean)

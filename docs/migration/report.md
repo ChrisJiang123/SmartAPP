@@ -58,6 +58,7 @@
 | 地块环线、拓扑与重叠定位 | 0.0.50 首批 | `test_parcel_geometry.py` 对照归档 B 的 parcel_geometry 和 test_parcel_contract，检查四种内外环方向、1600 平方单位总面积、孔内邻块、共享点边、大端无包络、空部件和异常提示。 |
 | 地块逐要素预检 | 0.0.51 首批 | tests/test_parcel_check.py、桌面 gpkg-parcel-check，单一地块图层只读核对，不改原件和当前成果 |
 | 投影选择与歧义处理 | 0.0.52 首批 | tests/test_crs_advice.py、桌面 projection-choice，含 CGCS2000、南北半球 UTM、原始坐标追问和重开复算 |
+| 自定义三度带与加常数 | 0.0.53 首批 | tests/test_custom_projection.py 和桌面 custom-projection。1649 点相对显式 PROJ 管道最大平面差为 0 毫米，最大往返差约 0.00000224 毫米。数值复核不代表实测精度 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

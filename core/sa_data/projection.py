@@ -2,12 +2,14 @@
 
 from collections.abc import Callable
 
+from sa_crs.custom import local_points
 from sa_crs.guide import point_candidate, utm_candidate
 from sa_crs.plane import to_geo
 from sa_crs.points import EN, project_points, projected_code, projection_parameters
 from sa_crs.zones import candidate
 from sa_spec import zh
 from sa_spec.models import (
+    CustomQuery,
     DetailedIssue,
     File,
     GeographicQuery,
@@ -100,6 +102,31 @@ def suggest_utm(_: Strict, files: list[File], step: Callable[[int], None]) -> Re
             "count": len(points),
             "bounds": bounds,
         },
+    )
+
+
+def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    layer, source = _input(files, step)
+    step(2)
+    points, error, wkt = local_points(layer.code, source, q)
+    rows = [
+        {"id": key, "east": p.east, "north": p.north} for key, p in zip(layer.keys, points, strict=True)
+    ]
+    return Reply(
+        outcome="changed",
+        result={
+            "analysis": "projection",
+            "query": q.model_dump(),
+            "sourceCrs": layer.code,
+            "unit": "m",
+            "crs": None,
+            "customWkt": wkt,
+            "roundtripMm": error,
+            "rows": rows,
+            "count": len(rows),
+            "mode": "explore",
+        },
+        notices=[zh.CUSTOM_PATH.format(source=layer.code), zh.ROUNDTRIP_NOTE, *layer.notes()],
     )
 
 

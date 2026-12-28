@@ -12,7 +12,7 @@ from sa_data.inspect import inspect, inspect_raster, parcel_check
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
-from sa_data.projection import project, recommend, suggest, suggest_utm
+from sa_data.projection import custom, project, recommend, suggest, suggest_utm
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -24,6 +24,7 @@ from sa_spec.models import (
     BufferGuideQuery,
     BufferQuery,
     ChangeQuery,
+    CustomQuery,
     DetailedIssue,
     File,
     GeographicQuery,
@@ -255,6 +256,9 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("points",),
         (1,),
+    ),
+    "crs.custom": Command(
+        zh.CUSTOM_TITLE, zh.CUSTOM_DESCRIPTION, custom, CustomQuery, True, ("points",), (1,)
     ),
     "crs.project": Command(
         "坐标转换",

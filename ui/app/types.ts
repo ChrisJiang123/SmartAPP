@@ -3,9 +3,11 @@ export type Row = {id:string; area:number; distance:number; covered?:number; rem
 type Base = {
   count:number; crs:number; version:number; parent:number; demo:boolean; notices:string[]; dataset:string
 }
-export type PointMap=Base & {
+export type LocalGrid={central?:number; false_east?:number; false_north?:number}
+export type PointMap=Omit<Base,'crs'> & {
+  crs:number|null; customWkt?:string
   analysis:'projection'
-  query:{title:string; meridian?:number; prefix?:boolean; target?:number}
+  query:LocalGrid & {title:string; meridian?:number; prefix?:boolean; target?:number}
   unit?:'m'|'degree'
   sourceCrs:number; roundtripMm:number
   rows:{id:string;east:number;north:number}[]
@@ -37,8 +39,8 @@ export type ParameterOrigin={
 }
 export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
-  version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
-  params:{title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
+  version:number; parent:number; dataset:string; command:string; crs:number|null; customWkt?:string; sourceCrs:number|null; demo:boolean
+  params:LocalGrid & {title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
   sources:{name:string; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {

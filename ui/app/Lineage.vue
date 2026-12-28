@@ -10,7 +10,8 @@ function displayOrigin(key:string, value:string|number|boolean){
   if(key==='unit'&&value==='m')return t.m
   if(key==='side'&&(value==='east'||value==='west'||value==='all'))return t[value]
   if(key==='sites_format'&&value==='csv')return 'CSV'
-  if(key==='meridian')return value+'°'
+  if(key==='false_east'||key==='false_north')return value+' '+t.m
+  if(key==='meridian'||key==='central')return value+'°'
   if(typeof value==='boolean')return value?t.yes:t.no
   if(key==='variant'&&Object.hasOwn(t.spatialModels,value))return t.spatialModels[value as keyof typeof t.spatialModels]
   return ['source','sourceCrs','target','epsg','target_epsg','calculationCrs'].includes(key)?'EPSG:'+value:value
@@ -27,7 +28,7 @@ function parameters(node:HistoryNode) {
   if(q.radius!=null)bits.push(q.radius+' '+t.m)
   if(q.side)bits.push(t[q.side])
   if(q.meridian)bits.push(t.cm+' '+q.meridian+'°',q.prefix?t.prefix:t.noPrefix)
-  bits.push((node.sourceCrs?'EPSG:'+node.sourceCrs+' → ':'')+'EPSG:'+node.crs+(q.target_epsg?' → EPSG:'+q.target_epsg:''))
+  bits.push((node.sourceCrs?'EPSG:'+node.sourceCrs+' → ':'')+(node.crs===null?t.localLabel(q):'EPSG:'+node.crs)+(q.target_epsg?' → EPSG:'+q.target_epsg:''))
   return bits.join(' · ')
 }
 </script>

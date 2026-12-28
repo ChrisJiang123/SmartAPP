@@ -2,6 +2,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from sa_spec import zh
+
 type Json = dict[str, Any]
 MAX_FILES = 10
 
@@ -154,6 +156,13 @@ class WebQuery(Titled):
 
 class GeographicQuery(Titled):
     target: Literal[4490] = 4490
+
+
+class CustomQuery(Titled):
+    title: str = Field(default=zh.CUSTOM_TITLE, min_length=1, max_length=64)
+    central: float = Field(ge=-180, le=180)
+    false_east: float
+    false_north: float
 
 
 class ProjectionQuery(Titled):

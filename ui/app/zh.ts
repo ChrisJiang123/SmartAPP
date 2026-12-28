@@ -1,4 +1,8 @@
+import type {LocalGrid} from './types'
 export const t={
+  customHint:'接着说，比如“东加常数改为 500000 米”',
+  localLabel:(q:LocalGrid)=>'CGCS2000 自定义三度带 · '+q.central+'° · 东加常数 '+q.false_east+' 米 · 北加常数 '+q.false_north+' 米',
+  wkt:'目标坐标系定义（WKT2）',
   keepDays:'自动保留天数',days:'天数',forever:'自动清理已关闭。',wholeDays:'请填正整数天数。',
   keepFor:(n:number)=>'启动时自动清理超过 '+n+' 天未更新的对话。',
   expiryWarning:(n:string)=>'从下次启动起，永久清除超过 '+n+' 天未更新的对话和各版数据，包括未完成的对话。',
@@ -36,7 +40,7 @@ export const t={
   archive:'压缩包',member:'文件路径',
   originalCrs:'原始坐标系',originTitle:'参数来源',originKeys:{
     calculationCrs:'计算投影',radius:'半径',side:'地块方向',unit:'距离单位',site_label:'对象',sites_format:'点位格式',area_unit:'面积单位',shared_crs:'共用坐标系声明',export_uncovered:'导出未覆盖面',
-    sourceCrs:'原始点坐标系',target:'目标坐标系',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
+    central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
   siteColumns:(key:string,east?:string,north?:string)=>`点号 ${key} · 东向 ${east} · 北向 ${north}`,
   layerName:'图层',idField:'编号字段',
   originSource:{user:'用户指定',inferred:'数据推断',default:'默认值',unknown:'未记录'},
@@ -73,7 +77,7 @@ export const t={
   rawExport:'CSV 和未覆盖面文件保留平方米数值。',
   exportUncovered:'导出未覆盖面',coverage:'覆盖区域',covered:'覆盖面积（平方米）',remaining:'剩余面积（平方米）',bufferScope:'缓冲并集覆盖，排除相切',
   pointSummary:(n:number)=>n+' 个点',points:'转换点位',pointTitle:'坐标明细',pointId:'点号',
-  utmZone:(code:number)=>code>=32601&&code<=32660?'UTM '+(code%100)+'N':code>=32701&&code<=32760?'UTM '+(code%100)+'S':'',
+  utmZone:(code:number|null)=>code===null?'':code>=32601&&code<=32660?'UTM '+(code%100)+'N':code>=32701&&code<=32760?'UTM '+(code%100)+'S':'',
   utmHint:'接着说，比如“转回经纬度”',utmGeoHint:'接着说，比如“转成 UTM”',
   webLabel:'Web 墨卡托',webHint:'接着说，比如“转回 WGS84 经纬度”',webGeoHint:'接着说，比如“转成 Web 墨卡托”',
   longitude:'经度（度）',latitude:'纬度（度）',degree:'度',geoLabel:'经纬度',geoHint:'接着说，比如“转成 2000 三度带”',
@@ -88,7 +92,7 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
-  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
+  operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.custom':'自定义三度带','crs.project':'三度带投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON、GeoPackage 或 SHP 文件组。按 Esc 可清空附件。'

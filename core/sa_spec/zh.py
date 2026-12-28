@@ -64,6 +64,10 @@ ASK_BAND_EDGE = (
 ASK_CRS = "需要经纬度，还是以米为单位的三度带坐标？"
 CRS_CHOICES = ["CGCS2000 经纬度", "CGCS2000 三度带"]
 BAND_OPTION = "中央经线 {meridian}°"
+CUSTOM_TITLE = "自定义三度带坐标"
+CUSTOM_DESCRIPTION = "按指定中央经线和东、北加常数投影 CGCS2000 点表，保留 WKT2 定义。"
+CUSTOM_ANSWER = "已转换 {count} 个点，中央经线 {central}°，东加常数 {false_east} 米，北加常数 {false_north} 米。最大往返差 {error:.4f} 毫米。"
+CUSTOM_PATH = "原始 EPSG:{source}。目标为 CGCS2000 自定义三度带。原点纬度与比例因子沿用 EPSG:4547 的定义，未作抵偿面改正。"
 PROJECTION_TITLE = "三度带坐标"
 CRS_PATH = "从 EPSG:{source} 转到 EPSG:{target}，东坐标在前，北坐标在后，单位为米。"
 ROUNDTRIP_NOTE = "往返差只反映数值计算，不代表实测精度。"
@@ -239,6 +243,10 @@ ATTACHMENT_VECTOR = "{count} 个{kinds}要素"
 ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 ERRORS = {
+    "custom_precision": "加常数过大或反算丢失精度，本次没有输出坐标。请核对东、北加常数和单位。",
+    "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",
+    "custom_height": "还不能计算抵偿面改正，本次没有转换坐标。",
+    "custom_extent": "有点超出了指定中央经线的三度带或 CGCS2000 登记范围。请核对点位和中央经线。",
     "area_context": "请先说明要统计哪一处缓冲区的覆盖面积和半径。",
     "format_unknown": "未识别文件类型，请核对扩展名和格式。",
     "encoding_choice": "有多种可用编码，发送后请按样例选择。",
