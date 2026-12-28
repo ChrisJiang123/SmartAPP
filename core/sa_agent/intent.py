@@ -25,6 +25,11 @@ class Intent:
 
 def lineage_request(text: str) -> Intent | None:
     raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:检查|核对|验证)(?:一下)?(?:本次|此次|这次|当前)?对话(?:的?(?:数据|完整性))?",
+        raw,
+    ):
+        return Intent("audit", {})
     match = re.fullmatch(
         r"(?:请|帮我)?(?:查看|看看|追溯|查一下|显示)?(?:第([1-9][0-9]{0,17})版|这张图|当前版本|这个成果|这版|这份成果|成果|地图|数据)?"
         r"(?:的)?(?:来源|数据来源|血缘|是怎么来的|怎么来的|用了哪些数据|用了哪些文件|修改记录|计算历史)",

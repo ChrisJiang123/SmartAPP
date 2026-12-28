@@ -62,6 +62,21 @@ def fingerprint(files: list[File]) -> list[Json]:
     return sources
 
 
+def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
+    data = db.execute(
+        """SELECT i.files,s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
+           WHERE i.id=?""",
+        (dataset,),
+    ).fetchone()
+    if data is None:
+        raise Issue("integrity")
+    inputs = [File.model_validate(f) for f in json.loads(data["files"])]
+    sources = fingerprint(inputs)
+    if not sources or sources != json.loads(data["sources"]):
+        raise Issue("integrity")
+    return sources
+
+
 @dataclass(frozen=True)
 class ProjectRef:
     path: Path
@@ -104,18 +119,7 @@ class ProjectRef:
                 raise Issue("integrity")
             dataset = row["dataset"]
             if dataset not in verified:
-                data = db.execute(
-                    """SELECT i.files,s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
-                       WHERE i.id=?""",
-                    (dataset,),
-                ).fetchone()
-                if data is None:
-                    raise Issue("integrity")
-                inputs = [File.model_validate(f) for f in json.loads(data["files"])]
-                sources = fingerprint(inputs)
-                if not sources or sources != json.loads(data["sources"]):
-                    raise Issue("integrity")
-                verified[dataset] = sources
+                verified[dataset] = checked_sources(db, dataset)
             result = json.loads(row["result"])
             if "origins" in result:
                 verify_origins(result["origins"], resolved_params(result), entries)

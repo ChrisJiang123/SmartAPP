@@ -130,6 +130,7 @@ class Job:
     files: list[File]
     words: list[str]
     steps: list[str] = field(default_factory=list)
+    total: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
     plan: Intent | None = None
 
@@ -171,7 +172,9 @@ class Service:
         with self.lock:
             job = self.jobs.get(key)
             result = self.db.read(key)
-            result["busy"] = {"words": job.words, "steps": job.steps} if job else None
+            result["busy"] = (
+                {"words": job.words, "steps": list(job.steps), "total": job.total} if job else None
+            )
             return result
 
     def stop(self, key: str) -> None:
@@ -215,6 +218,8 @@ class Service:
                     if job.plan and job.plan.action == "raster_check"
                     else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
+                    else zh.AUDIT_STEPS
+                    if job.plan and job.plan.action == "audit"
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
                     else zh.ADVICE_STEPS
@@ -225,6 +230,7 @@ class Service:
                     in ("project", "geographic", "web", "utm", "ask_utm", "ask_meridian", "custom")
                     else zh.STEPS
                 )
+                job.total = len(steps)
                 if not job.steps or job.steps[-1] != steps[i]:
                     job.steps.append(steps[i])
 
@@ -232,7 +238,7 @@ class Service:
         opts: Json = {}
 
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
-            if name == "project.lineage":
+            if name in ("project.lineage", "project.audit"):
                 reply = execute(name, params, inputs, step, workspace=ProjectRef(self.db.path, key))
             else:
                 reply = execute(name, params, inputs, step)
@@ -531,7 +537,7 @@ class Service:
                         plan.query, job.words, {}, [*state["entries"], entry]
                     )
                 opts.update(files=job.files, pending=True)
-            elif plan.action == "lineage":
+            elif plan.action in ("lineage", "audit"):
                 if state["pending"]:
                     opts["pending"] = True
                     for field_name in (
@@ -560,17 +566,28 @@ class Service:
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
-                report = command("project.lineage", plan.query, job.files)
-                history = report.result["lineage"]
-                distinct = {
-                    (source["name"], source["sha256"]) for row in history for source in row["sources"]
-                }
-                entry.update(
-                    answer=zh.LINEAGE.format(
-                        number=history[-1]["version"], count=len(history), files=len(distinct)
-                    ),
-                    lineage=history,
-                )
+                if plan.action == "audit":
+                    checked = command("project.audit", {}, job.files).result
+                    answer = zh.AUDIT_SUMMARY.format(**checked)
+                    if checked["rasters"] or checked["vectors"]:
+                        answer += zh.AUDIT_EXPORTS.format(**checked)
+                    if checked["legacy"]:
+                        answer += zh.AUDIT_LEGACY.format(**checked)
+                    entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
+                else:
+                    report = command("project.lineage", plan.query, job.files)
+                    history = report.result["lineage"]
+                    distinct = {
+                        (source["name"], source["sha256"])
+                        for row in history
+                        for source in row["sources"]
+                    }
+                    entry.update(
+                        answer=zh.LINEAGE.format(
+                            number=history[-1]["version"], count=len(history), files=len(distinct)
+                        ),
+                        lineage=history,
+                    )
             elif plan.action == "undo":
                 if not current:
                     raise Issue("undo")

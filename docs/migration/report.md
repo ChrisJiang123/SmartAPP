@@ -61,6 +61,7 @@
 | 自定义三度带与加常数 | 0.0.53 首批 | tests/test_custom_projection.py 和桌面 custom-projection。1649 点相对显式 PROJ 管道最大平面差为 0 毫米，最大往返差约 0.00000224 毫米。数值复核不代表实测精度 |
 | 全图有效性统计与面积复核 | 0.0.54 首批 | tests/test_pixel_table.py、ndvi-validity 和 change-validity。核对局部缺失、零分母、边缘分块、整数计数、全图占比和 CSV 一致性 |
 | GeoTIFF 写出回读 | 0.0.55 首批 | tests/test_raster_review.py。另用 Rasterio 1.5.2 对 6 份单景图和阈值 5、20 的两期结果逐像元核对，分类及差值一致。回读针对编码后的 TIFF，尚未覆盖全部交付合同 |
+| 项目复制后核对各版数据 | 0.0.56 首批 | tests/test_project_audit.py、chat-audit。验证复制项目、分支损坏、文件缺失、撤销与重做、保留追问及用户取消，早期缺少来源时单列 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

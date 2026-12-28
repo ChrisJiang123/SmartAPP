@@ -44,6 +44,7 @@ from sa_spec.models import (
     ZonalQuery,
 )
 
+from sa_tools.audit import audit
 from sa_tools.project import ProjectRef
 from sa_tools.records import clear, expire, review
 
@@ -159,6 +160,9 @@ COMMANDS: dict[str, Command[Any]] = {
         ("project",),
         (0,),
         clear,
+    ),
+    "project.audit": Command(
+        zh.AUDIT_NAME, zh.AUDIT_DESCRIPTION, None, Strict, False, ("project",), (0,), audit
     ),
     "project.lineage": Command(
         "成果来源",

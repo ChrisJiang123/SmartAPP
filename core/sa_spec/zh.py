@@ -101,6 +101,12 @@ CSV_ISSUES = {
 }
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
 LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作。已核对项目内保存的原始数据。"
+AUDIT_NAME = "核对对话数据"
+AUDIT_DESCRIPTION = "只读核对本次对话各个版本、原始附件及存储的影像和地块文件，包括已撤销的版本。"
+AUDIT_STEPS = ["读取对话版本", "核对已存数据和参数来源", "核对撤销和重做记录"]
+AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批共 {files} 份输入文件。"
+AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
+AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
 LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
 NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指数", "保存影像"]
 NDVI_COMPLETE = "已计算 {valid:,} 个像元的 NDVI，均值 {mean:.6g}。"
@@ -315,7 +321,7 @@ ERRORS = {
     "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8 和 GBK。",
     "parts": "请一起添加同名的 SHP、DBF、PRJ，若有 SHX 和 CPG 也一起添加，并核对文件是否完整。",
     "redo": "没有可恢复的修改。",
-    "integrity": "项目中的输入或参数来源与原记录不一致，请核对备份。",
+    "integrity": "项目中的数据或参数来源与原记录不一致，请核对备份。",
     "fields": "各要素的字段不一致，合并后可能缺少属性。",
     "nulls": "有字段没填，按该字段汇总时可能漏算。",
     "balance": "覆盖面积和剩余面积没有对上，请核对边界或距离。",

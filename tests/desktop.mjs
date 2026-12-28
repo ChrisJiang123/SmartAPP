@@ -487,6 +487,13 @@ try{
   await say('撤销')
   await page.locator('.mapname').filter({hasText:'阈值 20'}).waitFor()
   checks.push({changeArea:[area1,area2],restored:true})
+  await say('核对本次对话')
+  await page.locator('.response > p').filter({hasText:/已核对本次对话的 2 个版本.*2 份影像/}).waitFor()
+  await page.locator('.mapname').filter({hasText:'阈值 20'}).waitFor()
+  await shot('chat-audit')
+  await say('重做')
+  await page.locator('.mapname').filter({hasText:'阈值 5'}).waitFor()
+  checks.push({auditAllVersions:true,retainedRedo:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const survey=execFileSync(resolve('.venv/Scripts/python.exe'),['-c',

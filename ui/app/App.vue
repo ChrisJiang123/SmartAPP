@@ -388,7 +388,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
         <template v-if="busy">
           <div class="me"><div>{{busy.words.join('\n')}}</div></div>
           <details class="step processing">
-            <summary data-control="step_toggle"><i></i>{{header?t.steps+header+'…':t.status}} <span v-if="busy.steps.length">{{busy.steps.length}} / 4</span></summary>
+            <summary data-control="step_toggle"><i></i>{{header?t.steps+header+'…':t.status}} <span v-if="busy.steps.length">{{busy.steps.length}} / {{busy.total}}</span></summary>
             <ol><li v-for="line in busy.steps" :key="line">{{line}}</li></ol>
           </details>
         </template>

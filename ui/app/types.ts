@@ -56,7 +56,7 @@ export type Entry = {user:string; archiveNote?:string; bands?:BandReport; lineag
   steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];
-  pending:string|null; busy:{words:string[]; steps:string[]}|null}
+  pending:string|null; busy:{words:string[]; steps:string[]; total:number}|null}
 export type Upload = {name:string; content:string}
 export async function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{
   const response=await fetch('/api/'+path,data===undefined?{}:{

@@ -1,0 +1,134 @@
+"""Read one chat in a single SQLite snapshot, including detached versions."""
+
+import hashlib
+import json
+import sqlite3
+from collections.abc import Callable
+from contextlib import closing
+from typing import Literal
+
+from sa_spec.models import Issue, Json, Reply, Strict
+from sa_spec.provenance import resolved_params, verify_origins
+
+from sa_tools.project import ProjectRef, checked_sources
+
+
+def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
+    # Avoid reading an entire exported raster into the conversation process.
+    row = db.execute(f"SELECT rowid FROM {table} WHERE sha256=?", (key,)).fetchone()
+    if not row:
+        raise Issue("integrity")
+    digest = hashlib.sha256()
+    with db.blobopen(table, "content", row[0], readonly=True) as data:
+        while block := data.read(1024 * 1024):
+            digest.update(block)
+    if digest.hexdigest() != key:
+        raise Issue("integrity")
+
+
+def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Json:
+    state = db.execute("SELECT head,pending,entries FROM chats WHERE id=?", (chat,)).fetchone()
+    if state is None:
+        raise Issue("version_missing")
+    entries = json.loads(state["entries"])
+    if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
+        raise Issue("integrity")
+    inputs: set[str] = set()
+    file_count = 0
+    rasters: set[str] = set()
+    vectors: set[str] = set()
+    pending = state["pending"]
+    if pending is not None:
+        file_count += len(checked_sources(db, pending))
+        inputs.add(pending)
+    parents: dict[int, int] = {}
+    legacy = 0
+    rows = db.execute(
+        """SELECT v.num,v.parent,v.dataset,v.result,a.command
+        FROM versions v LEFT JOIN actions a ON a.chat=v.chat AND a.num=v.num
+        WHERE v.chat=? ORDER BY v.num""",
+        (chat,),
+    )
+    step(1)
+    for row in rows:
+        step(1)
+        n, parent = row["num"], row["parent"]
+        if n != len(parents) + 1 or (parent != 0 and parent not in parents):
+            raise Issue("integrity")
+        parents[n] = parent
+        dataset = row["dataset"]
+        if dataset not in inputs:
+            file_count += len(checked_sources(db, dataset))
+            inputs.add(dataset)
+        result = json.loads(row["result"])
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("query"), dict)
+            or "crs" not in result
+        ):
+            raise Issue("integrity")
+        if "origins" in result:
+            verify_origins(result["origins"], resolved_params(result), entries)
+        if "origins" not in result or not row["command"]:
+            legacy += 1
+        is_raster = result.get("analysis") in ("ndvi", "change")
+        if is_raster != ("rasterId" in result):
+            raise Issue("integrity")
+        if is_raster:
+            digest = result["rasterId"]
+            if digest not in rasters:
+                _blob(db, "rasters", digest)
+                rasters.add(digest)
+        if "gpkgId" in result or result["query"].get("export_uncovered"):
+            digest = result["gpkgId"]
+            if digest not in vectors:
+                _blob(db, "vector_exports", digest)
+                vectors.add(digest)
+    step(2)
+    if db.execute(
+        "SELECT 1 FROM actions WHERE chat=? AND (num IS NULL OR num<1 OR num>?) LIMIT 1",
+        (chat, len(parents)),
+    ).fetchone():
+        raise Issue("integrity")
+    head = state["head"]
+    if head != 0 and head not in parents:
+        raise Issue("integrity")
+    for entry in entries:
+        if "version" in entry and entry["version"] != 0 and entry["version"] not in parents:
+            raise Issue("integrity")
+    for row in db.execute("SELECT num FROM redo WHERE chat=? ORDER BY seq DESC", (chat,)):
+        if parents.get(row["num"]) != head:
+            raise Issue("integrity")
+        head = row["num"]
+    return {
+        "versions": len(parents),
+        "batches": len(inputs),
+        "files": file_count,
+        "rasters": len(rasters),
+        "vectors": len(vectors),
+        "legacy": legacy,
+        "pending": pending is not None,
+    }
+
+
+def audit(_: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    try:
+        with closing(
+            sqlite3.connect(project.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+        ) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            return Reply(outcome="unchanged", result=_check(db, project.chat, step))
+    except Issue:
+        raise
+    except (
+        sqlite3.Error,
+        OSError,
+        ValueError,
+        LookupError,
+        TypeError,
+        OverflowError,
+        AttributeError,
+    ) as exc:
+        raise Issue("integrity") from exc
