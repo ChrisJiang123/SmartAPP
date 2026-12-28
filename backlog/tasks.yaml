@@ -156,7 +156,7 @@ tasks:
     - 对抗参数 100% 拦截且项目不变
     - 模型只能通过注册命令改东西
     status: review
-    evidence: [tests/test_gis.py, tests/test_service.py]
+    evidence: [tests/test_gis.py, tests/test_service.py, tests/test_command_descriptions.py]
   - id: T01.07
     title: 地图预览最小版
     covers:

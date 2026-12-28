@@ -307,6 +307,65 @@ FIELD_MISSING = "共有 {columns} 个不同字段，{missingRows} 个要素缺�
 FIELD_EMPTY = "{emptyRows} 个要素有空值，首处为第 {firstEmpty} 个要素。"
 ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
+PARAMETER_LABELS: dict[str, str] = {
+    "title": "成果标题",
+    "version": "项目中的成果版本号，从 1 起",
+    "branches": "是否列出全部分支",
+    "datum": "控制点和检查点统一使用的高程基准",
+    "variant": "三维转换方法及旋转约定",
+    "source": "输入坐标系的 EPSG 编号",
+    "target": "目标坐标系的 EPSG 编号",
+    "epsg": "计算投影的 EPSG 编号",
+    "target_epsg": "参考点投影的 EPSG 编号",
+    "radius": "缓冲或查询半径，以米计",
+    "unit": "半径单位，米",
+    "width": "高斯投影的分带宽度，以度计",
+    "meridian": "中央经线，经度以度计",
+    "prefix": "东坐标是否含带号",
+    "central": "自定义投影的中央经线，经度以度计",
+    "false_east": "东加常数，以米计",
+    "false_north": "北加常数，以米计",
+    "named_pair": "是否按 B04 和 B08 名称查找波段",
+    "band": "用于比较的影像层号，从 1 起",
+    "red_band": "红光层号，从 1 起",
+    "nir_band": "近红外层号，从 1 起",
+    "threshold": "定标后差值的绝对变化阈值，沿用影像数值单位",
+    "side": "按方向筛选地块，all 表示不限方向",
+    "shared_crs": "是否明确声明两层的源坐标系与计算投影相同",
+    "site_label": "作为缓冲对象的地物名称",
+    "sites_format": "缓冲对象的文件格式",
+    "area_unit": "显示面积的单位，地块文件仍用平方米",
+    "export_uncovered": "是否另存未覆盖面图层",
+    "export_coverage": "是否另存覆盖面图层",
+}
+
+PARAMETER_ROLES = {
+    ("survey.helmert", "epsg"): "源点投影的 EPSG 编号",
+    ("survey.fit", "epsg"): "源点和参考点共用的投影 EPSG 编号",
+    ("rs.zonal", "source"): "地块源 EPSG 编号，可由同名投影文件或图层登记提供",
+    ("data.gpkg_catalog", "source"): "用于核对图层登记的 EPSG 编号",
+}
+
+DEFAULT_REASONS: dict[str, str] = {
+    "title": "命令预设的显示标题，不参与计算。",
+    "version": "指向当前版本，不自动选取被撤销的版本。",
+    "branches": "默认追溯指定成果的来源。",
+    "epsg": "未声明时先核对输入和坐标要求。",
+    "datum": "未声明时核对资料或追问，不代选高程基准。",
+    "named_pair": "默认根据影像中的波段信息识别，不指定产品编号。",
+    "red_band": "核对影像证据，无法唯一识别时追问。",
+    "nir_band": "核对影像证据，无法唯一识别时追问。",
+    "source": "未指定编号，按输入资料和本命令的坐标要求核对。",
+    "width": "沿用 CGCS2000 的 3 度分带模式，6 度带需明确指定。",
+    "target": "该命令仅返回 CGCS2000 经纬度。",
+    "shared_crs": "默认未给出共用投影声明。",
+    "export_uncovered": "未要求额外输出未覆盖面。",
+    "export_coverage": "未要求额外输出覆盖面。",
+    "sites_format": "未限定格式，读取实际输入。",
+    "site_label": "未指定地物名称。",
+    "area_unit": "未请求显示单位换算，计算保留平方米。",
+}
+
 ERRORS = {
     "raster_review": "导出影像回读后与计算结果不一致，已停止保存。原件和上个版本都保留。",
     "pixel_table": "像元分项与原图网格不一致，已停止生成结果。",

@@ -57,6 +57,7 @@ from sa_spec.models import (
 )
 
 from sa_tools.audit import audit
+from sa_tools.description import OUTPUTS, parameters, workload
 from sa_tools.project import ProjectRef
 from sa_tools.records import clear, expire, review
 
@@ -479,20 +480,23 @@ COMMANDS: dict[str, Command[Any]] = {
 
 def describe(command: str) -> Json:
     item = COMMANDS[command]
+    schema = item.model.model_json_schema()
+    defaults = parameters(command, schema)
+    outputs = OUTPUTS.get(
+        command, ("map", "table") if item.modifies and not item.project_handler else ("report",)
+    )
     return {
         "id": command,
         "name": item.name,
         "description": item.description,
-        "schema": item.model.model_json_schema(),
+        "schema": schema,
         "inputs": list(item.inputs),
         "inputCounts": list(item.counts),
-        "outputs": ["map", "table"] if item.modifies and not item.project_handler else ["report"],
+        "outputs": list(outputs),
         "modifies": item.modifies,
-        "deterministic": True,
-        "resources": "O(versions + input bytes)"
-        if item.project_handler
-        else "O(features + vertices + spatial index candidates)",
-        "defaults": {},
+        "deterministic": command != "project.expire",
+        "resources": workload(command, item.project_handler is not None),
+        "defaults": defaults,
     }
 
 
