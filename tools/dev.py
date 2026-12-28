@@ -20,12 +20,14 @@ def run(*args: str) -> None:
 
 if __name__ == "__main__":
     target, task, pack = (sys.argv[1:] + ["", "", ""])[:3]
+    if target == "replay-samples":
+        sys.exit(subprocess.call([sys.executable, "tests/replay_samples.py", *sys.argv[2:]]))
     if target == "replay-coordinates":
         sys.exit(subprocess.call([sys.executable, "tests/replay_coordinates.py", *sys.argv[2:]]))
     if target == "replay-points":
         sys.exit(subprocess.call([sys.executable, "tests/replay_points.py", *sys.argv[2:]]))
     if target == "replay-flows":
-        sys.exit(subprocess.call([sys.executable,"tests/replay_flows.py",*sys.argv[2:]]))
+        sys.exit(subprocess.call([sys.executable, "tests/replay_flows.py", *sys.argv[2:]]))
     if target == "replay-nlu":
         sys.exit(subprocess.call([sys.executable, "tools/replay_nlu.py", *sys.argv[2:]]))
     if target in {"test-fast", "test", "package"}:
@@ -49,4 +51,6 @@ if __name__ == "__main__":
     elif target == "bench":
         run("python", "-m", "pytest", "-q", "-k", pack or "gis")
     elif target != "test-fast":
-        raise SystemExit("test-fast | test | run | say | bench | replay-nlu | replay-flows | replay-points | replay-coordinates | package")
+        raise SystemExit(
+            "test-fast | test | run | say | bench | replay-nlu | replay-flows | replay-points | replay-coordinates | replay-samples | package"
+        )
