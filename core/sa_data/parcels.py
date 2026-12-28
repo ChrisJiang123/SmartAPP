@@ -47,9 +47,12 @@ class Layer:
     trimmed: int = 0
     package_notes: list[str] = field(default_factory=list)
     generated: list[int] = field(default_factory=list)
+    extent_warning: str = ""
 
     def notes(self) -> list[str]:
         notes = self.package_notes.copy()
+        if self.extent_warning:
+            notes.append(self.extent_warning)
         if self.trimmed:
             notes.append(zh.ID_STRIPPED.format(name=self.name, count=self.trimmed))
         if self.generated:
@@ -112,8 +115,8 @@ def read_geometry(row: object, name: str, position: int) -> Any:
 
 def parse(file: File) -> Layer:
     if file.name.lower().endswith(".gpkg"):
-        code, keys, polygons, notes = read_parcels(file)
-        return Layer(file.name, code, False, keys, polygons, package_notes=notes)
+        code, keys, polygons, notes, warning = read_parcels(file)
+        return Layer(file.name, code, False, keys, polygons, package_notes=notes, extent_warning=warning)
     try:
         obj = decode_geojson(file.content)
         if not obj["features"]:

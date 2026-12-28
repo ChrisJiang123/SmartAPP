@@ -129,7 +129,7 @@ def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> R
         "issues": [],
         "kinds": sorted({g.geom_type for g in layer.items}),
     }
-    answer = zh.PARCEL_CHECKED.format(count=count, code=layer.code)
+    answer = zh.PARCEL_CHECKED.format(count=count, code=layer.code) + layer.extent_warning
     if layer.assumed:
         answer += zh.ASSUMPTION
     step(2)

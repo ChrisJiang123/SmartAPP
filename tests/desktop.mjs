@@ -620,6 +620,17 @@ try{
   checks.push({checkedParcelRows:true,noResultVersion:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const staleParcel=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_gpkg_extents import altered;print(json.dumps(altered(sql='UPDATE gpkg_contents SET max_x=500270').model_dump()))"],{env,encoding:'utf8'}))
+  await drag([staleParcel])
+  await say('检查地块')
+  await page.locator('.options button').filter({hasText:'使用编号“parcel_id”'}).click()
+  await page.locator('.response > p').filter({hasText:/几何包络.*主键.*第 2 行.*超出登记.*实际边界/}).waitFor()
+  assert.equal(await page.locator('.card').count(),0)
+  await shot('gpkg-extent')
+  checks.push({staleBoundsReported:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const gpkgBatch=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
     "import sys,json;sys.path.insert(0,'tests');from test_gpkg_parcels import multiple,school;print(json.dumps([f.model_dump() for f in [school()[0],multiple()]]))"],{env,encoding:'utf8'}))
   await drag(gpkgBatch)

@@ -5,6 +5,7 @@ import hashlib
 import math
 import re
 import sqlite3
+import struct
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from typing import Any, Literal, NotRequired, TypedDict
@@ -332,7 +333,18 @@ def _identifier(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def _geometry(blob: object, layer: LayerInfo, row: int) -> Any:
+def _contains(outer: tuple[float, ...] | list[float], inner: tuple[float, ...]) -> bool:
+    w, s, e, n = outer
+    return (
+        all(math.isfinite(v) for v in outer)
+        and w <= inner[0]
+        and s <= inner[1]
+        and e >= inner[2]
+        and n >= inner[3]
+    )
+
+
+def _geometry(blob: object, layer: LayerInfo, row: int) -> tuple[Any, bool]:
     if not isinstance(blob, bytes) or len(blob) < 13 or blob[:3] != b"GP\x00":
         raise Problem(zh.GPKG_HEADER.format(row=row))
     flags = blob[3]
@@ -342,11 +354,14 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> Any:
     order: Literal["little", "big"] = "little" if flags & 1 else "big"
     if int.from_bytes(blob[4:8], order, signed=True) != layer["srs_id"]:
         raise Problem(zh.GPKG_GEOMETRY_SRS.format(row=row))
-    payload = blob[40 if flags & 2 else 8 :]
+    start = 40 if flags & 2 else 8
+    if len(blob) < start + 5:
+        raise Problem(zh.GPKG_HEADER.format(row=row))
+    payload = blob[start:]
     try:
         geom = sh.from_wkb(payload)
     except sh.errors.GEOSException:
-        raise Problem(zh.GPKG_UNREADABLE) from None
+        raise Problem(zh.GPKG_UNREADABLE.format(row=row)) from None
     if (
         not isinstance(geom, (Polygon, MultiPolygon))
         or geom.geom_type.upper() != layer["geometry"]
@@ -363,7 +378,10 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> Any:
         raise Problem(zh.GPKG_TOPOLOGY.format(row=row, reason=topology(geom)))
     if not math.isfinite(geom.area) or geom.area <= 0:
         raise Problem(zh.GPKG_GEOMETRY_TYPE.format(row=row))
-    return geom
+    if flags & 2:
+        west, east, south, north = struct.unpack_from("<4d" if flags & 1 else ">4d", blob, 8)
+        return geom, _contains((west, south, east, north), geom.bounds)
+    return geom, True
 
 
 # Archive B vector.MAX_FEATURES applies to each selected parcel layer.
@@ -382,7 +400,7 @@ class GpkgChoice(Exception):
         }
 
 
-def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
+def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]:
     with _open(raw_bytes(file)) as db:
         layers = _catalog(db, None)
         eligible = [v for v in layers if not v["issues"]]
@@ -416,6 +434,7 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
         seen: dict[str, int] = {}
         geometries: list[Any] = []
         trimmed = 0
+        mismatches: list[int] = []
         for i, (value, blob) in enumerate(rows, 1):
             if i > MAX_FEATURES:
                 raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
@@ -435,10 +454,20 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
                 )
             trimmed += key_text != str(value)
             seen[key_text] = i
-            geometries.append(_geometry(blob, layer, i))
+            shape, inside = _geometry(blob, layer, i)
+            if not inside:
+                mismatches.append(i)
+            geometries.append(shape)
         if not seen:
             raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
         notes = [zh.GPKG_USED.format(name=file.name, layer=layer["name"], field=file.gpkg_id)]
         if trimmed:
             notes.append(zh.ID_STRIPPED.format(name=file.name, count=trimmed))
-        return layer["epsg"], list(seen), geometries, notes
+        alerts = []
+        if mismatches:
+            alerts.append(zh.GPKG_STALE_HEADER.format(count=len(mismatches), row=mismatches[0]))
+        extent = layer["extent"]
+        if extent is not None and not _contains(extent, tuple(sh.total_bounds(geometries))):
+            alerts.append(zh.GPKG_STALE_LAYER)
+        warning = zh.GPKG_MEASURED.format(reason="，".join(alerts)) if alerts else ""
+        return layer["epsg"], list(seen), geometries, notes, warning

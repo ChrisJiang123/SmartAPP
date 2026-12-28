@@ -64,6 +64,7 @@
 | 项目复制后核对各版数据 | 0.0.56 首批 | tests/test_project_audit.py、chat-audit。验证复制项目、分支损坏、文件缺失、撤销与重做、保留追问及用户取消，早期缺少来源时单列 |
 | 归档点表与地块样例转换 | 0.0.57 首批 | tests/test_replay_points.py，桌面 csv-buffer-source。A、B 样例相同。本地归档 B buffer_geometry 与重开项目的 20 行总面积、覆盖、未覆盖逐项相同，合并几何拓扑相等，四项汇总最大差 0。覆盖 15 块，356572.23 平方米。 |
 | 点表实际读取记录 | 0.0.58 首批 | tests/test_csv_readings.py、tests/test_archive_choices.py，桌面 site-sources、csv-buffer-source。验证 UTF-8 BOM、GB18030、自选列、北东顺序、坐标追问、重开改名、摘要篡改拦截。 |
+| GeoPackage 面范围与登记信息核对 | 0.0.59 首批 | tests/test_gpkg_extents.py、桌面 gpkg-extent。归档 B 读取函数与新版比较 2800 组二维面和多面，含两种头与 WKB 字节序，解码几何一致。1600 组范围过小、倒序或无穷值均提示，其他 1200 组无误报。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
