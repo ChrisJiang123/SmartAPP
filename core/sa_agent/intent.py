@@ -19,6 +19,11 @@ class Intent:
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
+    if re.fullmatch(
+        r"(?:帮我|请)?(?:这份数据有什么问题|检查(?:一下)?这份数据|数据体检|检查数据|预检|看看数据有没有问题|数据检查)",
+        raw,
+    ):
+        return Intent("check", {})
     if re.fullmatch("撤回|撤销|退回去|退回|回到上一版|退回上一版|上一版|不对,?退回去", raw):
         return Intent("undo", {})
     sample = bool(re.search("示例|样例|演示数据", raw))
@@ -52,11 +57,12 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     ]
     if len(sides) > 1:
         raise Issue("scope")
-    if not (numbers or sides or sample or re.search(r"水源|河流|河边|地块|附近|你定", raw)):
+    buffer = bool(re.search("缓冲区?|覆盖面积", raw))
+    if not (buffer or numbers or sides or sample or re.search(r"水源|河流|河边|地块|附近|你定", raw)):
         raise Issue("unknown")
     # Never execute a partially understood filter or a second, unparsed action.
     residual = re.sub(
-        r"\d+(?:\.\d+)?米|请|帮我|找出|查找|看看|查询|查一下|查|哪些|所有|有|地块|田块|水源|河流|河边|水井|周边|周围|附近|距离|离|距|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",
+        r"\d+(?:\.\d+)?米|我要那个|我要|缓冲区?|覆盖面积|请|帮我|找出|查找|看看|查询|查一下|查|哪些|所有|有|地块|田块|水源|河流|河边|水井|周边|周围|附近|距离|离|距|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",
         "",
         normalized,
     )
@@ -64,14 +70,14 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         raise Issue("unknown")
     default = not numbers and (sample or "你定" in raw)
     if not (numbers or default or old):
-        return Intent("ask", {})
+        return Intent("ask_buffer" if buffer else "ask", {})
     radius = float(numbers[0][:-1]) if numbers else 500 if default else old["radius"]
     return Intent(
-        "query",
+        "buffer" if buffer else "query",
         {
             "radius": radius,
             "side": sides[0] if sides else old.get("side", "all"),
-            "title": old.get("title", zh.TITLE),
+            "title": zh.BUFFER_TITLE if buffer else old.get("title", zh.TITLE),
             "unit": "m",
         },
         sample,

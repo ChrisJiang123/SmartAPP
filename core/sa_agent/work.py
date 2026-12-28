@@ -77,16 +77,54 @@ class Service:
                 plan = Intent(
                     updated.action, updated.query, plan.example or updated.example, updated.defaulted
                 )
+            last = state["entries"][-1] if state["entries"] else {}
+            resume_buffer = (
+                last.get("pendingBuffer")
+                if state["pending"]
+                else current and current.get("analysis") == "buffer"
+            )
+            if plan.action == "query" and not job.files and not plan.example and resume_buffer:
+                plan = Intent(
+                    "buffer",
+                    plan.query | {"title": plan.query["title"] if previous else zh.BUFFER_TITLE},
+                    plan.example,
+                    plan.defaulted,
+                )
             job.plan = plan
             if plan.action == "undo":
                 if not current or not current["parent"]:
                     raise Issue("undo")
                 entry["answer"] = zh.RESTORED.format(version=current["parent"])
                 opts["undo"] = True
-            elif plan.action == "ask":
+            elif plan.action == "check":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    inputs, _ = self.db.files(dataset)
+                report = execute("data.check", {}, inputs, step)
+                if report.error:
+                    raise Issue(report.error)
+                issues = report.result["issues"]
+                layers = report.result["layers"]
+                count = sum(l.get("count", 0) for l in layers)
+                if issues:
+                    answer = zh.PROBLEMS.format(count=len(issues)) + zh.ERRORS[issues[0]]
+                else:
+                    answer = zh.INSPECTED.format(layers=len(layers), count=count)
+                    if any(l.get("assumed") for l in layers):
+                        answer += zh.ASSUMPTION
+                entry.update(answer=answer, steps=job.steps, notices=report.notices, inspection=layers)
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action in ("ask", "ask_buffer"):
                 if not job.files and not state["pending"]:
                     raise Issue("missing")
-                entry.update(answer=zh.ERRORS["need"], options=zh.ASK_OPTIONS)
+                entry.update(
+                    answer=zh.ERRORS["need"],
+                    options=zh.ASK_OPTIONS,
+                    pendingBuffer=plan.action == "ask_buffer",
+                )
                 opts.update(files=job.files, pending=True)
             else:
                 source = job.files
@@ -110,7 +148,10 @@ class Service:
                     out["query"] = Query.model_validate(plan.query).model_dump()
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 else:
-                    response = execute("gis.near", plan.query, files, step)
+                    is_buffer = plan.action == "buffer"
+                    response = execute(
+                        "gis.buffer" if is_buffer else "gis.near", plan.query, files, step
+                    )
                     if response.error:
                         raise Issue(response.error)
                     out = response.result
@@ -121,7 +162,7 @@ class Service:
                     mu = (
                         f"{out['mu']:,.2f}" if out["mu"] >= 0.01 or not out["mu"] else f"{out['mu']:.6g}"
                     )
-                    answer = zh.ANSWER.format(
+                    answer = (zh.BUFFER_ANSWER if is_buffer else zh.ANSWER).format(
                         radius=plan.query["radius"],
                         side=zh.SIDES[plan.query["side"]],
                         count=out["count"],

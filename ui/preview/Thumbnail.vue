@@ -30,8 +30,9 @@ function render(){
   c.resetTransform();c.fillStyle='#f7f8f4';c.fillRect(0,0,224,164)
   c.translate(112,82);c.scale(ratio,-ratio);c.translate(-(e+w)/2,-(n+s)/2)
   for(const p of d.parcels){
-    c.fillStyle=p.hit?'#ef704e':'#dfe5d9';c.strokeStyle='#c6cdbf';c.lineWidth=.8/ratio
+    c.fillStyle=p.hit&&!p.coverage?'#ef704e':'#dfe5d9';c.strokeStyle='#c6cdbf';c.lineWidth=.8/ratio
     c.beginPath();visit(p.geometry,true);c.fill('evenodd');c.stroke()
+    if(p.coverage){c.fillStyle='#ef704e';c.beginPath();visit(p.coverage,true);c.fill('evenodd')}
   }
   for(const g of d.water){
     c.fillStyle=c.strokeStyle='#247db4';c.lineWidth=3/ratio;c.lineCap='round'

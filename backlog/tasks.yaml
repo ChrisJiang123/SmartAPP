@@ -203,7 +203,7 @@ tasks:
   - 不搬任何界面
   - 不兼容旧项目格式，只转换样例
   - 不顺手加新功能
-  status: todo
+  status: doing
   steps:
   - id: T02.01
     title: 按清单成批搬迁
@@ -220,7 +220,8 @@ tasks:
     - 每个能力都能用一句话调用，≥ 3 种说法
     - 新旧结果逐项一致，或写明原因由用户确认
     - 旧名扫描通过
-    status: todo
+    status: doing
+    evidence: [docs/migration/report.md, tests/test_partition.py, tests/test_inspect.py]
   - id: T02.02
     title: 命令执行：撤销、权限、命令行
     covers:

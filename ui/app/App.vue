@@ -12,7 +12,9 @@ import Thumbnail from '../preview/Thumbnail.vue'
 const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)
 const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLTextAreaElement>()
-const drawer=ref(window.innerWidth>1080), settings=ref(false), full=ref(false), drag=ref(false)
+const wide=window.matchMedia('(min-width:1081px)')
+function adapt(){drawer.value=wide.matches;settings.value=false;search.value=false}
+const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref(false), reading=ref(false)
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
 const busy=computed(()=>state.value?.busy)
@@ -22,7 +24,7 @@ const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
 const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?t.next:t.again)
-const choices=computed(()=>files.value.length?t.attached:t.suggestions)
+const choices=computed(()=>files.value.length===1?t.inspect:files.value.length?t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
 const clock=ref(Date.now())
@@ -196,11 +198,12 @@ function escape(){
   else close()
 }
 onMounted(async()=>{
+  wide.addEventListener('change',adapt)
   window.addEventListener('keydown',shortcuts)
   try{await list();await select(chats.value[0]?.id);prefs.value=await api('preferences')}
   catch{error.value=t.fail}
 })
-onBeforeUnmount(()=>{generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
+onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
 </script>
 <template>
 <main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @drop.prevent="upload($event.dataTransfer?.files??null)">
@@ -248,7 +251,7 @@ onBeforeUnmount(()=>{generation++;window.clearTimeout(timer);window.clearInterva
           </div>
           <section class="response">
             <details class="step" v-if="entry.steps?.length && entry.notices">
-              <summary data-control="step_toggle">{{t.check}}</summary>
+              <summary data-control="step_toggle">{{entry.inspection?t.inspection:t.check}}</summary>
               <ol><li v-for="line in entry.steps" :key="line">{{line}}</li></ol>
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
             </details>
@@ -271,11 +274,11 @@ onBeforeUnmount(()=>{generation++;window.clearTimeout(timer);window.clearInterva
                   </div>
                 </div>
                 <details class="table">
-                  <summary data-control="step_toggle">{{t.title}} · {{current.count}}</summary>
+                  <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}</summary>
                   <div class="scroll"><table>
-                    <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area}}</th></tr></thead>
-                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{row.area.toFixed(2)}}</td></tr></tbody>
-                  </table><p v-if="!current.count">{{t.none}}</p></div>
+                    <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered}}</th><th>{{t.remaining}}</th></template></tr></thead>
+                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{row.area.toFixed(2)}}</td><template v-if="current.analysis==='buffer'"><td>{{row.covered?.toFixed(2)}}</td><td>{{row.remaining?.toFixed(2)}}</td></template></tr></tbody>
+                  </table><p v-if="!current.rows.length">{{t.none}}</p></div>
                 </details>
               </div>
               <button v-else class="past" data-control="result_open" @click="open(entry.version)">{{t.version(entry.version)}} · {{t.previous}} <Icon name="right"/></button>

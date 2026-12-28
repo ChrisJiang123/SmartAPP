@@ -1,21 +1,29 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from pydantic import ValidationError
-from sa_data.parcels import nearby
+from sa_data.inspect import inspect
+from sa_data.parcels import buffer, nearby
 from sa_data.sample import example
-from sa_spec.models import File, Issue, Json, Query, Reply
+from sa_spec.models import File, Issue, Json, Query, Reply, Strict
 
 
 @dataclass(frozen=True)
-class Command:
+class Command[T: Strict]:
     name: str
     description: str
-    handler: Callable[[Query, list[File], Callable[[int], None]], Reply]
+    handler: Callable[[T, list[File], Callable[[int], None]], Reply]
+    model: type[T]
+    modifies: bool = True
 
 
-COMMANDS = {
-    "gis.near": Command("周边地块", "按距水源最近距离筛选地块，含边界，统计整块平面面积。", nearby)
+COMMANDS: dict[str, Command[Any]] = {
+    "data.check": Command("数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False),
+    "gis.near": Command(
+        "周边地块", "按距水源最近距离筛选地块，含边界，统计整块平面面积。", nearby, Query
+    ),
+    "gis.buffer": Command("缓冲区分析", "合并水源缓冲区，按地块切分覆盖和剩余面积。", buffer, Query),
 }
 
 
@@ -25,10 +33,10 @@ def describe(command: str) -> Json:
         "id": command,
         "name": item.name,
         "description": item.description,
-        "schema": Query.model_json_schema(),
-        "inputs": ["parcel", "water"],
-        "outputs": ["map", "table"],
-        "modifies": True,
+        "schema": item.model.model_json_schema(),
+        "inputs": ["parcel", "water"] if item.modifies else ["vector"],
+        "outputs": ["map", "table"] if item.modifies else ["report"],
+        "modifies": item.modifies,
         "deterministic": True,
         "resources": "O(features + vertices + spatial index candidates)",
         "defaults": {},
@@ -45,7 +53,7 @@ def execute(
     if command not in COMMANDS:
         return Reply(error="command")
     try:
-        query = Query.model_validate(params)
+        query = COMMANDS[command].model.model_validate(params)
         return COMMANDS[command].handler(query, files, step)
     except ValidationError:
         return Reply(error="params")

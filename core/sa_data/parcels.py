@@ -136,7 +136,31 @@ def convert(area_m2: float) -> float:
     return float(f"{mu:.6g}") if abs(mu) < 0.1 else round(mu, 6)
 
 
+def overlaps(items: list[Any]) -> bool:
+    index = sh.STRtree(items)
+    return any(
+        j > i and g.relate_pattern(items[j], "T********")
+        for i, g in enumerate(items)
+        for j in index.query(g)
+    )
+
+
 def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
+    return _measure(q, files, step, False)
+
+
+def buffer(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
+    return _measure(q, files, step, True)
+
+
+def _remainder(total: float, covered: float) -> float:
+    # Numeric consistency only. Source: archive/wip, buffer_geometry.remainder.
+    if not (0 < total < math.inf and 0 <= covered <= total + max(1e-5, total * 1e-8)):
+        raise Issue("balance")
+    return max(0.0, total - covered)
+
+
+def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bool) -> Reply:
     if len(files) != 2:
         raise Issue("files")
     step(0)
@@ -147,37 +171,51 @@ def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
         plane = project(layers)
     except ProjError as exc:
         raise Issue("crs") from exc
-    index = sh.STRtree(parcels.items)
-    for i, g in enumerate(parcels.items):
-        if any(j > i and g.relate_pattern(parcels.items[j], "T********") for j in index.query(g)):
-            raise Issue("overlap")
+    if overlaps(parcels.items):
+        raise Issue("overlap")
     step(2)
     # Match the archived buffer preview. Select by distance to include exact tangencies.
-    zone = sh.union_all([g.buffer(q.radius, quad_segs=64) for g in sites.items], grid_size=0.001)
+    zone = sh.union_all(
+        [g.buffer(q.radius, quad_segs=64) for g in sites.items], grid_size=None if split else 0.001
+    )
     if zone.is_empty or not zone.is_valid:
         raise Issue("params")
     water_index = sh.STRtree(sites.items)
     west, _, east, _ = sh.total_bounds(parcels.items)
     center = (west + east) / 2
     rows: list[Json] = []
-    objects = []
+    objects: list[Json] = []
     for key, g in zip(parcels.keys, parcels.items, strict=True):
         side = "east" if g.centroid.x >= center else "west"
         distance = float(g.distance(sites.items[water_index.nearest(g)]))
         hit = q.side in ("all", side) and distance <= q.radius
-        if hit:
-            rows.append({"id": key, "area": g.area, "distance": distance})
-        objects.append({"id": key, "hit": hit, "geometry": mapping(g)})
+        record: Json = {"id": key, "area": g.area, "distance": distance}
+        obj: Json = {"id": key, "geometry": mapping(g)}
+        if split and q.side in ("all", side):
+            cut = g.intersection(zone)
+            covered = float(cut.area)
+            record.update(covered=covered, remaining=_remainder(g.area, covered))
+            hit = covered > 0
+            if hit:
+                # Exclude isolated tangencies from a mixed intersection.
+                parts = [p for p in sh.get_parts(cut) if p.area > 0]
+                obj["coverage"] = mapping(sh.union_all(parts))
+            rows.append(record)
+        elif hit:
+            rows.append(record)
+        obj["hit"] = hit
+        objects.append(obj)
     rows.sort(key=lambda x: (x["distance"], x["id"]))
     area = math.fsum(row["area"] for row in rows)
-    notices = [zh.PROJECTION.format(code=plane), zh.BUFFER]
+    notices = [zh.PROJECTION.format(code=plane), zh.BUFFER_NOTE if split else zh.BUFFER]
     if any(v.assumed for v in layers):
         notices.insert(0, zh.ASSUMPTION)
     if q.side != "all":
         notices.append(zh.SIDE_NOTE)
-    result = {
+    result: Json = {
+        "analysis": "buffer" if split else "near",
         "query": q.model_dump(),
-        "count": len(rows),
+        "count": sum(1 for obj in objects if obj["hit"]),
         "area": area,
         "mu": convert(area),
         "rows": rows,
@@ -187,4 +225,16 @@ def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
         "zone": mapping(zone),
         "mode": "explore",
     }
+    if split:
+        covered = math.fsum(r["covered"] for r in rows)
+        remaining = math.fsum(r["remaining"] for r in rows)
+        if not math.isclose(covered + remaining, area, rel_tol=1e-8, abs_tol=1e-5):
+            raise Issue("balance")
+        result.update(
+            covered=covered,
+            remaining=remaining,
+            zoneArea=zone.area,
+            outside=_remainder(zone.area, covered),
+            mu=convert(covered),
+        )
     return Reply(outcome="changed", result=result, notices=notices)

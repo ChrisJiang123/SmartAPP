@@ -1,14 +1,15 @@
 import type {Geometry} from 'geojson'
-export type Row = {id:string; area:number; distance:number}
+export type Row = {id:string; area:number; distance:number; covered?:number; remaining?:number}
 export type MapData = {
   query:{title:string; radius:number; side:'all'|'east'|'west'}
+  analysis?:'near'|'buffer'
   count:number; crs:number; area:number; mu:number; version:number; parent:number
   rows: Row[]; demo:boolean; notices:string[]; dataset:string
-  parcels: {id:string; hit:boolean; geometry:Geometry}[]
+  parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
   water:Geometry[]; zone:Geometry
 }
 export type Entry = {user:string; files?:string[]; answer:string; options?:string[];
-  steps?:string[]; notices?:string[]; version?:number}
+  steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]}|null}

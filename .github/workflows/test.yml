@@ -17,4 +17,5 @@ jobs:
         if: always()
         with:
           name: evidence
-          path: out/
+          path: out/T01/desktop.json
+          if-no-files-found: ignore

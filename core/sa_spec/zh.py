@@ -1,6 +1,12 @@
 """简体中文。"""
 
+INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常见的坐标、属性或边界问题。"
+PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
+LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 ERRORS = {
+    "fields": "各要素的字段不一致，合并后可能缺少属性。",
+    "nulls": "有字段没填，按该字段汇总时可能漏算。",
+    "balance": "覆盖面积和剩余面积没有对上，请核对边界或距离。",
     "gateway": "模型没有返回可核对的查询范围，本次没有改动。可切回本机查询。",
     "denied": "未启用外发或没有本机密钥，本次没有改动。可在设置里切回本机查询。",
     "params": "请写一个带单位的正数，例如 500 米。",
@@ -23,6 +29,9 @@ ERRORS = {
     "scope": "这版只能查离水源多远的地块、改范围或改图名。请换个说法。",
 }
 SAMPLE = "用示例数据试试"
+BUFFER_TITLE = "水源缓冲区分析"
+BUFFER_ANSWER = "{radius:g} 米缓冲区覆盖{side} {count} 个地块，实际覆盖约 {mu} 亩，已将重叠部分去重。"
+BUFFER_NOTE = "按每象限 64 段近似圆弧，只统计有面积的交集，相切不计入。"
 TITLE = "水源周边地块"
 ASSUMPTION = "未声明坐标系的 GeoJSON 按经纬度读取，东经在前。"
 PROJECTION = "按 {code} 的投影平面计算距离和整块面积。"

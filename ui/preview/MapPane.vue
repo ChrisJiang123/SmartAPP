@@ -46,7 +46,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   const changed:Feature[]=[]
   const parcels=new VectorLayer({source:new VectorSource({features:d.parcels.map(o=>{
     const f=read(o.geometry)
-    f.set('hit',o.hit);f.set('key',o.id)
+    f.set('hit',o.hit&&!o.coverage);f.set('key',o.id)
     if(!compare && p.before && old.has(o.id)!==o.hit)changed.push(f)
     return f
   })}),style:(f,res)=>{
@@ -56,13 +56,16 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
        fill:new Fill({color:f.get('hit')?'#321810':scheme?'#ebeee5':'#44503f'})})})
     return [s,label]
   }})
+  const coverage=new VectorLayer({source:new VectorSource({features:d.parcels.flatMap(o=>o.coverage?[read(o.coverage)]:[])}),style:active})
+  coverage.set('group','parcels')
+  groups.value.push(coverage)
   const zone=new VectorLayer({source:new VectorSource({features:[read(d.zone)]}),style:zoneStyle})
   const water=new VectorLayer({source:new VectorSource({features:d.water.map(read)}),style:waterStyle})
   for(const [key,layer] of Object.entries({parcels,zone,water})){
     layer.set('group',key)
     groups.value.push(layer)
   }
-  const map=new Map({target:el,view,controls:[],layers:[parcels,zone,water],
+  const map=new Map({target:el,view,controls:[],layers:[parcels,coverage,zone,water],
     interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
   maps.push(map)
   if(!compare){
@@ -129,7 +132,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </div>
     </div>
     <div class="legend">
-      <span><i class="orange"></i>{{t.hit}}</span><span><i class="blue"></i>{{t.water}}</span>
+      <span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{t.water}}</span>
       <small>{{data.demo?t.demo:t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
