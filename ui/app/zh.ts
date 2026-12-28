@@ -1,5 +1,8 @@
 import type {LocalGrid} from './types'
+// Only group number/unit spans for layout. Keep the original text for copying.
+const quantity = /([+-]?\d{1,15}(?:,\d{3}){0,5}(?:\.\d{1,14})?(?:e[+-]?\d{1,3})? (?:平方千米|平方公里|平方米|公顷|亩|公里|千米|毫米|米|个地块|个像元|个要素|个控制点|个检查点|个点|份数据|版|层|度))/gi
 export const t={
+  answerParts:(text:string)=>text.split(quantity),
   customHint:'接着说，比如“东加常数改为 500000 米”',
   localLabel:(q:LocalGrid)=>'CGCS2000 自定义三度带 · '+q.central+'° · 东加常数 '+q.false_east+' 米 · 北加常数 '+q.false_north+' 米'+(q.scale_factor!=null?' · 比例因子 '+q.scale_factor:''),
   wkt:'目标坐标系定义（WKT2）',

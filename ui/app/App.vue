@@ -322,7 +322,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
             </details>
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
-            <p>{{entry.answer}}</p>
+            <p class="answer"><template v-for="(part,index) in t.answerParts(entry.answer)" :key="index"><span v-if="index%2" class="quantity">{{part}}</span><template v-else>{{part}}</template></template></p>
             <button v-if="entry.bufferBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.bufferBundle.version,entry.bufferBundle.sha256,'buffer')"><Icon name="download"/>{{t.bufferZip}}</button>
             <button v-if="entry.ndviBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.ndviBundle.version,entry.ndviBundle.sha256,'ndvi')"><Icon name="download"/>{{t.ndviZip}}</button>
             <button v-if="entry.surveyBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.surveyBundle.version,entry.surveyBundle.sha256)"><Icon name="download"/>{{t.surveyZip}}</button>
