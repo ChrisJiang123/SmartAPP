@@ -502,6 +502,17 @@ try{
   checks.push({filledMissingNir:true,preservedBothAnswers:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const misaligned=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_pair_grid import misaligned;print(json.dumps([f.model_dump() for f in misaligned()]))"],{env,encoding:'utf8'}))
+  await drag(misaligned)
+  await say('比较两期影像，第 1 波段，阈值 5')
+  const warning=page.locator('.problems li').filter({hasText:'500001'})
+  await warning.waitFor()
+  assert.match(await warning.innerText(),/2×2.*3×1.*左上角/)
+  await shot('pair-grid')
+  checks.push({alignmentBeforePixels:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const pair=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
     "import sys,json;sys.path.insert(0,'tests');from test_change import demo;print(json.dumps([item.model_dump() for item in demo()]))"],{env,encoding:'utf8'}))
   await drag(pair)

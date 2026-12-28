@@ -164,6 +164,16 @@ CHANGE_STEPS = [
     "生成变化图和统计表",
 ]
 CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算后期减前期。第 {band} 层，绝对差达到 {threshold} 计入变化。"
+PAIR_DESCRIPTION = "两期所选波段的描述不一致，请核实是否代表同一种观测。"
+PAIR_CODE = "坐标系为 EPSG:{a} 和 EPSG:{b}"
+PAIR_SHAPE = "列数×行数为 {w1}×{h1} 和 {w2}×{h2}"
+PAIR_CELL = "分辨率为 {dx1}×{dy1} 米和 {dx2}×{dy2} 米"
+PAIR_ORIGIN = "左上角东、北坐标为（{e1}，{n1}）和（{e2}，{n2}）米"
+PAIR_SCALE = "比例为 {a} 和 {b}"
+PAIR_OFFSET = "偏移为 {a} 和 {b}"
+PAIR_UNIT = "原始单位标注不同"
+PAIR_GRID_DETAIL = "前期和后期的{differences}。"
+PAIR_BAND_DETAIL = "前期和后期第 {band} 层的{differences}。"
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
 CHANGE_UNITS = "文件未标注波段单位，阈值按两期共同标定后的数值解释。"
 CHANGE_DEFAULT = "标定信息不全，缺失的比例按 1、偏移按 0 处理。"

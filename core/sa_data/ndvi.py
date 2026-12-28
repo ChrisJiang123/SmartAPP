@@ -80,15 +80,20 @@ def grid(page: tif.TiffPage) -> Grid:
     return Grid(code, bounds, dx, dy)
 
 
-def calibration(page: tif.TiffPage, index: int) -> Json:
+def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
     attrs: dict[str, str] = {}
     if 42112 in page.tags:
         for item in ET.fromstring(page.tags[42112].value).findall("Item"):
             if int(item.get("sample", "-1")) != index - 1:
                 continue
             key = item.get("role", item.get("name", "")).lower()
-            if key in ("scale", "offset", "unittype"):
-                value = (item.text or "").strip()
+            if key in ("scale", "offset", "unittype") or (pair and key == "description"):
+                value = item.text or ""
+                if not pair or key in ("scale", "offset"):
+                    value = value.strip()
+                else:
+                    # GDAL's XML reader ignores leading XML whitespace, not trailing unit text.
+                    value = value.lstrip(" \t\n\r")
                 if key in attrs and attrs[key] != value:
                     raise Issue("calibration")
                 attrs[key] = value
@@ -104,6 +109,7 @@ def calibration(page: tif.TiffPage, index: int) -> Json:
         "scale": scale,
         "offset": offset,
         "unit": attrs.get("unittype") or None,
+        **({"description": attrs.get("description", "")} if pair else {}),
         "defaulted": not {"scale", "offset"}.issubset(attrs),
     }
 

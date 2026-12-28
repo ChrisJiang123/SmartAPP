@@ -11,7 +11,7 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import ChangeQuery, File, Issue, Json, Reply, ZonalQuery
+from sa_spec.models import ChangeQuery, DetailedIssue, File, Issue, Json, Reply, ZonalQuery
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
@@ -123,6 +123,37 @@ def archive(
     return base64.b64encode(buffer.getvalue()).decode(), checked
 
 
+def check_pair_grid(left: Grid, right: Grid, a: tif.TiffPage, b: tif.TiffPage) -> None:
+    diff = []
+    if left.code != right.code:
+        diff.append(zh.PAIR_CODE.format(a=left.code, b=right.code))
+    if a.imagewidth != b.imagewidth or a.imagelength != b.imagelength:
+        diff.append(
+            zh.PAIR_SHAPE.format(w1=a.imagewidth, h1=a.imagelength, w2=b.imagewidth, h2=b.imagelength)
+        )
+    if (left.dx, left.dy) != (right.dx, right.dy):
+        diff.append(zh.PAIR_CELL.format(dx1=left.dx, dy1=left.dy, dx2=right.dx, dy2=right.dy))
+    e1, _, _, n1 = left.extent
+    e2, _, _, n2 = right.extent
+    if (e1, n1) != (e2, n2):
+        diff.append(zh.PAIR_ORIGIN.format(e1=e1, n1=n1, e2=e2, n2=n2))
+    if diff:
+        raise DetailedIssue("pair_grid", zh.PAIR_GRID_DETAIL.format(differences="，".join(diff)))
+
+
+def check_pair_calibration(a: Json, b: Json, band: int) -> None:
+    diff = []
+    for key, template in (("scale", zh.PAIR_SCALE), ("offset", zh.PAIR_OFFSET)):
+        if a[key] != b[key]:
+            diff.append(template.format(a=a[key], b=b[key]))
+    if a["unit"] != b["unit"]:
+        diff.append(zh.PAIR_UNIT)
+    if diff:
+        raise DetailedIssue(
+            "pair_calibration", zh.PAIR_BAND_DETAIL.format(band=band, differences="，".join(diff))
+        )
+
+
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     parcels = None
     vector_notes: list[str] = []
@@ -143,16 +174,14 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
     step(0)
     with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
         left, right = grid(a), grid(b)
-        if left != right or a.imagewidth != b.imagewidth or a.imagelength != b.imagelength:
-            raise Issue("pair_grid")
+        check_pair_grid(left, right, a, b)
         step(1)
         if q.band > min(a.samplesperpixel, b.samplesperpixel):
             raise Issue("band_range")
         for page in (a, b):
             metadata(page, False)
-        ca, cb = calibration(a, q.band), calibration(b, q.band)
-        if any(ca[key] != cb[key] for key in ("scale", "offset", "unit")):
-            raise Issue("pair_calibration")
+        ca, cb = calibration(a, q.band, pair=True), calibration(b, q.band, pair=True)
+        check_pair_calibration(ca, cb, q.band)
         notes = [
             zh.CHANGE_ORDER.format(
                 before=files[0].name, after=files[1].name, band=q.band, threshold=q.threshold
@@ -160,7 +189,13 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         ]
         if raw_a == raw_b:
             notes.append(zh.CHANGE_SAME)
-        if not ca["unit"]:
+        if (
+            ca["description"] != cb["description"]
+            and ca["description"].strip()
+            and cb["description"].strip()
+        ):
+            notes.append(zh.PAIR_DESCRIPTION)
+        if not (ca["unit"] or "").strip():
             notes.append(zh.CHANGE_UNITS)
         if ca["defaulted"] or cb["defaulted"]:
             notes.append(zh.CHANGE_DEFAULT)
@@ -213,6 +248,6 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "readback": {"grids": 2, "pixels": 2 * h * w, "tiles": checked},
                 **({"zonal": partition, "sourceCrs": zones.source} if zones else {}),
                 **({"zonalReference": "gpkg"} if zones and zones.gpkg else {}),
-                "unit": ca["unit"],
+                "unit": (ca["unit"] or "").strip() or None,
             },
         )
