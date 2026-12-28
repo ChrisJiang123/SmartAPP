@@ -139,7 +139,8 @@ tasks:
     - 空会话可见控件 ≤ 6
     - 本机接口拒绝无令牌和跨源请求
     note: 从零写，不打开旧前端代码
-    status: todo
+    status: review
+    evidence: [tests/desktop.mjs, docs/adr/003-desktop.md]
   - id: T01.06
     title: 命令注册表与工具接口最小版
     covers:
@@ -153,7 +154,8 @@ tasks:
     accept:
     - 对抗参数 100% 拦截且项目不变
     - 模型只能通过注册命令改东西
-    status: todo
+    status: doing
+    evidence: [tests/test_gis.py, tests/test_service.py]
   - id: T01.07
     title: 地图预览最小版
     covers:
@@ -164,7 +166,8 @@ tasks:
     accept:
     - CGCS2000 下多源数据无错位
     - 预览只看不编
-    status: todo
+    status: review
+    evidence: [tests/test_gis.py, tests/desktop.mjs]
   - id: T01.08
     title: 首条链路验收与试用包
     covers: []
@@ -175,7 +178,8 @@ tasks:
     accept:
     - 5 句验收对话全部通过，全程没有点确认或运行
     - 交给用户试用（HC-17）
-    status: todo
+    status: doing
+    evidence: [tests/desktop.mjs]
 - id: T02
   title: 把旧 SmartGIS 的功能全部搬进来
   stage: S1

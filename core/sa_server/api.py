@@ -1,3 +1,4 @@
+import mimetypes
 import secrets
 from pathlib import Path
 from typing import Any
@@ -78,5 +79,7 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         return service.state(key)
 
     if static:
+        mimetypes.add_type("text/javascript", ".js")
+        mimetypes.add_type("text/css", ".css")
         app.mount("/", StaticFiles(directory=static, html=True))
     return app

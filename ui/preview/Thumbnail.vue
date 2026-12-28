@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import {onMounted,ref,watch} from 'vue'
+import type {MapData} from '../app/types'
+import type {Geometry} from 'geojson'
+const props=defineProps<{data:MapData}>()
+const el=ref<HTMLCanvasElement>()
+function render(){
+  const c=el.value!.getContext('2d')!
+  const d=props.data
+  const shapes=[...d.parcels.map(p=>p.geometry),...d.water]
+  let w=Infinity,e=-Infinity,n=-Infinity,s=Infinity
+  function visit(g:Geometry,draw=false){
+    function line(coords:unknown[]){
+      if(typeof coords[0]==='number'){
+        const [east,north]=coords as number[]
+        if(draw)c.lineTo(east,north)
+        else { w=Math.min(w,east);e=Math.max(e,east);n=Math.max(n,north);s=Math.min(s,north) }
+      }else{
+        if(draw && typeof (coords[0] as unknown[])?.[0]==='number'){
+          const [a,b]=coords[0] as number[]
+          c.moveTo(a,b)
+        }
+        coords.forEach(v=>line(v as unknown[]))
+      }
+    }
+    if('coordinates' in g)line(g.coordinates)
+  }
+  shapes.forEach(g=>visit(g))
+  const ratio=Math.min(218/(e-w),158/(n-s))
+  c.resetTransform();c.fillStyle='#f7f8f4';c.fillRect(0,0,224,164)
+  c.translate(112,82);c.scale(ratio,-ratio);c.translate(-(e+w)/2,-(n+s)/2)
+  for(const p of d.parcels){
+    c.fillStyle=p.hit?'#ef704e':'#dfe5d9';c.strokeStyle='#c6cdbf';c.lineWidth=.8/ratio
+    c.beginPath();visit(p.geometry,true);c.fill('evenodd');c.stroke()
+  }
+  for(const g of d.water){
+    c.fillStyle=c.strokeStyle='#247db4';c.lineWidth=3/ratio;c.lineCap='round'
+    c.beginPath();visit(g,true);c.stroke();if(g.type.includes('Polygon'))c.fill('evenodd')
+    if(g.type==='Point'){c.beginPath();c.arc(g.coordinates[0],g.coordinates[1],4/ratio,0,2*Math.PI);c.fill()}
+  }
+}
+onMounted(render);watch(()=>props.data,render)
+</script>
+<template><canvas width="224" height="164" ref="el" class="thumb"></canvas></template>

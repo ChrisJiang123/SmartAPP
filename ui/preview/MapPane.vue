@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import {ref,onMounted,onBeforeUnmount,watch,shallowRef} from 'vue'
+import Map from 'ol/Map'
+import View from 'ol/View'
+import Feature from 'ol/Feature'
+import GeoJSON from 'ol/format/GeoJSON'
+import VectorLayer from 'ol/layer/Vector'
+import VectorSource from 'ol/source/Vector'
+import Projection from 'ol/proj/Projection'
+import {extend,createEmpty} from 'ol/extent'
+import {Style,Stroke,Fill,Circle as CircleStyle,Text} from 'ol/style'
+import {defaults} from 'ol/interaction/defaults'
+import type {Geometry} from 'geojson'
+import type {MapData} from '../app/types'
+import {t} from '../app/zh'
+import Icon from '../app/Icon.vue'
+import 'ol/ol.css'
+
+const p=defineProps<{data:MapData;before:MapData|null;full:boolean}>()
+defineEmits(['close','expand'])
+const host=ref<HTMLElement>(),left=ref<HTMLElement>()
+const split=ref(39),showLayers=ref(false),scale=ref(''),bar=ref(0)
+const visible=ref({parcels:true,zone:true,water:true})
+const groups=shallowRef<VectorLayer[]>([])
+const maps:Map[]=[]
+let timer:number
+const dark=matchMedia('(prefers-color-scheme:dark)')
+const fmt=new GeoJSON()
+function read(g:Geometry){
+  // The service already aligned all layers to the same metric plane.
+  return new Feature(fmt.readGeometry(g,{dataProjection:view.getProjection(),featureProjection:view.getProjection()})!)
+}
+let view: View
+function style(fill:string,stroke:string,width=1,dash?:number[]){
+  return new Style({fill:new Fill({color:fill}),stroke:new Stroke({color:stroke,width,lineDash:dash})})
+}
+function makeMap(el:HTMLElement,d:MapData,compare:boolean){
+  const scheme=dark.matches
+  const base=scheme?style('#2a3431','#515f59'):style('#ebeee5','#bac4b4')
+  const active=style(scheme?'#dc6645':'#ef704e',scheme?'#242d2b':'#fff9f5',1.45)
+  const line=scheme?'#72bdf0':'#247db4'
+  const waterStyle=new Style({stroke:new Stroke({width:5,color:line}),fill:new Fill({color:line}),
+    image:new CircleStyle({radius:5,fill:new Fill({color:line}),stroke:new Stroke({color:'white',width:2})})})
+  const zoneStyle=style(scheme?'#69b2ea14':'#70beef15',line,1.5,[6,5])
+  const old=new Set(p.before?.parcels.filter(o=>o.hit).map(o=>o.id))
+  const changed:Feature[]=[]
+  const parcels=new VectorLayer({source:new VectorSource({features:d.parcels.map(o=>{
+    const f=read(o.geometry)
+    f.set('hit',o.hit);f.set('key',o.id)
+    if(!compare && p.before && old.has(o.id)!==o.hit)changed.push(f)
+    return f
+  })}),style:(f,res)=>{
+    const s=f.get('hit')?active:base
+    if(res>1.5)return s
+    const label=new Style({text:new Text({text:f.get('key'),font:'12px system-ui',
+       fill:new Fill({color:f.get('hit')?'#321810':scheme?'#ebeee5':'#44503f'})})})
+    return [s,label]
+  }})
+  const zone=new VectorLayer({source:new VectorSource({features:[read(d.zone)]}),style:zoneStyle})
+  const water=new VectorLayer({source:new VectorSource({features:d.water.map(read)}),style:waterStyle})
+  for(const [key,layer] of Object.entries({parcels,zone,water})){
+    layer.set('group',key)
+    groups.value.push(layer)
+  }
+  const map=new Map({target:el,view,controls:[],layers:[parcels,zone,water],
+    interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
+  maps.push(map)
+  if(!compare){
+    const extent=createEmpty()
+    for(const layer of [parcels,water])extend(extent,layer.getSource()!.getExtent()!)
+    map.updateSize()
+    view.fit(extent,{padding:[96,40,100,40],maxZoom:19})
+    const change=new VectorLayer({source:new VectorSource({features:changed}),style:style('#ffbe6228','#f7b457',2.5)})
+    if(changed.length){
+      change.set('group','parcels')
+      groups.value.push(change)
+      map.addLayer(change)
+      timer=window.setTimeout(()=>map.removeLayer(change),3000)
+    }
+  }
+}
+function updateLayers(){
+  for(const layer of groups.value)layer.setVisible(visible.value[layer.get('group') as keyof typeof visible.value])
+}
+function destroy(){
+  window.clearTimeout(timer)
+  maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
+  groups.value=[]
+}
+function mount(){
+  destroy()
+  const proj=new Projection({code:'EPSG:'+p.data.crs,units:'m'})
+  view=new View({projection:proj,enableRotation:false,center:[0,0],zoom:10,maxZoom:27})
+  function update(){
+    const resolution=view.getResolution()||1
+    const target=resolution*110
+    const unit=10**Math.floor(Math.log10(target))
+    const n=unit*(target>=5*unit?5:target>=2*unit?2:1)
+    scale.value=n>=1000?(n/1000)+' '+t.km:Number(n.toPrecision(4))+' '+t.m
+    bar.value=n/resolution
+  }
+  view.on('change:resolution',update)
+  makeMap(host.value!,p.data,false)
+  if(p.before && left.value)makeMap(left.value,p.before,true)
+  updateLayers()
+  update()
+}
+onMounted(()=>{mount();dark.addEventListener('change',mount)})
+watch(()=>p.data,()=>mount(),{flush:'post'})
+watch(visible,updateLayers,{deep:true})
+onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
+</script>
+<template>
+  <aside class="preview">
+    <div class="canvas" ref="host"></div>
+    <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
+    <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
+    <div class="maphead">
+      <div class="mapname"><strong>{{data.query.title}}</strong><small>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
+      <div class="toolbar">
+        <button data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
+        <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>
+        <button data-control="close_preview" :aria-label="t.close" @click="$emit('close')"><Icon name="close"/></button>
+      </div>
+      <div v-if="showLayers" class="layers">
+        <label v-for="(_,key) in visible" :key="key">
+          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{t[key]}}
+        </label>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="orange"></i>{{t.hit}}</span><span><i class="blue"></i>{{t.water}}</span>
+      <small>{{data.demo?t.demo:t.explore}} · {{t.note}}</small>
+    </div>
+    <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
+    <div v-if="before" class="compare">
+      {{t.before}}<input data-control="compare" :aria-label="t.compare" type="range" min="0" max="100" v-model.number="split"/>{{t.after}}
+    </div>
+  </aside>
+</template>
