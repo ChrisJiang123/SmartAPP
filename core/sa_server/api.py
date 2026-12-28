@@ -138,18 +138,26 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
             raise HTTPException(404)
         return result
 
+    @app.get("/api/chats/{key}/version/{num}/coverage")
+    def coverage(key: str, num: int) -> Response:
+        return vector_response(key, num, True)
+
     @app.get("/api/chats/{key}/version/{num}/uncovered")
     def uncovered(key: str, num: int) -> Response:
+        return vector_response(key, num, False)
+
+    def vector_response(key: str, num: int, covered: bool) -> Response:
+        name = "coverage" if covered else "uncovered"
         if not 0 < num < 2**63:
             raise HTTPException(404)
         try:
-            data = service.db.uncovered(key, num)
+            data = service.db.vector_file(key, num, coverage=covered)
         except Issue as exc:
             raise HTTPException(409) from exc
         return Response(
             content=data,
             media_type="application/geopackage+sqlite3",
-            headers={"content-disposition": 'attachment; filename="uncovered.gpkg"'},
+            headers={"content-disposition": f'attachment; filename="{name}.gpkg"'},
         )
 
     @app.get("/api/chats/{key}/version/{num}/raster")

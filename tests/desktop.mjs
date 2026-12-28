@@ -786,7 +786,7 @@ try{
   const gpkg=page.locator('button[data-control=result_export]').filter({hasText:'导出未覆盖面'})
   await gpkg.waitFor()
   await shot('uncovered')
-  const packageInfo=await gpkg.evaluate(async button=>{
+  const readPackage=async element=>element.evaluate(async button=>{
     const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
     let timer
     try{
@@ -803,6 +803,7 @@ try{
       clearTimeout(timer);URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click
     }
   })
+  const packageInfo=await readPackage(gpkg)
   assert.equal(packageInfo.header,'SQLite format 3')
   assert.equal(packageInfo.name,'uncovered.gpkg')
   checks.push({uncoveredBytes:packageInfo.size})
@@ -820,6 +821,19 @@ try{
   await ready(3)
   await page.locator('.table summary').filter({hasText:'公顷'}).waitFor()
   checks.push({displayUnitRevision:true,metricExport:true})
+  await say('导出覆盖面')
+  await ready(5)
+  const positive=page.locator('button[data-control=result_export]').filter({hasText:'导出覆盖面'})
+  await positive.waitFor()
+  assert.equal(await gpkg.count(),0)
+  const areaFile=await readPackage(positive)
+  assert.equal(areaFile.name,'coverage.gpkg')
+  assert.equal(areaFile.header,'SQLite format 3')
+  await shot('coverage')
+  await say('撤销')
+  await ready(3)
+  await gpkg.waitFor()
+  checks.push({coverageBytes:areaFile.size,restoredComplement:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const guideInput=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',

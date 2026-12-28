@@ -18,7 +18,7 @@ RADIUS_REVISION = re.compile(
     r"(?:,?(?:其他|其它|其余)(?:条件|参数)?(?:不变|保持不变))?"
     r"(?:,?(?:重新统计|重新计算|重算|再算一次|重新运行))?"
 )
-EXPORT = r"(?:导出|输出)(?:地块)?未覆盖(?:面|区域)(?:图层)?"
+EXPORT = r"(?:导出|输出)(?:地块)?(?P<which>未覆盖|已?覆盖)(?:面|区域)(?:图层)?"
 SITE = r"消防站|道路|水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
 WORDS = (
     rf"{SITE}|先|再|读取|转为|将|叠加|合并|重叠区域|按地块|按|后|汇总|、|逐|以|为中心|给|围着|两侧|附近|半径|缓冲区?|周围|周边|地块|相交|覆盖|"
@@ -58,8 +58,10 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         if "export_uncovered" not in old and "area_unit" not in old and "sites_format" not in old:
             raise Issue("area_context")
         return "buffer", old | {"area_unit": unit}
-    if re.fullmatch(EXPORT, text) and "radius" in old:
-        return "buffer", old | {"export_uncovered": True}
+    if (export := re.fullmatch(EXPORT, text)) and "radius" in old:
+        revised = {k: v for k, v in old.items() if k not in ("export_uncovered", "export_coverage")}
+        revised["export_uncovered" if export["which"] == "未覆盖" else "export_coverage"] = True
+        return "buffer", revised
     previous = old.get("bufferRequest")
     if previous:
         q = dict(previous)
@@ -90,6 +92,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     if (
         "epsg" not in text
         and not requested_unit
+        and not re.search(EXPORT, text)
         and not (
             re.search("缓冲|覆盖面积", text)
             and (
@@ -128,12 +131,13 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     if "source" not in q and "epsg" not in q and "epsg" in text:
         raise Issue("crs")
     rest = remainder.replace(" ", "")
+    export = re.search(EXPORT, rest)
     rest, exports = re.subn(EXPORT, "", rest)
     rest, csv = re.subn(r"csv点(?:表|位|坐标)", "", rest)
     if exports > 1 or csv > 1:
         raise Issue("scope")
-    if exports:
-        q["export_uncovered"] = True
+    if export:
+        q["export_uncovered" if export["which"] == "未覆盖" else "export_coverage"] = True
     if csv:
         q["sites_format"] = "csv"
     if requested_unit:

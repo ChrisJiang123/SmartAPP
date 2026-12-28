@@ -384,7 +384,9 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> tuple[Any, bool]:
     return geom, True
 
 
-def verify_uncovered(raw: bytes, code: int, records: list[tuple[str, Any]]) -> None:
+def verify_uncovered(
+    raw: bytes, code: int, records: list[tuple[str, Any]], coverage: bool = False
+) -> None:
     """A correct area alone cannot distinguish displaced polygons or lost holes."""
     try:
         with _open(raw) as db:
@@ -397,19 +399,20 @@ def verify_uncovered(raw: bytes, code: int, records: list[tuple[str, Any]]) -> N
             if len(layers) != 1:
                 raise Issue("gpkg")
             layer = layers[0]
+            name = "coverage" if coverage else "uncovered"
             expected = sh.total_bounds([g for _, g in records]).tolist() if records else None
             if (
                 layer["issues"]
                 or layer["epsg"] != code
                 or layer.get("srs_id") != code
-                or layer["name"] != "uncovered"
+                or layer["name"] != name
                 or layer["column"] != "geom"
                 or layer["geometry"] != "MULTIPOLYGON"
                 or layer["extent"] != expected
             ):
                 raise Issue("gpkg")
             seen: set[str] = set()
-            cursor = db.execute("SELECT parcel_id,geom,area_m2 FROM main.uncovered ORDER BY fid")
+            cursor = db.execute(f"SELECT parcel_id,geom,area_m2 FROM main.{name} ORDER BY fid")
             for i, ((key, original), (label, blob, area)) in enumerate(
                 zip(records, cursor, strict=True), 1
             ):

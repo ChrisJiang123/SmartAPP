@@ -118,6 +118,7 @@ class BufferQuery(Query):
     radius: float = Field(ge=BUFFER_MIN, le=BUFFER_MAX, description="m")
     shared_crs: bool = False
     export_uncovered: bool = False
+    export_coverage: bool | None = None
     sites_format: Literal["csv"] | None = None
     source: int | None = Field(default=None, gt=0, le=99999)
     epsg: int | None = Field(default=None, gt=0, le=99999)
@@ -126,6 +127,8 @@ class BufferQuery(Query):
 
     @model_validator(mode="after")
     def paired(self) -> "BufferQuery":
+        if self.export_uncovered and self.export_coverage:
+            raise ValueError
         if self.shared_crs and self.source is None:
             raise ValueError
         if (self.source is None) != (self.epsg is None):

@@ -336,7 +336,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
-                      <button v-if="current.analysis==='buffer'&&current.gpkgId" data-control="result_export" @click="saveResult(current,true)">{{t.exportUncovered}}</button>
+                      <button v-if="current.analysis==='buffer'&&current.gpkgId" data-control="result_export" @click="saveResult(current,true)">{{current.coverageCount!=null?t.exportCoverage:t.exportUncovered}}</button>
                       <button v-if="current.parent" data-control="undo" @click="say(t.undo)">{{t.undo}}</button>
                     </div>
                   </div>

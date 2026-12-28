@@ -126,6 +126,7 @@ ORIGIN_UNIT = "距离统一换算为米，原始单位见半径引文。"
 GIS_DEFAULTS: dict[str, tuple[str | bool, str]] = {
     "side": ("all", "未限定方向，检查全部地块。"),
     "shared_crs": (False, "未要求原始与计算坐标系共用一个声明。"),
+    "export_coverage": (False, "未要求单独导出覆盖面。"),
     "export_uncovered": (False, "未要求单独导出未覆盖面。"),
 }
 ORIGIN_TITLE = "使用命令的默认标题。"
@@ -353,7 +354,7 @@ ERRORS = {
     "gpkg_choice": "请从文件登记的图层或编号字段中选择。",
     "gpkg_input": "地块文件无法读取。请核对 GeoPackage 目录和文件是否完整。",
     "gpkg_layer": "部分图层不符合地块面要求，请在检查记录中核对。",
-    "gpkg": "未能校验导出的未覆盖面，请核对原始地块边界。",
+    "gpkg": "未能校验导出的面图层，请核对原始地块边界。",
     "sites_format": "这条指令要求 CSV 点表，请同时提供一份 CSV 点表和一份地块图层。",
     "metric_required": "缓冲分析需要以米为单位的计算投影，请核对目标 EPSG 编号。",
     "grid_roles": "坐标系声明不完整或存在多个候选。请分别写明源 EPSG 编号和计算投影 EPSG 编号。",
@@ -375,6 +376,8 @@ ERRORS = {
     "scope": "这版只能查离水源多远的地块、改范围或改图名。请换个说法。",
 }
 SAMPLE = "用示例数据试试"
+COVERAGE_EXPORT = "已核对 {count} 个地块的覆盖面，可导出为 GeoPackage。"
+COVERAGE_EMPTY = "没有正面积交集，覆盖图层为空。"
 UNCOVERED = "未覆盖图层含 {count} 个地块，已回读核对投影、边界、编号和面积，可导出为 GeoPackage。"
 UNCOVERED_EMPTY = "全部地块均已覆盖，导出的未覆盖图层为空。已回读核对图层和投影。"
 GPKG_NAME = "图层、字段或类型名称为空、过长或包含控制字符。"
@@ -436,7 +439,7 @@ GPKG_ASK_ID = "{name} 要用哪一列作为地块编号？"
 GPKG_LAYER_OPTION = "使用图层“{value}”"
 GPKG_ID_OPTION = "使用编号“{value}”"
 GPKG_NOTE = (
-    "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
+    "导出图层保留地块编号和该部分的面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )
 GRID_TITLE = "缓冲区分析"
 ADVICE_STEPS = ["读取点表", "核对原始坐标和范围", "查找符合登记范围的投影带"]

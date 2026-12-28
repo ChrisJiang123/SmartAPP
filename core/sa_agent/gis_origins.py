@@ -70,7 +70,7 @@ def gis_origins(
             if m := re.search(pattern, text):
                 remember("side", m, side)
         if m := re.search(EXPORT, text):
-            remember("export_uncovered", m, True)
+            remember("export_uncovered" if m["which"] == "未覆盖" else "export_coverage", m, True)
         if m := re.search("csv点(?:表|位|坐标)", text):
             remember("sites_format", m, "csv")
 

@@ -81,7 +81,11 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
             if digest not in rasters:
                 _blob(db, "rasters", digest)
                 rasters.add(digest)
-        if "gpkgId" in result or result["query"].get("export_uncovered"):
+        if (
+            "gpkgId" in result
+            or result["query"].get("export_uncovered")
+            or result["query"].get("export_coverage")
+        ):
             digest = result["gpkgId"]
             if digest not in vectors:
                 _blob(db, "vector_exports", digest)

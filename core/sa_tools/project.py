@@ -290,12 +290,16 @@ class Project:
         return ProjectRef(self.path, key).trace(number)
 
     def uncovered(self, key: str, version: int) -> bytes:
+        return self.vector_file(key, version, coverage=False)
+
+    def vector_file(self, key: str, version: int, *, coverage: bool) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
                 """SELECT f.sha256,f.content FROM versions v JOIN vector_exports f
                 ON json_extract(v.result,'$.gpkgId')=f.sha256
-                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'""",
-                (key, version),
+                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'
+                AND COALESCE(json_extract(v.result,'$.query.export_coverage'),0)=?""",
+                (key, version, coverage),
             ).fetchone()
             if row is None:
                 raise KeyError(version)

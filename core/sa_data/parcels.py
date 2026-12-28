@@ -331,6 +331,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     rows: list[Json] = []
     objects: list[Json] = []
     uncovered: list[tuple[str, Any]] = []
+    coverage: list[tuple[str, Any]] = []
     for key, g in zip(parcels.keys, parcels.items, strict=True):
         side = "east" if g.centroid.x >= center else "west"
         distance = float(g.distance(sites.items[water_index.nearest(g)]))
@@ -359,7 +360,13 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             if hit:
                 # Exclude isolated tangencies from a mixed intersection.
                 parts = [p for p in sh.get_parts(cut) if p.area > 0]
-                obj["coverage"] = mapping(sh.union_all(parts))
+                positive = sh.union_all(parts)
+                obj["coverage"] = mapping(positive)
+                if specified and specified.export_coverage:
+                    shape = sh.MultiPolygon([positive]) if positive.geom_type == "Polygon" else positive
+                    if not math.isclose(shape.area, covered, rel_tol=1e-8, abs_tol=1e-5):
+                        raise Issue("balance")
+                    coverage.append((key, shape))
             rows.append(record)
         elif hit:
             rows.append(record)
@@ -409,6 +416,14 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             result.update(geopackage=uncovered_layer(plane, uncovered), uncoveredCount=len(uncovered))
             notices.append(
                 zh.UNCOVERED.format(count=len(uncovered)) if uncovered else zh.UNCOVERED_EMPTY
+            )
+            notices.append(zh.GPKG_NOTE)
+        if specified and specified.export_coverage:
+            result.update(
+                geopackage=uncovered_layer(plane, coverage, coverage=True), coverageCount=len(coverage)
+            )
+            notices.append(
+                zh.COVERAGE_EXPORT.format(count=len(coverage)) if coverage else zh.COVERAGE_EMPTY
             )
             notices.append(zh.GPKG_NOTE)
         if specified and specified.area_unit:

@@ -38,10 +38,11 @@ CREATE TABLE uncovered (
 """
 
 
-def encode_layer(code: int, records: list[tuple[str, Any]]) -> bytes:
+def encode_layer(code: int, records: list[tuple[str, Any]], coverage: bool = False) -> bytes:
+    name = "coverage" if coverage else "uncovered"
     try:
         with closing(sqlite3.connect(":memory:")) as db:
-            db.executescript(SCHEMA)
+            db.executescript(SCHEMA.replace("uncovered", name))
             rows = [
                 ("Undefined Cartesian SRS", -1, "NONE", -1, "undefined", None),
                 ("Undefined geographic SRS", 0, "NONE", 0, "undefined", None),
@@ -53,12 +54,12 @@ def encode_layer(code: int, records: list[tuple[str, Any]]) -> bytes:
             extent = sh.total_bounds([g for _, g in records]).tolist() if records else [None] * 4
             db.execute(
                 """INSERT INTO gpkg_contents VALUES
-                ('uncovered','features','uncovered','','1970-01-01T00:00:00.000Z',?,?,?,?,?)""",
-                (*extent, code),
+                (?,'features',?,'','1970-01-01T00:00:00.000Z',?,?,?,?,?)""",
+                (name, name, *extent, code),
             )
             db.execute(
-                "INSERT INTO gpkg_geometry_columns VALUES ('uncovered','geom','MULTIPOLYGON',?,0,0)",
-                (code,),
+                "INSERT INTO gpkg_geometry_columns VALUES (?,'geom','MULTIPOLYGON',?,0,0)",
+                (name, code),
             )
             for key, g in records:
                 if not g.is_valid or g.is_empty or g.geom_type != "MultiPolygon" or not g.area > 0:
@@ -67,7 +68,7 @@ def encode_layer(code: int, records: list[tuple[str, Any]]) -> bytes:
                 header = struct.pack("<2sBBi4d", b"GP", 0, 3, code, west, east, south, north)
                 data = header + sh.to_wkb(g, byte_order=1, output_dimension=2, flavor="iso")
                 db.execute(
-                    "INSERT INTO uncovered(geom,parcel_id,area_m2) VALUES(?,?,?)", (data, key, g.area)
+                    f"INSERT INTO {name}(geom,parcel_id,area_m2) VALUES(?,?,?)", (data, key, g.area)
                 )
             db.commit()
             return db.serialize()
@@ -75,7 +76,7 @@ def encode_layer(code: int, records: list[tuple[str, Any]]) -> bytes:
         raise Issue("gpkg") from exc
 
 
-def layer(code: int, records: list[tuple[str, Any]]) -> str:
-    raw = encode_layer(code, records)
-    verify_uncovered(raw, code, records)
+def layer(code: int, records: list[tuple[str, Any]], *, coverage: bool = False) -> str:
+    raw = encode_layer(code, records, coverage)
+    verify_uncovered(raw, code, records, coverage)
     return base64.b64encode(raw).decode()

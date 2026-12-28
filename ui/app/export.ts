@@ -15,9 +15,10 @@ function save(file:Blob,name:string){
 }
 export async function download(data:MapData,key:string,uncovered=false){
   if(uncovered&&data.analysis==='buffer'&&data.gpkgId){
-    const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/uncovered')
+    const layer=data.coverageCount!=null?'coverage':'uncovered'
+    const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/'+layer)
     if(!response.ok)throw new Error(String(response.status))
-    save(await response.blob(),'uncovered.gpkg')
+    save(await response.blob(),layer+'.gpkg')
     return
   }
   if(data.analysis==='ndvi'||data.analysis==='change'){

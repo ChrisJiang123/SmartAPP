@@ -917,6 +917,9 @@ class Service:
                         answer += notices[0]
                     if zh.GRID_WEB in notices:
                         answer += zh.GRID_WEB
+                    if "coverageCount" in out:
+                        count = out["coverageCount"]
+                        answer += zh.COVERAGE_EXPORT.format(count=count) if count else zh.COVERAGE_EMPTY
                     if "uncoveredCount" in out:
                         count = out["uncoveredCount"]
                         answer += zh.UNCOVERED.format(count=count) if count else zh.UNCOVERED_EMPTY
