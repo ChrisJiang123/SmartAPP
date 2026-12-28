@@ -62,6 +62,8 @@ class Command[T: Strict]:
 
 
 def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    if query.branches:
+        return audit(Strict(), project, step, with_branches=True)
     step(0)
     step(1)
     chain = project.trace(query.version)

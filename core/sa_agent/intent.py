@@ -30,6 +30,11 @@ def lineage_request(text: str) -> Intent | None:
         raw,
     ):
         return Intent("audit", {})
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:查看|显示|看看|列出)?(?:本次对话的?)?(?:全部版本|所有版本|版本树|版本关系|版本分支)",
+        raw,
+    ):
+        return Intent("lineage", {"branches": True})
     match = re.fullmatch(
         r"(?:请|帮我)?(?:查看|看看|追溯|查一下|显示)?(?:第([1-9][0-9]{0,17})版|这张图|当前版本|这个成果|这版|这份成果|成果|地图|数据)?"
         r"(?:的)?(?:来源|数据来源|血缘|是怎么来的|怎么来的|用了哪些数据|用了哪些文件|修改记录|计算历史)",

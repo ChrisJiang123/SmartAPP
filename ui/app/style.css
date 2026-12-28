@@ -73,6 +73,8 @@ details[open] summary::after{transform:rotate(135deg)}
 .actions{display:flex;gap:18px;margin-top:7px;font-size:14px}
 .actions button{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .scroll:has(.zonal){container-type:inline-size;scrollbar-gutter:stable}
+.zonal+table{position:sticky;left:0;width:100cqi;margin-top:10px}
+.zonal+table td:first-child{text-align:left;color:var(--mute)}
 .zonal caption{width:100cqi;position:sticky;left:0;text-align:left;white-space:normal;color:var(--mute);padding:6px 5px;box-sizing:border-box}
 .zonal :is(th,td):first-child{position:sticky;left:0;background:var(--bg);max-width:110px;box-shadow:1px 0 var(--line)}
 .zonal td:first-child{z-index:1}

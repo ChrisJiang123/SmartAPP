@@ -26,7 +26,10 @@ def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], k
         raise Issue("integrity")
 
 
-def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Json:
+def _check(
+    db: sqlite3.Connection, chat: str, step: Callable[[int], None], *, with_branches: bool = False
+) -> Json:
+    nodes: list[Json] = []
     state = db.execute("SELECT head,pending,entries FROM chats WHERE id=?", (chat,)).fetchone()
     if state is None:
         raise Issue("version_missing")
@@ -69,6 +72,19 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
         ):
             raise Issue("integrity")
         with_readings(db, dataset, result, inputs[dataset], readings)
+        if with_branches:
+            title = result["query"].get("title", "")
+            if not isinstance(title, str):
+                raise Issue("integrity")
+            nodes.append(
+                {
+                    "version": n,
+                    "parent": parent,
+                    "title": title,
+                    "command": row["command"],
+                    "status": "detached",
+                }
+            )
         if "origins" in result:
             verify_origins(result["origins"], resolved_params(result), entries)
         if "origins" not in result or not row["command"]:
@@ -99,6 +115,11 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
     head = state["head"]
     if head != 0 and head not in parents:
         raise Issue("integrity")
+    if with_branches:
+        version = head
+        while version:
+            nodes[version - 1]["status"] = "current" if version == head else "ancestor"
+            version = parents[version]
     for entry in entries:
         if "version" in entry and entry["version"] != 0 and entry["version"] not in parents:
             raise Issue("integrity")
@@ -106,6 +127,10 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
         if parents.get(row["num"]) != head:
             raise Issue("integrity")
         head = row["num"]
+        if with_branches:
+            nodes[head - 1]["status"] = "redo"
+    if with_branches:
+        return {"branches": nodes}
     return {
         "versions": len(parents),
         "batches": len(inputs),
@@ -117,7 +142,9 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
     }
 
 
-def audit(_: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+def audit(
+    _: Strict, project: ProjectRef, step: Callable[[int], None], *, with_branches: bool = False
+) -> Reply:
     step(0)
     try:
         with closing(
@@ -125,7 +152,9 @@ def audit(_: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
         ) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
-            return Reply(outcome="unchanged", result=_check(db, project.chat, step))
+            return Reply(
+                outcome="unchanged", result=_check(db, project.chat, step, with_branches=with_branches)
+            )
     except Issue:
         raise
     except (

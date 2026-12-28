@@ -48,6 +48,13 @@ class GpkgQuery(Strict):
 
 class LineageQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
+    branches: bool = False
+
+    @model_validator(mode="after")
+    def target(self) -> "LineageQuery":
+        if self.branches and self.version is not None:
+            raise ValueError
+        return self
 
 
 class Titled(Strict):

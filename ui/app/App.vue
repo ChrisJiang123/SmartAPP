@@ -10,6 +10,7 @@ import MapPane from '../preview/MapPane.vue'
 import SurveyResults from './SurveyResults.vue'
 import Bands from './Bands.vue'
 import Lineage from './Lineage.vue'
+import Branches from './Branches.vue'
 import Preferences from './Preferences.vue'
 import Thumbnail from '../preview/Thumbnail.vue'
 
@@ -319,6 +320,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p>{{entry.answer}}</p>
             <Bands v-if="entry.bands" :report="entry.bands"/>
+            <Branches v-if="entry.branches?.length" :nodes="entry.branches" @open="open"/>
             <Lineage v-if="entry.lineage" :rows="entry.lineage" @open="open" @resize="bottom"/>
             <ul v-if="entry.problems?.length" class="problems">
               <li v-for="problem in entry.problems" :key="problem">{{problem}}</li>

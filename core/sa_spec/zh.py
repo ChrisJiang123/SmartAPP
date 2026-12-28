@@ -101,6 +101,8 @@ CSV_ISSUES = {
     "quote": "引号不配对，请检查分隔符。",
 }
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
+BRANCH_SUMMARY = "本次对话共有 {total} 个版本。可以打开任一版查看，或说“查看第 1 版来源”核对原件。"
+BRANCH_EMPTY = "这次对话还没有生成版本。"
 LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作。已核对项目内保存的原始数据。"
 AUDIT_NAME = "核对对话数据"
 AUDIT_DESCRIPTION = "只读核对本次对话各个版本、原始附件及存储的影像和地块文件，包括已撤销的版本。"
