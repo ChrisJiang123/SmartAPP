@@ -15,6 +15,7 @@ from sa_spec.models import ChangeQuery, File, Issue, Json, Reply, ZonalQuery
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+from sa_data.shp import normalize
 from sa_data.zonal import Zonal, csv_rows
 
 
@@ -117,12 +118,17 @@ def archive(
 
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     parcels = None
+    vector_notes: list[str] = []
     if isinstance(q, ZonalQuery):
         vectors = [f for f in files if not f.name.lower().endswith((".tif", ".tiff"))]
-        if len(vectors) != 1 or len(files) != 3:
+        files = [f for f in files if f.name.lower().endswith((".tif", ".tiff"))]
+        if len(files) != 2:
             raise Issue("zonal_input")
-        parcels = vectors[0]
-        files = [f for f in files if f is not parcels]
+        # Normalize only vector sidecars. The order of the two scenes must not change.
+        layers, vector_notes = normalize(vectors)
+        if len(layers) != 1 or not layers[0].name.lower().endswith((".geojson", ".json", ".shp")):
+            raise Issue("zonal_input")
+        parcels = layers[0]
     if len(files) != 2 or any(not f.name.lower().endswith((".tif", ".tiff")) for f in files):
         raise Issue("pair")
     step(0)
@@ -154,6 +160,9 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             if parcels and isinstance(q, ZonalQuery)
             else None
         )
+        if zones and isinstance(q, ZonalQuery) and q.source is None:
+            notes.append(zh.ZONAL_PRJ.format(code=zones.source))
+        notes.extend(vector_notes)
         delta, classes, stats = compare(
             read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step, zones
         )
@@ -182,7 +191,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "count": stats["changed"],
                 "preview": preview,
                 "archive": archive(delta, classes, left, q, stats, partition),
-                **({"zonal": partition, "sourceCrs": q.source} if isinstance(q, ZonalQuery) else {}),
+                **({"zonal": partition, "sourceCrs": zones.source} if zones else {}),
                 "unit": ca["unit"],
             },
         )

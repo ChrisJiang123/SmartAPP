@@ -233,6 +233,12 @@ class Service:
                 )
             ):
                 plan = Intent("ndvi", plan.query)
+            if plan.action == "ask_zonal":
+                attached = job.files
+                if not attached and state["pending"]:
+                    attached, _ = self.db.files(state["pending"])
+                if any(f.name.lower().endswith(".shp") for f in attached):
+                    plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
             if plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:

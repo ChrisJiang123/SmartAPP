@@ -68,7 +68,7 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "rs.zonal": Command(
         "按地块统计变化",
-        "比较同网格两期影像，按像元中心归属汇总地块变化。",
+        "比较同网格两期影像，按像元中心归属汇总地块变化。支持 GeoJSON 和同名 SHP 文件组。",
         change,
         ZonalQuery,
         True,

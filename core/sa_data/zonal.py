@@ -18,8 +18,13 @@ FIELDS = ("stable", "increase", "decrease", "beforeInvalid", "afterInvalid", "bo
 
 
 class Zonal:
-    def __init__(self, file: File, source: int, grid: Grid, width: int, height: int):
+    def __init__(self, file: File, source: int | None, grid: Grid, width: int, height: int):
         layer = parse(file)
+        if source is None:
+            if not file.name.lower().endswith(".shp") or layer.assumed:
+                raise Issue("zonal_source")
+            source = layer.code
+        self.source = source
         if not layer.assumed and layer.code != source:
             raise Issue("source_conflict")
         if not all("Polygon" in g.geom_type for g in layer.items):

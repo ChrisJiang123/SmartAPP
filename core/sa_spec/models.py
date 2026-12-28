@@ -56,7 +56,7 @@ class ChangeQuery(Titled):
 
 
 class ZonalQuery(ChangeQuery):
-    source: int = Field(gt=0, le=99999)
+    source: int | None = Field(default=None, gt=0, le=99999, description="地块源 EPSG，SHP 可由 PRJ 提供")
 
 
 class NdviQuery(Titled):

@@ -512,6 +512,23 @@ try{
   checks.push({parcelStats:true,areaSum:area2})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const shapePair=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_zonal_shp import sample;print(json.dumps([f.model_dump() for f in sample()]))"],{env,encoding:'utf8'}))
+  await drag(shapePair)
+  await say('比较两期影像，第 1 波段，阈值 5，按地块统计变化面积')
+  await page.locator('.options button').filter({hasText:'UTF-8'}).click()
+  await ready(1)
+  await page.locator('.table summary').click()
+  const ids=await page.locator('table.zonal tbody tr td:first-child').allTextContents()
+  assert.deepEqual(ids,['东区','地块'])
+  await shot('change-shp')
+  await say('阈值改为10')
+  await ready(2)
+  await page.locator('.table summary').last().click()
+  assert.equal(await page.locator('table.zonal tbody tr').count(),2)
+  checks.push({shpChange:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)
   parcels.features=Array.from({length:5500},(_,i)=>{
     const e=499500+i%100*10,n=3319700+Math.floor(i/100)*10

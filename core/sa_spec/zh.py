@@ -62,6 +62,7 @@ NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射�
 NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，请复核定标。"
 NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
 INSPECT_STEPS = ["读取图层和空间参考", "检查坐标、几何与属性"]
+ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
 ZONAL_RULE = "按像元中心归属，边界共享 {shared} 个，按编号排序归入首个地块。面积按像元计，不做边缘加权。图中仅描绘影像范围内的地块。"
 ZONAL_SUMMARY = "地块内共有 {changed} 个变化像元，{unobserved} 个地块缺少有效观测。分地块明细已收入导出包。"
@@ -116,8 +117,9 @@ ERRORS = {
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
+    "zonal_source": ZONAL_SOURCE,
     "zonal_metric": "你要按地块统计什么？要比较前后两期，可以说“按地块统计变化面积”。",
-    "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份 GeoJSON 地块面图层。",
+    "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份地块面图层，支持 GeoJSON 或同名的 SHP、DBF、PRJ 文件组。",
     "pair": "请按前期、后期顺序添加两份 TIFF 影像，并指定波段和绝对差阈值。",
     "pair_grid": "两期的坐标系、大小、像元分辨率或原点不一致，未重采样。请先核实网格。",
     "pair_calibration": "两期所选波段的比例、偏移或单位不一致，未做差值计算。",
