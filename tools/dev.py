@@ -1,4 +1,5 @@
 """Cross-platform targets shared by Make and Windows."""
+
 import os
 import shutil
 import subprocess
@@ -7,33 +8,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-os.environ.update(PYTHONPATH=os.pathsep.join([str(ROOT / "core"),str(ROOT)]), PYTHONUTF8="1")
-BIN = ROOT / ".venv" / ("Scripts" if os.name=="nt" else "bin")
-os.environ["PATH"]=str(BIN)+os.pathsep+os.environ["PATH"]
+os.environ.update(PYTHONPATH=os.pathsep.join([str(ROOT / "core"), str(ROOT)]), PYTHONUTF8="1")
+BIN = ROOT / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+os.environ["PATH"] = str(BIN) + os.pathsep + os.environ["PATH"]
+
 
 def run(*args: str) -> None:
     print(">", *args, flush=True)
     subprocess.run([shutil.which(args[0]) or args[0], *args[1:]], check=True)
 
+
 if __name__ == "__main__":
-    target, task, pack = (sys.argv[1:]+["","",""])[:3]
-    if target in {"test-fast","test","package"}:
-        run("python","tools/check_spec.py")
-        run("python","tools/guard.py")
+    target, task, pack = (sys.argv[1:] + ["", "", ""])[:3]
+    if target in {"test-fast", "test", "package"}:
+        run("python", "tools/check_spec.py")
+        run("python", "tools/guard.py")
         run("lint-imports")
-        run("ruff","check")
-        run("mypy","--strict")
-        run("python","-m","pytest","-q")
-        run("npm","run","check")
-    if target in {"test","run","say","package"}:
-        run("npm","run","build")
+        run("ruff", "check")
+        run("mypy", "--strict")
+        run("python", "-m", "pytest", "-q")
+        run("npm", "run", "check")
+    if target in {"test", "run", "say", "package"}:
+        run("npm", "run", "build")
         if target == "run":
-            run("npm","start")
+            run("npm", "start")
         else:
-            run("npm","test","--",task or "T01")
-        if target=="package":
-            run("python","tools/package.py")
-    elif target=="bench":
-        run("python","-m","pytest","-q","-k",pack or "gis")
-    elif target!="test-fast":
+            run("npm", "test", "--", task or "T01")
+        if target == "package":
+            run("python", "tools/package.py")
+    elif target == "bench":
+        run("python", "-m", "pytest", "-q", "-k", pack or "gis")
+    elif target != "test-fast":
         raise SystemExit("test-fast | test | run | say | bench | package")

@@ -1,0 +1,40 @@
+"""Install to an isolated directory. Validate packaged UI against the same dialogue."""
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    os.chdir(ROOT)
+    setup = ROOT / "out/SmartApp-0.0.1-win-x64.exe"
+    with setup.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != setup.with_suffix(".sha256").read_text().split()[0]:
+        raise ValueError("Installer checksum mismatch")
+    folder = Path(tempfile.mkdtemp(dir=ROOT / ".run", prefix="安装 验证-"))
+    # NSIS /D must be the final switch and unquoted, even for paths with spaces.
+    subprocess.run(f'"{setup}" /S /D={folder}', check=True, timeout=180)
+    app = folder / "SmartApp.exe"
+    if not app.is_file():
+        raise RuntimeError("No installed executable")
+    env = {**os.environ, "SMARTAPP_TEST_EXE": str(app)}
+    subprocess.run(
+        [shutil.which("node") or "node", "tests/desktop.mjs"], env=env, check=True, timeout=120
+    )
+    proof = Path("out/installed/desktop.json")
+    info = json.loads(proof.read_text())
+    info["sha256"] = digest
+    info["installer"] = setup.name
+    proof.write_text(json.dumps(info, indent=2) + "\n", "utf8")
+    print(proof, digest)
+
+
+if __name__ == "__main__":
+    main()
