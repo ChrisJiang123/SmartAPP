@@ -8,6 +8,7 @@ from pydantic import Field
 from sa_spec.models import Issue, Json, Strict
 
 from sa_tools.project import ProjectRef
+from sa_tools.records import read_settings
 from sa_tools.registry import execute
 
 
@@ -33,7 +34,7 @@ class Retention:
         if not self.path.exists():
             return
         try:
-            policy = LocalSetting.model_validate_json(self.path.read_text("utf8"))
+            policy = LocalSetting.model_validate(read_settings(self.path.read_bytes()))
             if not policy.days:
                 return
             if policy != self.bind(policy.days):

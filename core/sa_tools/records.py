@@ -1,16 +1,28 @@
 """Inspect and clear only the managed conversation tables of an open desktop project."""
 
 import hashlib
+import json
 import sqlite3
 import time
 from collections.abc import Callable
 from contextlib import closing
 
+from sa_data.formats import unique_object
 from sa_spec.models import Issue, Json, Reply, Strict
 
 from sa_tools.project import ProjectRef, encode
 
 TABLES = ("redo", "actions", "versions", "source_hashes", "inputs", "rasters", "vector_exports", "chats")
+
+
+def read_settings(raw: bytes) -> Json:
+    try:
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
+    except RecursionError as exc:
+        raise ValueError from exc
+    if not isinstance(data, dict):
+        raise Issue("params")
+    return data
 
 
 def snapshot(db: sqlite3.Connection) -> Json:
@@ -29,7 +41,7 @@ def snapshot(db: sqlite3.Connection) -> Json:
 
 def expire(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     days = project.retention_days
-    if not days or days < 1:
+    if type(days) is not int or days < 1:
         raise Issue("denied")
     cutoff = max(0, time.time_ns() - days * 86400 * 10**9)
     step(0)

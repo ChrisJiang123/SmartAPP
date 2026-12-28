@@ -4,7 +4,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +15,7 @@ from sa_runtime.planner import Planner
 from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_tools.project import Project, ProjectRef
+from sa_tools.records import read_settings
 from sa_tools.registry import execute
 from sa_tools.retention import Retention, RetentionChoice
 
@@ -90,7 +91,14 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
     def retention_status() -> Json:
         return retention.status()
 
-    @app.post("/api/records/retention")
+    async def unique_settings(request: Request) -> None:
+        # Reject duplicate keys before interpreting an opt-in or consuming its review ticket.
+        try:
+            read_settings(await request.body())
+        except ValueError as exc:
+            raise HTTPException(422) from exc
+
+    @app.post("/api/records/retention", dependencies=[Depends(unique_settings)])
     def configure_retention(choice: RetentionChoice) -> Json:
         try:
             return retention.configure(choice)
@@ -104,7 +112,7 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         except Issue as exc:
             raise HTTPException(409) from exc
 
-    @app.post("/api/records/clear")
+    @app.post("/api/records/clear", dependencies=[Depends(unique_settings)])
     def clear_records(request: Clearance) -> Json:
         try:
             return service.records(request.ticket)
