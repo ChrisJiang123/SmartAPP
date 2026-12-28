@@ -54,6 +54,8 @@ textarea{min-width:0;resize:none;flex:1;max-height:162px;outline:none;line-heigh
 .me{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:21px}
 .me div{white-space:pre-wrap;background:var(--soft);border-radius:19px;max-width:86%;padding:9px 16px;overflow-wrap:anywhere}
 .me .edit{opacity:0;color:var(--mute)}.me:hover .edit,.edit:focus-visible{opacity:1}.edit svg{width:16px}
+.exportChecks{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px}
+.exportChecks svg{width:16px;height:16px}
 .response{margin-bottom:30px}.response p{margin:6px 0 14px}
 .step,.table,.past{font-size:14px;color:var(--mute)}
 .step summary,.table summary{list-style:none;display:inline-flex;align-items:center;gap:7px}

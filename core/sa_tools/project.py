@@ -149,6 +149,32 @@ class ProjectRef:
     confirmed_revision: str | None = None
     retention_days: int | None = None
 
+    def checked_version(self, number: int | None) -> tuple[int, Json, list[File]]:
+        # Keep the history, version and original inputs in the same read transaction.
+        try:
+            uri = self.path.resolve().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True, timeout=10)) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN")
+                record = self._trace(db, number)[-1]
+                n = int(record["version"])
+                row = db.execute(
+                    """SELECT v.result,i.files FROM versions v JOIN inputs i ON i.id=v.dataset
+                    WHERE v.chat=? AND v.num=?""",
+                    (self.chat, n),
+                ).fetchone()
+                if row is None:
+                    raise Issue("integrity")
+                return (
+                    n,
+                    json.loads(row["result"]),
+                    [File.model_validate(f) for f in json.loads(row["files"])],
+                )
+        except Issue:
+            raise
+        except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            raise Issue("integrity") from exc
+
     def trace(self, number: int | None) -> list[Json]:
         try:
             uri = self.path.resolve().as_uri() + "?mode=ro"

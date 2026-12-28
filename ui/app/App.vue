@@ -3,7 +3,7 @@ import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch} 
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
-import {download} from './export'
+import {download,downloadChecks} from './export'
 import {AttachmentError,readAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
@@ -108,6 +108,10 @@ function display(value:State){
   parcelId.value=undefined
   preview.value=value.current
   prior.value=value.before
+}
+async function saveChecks(version:number,sha256:string){
+  if(!state.value)return
+  try{await downloadChecks(state.value.id,version,sha256)}catch{error.value=t.fail}
 }
 async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
@@ -319,6 +323,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
             </details>
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p>{{entry.answer}}</p>
+            <button v-if="entry.surveyBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.surveyBundle.version,entry.surveyBundle.sha256)"><Icon name="download"/>{{t.surveyZip}}</button>
             <Bands v-if="entry.bands" :report="entry.bands"/>
             <Branches v-if="entry.branches?.length" :nodes="entry.branches" :settings="entry.branchParams" @open="open"/>
             <Lineage v-if="entry.lineage" :rows="entry.lineage" @open="open" @resize="bottom"/>

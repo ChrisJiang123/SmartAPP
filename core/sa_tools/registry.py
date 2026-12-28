@@ -1,3 +1,5 @@
+import base64
+import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -13,6 +15,7 @@ from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
 from sa_data.projection import custom, project, recommend, suggest, suggest_utm
+from sa_data.result_archive import canonical, restore_lengths, survey_package
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -42,6 +45,7 @@ from sa_spec.models import (
     StripAdvice,
     SurveyQuery,
     UtmQuery,
+    VersionQuery,
     WebQuery,
     ZonalQuery,
 )
@@ -61,6 +65,45 @@ class Command[T: Strict]:
     inputs: tuple[str, ...] = ("parcel", "water")
     counts: tuple[int, ...] = (2,)
     project_handler: Callable[[T, ProjectRef, Callable[[int], None]], Reply] | None = None
+
+
+def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    n, record, files = project.checked_version(query.version)
+    if record.get("analysis") != "survey" or "variant" in record["query"]:
+        raise Issue("plane_only")
+    step(1)
+    replay = execute("survey.fit", record["query"], files)
+    if replay.error or not replay.result:
+        raise Issue("integrity")
+    if isinstance(record.get("stats"), dict) and "maxCheckHorizontal" not in record["stats"]:
+        restore_lengths(replay.result)
+    for field in ("analysis", "query", "crs", "rows", "fit", "count", "hull"):
+        if canonical(record.get(field)) != canonical(replay.result[field]):
+            raise Issue("integrity")
+    # Older projects have a subset of the check summaries.
+    stats = record.get("stats")
+    if (
+        not isinstance(stats, dict)
+        or not {"controls", "checks", "checkRmse", "checkHeight"} <= stats.keys()
+        or any(
+            key not in replay.result["stats"]
+            or canonical(value) != canonical(replay.result["stats"][key])
+            for key, value in stats.items()
+        )
+    ):
+        raise Issue("integrity")
+    step(2)
+    binary = survey_package(replay.result)
+    return Reply(
+        outcome="unchanged",
+        result={
+            "version": n,
+            "checks": stats["checks"],
+            "sha256": hashlib.sha256(binary).hexdigest(),
+            "archive": base64.b64encode(binary).decode("ascii"),
+        },
+    )
 
 
 def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
@@ -89,6 +132,16 @@ COMMANDS: dict[str, Command[Any]] = {
         True,
         ("survey_table",),
         (1,),
+    ),
+    "survey.archive": Command(
+        zh.BUNDLE_TITLE,
+        zh.BUNDLE_DESCRIPTION,
+        None,
+        VersionQuery,
+        False,
+        ("project",),
+        (0,),
+        survey_archive,
     ),
     "survey.fit": Command(
         "平面四参数",

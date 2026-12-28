@@ -1,0 +1,71 @@
+"""Deterministic exploratory exports, read back before returning the archive."""
+
+import io
+import json
+from zipfile import ZipFile, ZipInfo
+
+import numpy as np
+from sa_spec.models import Issue, Json
+
+from sa_data.formats import csv_bytes
+
+
+def canonical(value: object) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
+    ).encode()
+
+
+def restore_lengths(result: Json) -> None:
+    """Reproduce the exact binary64 row and summary convention before 0.0.74."""
+    rows = result["rows"]
+    lengths = np.hypot([r["deltaE"] for r in rows], [r["deltaN"] for r in rows])
+    stats = result["stats"]
+    split = stats["controls"]
+    for record, length in zip(rows, lengths, strict=True):
+        record["horizontal"] = float(length)
+    stats["controlRmse"] = float(np.sqrt(np.mean(lengths[:split] ** 2)))
+    stats["checkRmse"] = float(np.sqrt(np.mean(lengths[split:] ** 2)))
+
+
+def survey_package(result: Json) -> bytes:
+    checks = [r for r in result["rows"] if r["role"] == "check"]
+    stats = result["stats"]
+    fit = result["fit"]
+    parameters = {
+        "source_origin_xy": fit["sourceOrigin"],
+        "reference_origin_xy": fit["targetOrigin"],
+        "formula": "XY_ref = O_ref + [[a,-b],[b,a]] @ (XY_source - O_source); z_ref = z_source + dz",
+        "a": fit["a"],
+        "b": fit["b"],
+        "scale": fit["scale"],
+        "angle_degrees": fit["angle"],
+        "dz": fit["dh"],
+        "controls": stats["controls"],
+        "checks": stats["checks"],
+        "epsg": result["crs"],
+        "datum": result["query"]["datum"],
+    }
+    files = {
+        "residuals.csv": csv_bytes(
+            ["check_id", "dx_m", "dy_m", "dz_m", "radial_m"],
+            ([r["id"], r["deltaE"], r["deltaN"], r["deltaH"], r["horizontal"]] for r in checks),
+        ),
+        "check_distribution.csv": csv_bytes(
+            ["check_id", "position", "outside_m"],
+            ([r["id"], r["position"], r["outsideM"]] for r in checks),
+        ),
+        "transform.json": canonical(parameters),
+    }
+    return bundle(files)
+
+
+def bundle(files: dict[str, bytes]) -> bytes:
+    stream = io.BytesIO()
+    with ZipFile(stream, "w") as output:
+        for name, content in files.items():
+            output.writestr(ZipInfo(name), content)
+    with ZipFile(stream) as saved:
+        if saved.namelist() != list(files) or any(saved.read(k) != v for k, v in files.items()):
+            raise Issue("integrity")
+    return stream.getvalue()

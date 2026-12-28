@@ -478,21 +478,22 @@ try{
   assert.match(await gridRows.first().innerText(),/有效像元\s+17920\s+1792000\s+100%/)
   await gridRows.last().scrollIntoViewIfNeeded()
   await shot('ndvi-validity')
-  const exportInfo=await page.evaluate(async()=>{
+  const captureExport=selector=>page.evaluate(async selector=>{
     const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
     let resolve,fail
     const result=new Promise((ok,bad)=>{resolve=ok;fail=bad})
-    const timer=setTimeout(()=>fail(Error('Raster download timed out')),5000)
+    const timer=setTimeout(()=>fail(Error('Download timed out')),5000)
     try{
       let blob
       URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
       HTMLAnchorElement.prototype.click=function(){resolve({name:this.download,size:blob.size,type:blob.type})}
-      document.querySelector('[data-control=result_export]').click()
+      document.querySelector(selector).click()
       return await result
     }finally{
       clearTimeout(timer);URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click
     }
-  })
+  },selector)
+  const exportInfo=await captureExport('[data-control=result_export]')
   assert.equal(exportInfo.type,'image/tiff')
   assert.match(exportInfo.name,/NDVI.*\.tif$/)
   assert(exportInfo.size>1000)
@@ -603,7 +604,14 @@ try{
   const checkCsv=await readCsv()
   assert.match(checkCsv,/外推距离/)
   assert.match(checkCsv,/"006","检查点"/)
-  checks.push({fourParameter:true,independentChecks:4})
+  await say('导出检查点成果包')
+  await page.locator('.exportChecks').waitFor()
+  await shot('survey-archive')
+  const surveyZip=await captureExport('.exportChecks')
+  assert.equal(surveyZip.type,'application/zip')
+  assert.equal(surveyZip.name,'SmartApp-survey-v1.zip')
+  assert(surveyZip.size>700)
+  checks.push({fourParameter:true,independentChecks:4,archive:surveyZip.size})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const commonPoints=execFileSync(resolve('.venv/Scripts/python.exe'),['-c',

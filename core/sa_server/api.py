@@ -1,3 +1,4 @@
+import base64
 import mimetypes
 import secrets
 from pathlib import Path
@@ -13,7 +14,7 @@ from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
 from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
-from sa_tools.project import Project
+from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute
 from sa_tools.retention import Retention, RetentionChoice
 
@@ -137,6 +138,21 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
         if result["current"] is None:
             raise HTTPException(404)
         return result
+
+    @app.get("/api/chats/{key}/version/{num}/survey")
+    def survey_files(key: str, num: int, sha256: str) -> Response:
+        report = execute(
+            "survey.archive", {"version": num}, [], workspace=ProjectRef(service.db.path, key)
+        )
+        if report.error:
+            raise HTTPException(409 if report.error == "integrity" else 404)
+        if sha256 != report.result["sha256"]:
+            raise HTTPException(409)
+        return Response(
+            content=base64.b64decode(report.result["archive"], validate=True),
+            media_type="application/zip",
+            headers={"content-disposition": f'attachment; filename="SmartApp-survey-v{num}.zip"'},
+        )
 
     @app.get("/api/chats/{key}/version/{num}/coverage")
     def coverage(key: str, num: int) -> Response:

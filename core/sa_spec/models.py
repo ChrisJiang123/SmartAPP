@@ -46,6 +46,10 @@ class GpkgQuery(Strict):
     source: int | None = Field(default=None, gt=0, le=99999)
 
 
+class VersionQuery(Strict):
+    version: int | None = Field(default=None, gt=0, le=2**63 - 1)
+
+
 class LineageQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
     branches: bool = False

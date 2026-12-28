@@ -13,6 +13,11 @@ function save(file:Blob,name:string){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
+export async function downloadChecks(key:string,version:number,sha256:string){
+  const response=await fetch('/api/chats/'+key+'/version/'+version+'/survey?sha256='+encodeURIComponent(sha256))
+  if(!response.ok)throw new Error(String(response.status))
+  save(await response.blob(),'SmartApp-survey-v'+version+'.zip')
+}
 export async function download(data:MapData,key:string,uncovered=false){
   if(uncovered&&data.analysis==='buffer'&&data.gpkgId){
     const layer=data.coverageCount!=null?'coverage':'uncovered'

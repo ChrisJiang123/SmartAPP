@@ -222,6 +222,8 @@ class Service:
                     if job.plan and job.plan.action == "bands"
                     else zh.AUDIT_STEPS
                     if job.plan and job.plan.action == "audit"
+                    else zh.BUNDLE_STEPS
+                    if job.plan and job.plan.query.get("surveyBundle")
                     else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
                     else zh.ADVICE_STEPS
@@ -240,7 +242,7 @@ class Service:
         opts: Json = {}
 
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
-            if name in ("project.lineage", "project.audit"):
+            if name in ("project.lineage", "project.audit", "survey.archive"):
                 reply = execute(name, params, inputs, step, workspace=ProjectRef(self.db.path, key))
             else:
                 reply = execute(name, params, inputs, step)
@@ -607,6 +609,12 @@ class Service:
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
+                elif plan.query.get("surveyBundle"):
+                    bundle = command(
+                        "survey.archive", {"version": plan.query["version"]}, job.files
+                    ).result
+                    bundle.pop("archive")
+                    entry.update(answer=zh.BUNDLE_READY.format(**bundle), surveyBundle=bundle)
                 elif plan.query.get("branches"):
                     branch_report = command("project.lineage", plan.query, job.files).result
                     nodes = branch_report["branches"]

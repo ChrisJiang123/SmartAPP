@@ -25,6 +25,15 @@ class Intent:
 
 def lineage_request(text: str) -> Intent | None:
     raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
+    request = re.fullmatch(
+        r"(?:请|帮我)?(?:导出|下载|打包)(?:第([1-9][0-9]{0,17})版的?)?(?:检查点成果包|测绘检查包|平面四参数包|四参数结果)",
+        raw,
+    )
+    if request or re.fullmatch(r"(?:请|帮我)?把(?:四参数结果|检查点成果)打包", raw):
+        return Intent(
+            "lineage",
+            {"surveyBundle": True, "version": int(request[1]) if request and request[1] else None},
+        )
     if re.fullmatch(
         r"(?:请|帮我)?(?:检查|核对|验证)(?:一下)?(?:本次|此次|这次|当前)?对话(?:的?(?:数据|完整性))?",
         raw,
@@ -76,11 +85,11 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent(*vegetation_request)
     if spatial := spatial_request(raw, None if has_files else previous):
         return Intent(*spatial)
+    if trace_request := lineage_request(clean):
+        return trace_request
     survey = survey_request(raw)
     if survey is not None:
         return Intent("survey", survey)
-    if trace := lineage_request(clean):
-        return trace
     if re.fullmatch(
         r"(?:请|帮我)?(?:(?:检查|核对|预检)(?:一下)?(?:这批|这些|这份)?地块(?:的?边界|的?编号)?|(?:这些|这批)?地块(?:有没有|是否)重叠)[?。]?",
         raw,

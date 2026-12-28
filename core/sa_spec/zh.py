@@ -258,6 +258,11 @@ HELMERT_METHODS = {
 HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。三维范围依据源控制点的地心坐标。"
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
+BUNDLE_TITLE = "平面四参数检查包"
+BUNDLE_DESCRIPTION = "按项目版本复算并核对，导出平面四参数、独立检查点残差和分布。"
+BUNDLE_READY = "已核对第 {version} 版的平面四参数和 {checks} 个独立检查点。压缩包内有转换参数、残差表和分布表，仅供探索核对。"
+BUNDLE_STEPS = ["核对版本来源", "复算平面四参数", "核对检查点文件"]
+
 SURVEY_REVIEWED = (
     "已逐点核对平面位置，控制点凸包内部 {inside} 个检查点，边界 {boundary} 个，外推 {outside} 个。"
 )
@@ -314,6 +319,7 @@ ERRORS = {
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
     "survey_references": "源点与参考点需要使用同一投影和高程基准，请核对原始测量记录。",
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
+    "plane_only": "这版没有平面四参数结果。请指定做过平面四参数拟合的版本。",
     "survey_review": "逐点核对时发现点位、外推距离或残差统计不符，这次未保存结果。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
