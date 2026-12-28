@@ -14,7 +14,8 @@ from pyproj import Transformer
 from sa_agent.work import Service
 from sa_spec.models import File, Issue
 from sa_spec.provenance import resolved_params, verify_origins
-from sa_tools.project import Project
+from sa_tools.project import Project, ProjectRef
+from sa_tools.registry import execute
 from test_csv_points import table
 from test_gis import layer
 from test_service import ready
@@ -184,11 +185,30 @@ def one(r, app, origins=None, fields=None, assumptions=None):
     return "completed"
 
 
+def check_project(path, counts):
+    db = Project(path)
+    chats = db.chats()
+    if len(chats) != sum(counts.values()):
+        return False
+    outcomes = collections.Counter()
+    for chat in chats:
+        report = execute("project.audit", {}, [], workspace=ProjectRef(db.path, chat["id"]))
+        versions = report.result.get("versions")
+        if report.error or versions not in (0, 1) or versions != int(bool(chat["head"])):
+            return False
+        outcomes["completed" if versions else "blocked"] += 1
+    return outcomes == counts
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cases", type=Path)
+    cli.add_argument("--project", type=Path)
     args = cli.parse_args()
     try:
+        dest = args.project
+        if dest and (dest.suffix != ".smartapp" or dest.exists() or dest.is_symlink()):
+            raise ValueError
         lines = args.cases.read_text(encoding="utf-8-sig").splitlines()
         first = replay(lines)
         if first["failedLines"] or first["counts"].get("uncovered"):
@@ -200,8 +220,9 @@ def main():
         assumptions = collections.Counter()
         failed = []
         followups = 0
-        with tempfile.TemporaryDirectory() as tmp:
-            app = Service(Project(Path(tmp) / "检查.smartapp"))
+        with tempfile.TemporaryDirectory(dir=dest.parent if dest else None) as tmp:
+            path = Path(tmp) / "检查.smartapp"
+            app = Service(Project(path))
             for i, line in enumerate(lines, 1):
                 if not line.strip():
                     continue
@@ -211,6 +232,10 @@ def main():
                 followups += int(case["expect"]["behavior"] == "ask")
                 if outcome not in ("completed", "blocked"):
                     failed.append(i)
+            if dest and not failed:
+                if not check_project(path, counts) or dest.exists() or dest.is_symlink():
+                    raise ValueError
+                path.rename(dest)
         print(
             json.dumps(
                 {
@@ -220,6 +245,7 @@ def main():
                     "origins": origins,
                     "fields": fields,
                     "defaults": assumptions,
+                    **({"reopened": sum(counts.values())} if dest and not failed else {}),
                     "failedLines": failed,
                 }
             )

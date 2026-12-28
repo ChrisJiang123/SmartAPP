@@ -12,6 +12,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 同一份外部题目可用 `python tools/dev.py replay-flows <本地评测文件.jsonl>` 在临时项目中执行。该命令会先运行严格检查，再生成合成附件并通过本地对话服务计算。见[回放说明](docs/migration/replay.md)。
 
+## 0.0.88 新增
+
+运行 `python tools/dev.py replay-flows <外部指令集.jsonl> --project <新建项目.smartapp>` 可以把回放对话和合成输入留在本机。回放的问题文本会进入项目。全部通过并核对每条对话的历史后才会保留目录。省略 `--project` 时仍使用自动清理的临时目录。
+
 ## 0.0.87 新增
 
 [迁移清单核对表](docs/migration/coverage.md)列出 47 个迁移条目的实现文件、命令、代表测试和适用范围。可按表中的路径单独运行对应测试。数值对账和剩余差异见[迁移报告](docs/migration/report.md)。
