@@ -5,6 +5,7 @@ import base64
 import collections
 import io
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -88,6 +89,47 @@ def make(e):
     return files
 
 
+def check_context(expected, result, counters):
+    # Archive cases give extra expectations outside the scalar answer map.
+    # A task noun is only checked for verbatim attribution, not treated as a label.
+    wanted = {}
+    if expected.get("sites_format"):
+        wanted["sites_format"] = expected["sites_format"]
+    if expected.get("extra_output") == "uncovered.gpkg":
+        wanted["export_uncovered"] = True
+    if expected.get("sources") == {"epsg": "共用投影约定", "source": "共用投影约定"}:
+        wanted["shared_crs"] = True
+    records = result.get("origins", {})
+    keys = set(wanted)
+    keys.update(
+        k for k, v in records.items() if k not in expected["values"] and v.get("source") == "user"
+    )
+    if "site_label" in result["query"] and result["query"]["site_label"] is not None:
+        keys.add("site_label")
+    valid = True
+    for key in sorted(keys):
+        record = records.get(key, {})
+        label = key == "site_label" and expected["goal"] == "vector"
+        bands = key == "named_pair" and expected["goal"] == "raster_ndvi"
+        target = record.get("quote") if label else wanted.get(key)
+        if bands:
+            quote = str(record.get("quote", "")).upper()
+            if set(re.findall(r"(?<![A-Z0-9])B0[48](?![A-Z0-9])", quote)) == {"B04", "B08"}:
+                target = True
+        if (
+            target is not None
+            and (not label or (isinstance(target, str) and target.strip()))
+            and record.get("source") == "user"
+            and same_value(record.get("value"), target)
+            and same_value(result["query"].get(key), target)
+        ):
+            counters["labelQuotes" if label else "bandQuotes" if bands else "contextMatched"] += 1
+        else:
+            counters["contextMismatch"] += 1
+            valid = False
+    return valid
+
+
 def check_fields(expected, result, counters):
     ok = True
     for key, value in expected["values"].items():
@@ -101,6 +143,8 @@ def check_fields(expected, result, counters):
             counters["followup" if supplied else "premature"] += 1
             ok = ok and supplied
         ok = ok and exact and given
+    if expected.get("goal"):
+        ok = check_context(expected, result, counters) and ok
     return ok
 
 
