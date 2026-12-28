@@ -184,6 +184,12 @@ class Service:
         origins: Json = {}
         retrying = False
         try:
+            if any(f.name.lower().endswith(".zip") for f in job.files):
+                batch = execute("data.unpack", {}, job.files)
+                if batch.error:
+                    raise Issue(batch.error)
+                job.files = [File.model_validate(item) for item in batch.result["files"]]
+                entry["archiveNote"] = " ".join(batch.notices)
             previous = current["query"] if current and not state["pending"] else None
             words = job.words
             last = state["entries"][-1] if state["entries"] else {}

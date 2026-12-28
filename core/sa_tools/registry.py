@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
+from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change
 from sa_data.csv_points import CsvChoice, RowErrors, convert
@@ -14,6 +15,7 @@ from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.survey import survey
 from sa_spec.models import (
+    MAX_FILES,
     BandQuery,
     BufferQuery,
     ChangeQuery,
@@ -111,6 +113,15 @@ COMMANDS: dict[str, Command[Any]] = {
         ("project",),
         (0,),
         lineage,
+    ),
+    "data.unpack": Command(
+        "读取压缩包",
+        "在内存中检查 ZIP 内的数据文件，保留成员路径与压缩包摘要。",
+        unpack,
+        Strict,
+        False,
+        ("zip", "file"),
+        tuple(range(1, MAX_FILES + 1)),
     ),
     "data.check": Command(
         "数据检查",
@@ -210,6 +221,16 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
+        if command == "data.unpack":
+            return item_spec.handler(query, files, step)
+        if any(f.name.lower().endswith(".zip") for f in files):
+            batch = execute("data.unpack", {}, files)
+            if batch.error:
+                return batch
+            members = [File.model_validate(item) for item in batch.result["files"]]
+            reply = execute(command, params, members, step)
+            reply.notices.extend(batch.notices)
+            return reply
         if command in {"rs.bands", "rs.ndvi", "rs.change", "rs.zonal", "survey.fit"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):

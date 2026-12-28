@@ -34,7 +34,17 @@ def run(args: argparse.Namespace) -> Json:
             for p in args.input
         )
     )
-    if count not in COMMANDS[args.command].counts:
+    archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
+    if archives and args.dry_run:
+        # Resolve neither member names nor counts when dry-running a path.
+        return {
+            "dryRun": True,
+            "command": args.command,
+            "params": params,
+            "inputs": None,
+            "archives": archives,
+        }
+    if not archives and count not in COMMANDS[args.command].counts:
         raise Issue("files")
     if args.dry_run:
         return {"dryRun": True, "command": args.command, "params": params, "inputs": count}
@@ -49,7 +59,7 @@ def run(args: argparse.Namespace) -> Json:
         for path in args.input:
             if not path.is_file():
                 raise Issue("files")
-            if path.suffix.lower() == ".csv":
+            if path.suffix.lower() in (".csv", ".zip"):
                 files.append(
                     File(
                         name=path.name,

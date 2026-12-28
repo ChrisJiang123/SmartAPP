@@ -7,17 +7,24 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import Field
+from pydantic import Field, field_validator
 from sa_agent.work import Service
 from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
-from sa_spec.models import File, Issue, Json, Strict
+from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_tools.project import Project
 
 
 class Turn(Strict):
     text: str = Field(min_length=1, max_length=2000)
-    files: list[File] = Field(default_factory=list, max_length=10)
+    files: list[File] = Field(default_factory=list, max_length=MAX_FILES)
+
+    @field_validator("files")
+    @classmethod
+    def direct_inputs(cls, files: list[File]) -> list[File]:
+        if any(f.archive is not None for f in files):
+            raise ValueError
+        return files
 
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:

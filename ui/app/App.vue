@@ -273,6 +273,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
               <ol><li v-for="line in entry.steps" :key="line">{{line}}</li></ol>
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
             </details>
+            <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p>{{entry.answer}}</p>
             <Bands v-if="entry.bands" :report="entry.bands"/>
             <Lineage v-if="entry.lineage" :rows="entry.lineage" @open="open" @resize="bottom"/>
@@ -351,7 +352,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
         </div>
         <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
-          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
+          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
           <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>

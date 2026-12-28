@@ -44,6 +44,11 @@ function parameters(node:HistoryNode) {
           <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
           <span v-if="file.source_epsg"> · EPSG:{{file.source_epsg}}</span>
           <div>SHA-256</div><code>{{file.sha256}}</code>
+          <template v-if="file.archive">
+            <div>{{t.member}} · {{file.archive.member}}</div>
+            <div>{{t.archive}} · {{file.archive.name}} · SHA-256</div>
+            <code>{{file.archive.sha256}}</code>
+          </template>
         </div>
       </details>
     </li>

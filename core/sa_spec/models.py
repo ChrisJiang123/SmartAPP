@@ -3,6 +3,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 type Json = dict[str, Any]
+MAX_FILES = 10
 
 
 class Strict(BaseModel):
@@ -12,7 +13,14 @@ class Strict(BaseModel):
 type HeightDatum = Literal["1985 国家高程基准", "椭球高", "同一项目独立高程"]
 
 
+class ArchiveRef(Strict):
+    name: str = Field(min_length=1, max_length=255)
+    member: str = Field(min_length=1, max_length=255)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class File(Strict):
+    archive: ArchiveRef | None = None
     name: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
     codec: Literal["utf-8", "gbk", "gb18030"] | None = None

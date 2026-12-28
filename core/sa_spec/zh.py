@@ -110,7 +110,13 @@ SURVEY_SUMMARY = (
     "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 )
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
+ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
 ERRORS = {
+    "zip_member": "压缩包含有不支持的文件、空文件、加密项或无法核对的路径。请只打包数据文件，中文文件名用 UTF-8。",
+    "zip_invalid": "压缩包无法完整读取，请检查 ZIP 文件是否完好，GeoJSON 请使用 UTF-8。",
+    "zip_limit": "每批最多 10 份文件，单个 ZIP 和本批解压内容各限 64 MiB。请分批添加。",
+    "zip_group": "同名 SHP 组件分散在不同位置，请放在同一目录并一起打包。",
+    "zip_order": "无法从压缩包确定影像的前后期。请按前期、后期顺序分别添加两幅 TIFF。",
     "web_extent": "点坐标超出 Web 墨卡托的计算投影适用区域，请核对坐标单位与范围。",
     "web_datum": "请使用明确标注 WGS 84 经纬度或 Web 墨卡托的点表，暂不做基准转换。",
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
@@ -142,7 +148,7 @@ ERRORS = {
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",
-    "duplicate_file": "点表文件名重复，无法区分各自的坐标信息。请分别命名后重新拖入。",
+    "duplicate_file": "文件名重复，无法区分各份数据。请分别命名后重新拖入。",
     "csv_header": "点表需要点号、东西方向和南北方向三列，列名要清楚且不重复。可使用点号、经度、纬度或 id、E、N。",
     "csv_rows": "点表有错误，未导入任何行。请按下面的行号检查。",
     "csv_units": "坐标列单位和 EPSG 坐标系不一致，请核对经纬度和米制坐标。",

@@ -38,7 +38,7 @@ export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
   params:{title:string; band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
-  sources:{name:string; bytes:number; sha256:string; codec?:string; source_epsg?:number; xy_order?:string}[]
+  sources:{name:string; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {
   name:string; width:number; height:number; sha256:string; origin:string|null; namedPair:boolean; canChoose:boolean
@@ -47,7 +47,7 @@ export type BandReport = {
     valid:number; min:number|null; max:number|null; mean:number|null
   }}[]
 }
-export type Entry = {user:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; choiceKind?:string; problems?:string[];
+export type Entry = {user:string; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; choiceKind?:string; problems?:string[];
   steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];

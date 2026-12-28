@@ -3,7 +3,7 @@ import {t} from './zh'
 
 // Keep the same item budget as the local Turn.files schema.
 const maxFiles=10
-const format=/\.(geojson|json|csv|tiff?|shp|shx|dbf|cpg|prj)$/i
+const format=/\.(geojson|json|zip|csv|tiff?|shp|shx|dbf|cpg|prj)$/i
 const sidecar=/^(.*)\.(shp|shx|dbf|prj|cpg)$/i
 const scene=/\.tiff?$/i
 
