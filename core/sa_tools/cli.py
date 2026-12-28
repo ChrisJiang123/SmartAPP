@@ -34,6 +34,18 @@ def run(args: argparse.Namespace) -> Json:
             for p in args.input
         )
     )
+    if args.site_columns is not None and (
+        sum(p.suffix.lower() == ".csv" for p in args.input or []) != 1
+        or args.command
+        not in {"gis.buffer", "gis.near", "gis.buffer_projection", "data.check", "data.summary"}
+        or args.xy_order
+        or len(set(args.site_columns)) != 3
+        or any(
+            not field.strip() or not field.isprintable() or len(field) > 80
+            for field in args.site_columns
+        )
+    ):
+        raise Issue("params")
     if (args.gpkg_layer is not None or args.gpkg_id is not None) and (
         sum(p.suffix.lower() == ".gpkg" for p in args.input or []) != 1
         or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection", "rs.zonal"}
@@ -72,6 +84,15 @@ def run(args: argparse.Namespace) -> Json:
                         codec=args.encoding,
                         source_epsg=args.source_epsg,
                         xy_order=args.xy_order,
+                        site_key=args.site_columns[0]
+                        if args.site_columns and path.suffix.lower() == ".csv"
+                        else None,
+                        site_east=args.site_columns[1]
+                        if args.site_columns and path.suffix.lower() == ".csv"
+                        else None,
+                        site_north=args.site_columns[2]
+                        if args.site_columns and path.suffix.lower() == ".csv"
+                        else None,
                     )
                 )
                 continue
@@ -101,6 +122,7 @@ def main() -> int:
     job = sub.add_parser("run")
     job.add_argument("command")
     job.add_argument("--params", required=True)
+    job.add_argument("--site-columns", nargs=3, metavar=("ID", "E", "N"))
     job.add_argument("--gpkg-layer")
     job.add_argument("--gpkg-id")
     job.add_argument("--encoding", choices=["utf-8", "gbk", "gb18030"])

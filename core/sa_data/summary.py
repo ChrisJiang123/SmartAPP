@@ -49,7 +49,9 @@ def inspect_table(file: File, report: Json) -> File | None:
     encoding, text = decode_table(file)
     report["encoding"] = encoding.upper()
     if not pair_header(text):
-        return convert(file, (encoding, text))[0]
+        return convert(file, (encoding, text), allow_site=True)[0]
+    if file.site_key or file.site_east or file.site_north:
+        raise Issue("site_column")
     report["format"] = "survey"
     report.update(pair_layer(file, (encoding, text)))
     return None
@@ -83,9 +85,12 @@ def inspect_group(kind: str, files: list[File]) -> Json:
             out.update(report)
     except CsvChoice as exc:
         out["issues"].append(
-            {"source_epsg": "csv_source", "xy_order": "csv_axes", "codec": "csv_encoding"}[
-                exc.choice["kind"]
-            ]
+            {
+                "source_epsg": "csv_source",
+                "xy_order": "csv_axes",
+                "codec": "csv_encoding",
+                **dict.fromkeys(zh.SITE_COLUMNS, "site_column"),
+            }[exc.choice["kind"]]
         )
     except RowErrors as exc:
         out["issues"].append("survey_rows" if out["format"] == "survey" else "csv_rows")

@@ -41,6 +41,12 @@ LAYER_NO_ZONE = "{name} 声明为 EPSG:{code}，东坐标应省略带号。请�
 PREFIX = "加带号"
 NO_PREFIX = "不加带号"
 PROJECT_STEPS = ["读取数据", "核对坐标和投影带", "转换坐标并反算核对", "保存点表"]
+SITE_COLUMNS = {
+    "site_key": "{name} 的哪一列是点号？",
+    "site_east": "{name} 的哪一列是东坐标或经度？",
+    "site_north": "{name} 的哪一列是北坐标或纬度？",
+}
+SITE_OPTION = "选择列“{field}”"
 CSV_AXIS = "{name} 使用 X、Y 两列。哪一列是东坐标或经度？"
 CSV_AXIS_OPTIONS = {"EN": "X 是东坐标，Y 是北坐标", "NE": "X 是北坐标，Y 是东坐标"}
 CSV_SOURCE = "{name} 没有标注原始坐标系。请按原始资料填写 EPSG 编号。"
@@ -51,7 +57,7 @@ CSV_LOAD = (
 CSV_ISSUES = {
     "length": "超过点表单行长度限制。",
     "width": "列数与表头不同。",
-    "id": "点号缺失或含不可打印字符。",
+    "id": "点号缺失、超过 80 个字符或含不可打印字符。",
     "duplicate": "点号与前面重复。",
     "coordinate": "坐标需要填写有效的十进制数字。",
     "code": "坐标系未识别或与同一表中的其他坐标系冲突。",
@@ -244,6 +250,7 @@ ERRORS = {
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",
     "duplicate_file": "文件名重复，无法区分各份数据。请分别命名后重新拖入。",
+    "site_column": "请为点号、东坐标和北坐标分别选择表里不同的列。坐标系列保留用于核对。",
     "csv_header": "点表需要点号、东西方向和南北方向三列，列名要清楚且不重复。可使用点号、经度、纬度或 id、E、N。",
     "csv_rows": "点表有错误，未导入任何行。请按下面的行号检查。",
     "csv_units": "坐标列单位和 EPSG 坐标系不一致，请核对经纬度和米制坐标。",

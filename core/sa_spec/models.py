@@ -21,6 +21,9 @@ class ArchiveRef(Strict):
 
 class File(Strict):
     archive: ArchiveRef | None = None
+    site_key: str | None = Field(default=None, min_length=1, max_length=80)
+    site_east: str | None = Field(default=None, min_length=1, max_length=80)
+    site_north: str | None = Field(default=None, min_length=1, max_length=80)
     gpkg_layer: str | None = Field(default=None, min_length=1, max_length=256)
     gpkg_id: str | None = Field(default=None, min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=255)

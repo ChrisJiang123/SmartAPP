@@ -17,6 +17,7 @@ from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
 from sa_data.survey import survey
+from sa_spec import zh
 from sa_spec.models import (
     MAX_FILES,
     BandQuery,
@@ -311,6 +312,19 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
+        site_job = command in {
+            "gis.near",
+            "gis.buffer",
+            "gis.buffer_projection",
+            "data.check",
+            "data.summary",
+        }
+        if any(
+            (f.site_key or f.site_east or f.site_north)
+            and (not site_job or not f.name.lower().endswith(".csv") or f.xy_order)
+            for f in files
+        ):
+            raise Issue("site_column")
         if command == "data.unpack":
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith(".zip") for f in files):
@@ -340,6 +354,8 @@ def execute(
         if command == "data.check" and len(files) == 1 and files[0].name.lower().endswith(".csv"):
             decoded = decode_table(files[0])
             if pair_header(decoded[1]):
+                if files[0].site_key or files[0].site_east or files[0].site_north:
+                    raise Issue("site_column")
                 return inspect_pairs(files[0], decoded, step)
         inputs, notes = normalize(files)
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
@@ -353,7 +369,7 @@ def execute(
                     and item.source_epsg is None
                 ):
                     item = item.model_copy(update={"source_epsg": query.source})
-                inputs[index], notice = convert(item, decoded)
+                inputs[index], notice = convert(item, decoded, allow_site=site_job)
                 notes.append(notice)
         reply = item_spec.handler(query, inputs, step)
         reply.notices.extend(notes)
@@ -369,9 +385,11 @@ def execute(
         return Reply(error="gpkg_choice", choice=exc.choice)
     except CsvChoice as exc:
         return Reply(
-            error={"source_epsg": "csv_source", "height_datum": "survey_height"}.get(
-                exc.choice["kind"], "csv_axes"
-            ),
+            error={
+                "source_epsg": "csv_source",
+                "height_datum": "survey_height",
+                **dict.fromkeys(zh.SITE_COLUMNS, "site_column"),
+            }.get(exc.choice["kind"], "csv_axes"),
             choice=exc.choice,
         )
     except EncodingChoice as exc:

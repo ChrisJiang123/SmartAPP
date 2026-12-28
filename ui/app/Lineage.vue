@@ -53,6 +53,7 @@ function parameters(node:HistoryNode) {
           <strong>{{file.name}}</strong> · {{file.bytes.toLocaleString()}} {{t.bytes}}
           <span v-if="file.codec"> · {{file.codec.toUpperCase()}}</span>
           <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
+          <span v-if="file.site_key"> · {{t.siteColumns(file.site_key,file.site_east,file.site_north)}}</span>
           <span v-if="file.gpkg_layer"> · {{t.layerName}} {{file.gpkg_layer}}</span>
           <span v-if="file.gpkg_id"> · {{t.idField}} {{file.gpkg_id}}</span>
           <span v-if="file.source_epsg"> · EPSG:{{file.source_epsg}}</span>

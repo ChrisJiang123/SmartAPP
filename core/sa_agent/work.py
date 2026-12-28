@@ -54,7 +54,15 @@ class NeedsInput(Exception):
 
 def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     kind = last.get("choiceKind", "codec")
-    if kind not in {"source_epsg", "xy_order", "codec", "height_datum", "gpkg_layer", "gpkg_id"}:
+    if kind not in {
+        "source_epsg",
+        "xy_order",
+        "codec",
+        "height_datum",
+        "gpkg_layer",
+        "gpkg_id",
+        *zh.SITE_COLUMNS,
+    }:
         raise Issue("integrity")
     options = last["options"]
     keys: list[str] = last.get("choiceValues") or last.get("codecs") or []
@@ -78,10 +86,10 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
             return [File.model_validate(f.model_dump() | updates)]
     if answer.strip() in options:
         raw = keys[options.index(answer.strip())]
-    if kind in ("gpkg_layer", "gpkg_id"):
+    if kind in ("gpkg_layer", "gpkg_id", *zh.SITE_COLUMNS):
         selected = raw if answer.strip() in options else answer.strip()
         if selected not in keys or sum(f.name == last["pickFile"] for f in inputs) != 1:
-            raise Issue("gpkg_choice")
+            raise Issue("site_column" if kind in zh.SITE_COLUMNS else "gpkg_choice")
         picks = {kind: selected}
         if kind == "gpkg_id":
             picks["gpkg_layer"] = last["pickLayer"]
@@ -265,7 +273,7 @@ class Service:
                 previous = {"spatialPending": last["spatialPending"]}
             if retrying and last.get("gisRetry"):
                 retry = last["gisRetry"]
-                if retry["action"] not in ("query", "buffer", "change"):
+                if retry["action"] not in ("query", "buffer", "change", "ask_grid"):
                     raise Issue("integrity")
                 plan = Intent(retry["action"], retry["query"], defaulted=retry["defaulted"])
             elif retrying and "variant" in last.get("surveyParams", {}):
@@ -659,6 +667,8 @@ class Service:
                         {"source": plan.query["source"], "radius": plan.query["radius"]},
                         inputs,
                     )
+                    if guidance.choice:
+                        raise NeedsInput(guidance.choice)
                     if guidance.error:
                         scope = zh.ERRORS.get(guidance.error, zh.GUIDE_INCOMPLETE)
                         entry["answer"] = scope + entry["answer"]
@@ -879,7 +889,7 @@ class Service:
                 entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
-            if job.plan and job.plan.action in ("query", "buffer", "change"):
+            if job.plan and job.plan.action in ("query", "buffer", "change", "ask_grid"):
                 entry["gisRetry"] = {
                     "action": job.plan.action,
                     "query": job.plan.query,
@@ -897,6 +907,7 @@ class Service:
                     "xy_order": zh.CSV_AXIS,
                     "gpkg_layer": zh.GPKG_ASK_LAYER,
                     "gpkg_id": zh.GPKG_ASK_ID,
+                    **zh.SITE_COLUMNS,
                 }.get(choice.get("kind", "codec"), zh.PICK_CODEC).format(name=choice["name"]),
                 pickFile=choice["name"],
                 options=list(options.values())

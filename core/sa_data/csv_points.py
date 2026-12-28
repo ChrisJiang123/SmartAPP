@@ -8,6 +8,7 @@ import json
 import math
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from sa_crs.plane import to_geo
@@ -60,7 +61,64 @@ class Columns:
     kind: str
 
 
-def _columns(names: list[str], file: File) -> Columns:
+POINT_NAMES = ("id", "编号", "点号", "点编号", "pointid", "point_id", "站号")
+AXES = (
+    (
+        "angular",
+        ("lon", "lng", "longitude", "经度", "经度(度)"),
+        ("lat", "latitude", "纬度", "纬度(度)"),
+    ),
+    (
+        "linear",
+        ("e", "east", "easting", "东坐标", "东坐标e", "东坐标e(米)", "东坐标(米)"),
+        ("n", "north", "northing", "北坐标", "北坐标n", "北坐标n(米)", "北坐标(米)"),
+    ),
+    ("xy", ("x", "x坐标"), ("y", "y坐标")),
+)
+
+
+def _role(name: str) -> tuple[str, str]:
+    label = _normalize(name)
+    if label in POINT_NAMES:
+        return "site_key", ""
+    for kind, east, north in AXES:
+        if kind != "xy" and (label in east or label in north):
+            return ("site_east" if label in east else "site_north"), kind
+    return "", ""
+
+
+def _selected(names: list[str], file: File, crs: int | None) -> Columns:
+    # Match exact stripped header text. Do not expose data rows as choices.
+    available = [name for i, name in enumerate(names) if i != crs and _normalize(name) != "源坐标系"]
+    if len(available) < 3 or file.xy_order:
+        raise Issue("site_column")
+    roles = {"site_key": file.site_key, "site_east": file.site_east, "site_north": file.site_north}
+    units: set[str] = set()
+    for role, name in roles.items():
+        if name is not None:
+            declared, unit = _role(name)
+            if unit:
+                units.add(unit)
+            if name not in available or declared not in ("", role) or len(units) > 1:
+                raise Issue("site_column")
+            available.remove(name)
+    selected: list[int] = []
+    for role, name in roles.items():
+        if name is None:
+            choices = {}
+            for field in available:
+                declared, unit = _role(field)
+                if declared in ("", role) and (not units or not unit or unit in units):
+                    choices[field] = zh.SITE_OPTION.format(field=field)
+            if not choices:
+                raise Issue("site_column")
+            raise CsvChoice(role, file.name, choices)
+        selected.append(names.index(name))
+    key, east, north = selected
+    return Columns(key, east, north, crs, next(iter(units), "xy"))
+
+
+def _columns(names: list[str], file: File, *, allow_site: bool = False) -> Columns:
     keys = [_normalize(s) for s in names]
     if (
         not 3 <= len(keys) <= MAX_COLUMNS
@@ -75,24 +133,23 @@ def _columns(names: list[str], file: File) -> Columns:
             raise Issue("csv_header")
         return matches[0] if matches else None
 
-    key = find("id", "编号", "点号", "点编号", "pointid", "point_id", "站号")
     # Source and destination together are the metadata of a table exported by this app.
     crs = find("epsg", "crs", "坐标系", "目标坐标系", "epsg编号")
     if crs is None:
         crs = find("源坐标系")
-    pairs = [
-        (
-            "angular",
-            find("lon", "lng", "longitude", "经度", "经度(度)"),
-            find("lat", "latitude", "纬度", "纬度(度)"),
-        ),
-        (
-            "linear",
-            find("e", "east", "easting", "东坐标", "东坐标e", "东坐标e(米)", "东坐标(米)"),
-            find("n", "north", "northing", "北坐标", "北坐标n", "北坐标n(米)", "北坐标(米)"),
-        ),
-        ("xy", find("x", "x坐标"), find("y", "y坐标")),
-    ]
+    if allow_site and any((file.site_key, file.site_east, file.site_north)):
+        return _selected(names, file, crs)
+    try:
+        return _standard(find, file, crs)
+    except Issue as exc:
+        if allow_site and str(exc) == "csv_header":
+            return _selected(names, file, crs)
+        raise
+
+
+def _standard(find: Callable[..., int | None], file: File, crs: int | None) -> Columns:
+    key = find(*POINT_NAMES)
+    pairs = [(kind, find(*east), find(*north)) for kind, east, north in AXES]
     present = [pair for pair in pairs if pair[1] is not None or pair[2] is not None]
     if key is None or len(present) != 1:
         raise Issue("csv_header")
@@ -168,14 +225,16 @@ def decode_table(file: File) -> tuple[str, str]:
     return next(iter(candidates.items()))
 
 
-def convert(file: File, decoded: tuple[str, str] | None = None) -> tuple[File, str]:
+def convert(
+    file: File, decoded: tuple[str, str] | None = None, *, allow_site: bool = False
+) -> tuple[File, str]:
     encoding, text = decoded or decode_table(file)
     stream = io.StringIO(text, newline="")
     try:
         header = read_line(stream.readline(MAX_LINE + 1))
     except Issue as exc:
         raise Issue("csv_header") from exc
-    columns = _columns(header, file)
+    columns = _columns(header, file, allow_site=allow_site)
     epsg = file.source_epsg
     if epsg is not None:
         to_geo(epsg)
@@ -189,7 +248,7 @@ def convert(file: File, decoded: tuple[str, str] | None = None) -> tuple[File, s
             if len(row) != len(header):
                 raise Issue("width")
             key = row[columns.key]
-            if not key or not key.isprintable():
+            if not key or len(key) > MAX_NAME or not key.isprintable():
                 raise Issue("id")
             if key in seen:
                 raise Issue("duplicate")
