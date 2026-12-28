@@ -24,6 +24,7 @@ from sa_spec.models import (
 )
 
 from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
+from sa_data.change_review import verify_change
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
 from sa_data.pixel_table import PAIR, change_table
 from sa_data.raster_review import verify_geotiff
@@ -104,6 +105,7 @@ def archive(
 ) -> tuple[str, int]:
     checked = 0
     buffer = BytesIO()
+    digests: dict[str, bytes] = {}
     with ZipFile(buffer, "w", compression=ZIP_STORED) as bundle:
         if zones is not None:
             bundle.writestr(ZipInfo("zonal.csv"), csv_rows(zones))
@@ -123,6 +125,7 @@ def archive(
                 ET.SubElement(tags, "Item", name=key).text = str(value)
             raw = geotiff(data, plane, tags, missing)
             checked += verify_geotiff(raw, data, plane, tags)
+            digests[name] = hashlib.sha256(raw).digest()
             bundle.writestr(ZipInfo(name), raw)
         rows = ["class,pixels,area_m2"]
         rows.extend(
@@ -134,6 +137,7 @@ def archive(
         rows = [",".join(fields)]
         rows.extend(",".join(str(row[key]) for key in fields) for row in validity["rows"])
         bundle.writestr(ZipInfo("validity.csv"), "\r\n".join(rows) + "\r\n")
+    verify_change(buffer, digests, stats, zones, validity)
     return base64.b64encode(buffer.getvalue()).decode(), checked
 
 

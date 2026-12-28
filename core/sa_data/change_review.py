@@ -1,0 +1,125 @@
+"""Read the final ZIP through an independent parser before storing a result."""
+
+import csv
+import hashlib
+from collections.abc import Iterable
+from io import BytesIO, TextIOWrapper
+from itertools import zip_longest
+from zipfile import BadZipFile, ZipFile
+
+from sa_spec.models import Issue, Json
+
+from sa_data.formats import needs_escape
+
+
+def cell(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str) and needs_escape(value):
+        return "'" + value
+    return str(value)
+
+
+def compare(z: ZipFile, name: str, header: str, records: Iterable[Iterable[object]]) -> None:
+    with z.open(name) as f, TextIOWrapper(f, encoding="utf-8-sig", newline="") as reader:
+        rows = csv.reader(reader, strict=True)
+        if next(rows, None) != header.split(","):
+            raise Issue("integrity")
+        for observed, expected in zip_longest(rows, records):
+            if expected is None or observed != [cell(v) for v in expected]:
+                raise Issue("integrity")
+
+
+def check_zones(z: ZipFile, zones: Json) -> None:
+    fields = [
+        "id",
+        "status",
+        "parcelArea",
+        "gridArea",
+        "pixels",
+        "valid",
+        "shared",
+        "stable",
+        "increase",
+        "decrease",
+        "beforeInvalid",
+        "afterInvalid",
+        "bothInvalid",
+        "changed",
+        "area",
+    ]
+    compare(z, "zonal.csv", ",".join(fields), ([row[key] for key in fields] for row in zones["rows"]))
+    detail = [
+        "pixels",
+        "valid",
+        "nodata",
+        "stable",
+        "increase",
+        "decrease",
+        "beforeInvalid",
+        "afterInvalid",
+        "bothInvalid",
+        "changed",
+        "area",
+        "changedPercent",
+        "shared",
+        "status",
+        "extent",
+        "parcelArea",
+        "gridArea",
+        "gridPercent",
+        "validPercent",
+    ]
+    header = (
+        "zone_type,parcel_id,pixels,valid,nodata,stable,increase,decrease,before_only_invalid,after_only_invalid,"
+        "both_invalid,changed,changed_area_m2,changed_percent,shared_center_pixels,coverage_status,grid_extent,"
+        "parcel_area_m2,in_grid_area_m2,grid_coverage_percent,valid_pixel_percent"
+    )
+    compare(
+        z,
+        "zonal_balance.csv",
+        header,
+        (
+            [kind, r.get("id"), *(r.get(key) for key in detail)]
+            for kind, items in [("parcel", zones["rows"]), ("outside", [zones["outside"]])]
+            for r in items
+        ),
+    )
+
+
+def verify_change(
+    buffer: BytesIO, digests: dict[str, bytes], stats: Json, zones: Json | None, validity: Json
+) -> None:
+    expected = ["change.tif", "difference.tif", "pixels.csv", "validity.csv"]
+    if zones is not None:
+        expected.extend(["zonal.csv", "zonal_balance.csv"])
+    try:
+        with ZipFile(buffer) as z:
+            if sorted(z.namelist()) != sorted(expected):
+                raise Issue("integrity")
+            for name in ("change.tif", "difference.tif"):
+                with z.open(name) as original:
+                    digest = hashlib.sha256()
+                    while chunk := original.read(1024 * 1024):
+                        digest.update(chunk)
+                    if digest.digest() != digests[name]:
+                        raise Issue("integrity")
+            compare(
+                z,
+                "pixels.csv",
+                "class,pixels,area_m2",
+                (
+                    [k, stats[k], round(stats[k] * stats["pixelArea"], 6)]
+                    for k in ("stable", "increase", "decrease", "invalid")
+                ),
+            )
+            compare(
+                z,
+                "validity.csv",
+                "class,pixels,area_m2,grid_percent",
+                ([r["class"], r["pixels"], r["area_m2"], r["grid_percent"]] for r in validity["rows"]),
+            )
+            if zones is not None:
+                check_zones(z, zones)
+    except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError) as exc:
+        raise Issue("integrity") from exc

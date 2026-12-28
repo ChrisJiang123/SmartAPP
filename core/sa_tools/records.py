@@ -85,6 +85,9 @@ def expire(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> R
 
 def checkpoint_pending(db: sqlite3.Connection) -> bool:
     try:
+        # secure_delete scrubs the deleted row but not every older copy left in
+        # free space by prior edits. Rebuild all live pages before truncating WAL.
+        db.execute("VACUUM")
         return bool(db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0])
     except sqlite3.Error:
         return True

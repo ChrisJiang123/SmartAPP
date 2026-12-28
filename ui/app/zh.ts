@@ -13,7 +13,7 @@ export const t={
   reviewCount:(n:number,v:number,d:number)=>n+' 个对话 · '+v+' 个版本 · '+d+' 批数据',
   recordWarning:'将永久清除当前项目的对话、导入副本、待处理数据和所有结果版本。保留原始文件、导出文件及设置。',
   recordError:'清除未完成。请等当前任务结束后重新核对记录。',
-  recordCheckpoint:'项目记录已清除，仍有程序在读取旧记录。请关闭其他读取窗口，退出后再打开 SmartApp。',
+  recordCheckpoint:'已删除项目记录，但未能清理全部旧数据页。请关闭其他读取窗口，检查磁盘空间后重新清理。',
   writeLabel:'文件写入',
   writeModes:{ask:'每次询问',project:'只限项目文件夹',full:'完全访问'},
   writeHints:{ask:'导出时选择保存位置。',project:'导出到当前项目的 deliverables 文件夹。',full:'允许写入项目外，导出到 Windows 下载文件夹。'},
