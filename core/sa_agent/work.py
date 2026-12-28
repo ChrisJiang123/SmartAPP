@@ -660,13 +660,16 @@ class Service:
                     if not dataset:
                         raise Issue("missing")
                     inputs, _ = self.db.files(dataset)
-                report = command("crs.suggest", {}, inputs)
+                report = command("crs.suggest", {"width": plan.query.get("width", 3)}, inputs)
                 cm = report.result["meridian"]
                 options = [zh.CRS_CHOICES[0]]
                 answer = zh.ASK_BAND_EDGE
                 if plan.query.get("width") == 6:
-                    answer = zh.ASK_SIX
                     entry["stripWidth"] = 6
+                    answer = zh.ASK_SIX_EDGE
+                    if cm is not None:
+                        answer = zh.ASK_SIX_CANDIDATE.format(meridian=cm, zone=(cm + 3) // 6)
+                        options.insert(0, zh.BAND_OPTION.format(meridian=cm))
                 elif cm is not None:
                     answer = zh.ASK_MERIDIAN.format(meridian=cm, zone=cm // 3)
                     options.insert(0, zh.BAND_OPTION.format(meridian=cm))
@@ -1142,6 +1145,7 @@ class Service:
                 "band_disagreement",
                 "missing",
                 "band",
+                "six_band",
                 "prefix",
                 "axes",
                 "source_extent",

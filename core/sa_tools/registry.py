@@ -38,6 +38,7 @@ from sa_spec.models import (
     Query,
     Reply,
     Strict,
+    StripAdvice,
     SurveyQuery,
     UtmQuery,
     WebQuery,
@@ -234,7 +235,13 @@ COMMANDS: dict[str, Command[Any]] = {
         zh.ADVICE_NAME, zh.ADVICE_DESCRIPTION, recommend, Strict, False, ("points",), (1,)
     ),
     "crs.suggest": Command(
-        "三度带建议", "按全部点位和适用范围给出候选中央经线。", suggest, Strict, False, ("points",), (1,)
+        zh.STRIP_ADVICE_TITLE,
+        zh.STRIP_ADVICE_DESCRIPTION,
+        suggest,
+        StripAdvice,
+        False,
+        ("points",),
+        (1,),
     ),
     "crs.utm_suggest": Command(
         "UTM 分带建议",

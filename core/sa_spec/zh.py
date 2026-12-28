@@ -61,17 +61,24 @@ ASK_MERIDIAN = (
 ASK_BAND_EDGE = (
     "点位接近带界、跨带或超出登记范围，无法确定同一个三度带。请核对后告诉我中央经线，或改用经纬度。"
 )
-ASK_CRS = "需要经纬度，还是以米为单位的三度带坐标？"
+ASK_CRS = "需要经纬度还是三度带坐标？也可以直接说“换带到六度带”或指定 EPSG 编号。"
 CRS_CHOICES = ["CGCS2000 经纬度", "CGCS2000 三度带"]
 BAND_OPTION = "中央经线 {meridian}°"
 CUSTOM_TITLE = "自定义三度带坐标"
 CUSTOM_DESCRIPTION = "按指定中央经线和东、北加常数投影 CGCS2000 点表，保留 WKT2 定义。"
 CUSTOM_ANSWER = "已转换 {count} 个点，中央经线 {central}°，东加常数 {false_east} 米，北加常数 {false_north} 米。最大往返差 {error:.4f} 毫米。"
 CUSTOM_PATH = "原始 EPSG:{source}。目标为 CGCS2000 自定义三度带。原点纬度与比例因子沿用 EPSG:4547 的定义，未作抵偿面改正。"
+STRIP_ADVICE_TITLE = "分带建议"
+STRIP_ADVICE_DESCRIPTION = "按全部点位和适用范围给出候选中央经线。默认使用三度带，也可指定六度带。"
+ASK_SIX_CANDIDATE = (
+    "全部点位都在六度带的第 {zone} 带范围内。要用中央经线 {meridian}° 吗？也可以直接告诉我其他中央经线。"
+)
+ASK_SIX_EDGE = (
+    "点位在带界、跨带或超出登记范围，无法确定同一个六度带。请核对后告诉我中央经线，或改用经纬度。"
+)
 SIX_TITLE = "六度带坐标"
 STRIP_DESCRIPTION = "将 CGCS2000 点坐标转换到指定三度带或六度带。未指定带宽时用三度带。"
 SIX_DEFAULT = "未指定带号，按六度带命令默认不加带号。"
-ASK_SIX = "要换到哪个六度带？请提供中央经线或分带号，例如“117 度”或“第 20 带”。"
 PROJECTED_SIX = "已将 {count} 个点转成 CGCS2000 六度带，中央经线 {meridian}°，{prefix}。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
 PROJECTION_TITLE = "三度带坐标"
 CRS_PATH = "从 EPSG:{source} 转到 EPSG:{target}，东坐标在前，北坐标在后，单位为米。"

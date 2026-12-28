@@ -175,6 +175,10 @@ class CustomQuery(Titled):
     false_north: float
 
 
+class StripAdvice(Strict):
+    width: Literal[3, 6] = 3
+
+
 class ProjectionQuery(Titled):
     width: Literal[3, 6] | None = None
     meridian: int = Field(ge=75, le=135, multiple_of=3)

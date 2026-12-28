@@ -17,6 +17,7 @@ from sa_spec.models import (
     ProjectionQuery,
     Reply,
     Strict,
+    StripAdvice,
     UtmQuery,
     WebQuery,
     is_utm,
@@ -80,12 +81,16 @@ def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Repl
     )
 
 
-def suggest(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+def suggest(q: StripAdvice, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, source = _input(files, step)
     coordinates, _error = project_points(layer.code, 4490, source)
     return Reply(
         outcome="unchanged",
-        result={"meridian": candidate(coordinates), "count": len(source), "sourceCrs": layer.code},
+        result={
+            "meridian": candidate(coordinates, width=q.width),
+            "count": len(source),
+            "sourceCrs": layer.code,
+        },
     )
 
 
