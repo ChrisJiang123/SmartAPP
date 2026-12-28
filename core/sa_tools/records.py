@@ -1,0 +1,66 @@
+"""Inspect and clear only the managed conversation tables of an open desktop project."""
+
+import hashlib
+import sqlite3
+from collections.abc import Callable
+from contextlib import closing
+
+from sa_spec.models import Issue, Json, Reply, Strict
+
+from sa_tools.project import ProjectRef, encode
+
+TABLES = ("redo", "actions", "versions", "source_hashes", "inputs", "rasters", "vector_exports", "chats")
+
+
+def snapshot(db: sqlite3.Connection) -> Json:
+    counts = {name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] for name in TABLES}
+    revision = hashlib.sha256(encode(counts).encode())
+    for row in db.execute("SELECT id,touched,head,pending FROM chats ORDER BY id"):
+        revision.update(encode(tuple(row)).encode())
+    return {
+        "revision": revision.hexdigest(),
+        "chats": counts["chats"],
+        "versions": counts["versions"],
+        "datasets": counts["inputs"],
+        "pending": db.execute("SELECT count(*) FROM chats WHERE pending IS NOT NULL").fetchone()[0],
+    }
+
+
+def review(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    try:
+        uri = project.path.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("BEGIN")
+            result = snapshot(db)
+    except (sqlite3.Error, OSError) as exc:
+        raise Issue("integrity") from exc
+    return Reply(outcome="unchanged", result=result)
+
+
+def clear(query: Strict, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    # An untrusted tool argument, attachment or CLI flag cannot authorize this operation.
+    if not project.confirmed_revision:
+        raise Issue("denied")
+    step(0)
+    try:
+        uri = project.path.resolve().as_uri() + "?mode=rw"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA secure_delete=ON")
+            db.execute("PRAGMA temp_store=MEMORY")
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                old = snapshot(db)
+                if old["revision"] != project.confirmed_revision:
+                    raise Issue("records_changed")
+                step(1)
+                for name in TABLES:
+                    db.execute(f"DELETE FROM {name}")
+            # The transaction is committed. A reader can still hold the old WAL open.
+            try:
+                pending = bool(db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0])
+            except sqlite3.Error:
+                pending = True
+    except (sqlite3.Error, OSError) as exc:
+        raise Issue("integrity") from exc
+    return Reply(outcome="changed", result={"cleared": old["chats"], "checkpointPending": pending})

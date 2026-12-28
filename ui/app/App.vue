@@ -133,6 +133,17 @@ async function select(id?:string,index?:number){
     reset();full.value=false;accept(s,true)
   }catch{error.value=t.fail}
 }
+function discardHistory(){
+  // The desktop shell blocks navigation, including reload. Reset the entire session here.
+  window.clearTimeout(timer)
+  state.value=undefined
+  chats.value=[]
+  history.value=[]
+  position.value=-1
+  close()
+  reset()
+  void select()
+}
 async function list(){
   chats.value=await api<Chat[]>('chats')
 }
@@ -255,7 +266,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       </div>
       <div class="settingsFoot">
         <button data-control="settings" :class="{selected:settings}" @click="preferences"><Icon name="settings"/>{{t.settings}}</button>
-        <Preferences v-if="settings" @change="prefs=$event"/>
+        <Preferences v-if="settings" @change="prefs=$event" @cleared="discardHistory"/>
       </div>
     </aside>
   </div>

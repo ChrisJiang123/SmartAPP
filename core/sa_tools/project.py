@@ -54,6 +54,7 @@ def fingerprint(files: list[File]) -> list[Json]:
 class ProjectRef:
     path: Path
     chat: str
+    confirmed_revision: str | None = None
 
     def trace(self, number: int | None) -> list[Json]:
         try:

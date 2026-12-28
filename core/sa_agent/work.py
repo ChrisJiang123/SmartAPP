@@ -1,4 +1,5 @@
 import re
+import secrets
 import threading
 import unicodedata
 from collections.abc import Callable
@@ -107,7 +108,33 @@ class Service:
         self.db = db
         self.jobs: dict[str, Job] = {}
         self.lock = threading.RLock()
+        self._review: tuple[str, str] | None = None
         self.planner: Callable[[str, Json | None, bool], Intent] = parse
+
+    def records(self, ticket: str | None = None) -> Json:
+        with self.lock:
+            prior, self._review = self._review, None
+            if self.jobs:
+                raise Issue("records_busy")
+            revision = None
+            if ticket is not None:
+                if not prior or not secrets.compare_digest(ticket.encode(), prior[0].encode()):
+                    raise Issue("denied")
+                revision = prior[1]
+            reply = execute(
+                "project.clear" if revision else "project.records",
+                {},
+                [],
+                workspace=ProjectRef(self.db.path, "", confirmed_revision=revision),
+            )
+            if reply.error:
+                raise Issue(reply.error)
+            result = reply.result
+            if revision is None:
+                token = secrets.token_hex(32)
+                self._review = (token, result.pop("revision"))
+                result["ticket"] = token
+            return result
 
     def state(self, key: str) -> Json:
         with self.lock:

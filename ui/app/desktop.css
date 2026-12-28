@@ -69,7 +69,7 @@ textarea::placeholder{color:var(--mute)}
 .recent button small{font-size:11px;margin:0 0 0 auto;white-space:nowrap}
 .recent>small{margin:6px 0 0 36px;font-size:12px}
 .settingsFoot{margin-top:auto;display:flex;flex-flow:column-reverse}
-.preferences{padding:8px 8px 12px}
+.preferences{padding:8px 8px 12px;max-height:58vh;overflow:auto}
 .preferences button{width:auto;height:24px;font-size:12px}
 .preferences label{font-size:13px}
 .preview{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;margin:5px 10px 10px 0}

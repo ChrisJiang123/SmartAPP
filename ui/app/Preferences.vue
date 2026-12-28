@@ -2,8 +2,9 @@
 import {ref,onMounted} from 'vue'
 import {api} from './types'
 import {t} from './zh'
+import RecordSettings from './RecordSettings.vue'
 type Prefs={provider:'glm'|'local';policy:'D0'|'local';configured:boolean;writeMode:'ask'|'project'|'full'}
-const emit=defineEmits<{change:[value:Prefs]}>()
+const emit=defineEmits<{change:[value:Prefs];cleared:[]}>()
 const prefs=ref<Prefs>()
 const error=ref(false),saving=ref(false)
 const key=ref('')
@@ -41,6 +42,7 @@ async function save(forget=false){
       <small>{{t.writeHints[prefs.writeMode]}}</small>
       <small v-if="prefs.provider==='glm'">{{prefs.policy==='local'?t.blocked:t.keyHint}}</small>
     </template>
+    <RecordSettings @cleared="emit('cleared')"/>
     <small v-if="error" role="alert">{{t.settingsError}}</small>
   </div>
 </template>

@@ -15,6 +15,10 @@ from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_tools.project import Project
 
 
+class Clearance(Strict):
+    ticket: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class Turn(Strict):
     text: str = Field(min_length=1, max_length=2000)
     files: list[File] = Field(default_factory=list, max_length=MAX_FILES)
@@ -73,6 +77,20 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
     @app.exception_handler(KeyError)
     async def missing(_: Request, exc: KeyError) -> JSONResponse:
         return JSONResponse({}, status_code=404)
+
+    @app.post("/api/records/review")
+    def review_records() -> Json:
+        try:
+            return service.records()
+        except Issue as exc:
+            raise HTTPException(409) from exc
+
+    @app.post("/api/records/clear")
+    def clear_records(request: Clearance) -> Json:
+        try:
+            return service.records(request.ticket)
+        except Issue as exc:
+            raise HTTPException(409) from exc
 
     @app.get("/api/chats")
     def chats() -> list[Json]:

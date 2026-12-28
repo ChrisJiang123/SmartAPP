@@ -36,6 +36,7 @@ from sa_spec.models import (
 )
 
 from sa_tools.project import ProjectRef
+from sa_tools.records import clear, review
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,26 @@ COMMANDS: dict[str, Command[Any]] = {
         False,
         ("raster",),
         (1,),
+    ),
+    "project.records": Command(
+        "核对本机记录",
+        "统计当前项目的对话、版本和导入批次。",
+        None,
+        Strict,
+        False,
+        ("project",),
+        (0,),
+        review,
+    ),
+    "project.clear": Command(
+        "清除本机记录",
+        "仅在本机设置中核对并授权后，清除当前项目的对话和各版数据。",
+        None,
+        Strict,
+        True,
+        ("project",),
+        (0,),
+        clear,
     ),
     "project.lineage": Command(
         "成果来源",
@@ -180,7 +201,7 @@ def describe(command: str) -> Json:
         "schema": item.model.model_json_schema(),
         "inputs": list(item.inputs),
         "inputCounts": list(item.counts),
-        "outputs": ["map", "table"] if item.modifies else ["report"],
+        "outputs": ["map", "table"] if item.modifies and not item.project_handler else ["report"],
         "modifies": item.modifies,
         "deterministic": True,
         "resources": "O(versions + input bytes)"
