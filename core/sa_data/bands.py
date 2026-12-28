@@ -110,11 +110,16 @@ def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
 
 
 def band_report(
-    q: BandQuery, page: tif.TiffPage, step: Callable[[int], None], mask: tif.TiffPage | None
+    q: BandQuery,
+    page: tif.TiffPage,
+    step: Callable[[int], None],
+    mask: tif.TiffPage | None,
+    *,
+    inspection: bool = False,
 ) -> Json:
     if (
-        page.axes not in ("SYX", "YXS")
-        or page.samplesperpixel < 2
+        page.axes not in (("SYX", "YXS", "YX") if inspection else ("SYX", "YXS"))
+        or page.samplesperpixel < (1 if inspection else 2)
         or page.dtype is None
         or page.dtype.kind not in "uif"
     ):
@@ -144,7 +149,7 @@ def band_report(
         ):
             raise Issue("band_disagreement")
         origin = "user"
-    stats = None if selected else statistics(page, mask)
+    stats = statistics(page, mask) if inspection or not selected else None
     step(2)
     layers = [
         {
@@ -157,7 +162,7 @@ def band_report(
     ]
     return {
         "namedPair": q.named_pair,
-        "canChoose": info.missing and not selected,
+        "canChoose": page.samplesperpixel > 1 and info.missing and not selected,
         "selected": selected,
         "origin": origin,
         "layers": layers,

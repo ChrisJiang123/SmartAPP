@@ -60,6 +60,13 @@ NDVI_DEFAULT = "影像缺少部分定标信息，已按缺省缩放 1、偏移 0
 NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射率。"
 NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，请复核定标。"
 NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
+INSPECT_STEPS = ["读取图层和空间参考", "检查坐标、几何与属性"]
+RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
+RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
+RASTER_GRID = "EPSG:{crs}，像元大小 {dx:g} × {dy:g} 米。"
+RASTER_BOUNDS = "投影范围（西、南、东、北）为 {bounds} 米。"
+RASTER_MISSING = "各层合计排除 {n} 个无效样本，已计入掩膜、空值及非有限值。"
+RASTER_EMPTY = "第 {layers} 层无有效像元。"
 BAND_STEPS = ["读取影像", "核对波段标签", "整理波段信息"]
 BAND_REVIEW = "{reason}请复核产品说明及波段标签后重新拖入影像。"
 BAND_ASK = "{reason}红光和近红外分别在第几层？请按产品说明回答。"
@@ -96,6 +103,7 @@ ERRORS = {
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
+    "raster_empty": "有波段没有有效像元，请核对掩膜和空值设置。",
     "grid": "需要具有有效投影坐标、北向上且无旋转的单景 GeoTIFF，请核对投影编号和影像范围。",
     "grid_size": "当前仅支持最多 32 个波段、单边不超过 16384 且总像元数不超过 16777216 的影像。",
     "calibration": "波段缩放、偏移或单位无法用于一致的定标，请核对影像。",

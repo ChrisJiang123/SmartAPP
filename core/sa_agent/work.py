@@ -117,6 +117,10 @@ class Service:
                     if job.plan and job.plan.action == "survey"
                     else zh.NDVI_STEPS
                     if job.plan and job.plan.action == "ndvi"
+                    else zh.INSPECT_STEPS
+                    if job.plan and job.plan.action == "check"
+                    else zh.RASTER_STEPS
+                    if job.plan and job.plan.action == "raster_check"
                     else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
                     else zh.LINEAGE_STEPS
@@ -240,10 +244,7 @@ class Service:
                     step(3)
                     entry.update(answer=answer, steps=job.steps, notices=report.notices + report.losses)
                     opts.update(files=job.files, output=out, command="rs.ndvi")
-            elif plan.action == "bands" or (
-                plan.action == "check"
-                and any(f.name.lower().endswith((".tif", ".tiff")) for f in job.files)
-            ):
+            elif plan.action == "bands":
                 job.plan = Intent("bands", plan.query)
                 images = job.files
                 if not images and state["pending"]:
@@ -329,11 +330,19 @@ class Service:
                     if not dataset:
                         raise Issue("missing")
                     inputs, _ = self.db.files(dataset)
+                if any(f.name.lower().endswith((".tif", ".tiff")) for f in inputs):
+                    job.plan = Intent("raster_check", {})
                 report = command("data.check", {}, inputs)
                 issues = report.result["issues"]
                 layers = report.result["layers"]
                 count = sum(l.get("count", 0) for l in layers)
-                if issues:
+                if "bands" in report.result:
+                    entry["bands"] = report.result["bands"]
+                    answer = report.result["summary"]
+                elif issues:
+                    details = [l["detail"] for l in layers if "detail" in l]
+                    if details:
+                        entry["problems"] = details
                     answer = zh.PROBLEMS.format(count=len(issues)) + zh.ERRORS[issues[0]]
                 else:
                     answer = zh.INSPECTED.format(layers=len(layers), count=count)

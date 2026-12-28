@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import ValidationError
 from sa_data.bands import inspect_bands
 from sa_data.csv_points import CsvChoice, RowErrors, convert
-from sa_data.inspect import inspect
+from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
 from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
@@ -91,7 +91,13 @@ COMMANDS: dict[str, Command[Any]] = {
         lineage,
     ),
     "data.check": Command(
-        "数据检查", "检查图层的坐标、字段和几何。", inspect, Strict, False, ("vector",), (1, 2)
+        "数据检查",
+        "检查图层坐标、字段、几何或单景 TIFF 网格与像元。",
+        inspect,
+        Strict,
+        False,
+        ("vector", "raster"),
+        (1, 2),
     ),
     "crs.geographic": Command(
         "经纬度反算",
@@ -183,6 +189,8 @@ def execute(
         if command in {"rs.bands", "rs.ndvi", "survey.fit"}:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
+            if command == "data.check":
+                return inspect_raster(files, step)
             raise Issue("raster")
         inputs, notes = normalize(files)
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]

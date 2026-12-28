@@ -1,5 +1,6 @@
 """Non-mutating checks shared with the spatial commands."""
 
+import hashlib
 import json
 from collections.abc import Callable
 
@@ -7,10 +8,47 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
 from sa_crs.plane import to_geo
 from sa_spec import zh
-from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply, Strict
+from sa_spec.models import BandQuery, CoordinateIssue, File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
+from sa_data.bands import band_report, open_scene
+from sa_data.ndvi import grid
 from sa_data.parcels import check_source, overlaps, parse
+
+
+def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
+    step(0)
+    issues: list[str] = []
+    notes: list[str] = []
+    with open_scene(files) as (raw, page, mask):
+        report = band_report(BandQuery(), page, step, mask, inspection=True)
+        report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
+        w, h, count = page.imagewidth, page.imagelength, page.samplesperpixel
+        info: Json = {"name": files[0].name, "count": count, "kinds": ["TIFF"], "issues": issues}
+        summary = zh.RASTER_SIZE.format(count=count, width=w, height=h)
+        try:
+            frame = grid(page)
+        except Issue as exc:
+            issues.append(str(exc))
+            summary += zh.ERRORS[str(exc)]
+        else:
+            info.update(crs=frame.code, bounds=frame.extent, cellSize=[frame.dx, frame.dy])
+            summary += zh.RASTER_GRID.format(crs=frame.code, dx=frame.dx, dy=frame.dy)
+            notes.append(zh.RASTER_BOUNDS.format(bounds=", ".join(f"{x:.12g}" for x in frame.extent)))
+        valid = [row["stats"]["valid"] for row in report["layers"]]
+        missing = w * h * count - sum(valid)
+        info["invalidSamples"] = missing
+        if missing:
+            notes.append(zh.RASTER_MISSING.format(n=missing))
+        if 0 in valid:
+            issues.append("raster_empty")
+            empty = "、".join(str(i) for i, n in enumerate(valid, 1) if n == 0)
+            summary += zh.RASTER_EMPTY.format(layers=empty)
+    return Reply(
+        outcome="unchanged",
+        result={"layers": [info], "issues": issues, "bands": report, "summary": summary},
+        notices=notes,
+    )
 
 
 def examine(file: File) -> Json:
@@ -43,7 +81,9 @@ def examine(file: File) -> Json:
             issues.append("overlap")
         check_source(layer)
     except CoordinateIssue as exc:
-        issues.extend(["crs", str(exc)])
+        issues.append(str(exc))
+        if all(item.geom_type in ("Point", "MultiPoint") for item in layer.items):
+            issues.append("crs")
         report["detail"] = exc.notice
     except Issue as exc:
         issues.append(str(exc))
