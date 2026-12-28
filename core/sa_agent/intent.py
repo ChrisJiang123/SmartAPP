@@ -1,0 +1,79 @@
+import re
+import unicodedata
+from dataclasses import dataclass
+
+from sa_spec import zh
+from sa_spec.models import Issue, Json
+
+from sa_agent.distance import normalize
+
+
+@dataclass(frozen=True)
+class Intent:
+    action: str
+    query: Json
+    example: bool = False
+    defaulted: bool = False
+
+
+def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
+    clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
+    raw = re.sub(r"\s+", "", clean).lower()
+    if re.fullmatch("撤回|撤销|退回去|退回|回到上一版|退回上一版|上一版|不对,?退回去", raw):
+        return Intent("undo", {})
+    sample = bool(re.search("示例|样例|演示数据", raw))
+    if sample and has_files:
+        raise Issue("scope")
+    old = {} if sample or has_files else (previous or {})
+    title = re.fullmatch(
+        r"(?:把|将)?(?:刚才那张图的?|这张图的?|地图的?|图的?)?(?:标题|图名|名字|名称)\s*(?:改成|设为|换成|改为|叫|改叫|改一下为)\s*(.+)",
+        clean,
+    )
+    if title:
+        if not old:
+            raise Issue("missing")
+        return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    if re.search(
+        "不要|不算|以外|之外|超过|不少于|以北|以南|北边|南边|面积大|面积小|公顷|删除|删掉|标题|平方|以[上下]|[-−负]|[0-9]e[+0-9]",
+        raw,
+    ):
+        raise Issue("scope")
+    try:
+        normalized = normalize(raw)
+    except ValueError as exc:
+        raise Issue("number") from exc
+    numbers = re.findall(r"\d+(?:\.\d+)?米", normalized)
+    if len(numbers) > 1 or re.search(r"[\d.]", re.sub(r"\d+(?:\.\d+)?米", "", normalized)):
+        raise Issue("number")
+    sides = [
+        side
+        for key, side in (("东", "east"), ("西", "west"), ("全部|所有|两边|不限", "all"))
+        if re.search(key, raw)
+    ]
+    if len(sides) > 1:
+        raise Issue("scope")
+    if not (numbers or sides or sample or re.search(r"水源|河流|河边|地块|附近|你定", raw)):
+        raise Issue("unknown")
+    # Never execute a partially understood filter or a second, unparsed action.
+    residual = re.sub(
+        r"\d+(?:\.\d+)?米|请|帮我|找出|查找|看看|查询|查一下|哪些|有|地块|田块|水源|河流|河边|水井|周边|周围|附近|离|距|距离|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",
+        "",
+        normalized,
+    )
+    if residual:
+        raise Issue("unknown")
+    default = not numbers and (sample or "你定" in raw)
+    if not (numbers or default or old):
+        return Intent("ask", {})
+    radius = float(numbers[0][:-1]) if numbers else 500 if default else old["radius"]
+    return Intent(
+        "query",
+        {
+            "radius": radius,
+            "side": sides[0] if sides else old.get("side", "all"),
+            "title": old.get("title", zh.TITLE),
+            "unit": "m",
+        },
+        sample,
+        default,
+    )

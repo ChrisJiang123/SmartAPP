@@ -1,0 +1,151 @@
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from sa_spec import zh
+from sa_spec.models import File, Issue, Json, Query
+from sa_tools.project import Project
+from sa_tools.registry import execute, sample_files
+
+from sa_agent.intent import Intent, parse
+
+
+class Cancelled(Exception):
+    pass
+
+
+@dataclass
+class Job:
+    text: str
+    files: list[File]
+    words: list[str]
+    steps: list[str] = field(default_factory=list)
+    stopped: threading.Event = field(default_factory=threading.Event)
+    plan: Intent | None = None
+
+
+class Service:
+    def __init__(self, db: Project) -> None:
+        self.db = db
+        self.jobs: dict[str, Job] = {}
+        self.lock = threading.RLock()
+        self.planner: Callable[[str, Json | None, bool], Intent] = parse
+
+    def state(self, key: str) -> Json:
+        with self.lock:
+            job = self.jobs.get(key)
+            result = self.db.read(key)
+            result["busy"] = {"words": job.words, "steps": job.steps} if job else None
+            return result
+
+    def stop(self, key: str) -> None:
+        with self.lock:
+            job = self.jobs.pop(key, None)
+            if job:
+                job.stopped.set()
+                self.db.save(key, {"user": "\n".join(job.words), "answer": zh.ERRORS["stopped"]})
+
+    def submit(self, key: str, text: str, files: list[File]) -> None:
+        with self.lock:
+            state = self.db.read(key)
+            prior = self.jobs.get(key)
+            job = Job(text, files, [text])
+            if prior:
+                prior.stopped.set()
+                job.words = [*prior.words, text]
+                if not files:
+                    job.files = prior.files
+                    job.text = "，".join(job.words)
+            self.jobs[key] = job
+            threading.Thread(target=self._run, args=(key, job, state), daemon=True).start()
+
+    def _run(self, key: str, job: Job, state: Json) -> None:
+        def step(i: int) -> None:
+            with self.lock:
+                if job.stopped.is_set():
+                    raise Cancelled
+                job.steps.append(zh.STEPS[i])
+
+        entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
+        opts: Json = {}
+        current = state["current"]
+        try:
+            previous = current["query"] if current and not state["pending"] else None
+            plan = self.planner(job.words[0], previous, bool(job.files))
+            for extra in job.words[1:]:
+                updated = self.planner(extra, plan.query or previous, False)
+                plan = Intent(
+                    updated.action, updated.query, plan.example or updated.example, updated.defaulted
+                )
+            job.plan = plan
+            if plan.action == "undo":
+                if not current or not current["parent"]:
+                    raise Issue("undo")
+                entry["answer"] = zh.RESTORED.format(version=current["parent"])
+                opts["undo"] = True
+            elif plan.action == "ask":
+                if not job.files and not state["pending"]:
+                    raise Issue("missing")
+                entry.update(answer=zh.ERRORS["need"], options=zh.ASK_OPTIONS)
+                opts.update(files=job.files, pending=True)
+            else:
+                source = job.files
+                demo = plan.example
+                if demo:
+                    source = sample_files()
+                files = source
+                if not files:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    files, demo = self.db.files(dataset)
+                if plan.action == "rename":
+                    if (
+                        len(plan.query["title"]) > 64
+                        or not plan.query["title"].strip()
+                        or not plan.query["title"].isprintable()
+                    ):
+                        raise Issue("unknown")
+                    out = {k: v for k, v in current.items() if k not in ("version", "parent", "dataset")}
+                    out["query"] = Query.model_validate(plan.query).model_dump()
+                    entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
+                else:
+                    response = execute("gis.near", plan.query, files, step)
+                    if response.error:
+                        raise Issue(response.error)
+                    out = response.result
+                    notices = response.notices
+                    if plan.defaulted:
+                        notices.insert(0, zh.DEFAULT_DISTANCE)
+                    out.update(notices=notices, losses=response.losses, demo=demo)
+                    mu = (
+                        f"{out['mu']:,.2f}" if out["mu"] >= 0.01 or not out["mu"] else f"{out['mu']:.6g}"
+                    )
+                    answer = zh.ANSWER.format(
+                        radius=plan.query["radius"],
+                        side=zh.SIDES[plan.query["side"]],
+                        count=out["count"],
+                        mu=mu,
+                    )
+                    if zh.ASSUMPTION in notices:
+                        answer += zh.ASSUMPTION
+                    if plan.query["side"] != "all":
+                        answer += zh.SIDE_NOTE
+                    entry["answer"] = answer
+                step(3)
+                entry.update(steps=job.steps, notices=out["notices"])
+                opts.update(files=source, output=out, demo=demo)
+        except Cancelled:
+            return
+        except Issue as exc:
+            entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if str(exc) in {"number", "params", "unknown", "scope", "missing"}:
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+        except Exception:  # noqa: BLE001 -- isolate backend faults without exposing raw file contents
+            entry["answer"] = zh.ERRORS["failed"]
+        with self.lock:
+            if self.jobs.get(key) is job:
+                try:
+                    self.db.save(key, entry, **opts)
+                finally:
+                    self.jobs.pop(key, None)
