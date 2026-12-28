@@ -29,7 +29,10 @@ def run(args: argparse.Namespace) -> Json:
         if project_job
         else 2
         if args.sample
-        else sum(p.suffix.lower() in (".shp", ".geojson", ".json", ".csv") for p in args.input)
+        else sum(
+            p.suffix.lower() in (".shp", ".geojson", ".json", ".csv", ".tif", ".tiff")
+            for p in args.input
+        )
     )
     if count not in COMMANDS[args.command].counts:
         raise Issue("files")
@@ -57,7 +60,7 @@ def run(args: argparse.Namespace) -> Json:
                     )
                 )
                 continue
-            if path.suffix.lower() in SUFFIXES:
+            if path.suffix.lower() in SUFFIXES or path.suffix.lower() in (".tif", ".tiff"):
                 files.append(
                     File(
                         name=path.name,

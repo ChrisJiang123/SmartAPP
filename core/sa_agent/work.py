@@ -98,7 +98,9 @@ class Service:
                 if job.stopped.is_set():
                     raise Cancelled
                 steps = (
-                    zh.LINEAGE_STEPS
+                    zh.BAND_STEPS
+                    if job.plan and job.plan.action == "bands"
+                    else zh.LINEAGE_STEPS
                     if job.plan and job.plan.action == "lineage"
                     else zh.PROJECT_STEPS
                     if job.plan and job.plan.action in ("project", "geographic", "ask_meridian")
@@ -165,7 +167,28 @@ class Service:
                     plan.defaulted,
                 )
             job.plan = plan
-            if plan.action == "lineage":
+            if plan.action == "bands" or (
+                plan.action == "check"
+                and any(f.name.lower().endswith((".tif", ".tiff")) for f in job.files)
+            ):
+                job.plan = Intent("bands", plan.query)
+                images = job.files
+                if not images and state["pending"]:
+                    images, _ = self.db.files(state["pending"])
+                report = command("rs.bands", plan.query, images)
+                details = report.result
+                answer = (
+                    (zh.BAND_CODES if details["namedPair"] else zh.BAND_RESULT).format(
+                        **details["selected"], origin=zh.BAND_ORIGINS[details["origin"]]
+                    )
+                    if details["selected"]
+                    else (zh.BAND_ASK if details["canChoose"] else zh.BAND_REVIEW).format(
+                        reason=details["reason"]
+                    )
+                )
+                entry.update(answer=answer, bands=details, steps=job.steps, notices=report.notices)
+                opts.update(files=job.files, pending=True)
+            elif plan.action == "lineage":
                 if state["pending"]:
                     opts["pending"] = True
                     for field_name in (
@@ -408,6 +431,9 @@ class Service:
                 "scope",
                 "target_code",
                 "target_conflict",
+                "band_same",
+                "band_range",
+                "band_disagreement",
                 "missing",
                 "band",
                 "prefix",

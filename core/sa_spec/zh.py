@@ -44,8 +44,24 @@ CSV_ISSUES = {
 }
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
 LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作。已核对项目内保存的原始数据。"
-LINEAGE_STEPS = ["读取版本记录","核对原始数据","整理成果来源"]
+LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
+BAND_STEPS = ["读取影像", "核对波段标签", "整理波段信息"]
+BAND_REVIEW = "{reason}请复核产品说明及波段标签后重新拖入影像。"
+BAND_ASK = "{reason}红光和近红外分别在第几层？请按产品说明回答。"
+BAND_CODES = "B04 在第 {red_band} 层，B08 在第 {nir_band} 层。依据为{origin}。"
+BAND_RESULT = "红光在第 {red_band} 层，近红外在第 {nir_band} 层。依据为{origin}。"
+BAND_ORIGINS = {
+    "labels": "文件内的波段标签",
+    "user": "你提供的层号",
+    "wavelength": "文件内 Sentinel-2A 的中心波长和标签",
+}
+BAND_STATS = "统计使用原始像元值，排除无效值和文件声明的空值，未进行定标。"
 ERRORS = {
+    "raster": "请添加一份二维多波段 TIFF 影像，检查文件、内嵌标签及压缩格式。",
+    "raster_block": "影像单块解压体积过大，请按较小的瓦片重新导出。",
+    "band_same": "红光和近红外必须使用不同的层。",
+    "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
+    "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",
     "duplicate_file": "点表文件名重复，无法区分各自的坐标信息。请分别命名后重新拖入。",
@@ -113,3 +129,19 @@ RENAMED = "图名已改成“{title}”。"
 RESTORED = "已回到第 {version} 版。"
 ASK_OPTIONS = ["500 米", "800 米", "你定"]
 DEFAULT_DISTANCE = "按示例距离 500 米计算。"
+WAVELENGTH_INVALID = "第 {layer} 层的中心波长无效，请核对 eo:bands 中以微米表示的数值。"
+WAVELENGTH_CONFLICT = "第 {layer} 层的中心波长与波段标注或 Sentinel-2A 波段表不符。"
+BAND_ROLES = {"red_band": "红光", "nir_band": "近红外"}
+BAND_VERSIONS = "内嵌 eo:bands 有多个不同版本。"
+BAND_ENTRY_INVALID = "内嵌 eo:bands 损坏或层数不符。"
+BAND_NAME_INVALID = "内嵌 eo:bands 的名称格式有误。"
+BAND_CONFLICT = "第 {layer} 层有相互冲突的标签。"
+BAND_NAMED_CONFLICT = "第 {layer} 层的名称和光谱用途与需求冲突。"
+BAND_SENSOR_CONFLICT = "第 {layer} 层的名称和光谱用途与 Sentinel-2A 波段表不符。"
+BAND_UNCLEAR = "第 {layer} 层有无法完整核对的波段标签，未自动选层。"
+BAND_OTHER = "第 {layer} 层还标有其他波段用途。"
+BAND_DUPLICATE = "多个波段标注为{role}，无法唯一定位。"
+BAND_MISSING = "缺少可识别的{name}标签。"
+BAND_DISAGREEMENT = (
+    "用途与文件标签不一致。标签显示红光第 {red_band} 层、近红外第 {nir_band} 层，请先复核产品说明。"
+)

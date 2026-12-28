@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
+from sa_data.bands import inspect_bands
 from sa_data.csv_points import CsvChoice, RowErrors, convert
 from sa_data.inspect import inspect
 from sa_data.parcels import buffer, nearby
@@ -10,6 +11,7 @@ from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_spec.models import (
+    BandQuery,
     File,
     GeographicQuery,
     Issue,
@@ -45,6 +47,15 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "rs.bands": Command(
+        "影像波段识别",
+        "识别红光和近红外对应的实际层号，缺少依据时提供像元统计。",
+        inspect_bands,
+        BandQuery,
+        False,
+        ("raster",),
+        (1,),
+    ),
     "project.lineage": Command(
         "成果来源",
         "核对项目输入，按版本追溯操作、参数和来源。",
@@ -136,6 +147,10 @@ def execute(
             return item_spec.project_handler(query, workspace, step)
         if item_spec.handler is None or workspace is not None:
             raise Issue("project_scope")
+        if command == "rs.bands":
+            return item_spec.handler(query, files, step)
+        if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
+            raise Issue("raster")
         inputs, notes = normalize(files)
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
         if len(set(tables)) != len(tables):

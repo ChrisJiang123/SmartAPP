@@ -1,9 +1,10 @@
 [project]
 name = "smartapp"
-version = "0.0.9"
+version = "0.0.10"
 requires-python = ">=3.12,<3.13"
 dependencies = [
- "fastapi", "uvicorn", "httpx", "pydantic>=2", "shapely>=2", "pyproj", "pyshp>=3", "mcp>=2"
+ "fastapi", "uvicorn", "httpx", "pydantic>=2", "shapely>=2", "pyproj", "pyshp>=3", "mcp>=2",
+ "numpy", "tifffile==2026.12.12"
 ]
 
 [dependency-groups]

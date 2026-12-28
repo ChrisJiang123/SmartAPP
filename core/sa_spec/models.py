@@ -17,6 +17,12 @@ class File(Strict):
     xy_order: Literal["EN", "NE"] | None = None
 
 
+class BandQuery(Strict):
+    named_pair: bool = False
+    red_band: int | None = Field(default=None, gt=0)
+    nir_band: int | None = Field(default=None, gt=0)
+
+
 class LineageQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
 

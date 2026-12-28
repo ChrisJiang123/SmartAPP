@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+import type {BandReport} from './types'
+import {t} from './zh'
+const props=defineProps<{report:BandReport}>()
+const hasWavelength=computed(()=>props.report.layers.some(b=>b.centerUm))
+function format(n:number|null){return n===null?'—':String(Number(n.toPrecision(8)))}
+</script>
+<template>
+  <section class="bands" :aria-label="t.bandInfo">
+    <header><strong>{{report.name}}</strong> · {{report.width}} × {{report.height}}</header>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>{{t.layer}}</th><th>{{t.tag}}</th>
+          <th v-if="hasWavelength">{{t.center}}</th>
+          <th v-if="report.origin">{{report.namedPair?t.bandCode:t.role}}</th>
+          <template v-else><th>{{t.valid}}</th><th>{{t.min}}</th><th>{{t.max}}</th><th>{{t.mean}}</th></template>
+        </tr></thead>
+        <tbody><tr v-for="band in report.layers" :key="band.index">
+          <td>{{band.index}}</td><td>{{band.names.join(' / ')||'—'}}</td>
+          <td v-if="hasWavelength">{{band.centerUm||'—'}}</td>
+          <td v-if="report.origin">{{band.index===report.selected.red_band?(report.namedPair?'B04':t.red):band.index===report.selected.nir_band?(report.namedPair?'B08':t.nir):'—'}}</td>
+          <template v-else-if="band.stats">
+            <td>{{band.stats.valid}}</td><td>{{format(band.stats.min)}}</td><td>{{format(band.stats.max)}}</td><td>{{format(band.stats.mean)}}</td>
+          </template>
+        </tr></tbody>
+      </table>
+    </div>
+    <small v-if="!report.origin">{{t.raw}}</small>
+  </section>
+</template>
+<style scoped>
+.bands{margin:12px 0 20px;font-size:13px}
+header,small{color:var(--mute);display:block;overflow-wrap:anywhere}
+header strong{font-weight:500;color:var(--ink)}
+small{margin-top:8px}
+th,td{white-space:nowrap;padding:6px 8px}
+td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal;min-width:65px;overflow-wrap:anywhere}
+</style>

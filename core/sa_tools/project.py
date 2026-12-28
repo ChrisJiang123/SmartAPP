@@ -21,7 +21,16 @@ def fingerprint(files: list[File]) -> list[Json]:
     sources = []
     for file in files:
         data = file.content.encode("utf-8")
-        if Path(file.name).suffix.lower() in {".shp", ".dbf", ".shx", ".prj", ".cpg", ".csv"}:
+        if Path(file.name).suffix.lower() in {
+            ".shp",
+            ".dbf",
+            ".shx",
+            ".prj",
+            ".cpg",
+            ".csv",
+            ".tif",
+            ".tiff",
+        }:
             try:
                 data = base64.b64decode(data, validate=True)
             except ValueError as exc:

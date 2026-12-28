@@ -1,0 +1,199 @@
+"""Identify red and NIR from an in-memory, single-image multisample TIFF."""
+
+import base64
+import hashlib
+import html
+import math
+from collections.abc import Callable
+from io import BytesIO
+from struct import error as StructError
+from xml.etree import ElementTree as ET
+
+import numpy as np
+import tifffile as tif
+from sa_spec import zh
+from sa_spec.models import BandQuery, File, Issue, Json, Reply
+
+from sa_data import band_labels
+
+# The block limit is from the archived GeoTIFF input checker, not a radiometric threshold.
+MAX_BLOCK = 64 * 1024**2
+
+
+def metadata(page: tif.TiffPage, named: bool) -> band_labels.BandMapping:
+    names: list[list[str]] = [[] for _ in range(page.samplesperpixel)]
+    tags: dict[str, str] = {}
+    eo = None
+    if 42112 in page.tags:
+        xml = page.tags[42112].value
+        if not isinstance(xml, str) or "<!" in xml or page.tags.get(42112, index=1) is not None:
+            raise Issue("raster")
+        root = ET.fromstring(xml)
+        if root.tag != "GDALMetadata":
+            raise Issue("raster")
+        for tag in root.findall("Item"):
+            key = tag.attrib["name"].casefold()
+            value = tag.text or ""
+            # GDAL writes the quotes of embedded JSON as escaped entities inside XML.
+            if "&quot;" in value and key in {"eo", "eo:bands", "bands"}:
+                value = html.unescape(value)
+            if "sample" in tag.attrib:
+                index = int(tag.attrib["sample"])
+                if not 0 <= index < len(names):
+                    raise Issue("raster")
+                if key in band_labels.TAG_NAMES or tag.get("role") == "description":
+                    names[index].append(value)
+            elif tag.get("domain") == "eo" and key == "bands":
+                if eo is not None and eo != value:
+                    raise Issue("raster")
+                eo = value
+            elif key in {"platform", "eo:bands", "eo"}:
+                if key in tags and tags[key] != value:
+                    raise Issue("raster")
+                tags[key] = value
+    return band_labels.resolve(names, tags, eo, named_pair=named)
+
+
+def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
+    valid_mask = None
+    if mask is not None:
+        if mask.shape != (page.imagelength, page.imagewidth) or mask.dtype != np.dtype(bool):
+            raise Issue("raster")
+        if max(mask.size, math.prod(mask.chunks)) > MAX_BLOCK:
+            raise Issue("raster_block")
+        valid_mask = mask.asarray(maxworkers=1)
+    stats: list[Json] = [
+        {"valid": 0, "min": None, "max": None, "mean": None} for _ in range(page.samplesperpixel)
+    ]
+    sums = [0.0] * page.samplesperpixel
+    missing = page.nodata if 42113 in page.tags else None
+    for data, position, _ in page.segments(maxworkers=1):
+        if data is None:
+            raise Issue("raster")
+        sample, _, y, x, _ = position
+        block = data[0, : page.imagelength - y, : page.imagewidth - x, :]
+        for offset in range(block.shape[-1]):
+            cells = block[:, :, offset]
+            keep = np.isfinite(cells)
+            if valid_mask is not None:
+                keep &= valid_mask[y : y + cells.shape[0], x : x + cells.shape[1]]
+            if missing is not None:
+                keep &= cells != missing
+            values = cells[keep]
+            n = int(values.size)
+            if not n:
+                continue
+            row = stats[sample + offset]
+            low, high = float(values.min()), float(values.max())
+            total = n + row["valid"]
+            with np.errstate(over="ignore", invalid="ignore"):
+                sums[sample + offset] += float(values.sum(dtype=np.float64))
+            combined = sums[sample + offset] / total
+            if not math.isfinite(combined):
+                raise Issue("raster")
+            row.update(
+                valid=total,
+                mean=combined,
+                min=min(low, row["min"]) if row["valid"] else low,
+                max=max(high, row["max"]) if row["valid"] else high,
+            )
+    return stats
+
+
+def _report(
+    q: BandQuery, page: tif.TiffPage, step: Callable[[int], None], mask: tif.TiffPage | None
+) -> Json:
+    if (
+        page.axes not in ("SYX", "YXS")
+        or page.samplesperpixel < 2
+        or page.dtype is None
+        or page.dtype.kind not in "uif"
+    ):
+        raise Issue("raster")
+    w = page.tilewidth if page.is_tiled else page.imagewidth
+    h = page.tilelength if page.is_tiled else min(page.rowsperstrip, page.imagelength)
+    if w * h * page.samplesperpixel * page.dtype.itemsize > MAX_BLOCK:
+        raise Issue("raster_block")
+    step(1)
+    info = metadata(page, q.named_pair)
+    selected = info.suggested
+    origin = None
+    if selected:
+        origin = "wavelength" if any(i in info.centers_um for i in selected.values()) else "labels"
+    if q.red_band is not None or q.nir_band is not None:
+        if q.red_band is None or q.nir_band is None:
+            raise Issue("params")
+        if q.red_band == q.nir_band:
+            raise Issue("band_same")
+        if max(q.red_band, q.nir_band) > page.samplesperpixel:
+            raise Issue("band_range")
+        if band_labels.mismatch(selected, q.red_band, q.nir_band) or (info.reason and not info.missing):
+            raise Issue("band_disagreement")
+        selected = {"red_band": q.red_band, "nir_band": q.nir_band}
+        if any(selected[role] != i for role, i in info.known.items()) or info.other.intersection(
+            selected.values()
+        ):
+            raise Issue("band_disagreement")
+        origin = "user"
+    stats = None if selected else statistics(page, mask)
+    step(2)
+    layers = [
+        {
+            "index": i,
+            "names": names,
+            "centerUm": str(info.centers_um[i]) if i in info.centers_um else None,
+            "stats": stats[i - 1] if stats else None,
+        }
+        for i, names in enumerate(info.names, 1)
+    ]
+    return {
+        "namedPair": q.named_pair,
+        "canChoose": info.missing and not selected,
+        "selected": selected,
+        "origin": origin,
+        "layers": layers,
+        "reason": info.reason if not selected else "",
+        "width": page.imagewidth,
+        "height": page.imagelength,
+        "method": band_labels.REVIEW_METHOD,
+    }
+
+
+def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) != 1 or not files[0].name.lower().endswith((".tif", ".tiff")):
+        raise Issue("raster")
+    step(0)
+    try:
+        raw = base64.b64decode(files[0].content, validate=True)
+        with tif.TiffFile(BytesIO(raw), _multifile=False) as tiff:
+            if len(tiff.pages) not in (1, 2):
+                raise Issue("raster")
+            mask = None
+            if len(tiff.pages) == 2:
+                second = tiff.pages[1]
+                if not isinstance(second, tif.TiffPage) or not second.is_mask:
+                    raise Issue("raster")
+                mask = second
+            page = tiff.pages[0]
+            if not isinstance(page, tif.TiffPage):
+                raise Issue("raster")
+            report = _report(q, page, step, mask)
+        report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
+        return Reply(
+            result=report, outcome="unchanged", notices=[] if report["selected"] else [zh.BAND_STATS]
+        )
+    except Issue:
+        raise
+    except (
+        ArithmeticError,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        ET.ParseError,
+        RuntimeError,
+        OSError,
+        StructError,
+        AttributeError,
+    ) as exc:
+        raise Issue("raster") from exc

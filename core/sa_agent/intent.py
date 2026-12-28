@@ -34,6 +34,21 @@ def lineage_request(text: str) -> Intent | None:
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:识别|检查|查看|核对|看看)(?:一下)?(?:这份|这张|这景)?(?:影像的?)?(?:波段|红光和近红外)(?:层号)?",
+        raw,
+    ):
+        return Intent("bands", {})
+    if re.fullmatch(
+        r"(?:请|帮我)?(?:识别|查找|核对)?b04(?:、|和|,|与)b08(?:分别)?(?:在第几层|在哪一层|的层号)?", raw
+    ):
+        return Intent("bands", {"named_pair": True})
+    manual = re.fullmatch(
+        r"(?:红光|红光波段)(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段),?近红外(?:波段)?(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段)",
+        raw,
+    )
+    if manual:
+        return Intent("bands", {"red_band": int(manual[1]), "nir_band": int(manual[2])})
     if trace := lineage_request(clean):
         return trace
     if re.fullmatch(

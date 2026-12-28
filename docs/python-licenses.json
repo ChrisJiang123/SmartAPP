@@ -248,6 +248,10 @@
     "license": "MIT",
     "version": "0.10.5"
   },
+  "tifffile": {
+    "license": "BSD-3-Clause",
+    "version": "2026.12.12"
+  },
   "types-pyyaml": {
     "license": "Apache-2.0",
     "version": "6.0.12.20261226"
