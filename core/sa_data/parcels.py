@@ -186,7 +186,7 @@ def project(layers: list[Layer], requested: int | None = None) -> int:
     for layer in layers:
         check_source(layer)
         if layer.code != plane:
-            converter = Transformer.from_crs(layer.code, plane, always_xy=True)
+            converter = Transformer.from_crs(layer.code, plane, always_xy=True, allow_ballpark=False)
             layer.items = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]
             check_layer(plane, layer.items)
         if not all(g.is_valid for g in layer.items):

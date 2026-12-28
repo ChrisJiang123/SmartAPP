@@ -976,6 +976,8 @@ class Service:
                 "utm_band",
                 "utm_datum",
                 "metric_required",
+                "grid_roles",
+                "transform_missing",
                 "source_conflict",
                 "site_conflict",
                 "zonal_metric",

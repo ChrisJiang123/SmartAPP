@@ -3,7 +3,7 @@
 2026-12-29　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.40 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.41 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -25,9 +25,10 @@ T02.01 缓冲区切分和入口检查已到桌面，见 docs/migration/report.md
 0.0.38 地块与缓冲区记录参数来源。replay-flows 另查 120 份成果共 638 项的值、类型、引文和消息序号。
 0.0.39 WGS 84 UTM 点转换支持南北半球，带界不推荐。CSV 对负坐标与文本点号分别处理。
 0.0.40 GeoJSON 与 CSV 编号规则见 test_formats.py。重复字段和错误属性在入口拦截，不回显原始值。
+0.0.41 地块源与计算投影按角色识别，错误补答后保留此前的参数和来源。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 继续补全坐标与输入格式、影像及历史后端对账。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
-0.0.39 已同步远端，Windows CI 52341431003 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.40 已同步远端，Windows CI 52342215650 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

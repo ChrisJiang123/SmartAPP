@@ -2,12 +2,13 @@
 
 import re
 
+from sa_crs.roles import VECTOR_EPSG
 from sa_spec import zh
 from sa_spec.models import Json
 from sa_spec.provenance import verify_origins
 
 from sa_agent.area_units import UNIT_PATTERN, canonical_unit
-from sa_agent.buffer_request import EXPORT, ROLE, SITE
+from sa_agent.buffer_request import EXPORT, SITE
 from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.origins import fragments
 
@@ -33,25 +34,24 @@ def gis_origins(
                     "quote": raw[indices[m.start()] : indices[m.end() - 1] + 1],
                 }
 
-        for code in re.finditer(ROLE, text):
-            role = code[1]
-            number = int(code[2])
-            if params.get("shared_crs") and role in ("同用", "按", None):
+        for code in VECTOR_EPSG.finditer(text):
+            number = int(code["code"])
+            if params.get("shared_crs") and not code["target"] and not code["source"]:
                 remember("source", code, number)
                 remember("epsg", code, number)
                 remember("shared_crs", code, True)
-            elif role in ("目标", "计算"):
+            elif code["target"]:
                 remember("epsg", code, number)
-            elif role in ("源", "输入"):
+            elif code["source"]:
                 remember("source", code, number)
-            elif role is None:
+            elif not code["shared"]:
                 # A bare EPSG reply fills the outstanding role, even when the codes coincide.
                 for key in ("source", "epsg"):
                     if key not in records and params.get(key) == number:
                         remember(key, code, number)
                         break
 
-        without_codes = re.sub(ROLE, lambda m: " " * len(m[0]), text)
+        without_codes = VECTOR_EPSG.sub(lambda m: " " * len(m[0]), text)
         for distance in re.finditer(rf"\d+(?:\.\d+)?万米|{RAW_DISTANCE}", without_codes):
             try:
                 metres = normalize(distance[0])

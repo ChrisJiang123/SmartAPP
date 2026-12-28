@@ -2,14 +2,14 @@
 
 import re
 
-from sa_crs.plane import to_geo
+from sa_crs.plane import require_transform, to_geo
+from sa_crs.roles import VECTOR_EPSG, split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 from sa_agent import area_units
 from sa_agent.distance import RAW_DISTANCE, normalize
 
-ROLE = r"(?:(源|输入|目标|计算|同用|按)(?:投影|坐标系)?)?epsg:?(\d{4,5})(?!\d)"
 DISTANCE = r"\d+(?:\.\d+)?米"
 RADIUS_REVISION = re.compile(
     r"(?:请)?(?:帮我)?(?:再)?(?:(?:把|将)?(?:(?:刚才|当前|上次)的)?(?:缓冲(?:区)?的?)?半径)?"
@@ -34,6 +34,8 @@ def _validate(q: Json) -> tuple[str, Json]:
             raise Issue("metric_required")
         if "source" in q and to_geo(q["source"]) != to_geo(q["epsg"]):
             raise Issue("datum")
+        if "source" in q:
+            require_transform(q["source"], q["epsg"])
     if "source" not in q and "epsg" not in q and "area_unit" in q:
         if "radius" not in q:
             return "ask_grid", q
@@ -64,18 +66,20 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     previous = old.get("bufferRequest")
     if previous:
         q = dict(previous)
-        role = re.fullmatch(ROLE, text)
+        role = VECTOR_EPSG.fullmatch(text)
         if role:
-            if role[1] in ("源", "输入"):
+            if role["source"]:
                 key = "source"
-            elif role[1] in ("计算", "目标"):
+            elif role["target"]:
                 key = "epsg"
-            elif role[1] or ("source" in q) == ("epsg" in q):
-                raise Issue("crs")
+            elif role["shared"] or ("source" in q) == ("epsg" in q):
+                raise Issue("grid_roles")
             else:
                 key = "source" if "source" not in q else "epsg"
-            q[key] = int(role[2])
+            q[key] = int(role["code"])
             return _validate(q)
+        if "epsg" in text and not re.search("缓冲|相交|周边|周围|覆盖面积", text):
+            raise Issue("grid_roles")
         try:
             radius = normalize(text)
         except ValueError as exc:
@@ -96,10 +100,16 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     q = {"title": (site + zh.GRID_TITLE), "unit": "m", "side": "all"}
     if site:
         q["site_label"] = site
-    for m in re.finditer(ROLE, text):
-        label, code = m[1], int(m[2])
-        shared = label in ("同用", "按") or (label is None and code != 3857 and to_geo(code) != code)
-        keys = ("source", "epsg") if shared else ("epsg",) if label in ("计算", "目标") else ("source",)
+    scanned = split_vector(text)
+    if scanned is None:
+        raise Issue("grid_roles")
+    remainder, items = scanned
+    if len(items) > 1 and any(item.role in (None, "shared") for item in items):
+        raise Issue("grid_roles")
+    for item in items:
+        code = item.code
+        shared = item.role == "shared" or (item.role is None and code != 3857 and to_geo(code) != code)
+        keys = ("source", "epsg") if shared else ("epsg",) if item.role == "epsg" else ("source",)
         if len(keys) == 2:
             q["shared_crs"] = True
         for key in keys:
@@ -108,7 +118,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             q[key] = code
     if "source" not in q and "epsg" not in q and ("epsg" in text or not requested_unit):
         raise Issue("crs")
-    rest = re.sub(ROLE, "", text)
+    rest = remainder.replace(" ", "")
     rest, exports = re.subn(EXPORT, "", rest)
     rest, csv = re.subn(r"csv点(?:表|位|坐标)", "", rest)
     if exports > 1 or csv > 1:

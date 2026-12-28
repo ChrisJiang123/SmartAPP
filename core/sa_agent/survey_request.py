@@ -3,6 +3,7 @@
 import re
 
 from sa_crs.plane import to_geo
+from sa_crs.roles import has_alternative, has_competing_code
 from sa_spec.models import Issue, Json
 
 CODE = r"epsg:?([1-9][0-9]{3,4})(?!\d)"
@@ -21,7 +22,14 @@ def survey_request(raw: str) -> Json | None:
         return None
     codes = re.findall(CODE, raw)
     datums = re.findall(DATUM, raw)
-    if len(codes) > 1 or len(datums) > 1:
+    # A height datum's year is not another projection candidate.
+    without_height = re.sub(DATUM, "", raw)
+    if (
+        len(codes) > 1
+        or len(datums) > 1
+        or has_alternative(without_height)
+        or has_competing_code(without_height)
+    ):
         raise Issue("survey_references")
     rest = re.sub(CODE, "", raw)
     rest = re.sub(DATUM, "", rest)

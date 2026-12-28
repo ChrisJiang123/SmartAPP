@@ -1,6 +1,7 @@
 from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
+from pyproj.exceptions import ProjError
 from sa_spec.models import Issue, is_utm
 
 
@@ -10,6 +11,14 @@ def to_geo(code: int) -> int:
     if code in (4326, 3857) or is_utm(code):
         return 4326
     raise Issue("crs")
+
+
+def require_transform(source: int, target: int) -> None:
+    if source != target:
+        try:
+            Transformer.from_crs(source, target, always_xy=True, allow_ballpark=False)
+        except (ProjError, ValueError) as exc:
+            raise Issue("transform_missing") from exc
 
 
 def expected_prefix(code: int) -> int | None:
