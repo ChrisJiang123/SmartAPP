@@ -17,32 +17,19 @@ from sa_spec.models import File, Issue, Json
 
 from sa_tools.project import ProjectRef
 from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
-
-
-def _has_journal(path: Path) -> bool:
-    return any(path.with_name(path.name + suffix).exists() for suffix in ("-wal", "-shm", "-journal"))
+from sa_tools.snapshot import copy_closed, has_journal
 
 
 @contextmanager
 def project_reader(path: Path, chat: str) -> Iterator[ProjectRef]:
     # SQLite may create shared memory and an empty WAL even in read-only mode.
     # A live WAL must stay with its database. Only snapshot a closed project.
-    if not path.is_file() or _has_journal(path):
+    if not path.is_file() or has_journal(path):
         yield ProjectRef(path, chat)
         return
-    before = path.stat()
     with TemporaryDirectory(prefix="smartapp-cli-") as folder:
         clone = Path(folder) / "project.db"
-        copyfile(path, clone)
-        after = path.stat()
-        if (
-            _has_journal(path)
-            or before.st_ino != after.st_ino
-            or before.st_mtime_ns != after.st_mtime_ns
-            or before.st_size != after.st_size
-            or clone.stat().st_size != after.st_size
-        ):
-            raise Issue("integrity")
+        copy_closed(path, clone, copyfile)
         yield ProjectRef(clone, chat)
 
 

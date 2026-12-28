@@ -8,6 +8,7 @@ import time
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from sa_data.csv_points import convert
@@ -15,6 +16,8 @@ from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins
+
+from sa_tools.snapshot import previous_project
 
 
 def encode(value: object) -> str:
@@ -326,17 +329,23 @@ class Project:
         for child in ("data", "deliverables", "agents"):
             (path / child).mkdir(exist_ok=True)
         if not self.path.exists() and legacy is not None and legacy.is_file():
-            # Backup includes committed WAL pages. Keep the previous project intact.
-            temp = path / (uuid4().hex + ".tmp")
-            with (
-                closing(sqlite3.connect(legacy.resolve().as_uri() + "?mode=ro", uri=True)) as old,
-                closing(sqlite3.connect(temp)) as new,
-            ):
-                old.backup(new)
-                if new.execute("PRAGMA quick_check").fetchone()[0] != "ok":
-                    raise Issue("integrity")
-            temp.rename(self.path)
-        with closing(self.connect()) as db, db:
+            # Prepare all schema and data changes in isolation. A failed import
+            # must not prevent the next application start from trying again.
+            with TemporaryDirectory(dir=path, prefix="upgrade-") as scratch:
+                temp = Path(scratch) / "project.db"
+                try:
+                    previous_project(legacy, temp)
+                    self._initialize(temp)
+                except (sqlite3.DatabaseError, TypeError, ValueError, KeyError) as exc:
+                    raise Issue("integrity") from exc
+                temp.rename(self.path)
+        else:
+            self._initialize(self.path)
+
+    @staticmethod
+    def _initialize(path: Path) -> None:
+        with closing(sqlite3.connect(path, timeout=10)) as db, db:
+            db.row_factory = sqlite3.Row
             db.executescript("""
             PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS chats(
