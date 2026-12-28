@@ -6,9 +6,10 @@ defineProps<{rows:HistoryNode[]}>()
 defineEmits<{open:[version:number]; resize:[]}>()
 
 function displayOrigin(key:string, value:string|number|boolean){
+  if(key==='meridian')return value+'°'
   if(typeof value==='boolean')return value?t.yes:t.no
   if(key==='variant'&&Object.hasOwn(t.spatialModels,value))return t.spatialModels[value as keyof typeof t.spatialModels]
-  return ['source','epsg','target_epsg'].includes(key)?'EPSG:'+value:value
+  return ['source','sourceCrs','target','epsg','target_epsg'].includes(key)?'EPSG:'+value:value
 }
 function parameters(node:HistoryNode) {
   const q=node.params

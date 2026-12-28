@@ -28,6 +28,7 @@ from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.origins import complete_origins
+from sa_agent.projection_origins import projection_origins, projection_proof
 from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_origins import survey_origins
@@ -313,6 +314,16 @@ class Service:
                     plan.action == "rename",
                 )
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
+            if plan.action in ("ask_meridian", "project", "geographic", "web"):
+                origins = projection_origins(
+                    plan.query,
+                    job.words,
+                    last,
+                    current if not state["pending"] else None,
+                    [*state["entries"], entry],
+                    job.files,
+                    retrying=retrying,
+                )
             if plan.action == "ask_helmert":
                 if not job.files and not state["pending"]:
                     raise Issue("survey_header")
@@ -502,7 +513,11 @@ class Service:
                     answer = zh.ASK_MERIDIAN.format(meridian=cm, zone=cm // 3)
                     options.insert(0, zh.BAND_OPTION.format(meridian=cm))
                 entry.update(
-                    answer=answer, options=options, askMeridian=True, prefix=plan.query["prefix"]
+                    answer=answer,
+                    options=options,
+                    askMeridian=True,
+                    prefix=plan.query["prefix"],
+                    pendingOrigins=origins,
                 )
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "check":
@@ -594,6 +609,18 @@ class Service:
                         out["origins"] = complete_origins(
                             out, plan.query, origins, current, [*state["entries"], entry]
                         )
+                    if out.get("analysis") == "projection":
+                        params = out["query"] | {"sourceCrs": out["sourceCrs"]}
+                        origins = request_origins(
+                            params,
+                            job.words,
+                            len(state["entries"]) + 1,
+                            current.get("origins", {}),
+                            True,
+                        )
+                        out["origins"] = complete_origins(
+                            out, params, origins, current, [*state["entries"], entry]
+                        )
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action == "survey":
                     origins = survey_origins(
@@ -633,6 +660,7 @@ class Service:
                     )
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
+                    out["origins"] = projection_proof(out, origins, [*state["entries"], entry])
                     if plan.action == "web":
                         entry["answer"] = (
                             zh.WEB_ANSWER.format(
@@ -798,7 +826,10 @@ class Service:
                 and str(exc) in {"unknown", "band", "number", "target_code", "target_conflict"}
             ):
                 entry.update(
-                    askMeridian=True, prefix=last.get("prefix", False), options=last.get("options", [])
+                    askMeridian=True,
+                    prefix=last.get("prefix", False),
+                    options=last.get("options", []),
+                    pendingOrigins=last.get("pendingOrigins", {}),
                 )
             if str(exc) in {
                 "number",

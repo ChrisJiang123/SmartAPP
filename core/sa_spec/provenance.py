@@ -37,6 +37,8 @@ def verify_origins(origins: Json, params: Json, entries: list[Json]) -> None:
 
 def resolved_params(result: Json) -> Json:
     params = dict(result["query"])
+    if result.get("analysis") == "projection":
+        params["sourceCrs"] = result["sourceCrs"]
     if "zonal" in result and params.get("source") is None:
         params["source"] = result["sourceCrs"]
     return params

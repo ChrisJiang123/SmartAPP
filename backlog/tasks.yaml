@@ -269,7 +269,7 @@ tasks:
     - 12 类坐标错误全部拦截
     - 60 种说法准确率 ≥ 97%
     status: doing
-    evidence: [tests/test_projection.py, tests/test_geographic.py, tests/test_point_extents.py, tests/test_crs_phrases.py, tests/test_survey.py, tests/test_helmert.py, tests/test_hull.py, tests/test_survey_origins.py, tests/test_web_crs.py, tests/test_layer_bounds.py, tests/desktop.mjs]
+    evidence: [tests/test_projection.py, tests/test_projection_origins.py, tests/test_geographic.py, tests/test_point_extents.py, tests/test_crs_phrases.py, tests/test_survey.py, tests/test_helmert.py, tests/test_hull.py, tests/test_survey_origins.py, tests/test_web_crs.py, tests/test_layer_bounds.py, tests/desktop.mjs]
   - id: T02.05
     title: 拖入即导入与入口预检
     covers:

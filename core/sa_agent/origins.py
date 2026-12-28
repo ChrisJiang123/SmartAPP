@@ -32,7 +32,7 @@ def complete_origins(
             source, reason = "inferred", zh.ZONAL_PRJ.format(code=value)
         elif key in result.get("bandSources", {}) and result["bandSources"][key] != "user":
             source, reason = "inferred", zh.BAND_ORIGINS[result["bandSources"][key]]
-        elif previous and "origins" not in previous and previous["query"].get(key) == value:
+        elif previous and "origins" not in previous and resolved_params(previous).get(key) == value:
             source, reason = "unknown", zh.ORIGIN_LEGACY
         else:
             raise Issue("integrity")
