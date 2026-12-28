@@ -13,6 +13,7 @@ from sa_data.parcels import buffer, nearby
 from sa_data.projection import project, suggest
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
+from sa_data.summary import summarize
 from sa_data.survey import survey
 from sa_spec.models import (
     MAX_FILES,
@@ -63,7 +64,7 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 COMMANDS: dict[str, Command[Any]] = {
     "survey.helmert": Command(
         "三维公共点拟合",
-        "用显式投影、椭球高和约定模型拟合地心七参数或三平移一尺度，独立检核并检查平面外推。",
+        "用显式投影、椭球高和约定模型拟合地心七参数或三平移一尺度，独立检核并检查平面与地心三维外推。",
         survey,
         HelmertQuery,
         True,
@@ -162,6 +163,15 @@ COMMANDS: dict[str, Command[Any]] = {
         Strict,
         False,
         ("zip", "file"),
+        tuple(range(1, MAX_FILES + 1)),
+    ),
+    "data.summary": Command(
+        "附件摘要",
+        "只读识别图层、影像网格和测量点表，列出坐标范围与待核对信息。",
+        summarize,
+        Strict,
+        False,
+        ("file",),
         tuple(range(1, MAX_FILES + 1)),
     ),
     "data.check": Command(
@@ -272,7 +282,15 @@ def execute(
             reply = execute(command, params, members, step)
             reply.notices.extend(batch.notices)
             return reply
-        if command in {"rs.bands", "rs.ndvi", "rs.change", "rs.zonal", "survey.fit", "survey.helmert"}:
+        if command in {
+            "data.summary",
+            "rs.bands",
+            "rs.ndvi",
+            "rs.change",
+            "rs.zonal",
+            "survey.fit",
+            "survey.helmert",
+        }:
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":

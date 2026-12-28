@@ -54,9 +54,9 @@ export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]}|null}
 export type Upload = {name:string; content:string}
-export async function api<T>(path:string,data?:unknown):Promise<T>{
+export async function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{
   const response=await fetch('/api/'+path,data===undefined?{}:{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   if(!response.ok)throw new Error(String(response.status))
   return response.json()
 }

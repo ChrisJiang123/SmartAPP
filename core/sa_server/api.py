@@ -11,8 +11,10 @@ from pydantic import Field, field_validator
 from sa_agent.work import Service
 from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
+from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_tools.project import Project
+from sa_tools.registry import execute
 from sa_tools.retention import Retention, RetentionChoice
 
 
@@ -20,8 +22,7 @@ class Clearance(Strict):
     ticket: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-class Turn(Strict):
-    text: str = Field(min_length=1, max_length=2000)
+class Attachments(Strict):
     files: list[File] = Field(default_factory=list, max_length=MAX_FILES)
 
     @field_validator("files")
@@ -30,6 +31,10 @@ class Turn(Strict):
         if any(f.archive is not None for f in files):
             raise ValueError
         return files
+
+
+class Turn(Attachments):
+    text: str = Field(min_length=1, max_length=2000)
 
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:
@@ -104,6 +109,15 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
             return service.records(request.ticket)
         except Issue as exc:
             raise HTTPException(409) from exc
+
+    @app.post("/api/attachments/summary")
+    def attachment_summary(batch: Attachments) -> Json:
+        if not batch.files:
+            raise HTTPException(422)
+        report = execute("data.summary", {}, batch.files)
+        if report.error:
+            return {"issues": [report.error], "summary": zh.ERRORS[report.error], "layers": []}
+        return report.result
 
     @app.get("/api/chats")
     def chats() -> list[Json]:

@@ -284,7 +284,7 @@ tasks:
     - 缺陷样例全部检出，干净样例零误报
     - 中文路径、GBK 字段正常
     status: doing
-    evidence: [tests/test_inspect.py, tests/test_shp.py, tests/test_zonal_shp.py, tests/test_csv_points.py, tests/test_raster_check.py, tests/test_archive.py, ui/app/attachments.ts, tests/desktop.mjs]
+    evidence: [tests/test_inspect.py, tests/test_attachment_summary.py, tests/test_shp.py, tests/test_zonal_shp.py, tests/test_csv_points.py, tests/test_raster_check.py, tests/test_archive.py, ui/app/attachments.ts, tests/desktop.mjs]
   - id: T02.06
     title: 波段名识别收尾
     covers:

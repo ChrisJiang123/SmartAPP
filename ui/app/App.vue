@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef} from 'vue'
+import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
@@ -21,6 +21,20 @@ function adapt(){drawer.value=wide.matches;settings.value=false;search.value=fal
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref(false), reading=ref(false)
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
+type AttachmentOverview={summary:string;issues:string[];layers:{name:string;summary:string;issues:string[]}[]}
+const overview=shallowRef<AttachmentOverview>()
+watch(files,async (batch,_previous,onCleanup)=>{
+  overview.value=undefined
+  if(!batch.length)return
+  const controller=new AbortController()
+  onCleanup(()=>controller.abort())
+  try{
+    const data=await api<AttachmentOverview>('attachments/summary',{files:batch},controller.signal)
+    if(files.value===batch)overview.value=data
+  }catch{
+    if(!controller.signal.aborted&&files.value===batch)overview.value={summary:t.summaryFail,issues:['read'],layers:[]}
+  }
+})
 const busy=computed(()=>state.value?.busy)
 const current=computed(()=>state.value?.current)
 const entries=computed(()=>state.value?.entries||[])
@@ -360,6 +374,14 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
         <div class="attachments" v-if="files.length || reading">
           <button v-for="(file,i) in files" :key="i" data-control="attach" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/>{{file.name}}<Icon name="close"/></button>
           <small v-if="reading">{{t.loading}}</small>
+        </div>
+        <div v-if="files.length" class="overview" role="status" aria-live="polite">
+          <template v-if="overview?.layers.length">
+            <p v-for="(item,i) in overview.layers" :key="i" :class="{issue:item.issues.length}">
+              <strong v-if="overview.layers.length>1">{{item.name}} · </strong>{{item.summary}}
+            </p>
+          </template>
+          <p v-else :class="{issue:overview?.issues.length}">{{overview?.summary??t.readOverview}}</p>
         </div>
         <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">

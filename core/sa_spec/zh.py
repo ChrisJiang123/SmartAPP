@@ -149,7 +149,30 @@ SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
 ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
+ATTACHMENT_TYPES = {
+    "tiff": "TIFF",
+    "geojson": "GeoJSON",
+    "csv": "CSV 点表",
+    "shp": "SHP",
+    "survey": "CSV 同名点",
+    "unknown": "未知文件",
+}
+GEOMETRY_NAMES = {
+    "Point": "点",
+    "MultiPoint": "多点",
+    "LineString": "线",
+    "MultiLineString": "多线",
+    "Polygon": "面",
+    "MultiPolygon": "多面",
+}
+ATTACHMENT_RASTER = "{width} × {height}，{count} 个波段，仅检查网格"
+ATTACHMENT_PAIRS = "{controls} 个控制点，{checks} 个检查点，拟合时需说明投影和高程基准"
+ATTACHMENT_VECTOR = "{count} 个{kinds}要素"
+ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
+ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 ERRORS = {
+    "format_unknown": "未识别文件类型，请核对扩展名和格式。",
+    "encoding_choice": "有多种可用编码，发送后请按样例选择。",
     "zip_member": "压缩包含有不支持的文件、空文件、加密项或无法核对的路径。请只打包数据文件，中文文件名用 UTF-8。",
     "zip_invalid": "压缩包无法完整读取，请检查 ZIP 文件是否完好，GeoJSON 请使用 UTF-8。",
     "zip_limit": "每批最多 10 份文件，单个 ZIP 和本批解压内容各限 64 MiB。请分批添加。",

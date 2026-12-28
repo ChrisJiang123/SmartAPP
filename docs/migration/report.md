@@ -39,6 +39,7 @@
 | 平面与三维外推分列 | 0.0.31 首批 | 精确方向测试、三角面穷举、末位差、退化、检核点平面内且三维外。见 tests/test_hull.py 与 [解算对账](helmert.md)。 |
 | 平面与三维解算的参数来源 | 0.0.32 首批 | tests/test_survey_origins.py 验证拒绝的约定不参与追溯、同投影不同角色、旧追问和改写记录的拦截。桌面版截图为 helmert-origins。 |
 | 点表投影及追问来源 | 0.0.33 首批 | tests/test_projection_origins.py 验证 62 句、接续追问和原始坐标系一致性，桌面回归见 projection-origins。 |
+| 发送前只读附件摘要 | 0.0.34 首批 | tests/test_attachment_summary.py 对账 30 组干净样例和 15 组异常或歧义。样例为 10 组 GeoJSON、7 组点 CSV、4 组含 SHP 输入、4 组 TIFF、2 组同名点表、3 组 ZIP。未验证全部外部数据。桌面截图为 attachments。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
