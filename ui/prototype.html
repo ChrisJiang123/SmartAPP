@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartApp 界面样板</title>
+<style>
+/* 界面只有黑白灰，彩色只属于地图和成果 */
+:root{--bg:#fff;--soft:#f4f5f5;--line:#e2e4e4;--ink:#17191a;--mute:#6a7072;--paper:#fbfbf9;--shadow:0 1px 2px rgb(0 0 0/.05),0 8px 28px rgb(0 0 0/.07);
+ --parcel:#eceee6;--parcel-line:#b9beb0;--water:#3f8fc4;--hit:#e4572e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151718;--soft:#1f2223;--line:#313536;--ink:#eceeee;--mute:#9aa1a3;--paper:#1a1d1e;--shadow:0 8px 28px rgb(0 0 0/.4);--parcel:#2a2e2b;--parcel-line:#495049;--water:#5aa9dc;--hit:#ef6a42}}
+:root[data-theme=dark]{--bg:#151718;--soft:#1f2223;--line:#313536;--ink:#eceeee;--mute:#9aa1a3;--paper:#1a1d1e;--shadow:0 8px 28px rgb(0 0 0/.4);--parcel:#2a2e2b;--parcel-line:#495049;--water:#5aa9dc;--hit:#ef6a42}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 0fr;transition:grid-template-columns .35s ease}
+.app.open{grid-template-columns:minmax(360px,42fr) 58fr}
+.chat{display:flex;flex-direction:column;min-width:0;height:100%;position:relative}
+.menu{position:absolute;left:16px;top:14px;z-index:3;width:40px;height:40px;border-radius:10px;font-size:18px}
+.menu:hover,.icon:hover{background:var(--soft)}
+.log{flex:1;overflow:auto;padding:68px 28px 20px}
+.log>*{max-width:680px;margin-inline:auto}
+.me{display:flex;justify-content:flex-end;margin-bottom:22px}
+.me div{background:var(--soft);border-radius:16px;padding:9px 16px;max-width:85%}
+.files{font-size:13px;color:var(--mute);display:block}
+.ai{margin-bottom:26px}
+.ai p{margin:0 0 10px}
+.step{color:var(--mute);font-size:14px;text-align:left}
+.step::after{content:" ▸"}
+.step[aria-expanded=true]::after{content:" ▾"}
+.steps{margin:6px 0 10px;padding:0 0 0 14px;border-left:2px solid var(--line);list-style:none;font-size:14px;color:var(--mute)}
+.busy::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);margin-right:9px;animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.2}}
+.card{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:4px}
+.card svg{width:112px;height:80px;border-radius:8px;flex:none;background:var(--paper)}
+.card b{display:block;font-weight:600;line-height:1.4}
+.card small{color:var(--mute);font-size:13px}
+.links{display:flex;gap:18px;margin-top:4px;font-size:14px}
+.links button{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.links button:hover{text-decoration-color:var(--ink)}
+.opts{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.opt{display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--line);border-radius:14px;padding:10px;width:190px;text-align:left;line-height:1.45}
+.opt:hover{border-color:var(--ink)}
+.opt svg{width:100%;height:88px;border-radius:8px;background:var(--paper);display:block;margin-bottom:8px}
+.opt small{color:var(--mute)}
+.opt.you{width:auto;align-self:flex-end;padding:8px 18px}
+.dock{padding:0 28px 24px}
+.dock>*{max-width:680px;margin-inline:auto}
+.box{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--line);border-radius:22px;padding:7px;background:var(--bg);box-shadow:var(--shadow)}
+.box:focus-within{border-color:var(--ink)}
+.box textarea{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;resize:none;padding:6px 4px;max-height:140px;outline:0}
+.box textarea::placeholder{color:var(--mute)}
+.icon{width:38px;height:38px;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.send{background:var(--ink)!important;color:var(--bg);font-size:17px}
+.hello{display:none;text-align:center;font-size:26px;font-weight:600;letter-spacing:.01em;margin-bottom:26px;text-wrap:balance}
+.try{display:none;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.try button{color:var(--mute);font-size:14px;padding:6px 14px;border-radius:99px;border:1px solid var(--line)}
+.try button:hover{color:var(--ink);border-color:var(--ink)}
+.blank .log{flex:0 0 34%;padding:0}
+.blank .hello{display:block}.blank .try{display:flex}
+.view{min-width:0;overflow:hidden;border-left:1px solid var(--line);background:var(--paper);position:relative;display:none}
+.open .view{display:block}
+.bar{position:absolute;inset:12px 12px auto 18px;display:flex;align-items:center;gap:4px;z-index:2}
+.bar span{flex:1;font-size:14px;color:var(--mute)}
+.bar .icon{font-size:15px;border-radius:10px}
+.map{position:absolute;inset:0}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.cmp{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 18px;font-size:14px;box-shadow:var(--shadow);white-space:nowrap}
+.cmp[hidden]{display:none}
+.cmp input{width:150px;accent-color:var(--ink)}
+.p{fill:var(--parcel);stroke:var(--parcel-line);stroke-width:2.5}
+.p.hit{fill:var(--hit);fill-opacity:.82}
+.p.new{animation:f 1s 3 alternate}
+@keyframes f{from{fill-opacity:.15}}
+.river{fill:none;stroke:var(--water);stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+.t{fill:var(--ink);font-size:36px;font-weight:600}.s{fill:var(--mute);font-size:21px}
+.drawer{position:fixed;inset:0 auto 0 0;width:300px;background:var(--bg);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:6;transform:translateX(-105%);transition:transform .22s;padding:64px 16px 16px;display:flex;flex-direction:column;gap:2px;visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.drawer button,.drawer .row{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;text-align:left;width:100%}
+.drawer button:hover{background:var(--soft)}
+.drawer small{color:var(--mute);font-size:13px;white-space:nowrap}
+.drawer hr{width:100%;border:0;border-top:1px solid var(--line);margin:10px 0}
+.drawer .end{margin-top:auto}
+.scrim{position:fixed;inset:0;z-index:5;display:none}.scrim.on{display:block}
+.guide{position:fixed;right:14px;top:12px;z-index:4;border:1px dashed var(--mute);border-radius:10px;padding:5px 10px;font-size:12.5px;color:var(--mute);background:var(--bg);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.guide i{font-style:normal}
+.guide button:hover,.guide .now{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.open .guide{right:auto;left:66px}
+@media (max-width:860px){.app.open{grid-template-columns:minmax(0,1fr);grid-template-rows:46% 54%}.open .view{order:-1;border:0;border-bottom:1px solid var(--line)}.log{padding:16px 16px}.app:not(.open) .log{padding-top:110px}.dock{padding:0 16px 16px}.menu{left:8px;top:8px}.open .menu{display:none}.guide,.open .guide{left:56px;right:8px;top:8px}.open .guide{left:8px}.hello{font-size:22px}.guide i{display:none}.guide{font-size:12px;gap:7px;padding:4px 8px}.cmp{bottom:10px;padding:3px 14px}#ver{visibility:hidden}.bar{inset:46px 8px auto 16px}.opt{width:calc(50% - 6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app blank" id="app">
+  <main class="chat">
+    <button class="menu" id="menu" aria-label="打开抽屉">☰</button>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="dock">
+      <div class="hello">把数据拖进来，说你要什么。</div>
+      <form class="box" id="form">
+        <button type="button" class="icon" id="plus" aria-label="添加文件">＋</button>
+        <textarea id="input" rows="1" aria-label="说你要什么" placeholder="比如：离水源 500 米以内的地块有哪些？"></textarea>
+        <button class="icon send" id="send" aria-label="发送">↑</button>
+      </form>
+      <div class="try" id="try"></div>
+    </div>
+    <div class="guide"><i>样板导览（不是产品的一部分）</i><span id="guide" style="display:contents"></span></div>
+  </main>
+  <section class="view" aria-label="成果预览">
+    <div class="bar"><span id="ver"></span><button class="icon" id="layers" aria-label="图层" title="图层">◫</button><button class="icon" id="big" aria-label="放大" title="放大">⤢</button><button class="icon" id="close" aria-label="关闭" title="关闭">✕</button></div>
+    <div class="map" id="map"></div>
+    <label class="cmp" id="cmp" hidden>改前<input type="range" id="slide" min="0" max="100" value="100" aria-label="改前改后对比">改后</label>
+  </section>
+</div>
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="抽屉"></nav>
+<script>
+const $=id=>document.getElementById(id), app=$('app'), log=$('log');
+/* —— 示例数据：全部虚构，数量和面积是现算的 —— */
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const W=1400,H=1000,M=4, nx=15, ny=10, grid=[];
+for(let j=0;j<=ny;j++){grid.push([]);for(let i=0;i<=nx;i++)grid[j].push([80+i*(W-160)/nx+(i%nx?(rnd()-.5)*52:0),130+j*(H-250)/ny+(j%ny?(rnd()-.5)*46:0)])}
+const parcels=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(rnd()>.13)parcels.push([grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]]);
+const river=[[80,770],[250,700],[390,720],[540,610],[700,560],[830,430],[1010,400],[1150,280],[1320,230]];
+const seg=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};
+const toLine=(p,l)=>Math.min(...l.slice(1).map((b,i)=>seg(p,l[i],b)));
+const inside=(p,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++)if((g[i][1]>p[1])!==(g[j][1]>p[1])&&p[0]<(g[j][0]-g[i][0])*(p[1]-g[i][1])/(g[j][1]-g[i][1])+g[i][0])c=!c;return c};
+const near=parcels.map(g=>river.some(p=>inside(p,g))?0:Math.min(...g.map(p=>toLine(p,river)),...river.map(p=>toLine(p,[...g,g[0]])))*M);
+const mu=parcels.map(g=>Math.abs(g.reduce((s,p,i)=>{const q=g[(i+1)%4];return s+p[0]*q[1]-q[0]*p[1]},0)/2)*M*M/666.6667);
+const cx=g=>g.reduce((s,p)=>s+p[0],0)/4;
+const hits=v=>parcels.map((g,i)=>near[i]<=v.r&&(!v.side||(v.side==='东边'?cx(g)>W/2:cx(g)<W/2)));
+const sum=v=>{const h=hits(v);return{n:h.filter(Boolean).length,a:Math.round(mu.reduce((s,m,i)=>s+(h[i]?m:0),0))}};
+let uid=0;
+function draw(v,old){const h=hits(v),o=old&&hits(old),k=++uid,P=a=>a.map(p=>p.map(n=>n.toFixed(1)).join()).join(' '),R=P(river),w=v.r*2/M,line=(n,c)=>`<polyline points="${R}" fill="none" stroke="${c}" stroke-width="${n}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${v.title}"><defs><clipPath id="c${k}"><path d="M80 130h1240v750H80z"/></clipPath><mask id="m${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${line(w+9,'#fff')}${line(w,'#000')}</mask></defs>`
+ +parcels.map((g,i)=>`<polygon class="p${h[i]?' hit':''}${h[i]&&o&&!o[i]?' new':''}" points="${P(g)}"/>`).join('')
+ +`<g clip-path="url(#c${k})" class="zone"><g mask="url(#m${k})">${line(w+9,'var(--water)')}</g></g><polyline class="river" points="${R}"/><text class="t" x="80" y="92">${v.title}</text><text class="s" x="80" y="938">示例数据，地点虚构　蓝线内为 ${v.r} 米范围</text><path d="M1070 925h250m-250-9v18m250-18v18" stroke="currentColor" stroke-width="3" fill="none"/><text class="s" x="1195" y="962" text-anchor="middle">1 千米</text></svg>`}
+/* —— 对话 —— */
+let vs=[],cur=-1,busy=null;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const add=(html,c='ai')=>{const d=document.createElement('div');d.className=c;d.innerHTML=html;log.append(d);log.scrollTop=1e9;return d};
+const me=(t,f)=>add(`<div>${f?`<span class="files">${f}</span>`:''}${esc(t)}</div>`,'me');
+function guide(n){$('guide').innerHTML='';['空白','正在做','有成果','改了一处','要问你'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+t;b.className=n===i+1?'now':'';b.onclick=()=>go(i+1);$('guide').append(b)})}
+function chips(a){$('try').innerHTML='';a.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>say(t);$('try').append(b)})}
+function reset(){clearTimeout(busy);busy=null;log.innerHTML='';vs=[];cur=-1;app.className='app blank';stop(false);$('cmp').hidden=true;$('input').placeholder='比如：离水源 500 米以内的地块有哪些？';chips(['用示例数据试试','出一张地形图','算土方量'])}
+function stop(on){if(cur>=0||on)$('input').placeholder='接着说，比如：改成 800 米';$('send').textContent=on?'■':'↑';$('send').setAttribute('aria-label',on?'停止':'发送')}
+function show(anim){const v=vs[cur],old=vs[cur-1];app.classList.add('open');$('ver').textContent=vs.length>1?`第 ${cur+1} 版`:'';
+ $('map').innerHTML=(old?`<div>${draw(old)}</div>`:'')+`<div id="after">${draw(v,anim?old:null)}</div>`;$('cmp').hidden=!old;$('slide').value=100;clip()}
+function clip(){const a=$('after');if(!a)return;const s=a.firstElementChild,x=+$('slide').value;s.style.background='var(--paper)';s.style.clipPath=`inset(0 ${100-x}% 0 0)`}
+const foldable=(label,items)=>`<button class="step" aria-expanded="false" onclick="const u=this.nextElementSibling;u.hidden=!u.hidden;this.setAttribute('aria-expanded',!u.hidden)">${label}</button><ul class="steps" hidden>${items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+function work(line,steps,done,ms=1500){stop(true);const d=add(`<p class="busy">${line}</p>`+foldable(steps[0]+'…… 1 / '+steps.length,steps));const b=d.querySelector('.step');let k=0;
+ const tick=()=>{k++;if(k<steps.length){b.textContent=`${steps[k]}…… ${k+1} / ${steps.length}`;busy=setTimeout(tick,ms/steps.length)}else{busy=null;stop(false);d.remove();done()}};busy=setTimeout(tick,ms/steps.length)}
+function card(text,extra){const v=vs[cur],n=cur+1;const d=add(`<p>${text}</p><div class="card">${draw(v)}<div><b>${v.title}</b><small>${n>1?`第 ${n} 版 · `:''}查了 27 项，都没问题</small><div class="links"><button data-a="open">打开</button><button data-a="out">导出</button>${n>1?'<button data-a="undo">撤回</button>':''}</div></div></div>${extra||''}`);
+ d.onclick=e=>{const a=e.target.dataset.a;if(a==='open')show();if(a==='undo')say('退回去');if(a==='out')add('<p>已经存到“文档 / SmartApp”里了：一张 PDF、一张表、一份说明。</p>')}}
+function result(v,line,anim){vs=vs.slice(0,cur+1);vs.push(v);cur++;show(anim);const s=sum(v);const where=v.side?`${v.side}，`:'';card(line.replace('{n}',s.n).replace('{a}',s.a.toLocaleString()).replace('{w}',where),foldable('看细节',['坐标系：2000 坐标，中央经线 114°（从数据里读到的）','距离按地块边界最近的一点算','面积按平面面积，换算成亩'])) }
+const ANSWER='{w}离水源 {r} 米以内的地块有 {n} 个，一共 {a} 亩，图上标红的就是。';
+const plan=['看数据','核对坐标','画出范围','找出地块','检查结果'];
+function first(t,f){app.classList.remove('blank');me(t,f);work('我来找。两份数据的坐标系一致，可以直接算，几秒钟就好。',plan,()=>{result({r:500,title:'水源 500 米范围内的地块'},ANSWER.replace('{r}',500));guide(3)});guide(2)}
+function ask(){app.classList.remove('blank','open');me('把这批点画到图上','外业点.csv');const dot=(x,y,bg)=>`<svg viewBox="0 0 180 88">${bg}${[0,1,2,3,4,5,6].map(i=>`<circle cx="${x+i*9-(i%2)*5}" cy="${y-14+(i%3)*11}" r="3.6" fill="var(--hit)"/>`).join('')}</svg>`;
+ const d=add(`<p>这批点没写坐标系。我看了数值，点应该落在下面哪个位置？</p><div class="opts"><button class="opt" data-t="第一个，在江边">${dot(58,34,'<path d="M0 70Q60 52 105 66T180 58" fill="none" stroke="var(--water)" stroke-width="9"/>')}江的北岸，贴着堤坝<small>推荐，和你上次的项目挨着</small></button><button class="opt" data-t="第二个，在山里">${dot(78,48,[14,26,38,50].map(r=>`<ellipse cx="108" cy="46" rx="${r*1.6}" ry="${r}" fill="none" stroke="var(--parcel-line)" stroke-width="2"/>`).join(''))}往东 40 千米的山里<small>离你上次的项目很远</small></button><button class="opt you" data-t="你定">你定</button></div>`);
+ d.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;me(b.dataset.t);add('<p>好，按这个位置画。以后同一个项目的点都照这个来，不再问你。</p>')};guide(5)}
+function say(t){t=t.trim();if(!t)return;$('input').value='';size();
+ if(cur<0&&!busy){if(/坐标|画到图上/.test(t))return ask();if(/地形图|土方/.test(t)){app.classList.remove('blank');me(t);return void add('<p>可以。把测量数据拖进来就行，外业点、旧图、照片都认。</p>')}return first(/试试/.test(t)?'离水源 500 米以内的地块有哪些？':t,'地块.shp、水源.shp')}
+ me(t);const m=t.match(/(\d{2,4})\s*米?/);
+ if(busy){clearTimeout(busy);busy=null;stop(false);log.querySelector('.busy')?.parentElement.remove()}
+ const base=vs[cur]||{r:500,title:'水源 500 米范围内的地块'};
+ if(/退回|撤回|不对|还原|上一版/.test(t)){if(cur>0){cur--;show();const s=sum(vs[cur]);add(`<p>退回到第 ${cur+1} 版了，${s.n} 个地块。</p>`)}else add('<p>这已经是第一版了。</p>');return}
+ if(/标题|图名|名字/.test(t)){const x=t.match(/(?:改成|叫|换成)[“"]?(.+?)[”"]?$/);if(x)return work('改标题。',['改标题','检查结果'],()=>{result({...base,title:x[1]},'标题改好了。');guide(4)},500)}
+ if(/[东西]边/.test(t)||m){const v={...base};if(m){v.r=Math.min(+m[1],3000);v.title=`水源 ${v.r} 米范围内的地块`}const e=t.match(/[东西]边/);if(e)v.side=e[0];return work('好，我重新算。',['画出范围','找出地块','检查结果'],()=>{result(v,(cur>=0?'改好了。':'')+ANSWER.replace('{r}',v.r)+(cur>=0?'不满意就说退回去。':''),true);guide(cur?4:3)},900)}
+ add('<p>这是界面样板，只会演示几句：“改成 800 米”“只看东边”“标题改成水源保护区”“退回去”。</p>')}
+function go(n){reset();if(n===1){guide(1);return}if(n===5)return ask();first('离水源 500 米以内的地块有哪些？','地块.shp、水源.shp');if(n===2)return;
+ clearTimeout(busy);busy=null;stop(false);log.lastElementChild.remove();result({r:500,title:'水源 500 米范围内的地块'},ANSWER.replace('{r}',500));guide(3);
+ if(n===4){me('改成 800 米');result({r:800,title:'水源 800 米范围内的地块'},'改好了。'+ANSWER.replace('{r}',800)+'不满意就说退回去。',true);guide(4)}}
+/* —— 抽屉 —— */
+const main=()=>`<button data-d="new">新对话</button><button data-d="find">搜索</button><hr><button>水源保护范围</button><button>3 号地块土方</button><button>城东 1:500 地形图</button><button class="end" data-d="set">设置</button>`;
+const sets=()=>`<button data-d="back">‹ 返回</button><hr>`+[['大模型','智谱 GLM'],['数据外发','只发结构信息'],['文件放哪','文档 / SmartApp'],['记住了什么','6 条'],['外观','跟随系统'],['专业组件','已装 2 个'],['授权','内部试用'],['关于','0.1.0']].map(([a,b])=>`<button ${a==='外观'?'data-d="theme"':''}>${a}<small>${b}</small></button>`).join('');
+const drawer=on=>{$('drawer').classList.toggle('on',on);$('scrim').classList.toggle('on',on);if(on)$('drawer').innerHTML=main()};
+$('menu').onclick=()=>drawer(true);$('scrim').onclick=()=>drawer(false);
+$('drawer').onclick=e=>{const d=e.target.closest('button')?.dataset.d;if(d==='set')$('drawer').innerHTML=sets();else if(d==='back')$('drawer').innerHTML=main();else if(d==='theme'){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'}else if(d==='new'){drawer(false);go(1)}else drawer(false)};
+/* —— 输入 —— */
+const size=()=>{const i=$('input');i.style.height='auto';i.style.height=i.scrollHeight+'px'};
+$('input').oninput=size;$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();say($('input').value)}};
+$('form').onsubmit=e=>{e.preventDefault();if(busy&&!$('input').value.trim()){clearTimeout(busy);busy=null;stop(false);log.querySelector('.busy')?.parentElement.remove();add('<p>停下了，什么都没改。要接着做就说一声。</p>')}else say($('input').value)};
+$('plus').onclick=()=>{$('input').placeholder='样板里已经带了示例数据，直接说话就行';$('input').focus()};
+$('slide').oninput=clip;$('close').onclick=()=>app.classList.remove('open');$('big').onclick=()=>document.querySelector('.view').requestFullscreen?.();
+$('layers').onclick=()=>document.querySelectorAll('.zone').forEach(z=>z.style.display=z.style.display?'':'none');
+document.onkeydown=e=>{if(e.key==='Escape')drawer(false)};
+go(({'#2':2,'#3':3,'#4':4,'#5':5})[location.hash]||1);
+</script>
+</body>
+</html>

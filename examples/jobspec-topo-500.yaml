@@ -1,0 +1,16 @@
+goal: "按 1:500 出地形图，2000 坐标系，等高距 0.5 米"
+deliverable: SUR-D01
+pack: survey
+mode: recipe
+recipe: SUR-W01
+data:
+  - {ref: "外业/20261226.dat", role: field_points, evidence: "前 200 行均符合 点号,编码,东,北,高"}
+  - {ref: "外业/草图/", role: sketches, evidence: "6 张 JPG，识别到手写点号"}
+params:
+  scale: {value: 500, source: user, quote: "按 1:500"}
+  crs: {value: "EPSG:4547", source: inferred, reason: "东坐标约 53 万、无带号；项目位于武汉附近，中央经线 114°", confidence: 0.96}
+  height_datum: {value: "1985", source: client_spec, ref: "技术设计书 第 3 页"}
+  contour_interval: {value: 0.5, unit: m, source: user, quote: "等高距 0.5 米"}
+  sheet_layout: {value: "50x50", source: recipe_default}
+open_questions: []
+data_policy: LOCAL_ONLY

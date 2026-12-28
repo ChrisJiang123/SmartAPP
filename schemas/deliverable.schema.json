@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Deliverable Contract 交付合同",
+  "type": "object",
+  "required": ["id", "name", "version", "pack", "status", "standards", "files", "checks", "metadata", "human_signoff"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^(GIS|SUR|RS|GEO|PHO|LDR|SAR|HYD)-D[0-9]{2}$"},
+    "name": {"type": "string"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "pack": {"enum": ["gis", "survey", "rs", "geology", "photo", "lidar", "insar", "hydro"]},
+    "extends": {"type": "array", "items": {"type": "string"}},
+    "variants": {"type": "object"},
+    "status": {"enum": ["draft", "baseline", "verified", "certified"]},
+    "evidence": {"type": "array", "items": {"type": "string"}},
+    "standards": {"type": "array", "items": {"type": "string"}},
+    "files": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["name", "format", "required"], "additionalProperties": false,
+      "properties": {"name": {"type": "string"}, "format": {"type": "string"}, "required": {"type": "boolean"}, "note": {"type": "string"}}}},
+    "checks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check"}},
+    "metadata": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "human_signoff": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "tolerance": {
+      "type": "object",
+      "required": ["value", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": ["number", "null"]}, "unit": {"type": "string"},
+        "source": {
+          "type": "object", "required": ["type"], "additionalProperties": false,
+          "properties": {
+            "type": {"enum": ["standard", "client_spec", "expert", "TODO-EXPERT"]},
+            "ref": {"type": ["string", "null"]}, "verified_by": {"type": ["string", "null"]}, "verified_on": {"type": ["string", "null"]}
+          },
+          "allOf": [{"if": {"properties": {"type": {"enum": ["standard", "client_spec", "expert"]}}},
+            "then": {"required": ["ref", "verified_by", "verified_on"], "properties": {"ref": {"type": "string"}, "verified_by": {"type": "string"}, "verified_on": {"type": "string"}}}}]
+        }
+      },
+      "allOf": [{"if": {"properties": {"source": {"properties": {"type": {"const": "TODO-EXPERT"}}}}}, "then": {"properties": {"value": {"type": "null"}}}}]
+    },
+    "check": {
+      "type": "object",
+      "required": ["id", "class", "title", "rule", "severity", "on_fail"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "class": {"enum": ["A完整性", "B结构", "C几何拓扑", "D精度", "E图面", "F逻辑语义"]},
+        "title": {"type": "string"}, "rule": {"type": "string"},
+        "with": {"type": "object"},
+        "severity": {"enum": ["A", "B", "C", "D"]},
+        "tolerance": {"$ref": "#/$defs/tolerance"},
+        "on_fail": {"enum": ["block", "queue", "auto_fix", "warn"]},
+        "message": {"type": "string"}
+      }
+    }
+  }
+}

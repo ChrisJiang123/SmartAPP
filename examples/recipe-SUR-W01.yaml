@@ -1,0 +1,70 @@
+# 示例工艺：外业点 + 草图成图。命令 id 为示意，实现时以命令注册表为准。
+id: SUR-W01
+name: 外业点与草图成图
+version: 0.1.0
+pack: survey
+deliverable: SUR-D01
+status: draft
+says:
+  - "这是今天的外业点和草图，按 1:500 出图"
+  - "把全站仪数据展出来画成地形图"
+applies_when:
+  - {rule: "params.scale in [500, 1000, 2000]", else: "这套工艺只适用于 1:500、1:1000、1:2000。", suggest: "更小比例尺请用编绘工艺"}
+  - {rule: "inputs.field_points.count >= 10", else: "点太少，无法成图。"}
+inputs:
+  field_points: {kind: table, required: true, describe: "点号、编码、东、北、高"}
+  sketches: {kind: images, required: false, many: true, describe: "外业草图照片"}
+  existing_map: {kind: drawing, required: false, describe: "需要接边或更新的旧图"}
+params:
+  scale: {type: enum, choices: [500, 1000, 2000], impact: high, ask: "出多大比例尺？"}
+  crs: {type: crs, infer: infer.crs-from-coordinates, impact: high, ask: "坐标系是哪个？"}
+  height_datum: {type: enum, choices: ["1985", "ellipsoidal", "local"], impact: high, ask: "高程基准是哪个？"}
+  contour_interval: {type: number, unit: m, infer: infer.contour-interval-from-scale-and-relief, impact: low}
+  max_auto_adjust: {type: number, unit: mm_on_map, default: 0.1, default_reason: "工艺默认，待专家确认", impact: low}
+steps:
+  - id: read
+    command: survey.import-points@1
+    with: {file: "${inputs.field_points}", axis: auto-detect}
+    checkpoint:
+      - {check: axis_order_confirmed, on_fail: stop, message: "东、北坐标疑似颠倒"}
+      - {check: crs_matches_coordinates, on_fail: stop, message: "坐标值与所选坐标系不符"}
+  - id: codes
+    command: survey.decode-features@1
+    with: {points: "${steps.read.points}"}
+    checkpoint: [{check: unknown_code_ratio_low, on_fail: queue}]
+  - id: sketch
+    command: survey.read-sketch@1
+    when: "inputs.sketches is not None"
+    with: {images: "${inputs.sketches}", points: "${steps.read.points}"}
+    checkpoint: [{check: sketch_links_confident, on_fail: queue}]
+  - id: build
+    command: survey.build-features@1
+    with: {points: "${steps.codes.points}", links: "${steps.sketch.links ?? null}", move_measured_points: false}
+  - id: tin
+    command: terrain.build-tin@1
+    with: {points: "${steps.codes.points}", breaklines: "${steps.build.breaklines}"}
+    checkpoint: [{check: no_triangle_across_breakline, on_fail: queue}]
+  - id: contours
+    command: terrain.contours@1
+    with: {tin: "${steps.tin.tin}", interval: "${params.contour_interval}"}
+  - id: symbolize
+    command: survey.symbolize@1
+    with: {features: "${steps.build.features}", contours: "${steps.contours.lines}", scale: "${params.scale}"}
+  - id: label
+    command: carto.place-labels@1
+    with: {drawing: "${steps.symbolize.drawing}"}
+    checkpoint: [{check: label_overlap_free, on_fail: queue}]
+  - id: edge
+    command: survey.edge-match@1
+    when: "inputs.existing_map is not None"
+    with: {drawing: "${steps.label.drawing}", neighbour: "${inputs.existing_map}", limit: "${params.max_auto_adjust}"}
+  - id: sheets
+    command: survey.make-sheets@1
+    after: [edge]
+    with: {drawing: "${steps.edge.drawing ?? steps.label.drawing}", scale: "${params.scale}"}
+outputs:
+  drawing: "${steps.sheets.drawing}"
+  dataset: "${steps.build.features}"
+  sheets_pdf: "${steps.sheets.pdf}"
+references: ["GB/T 20257.1", "GB/T 14912", "GB/T 13923"]
+tests: ["bench/survey/RB-SUR-0001.yaml"]

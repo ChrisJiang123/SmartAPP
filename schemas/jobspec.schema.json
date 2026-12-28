@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JobSpec 工单",
+  "type": "object",
+  "required": ["goal", "pack", "mode", "data", "params", "open_questions", "data_policy"],
+  "additionalProperties": false,
+  "properties": {
+    "goal": {"type": "string", "minLength": 1},
+    "deliverable": {"type": ["string", "null"], "pattern": "^(GIS|SUR|RS|GEO|PHO|LDR|SAR|HYD)-D[0-9]{2}$"},
+    "pack": {"enum": ["gis", "survey", "rs", "geology", "photo", "lidar", "insar", "hydro"]},
+    "mode": {"enum": ["recipe", "explore"]},
+    "recipe": {"type": ["string", "null"]},
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref", "role", "evidence"],
+        "additionalProperties": false,
+        "properties": {"ref": {"type": "string"}, "role": {"type": "string"}, "evidence": {"type": "string"}, "sha256": {"type": "string"}}
+      }
+    },
+    "params": {"type": "object", "additionalProperties": {"$ref": "#/$defs/param"}},
+    "open_questions": {
+      "type": "array", "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["param", "ask", "options"],
+        "additionalProperties": false,
+        "properties": {
+          "param": {"type": "string"}, "ask": {"type": "string"},
+          "options": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "string"}},
+          "recommend": {"type": "string"}, "why": {"type": "string"}
+        }
+      }
+    },
+    "data_policy": {"enum": ["D0", "D1", "D2", "LOCAL_ONLY"]}
+  },
+  "allOf": [
+    {"if": {"properties": {"mode": {"const": "recipe"}}}, "then": {"required": ["recipe", "deliverable"], "properties": {"recipe": {"type": "string"}, "deliverable": {"type": "string"}}}}
+  ],
+  "$defs": {
+    "param": {
+      "type": "object",
+      "required": ["value", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {}, "unit": {"type": "string"},
+        "source": {"enum": ["user", "inferred", "client_spec", "standard", "recipe_default"]},
+        "quote": {"type": "string"}, "reason": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "ref": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"source": {"const": "user"}}}, "then": {"required": ["quote"]}},
+        {"if": {"properties": {"source": {"const": "inferred"}}}, "then": {"required": ["reason", "confidence"]}},
+        {"if": {"properties": {"source": {"enum": ["client_spec", "standard"]}}}, "then": {"required": ["ref"]}}
+      ]
+    }
+  }
+}

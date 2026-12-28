@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SmartApp backlog",
+  "type": "object",
+  "required": [
+    "version",
+    "stages",
+    "tasks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "hc": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^HC-[0-9]{2}$"
+      }
+    },
+    "status": {
+      "enum": [
+        "todo",
+        "doing",
+        "review",
+        "done",
+        "blocked",
+        "dropped"
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "covers",
+        "deliver",
+        "accept",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^T[0-9]{2}\\.[0-9]{2}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliver": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "accept": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "human": {
+          "$ref": "#/$defs/hc",
+          "description": "相关人工检查点，不阻塞开工"
+        },
+        "human_blocking": {
+          "$ref": "#/$defs/hc",
+          "description": "没有结论就不能做这一步，先做后面的步骤"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "gate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S[0-9]$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "gate": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "stage",
+          "pack",
+          "goal",
+          "say",
+          "deps",
+          "not_doing",
+          "status",
+          "steps"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^T[0-9]{2}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string",
+            "pattern": "^S[0-9]$"
+          },
+          "pack": {
+            "enum": [
+              "core",
+              "gis",
+              "survey",
+              "rs",
+              "geology",
+              "photo",
+              "lidar",
+              "insar",
+              "hydro",
+              "suite"
+            ]
+          },
+          "goal": {
+            "type": "string",
+            "description": "做完后用户多了什么本事，一两句人话"
+          },
+          "say": {
+            "type": "array",
+            "minItems": 1,
+            "description": "验收对话：用户说什么，应该得到什么",
+            "items": {
+              "type": "object",
+              "required": [
+                "user",
+                "expect"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "user": {
+                  "type": "string"
+                },
+                "expect": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "deps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^T[0-9]{2}$"
+            }
+          },
+          "not_doing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "human": {
+            "$ref": "#/$defs/hc"
+          },
+          "human_blocking": {
+            "$ref": "#/$defs/hc",
+            "description": "没有结论就不能开始这个大任务"
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/step"
+            }
+          }
+        }
+      }
+    }
+  }
+}

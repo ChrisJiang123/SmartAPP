@@ -1,0 +1,46 @@
+# 对话引擎配置模板。{{...}} 由程序在启动时填入。
+# 键名对应 codex 引擎 0.180.0；升级时逐项复核。
+model = "glm-5.4"
+model_provider = "gateway"
+model_catalog_json = "{{MODELS_JSON}}"
+approval_policy = "never"          # 权限由 SmartApp 的命令注册表管，不用引擎的审批
+sandbox_mode = "read-only"
+web_search = "disabled"
+check_for_update_on_startup = false
+include_environment_context = false        # 不把工作目录、系统信息发给模型
+include_permissions_instructions = false
+include_apps_instructions = false
+include_collaboration_mode_instructions = false
+
+[model_providers.gateway]
+name = "SmartApp Gateway"
+base_url = "{{GATEWAY_URL}}"       # 永远是 127.0.0.1，由 sa_gateway 转发
+env_key = "SMARTAPP_GATEWAY_TOKEN" # 本机一次性令牌，不是厂商的 key
+wire_api = "responses"
+
+[mcp_servers.smartapp]
+command = "{{PYTHON}}"
+args = ["{{GEO_TOOL}}"]
+default_tools_approval_mode = "approve"
+
+[agents]
+enabled = false
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[skills.bundled]
+enabled = false
+
+[features]
+shell_tool = false
+unified_exec = false
+apps = false
+plugins = false
+goals = false
+image_generation = false
+browser_use = false
+computer_use = false

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recipe 工艺",
+  "type": "object",
+  "required": ["id", "name", "version", "pack", "deliverable", "status", "applies_when", "inputs", "params", "steps", "outputs"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^(GIS|SUR|RS|GEO|PHO|LDR|SAR|HYD)-W[0-9]{2}(\\.[a-z0-9-]+)?$"},
+    "name": {"type": "string"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "pack": {"enum": ["gis", "survey", "rs", "geology", "photo", "lidar", "insar", "hydro"]},
+    "deliverable": {"type": "string", "pattern": "^(GIS|SUR|RS|GEO|PHO|LDR|SAR|HYD)-D[0-9]{2}$"},
+    "status": {"enum": ["draft", "baseline", "verified"]},
+    "says": {"type": "array", "items": {"type": "string"}, "description": "用户可能的说法，用于匹配和测试"},
+    "applies_when": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["rule", "else"], "additionalProperties": false,
+        "properties": {"rule": {"type": "string"}, "else": {"type": "string", "description": "不满足时告诉用户的话"}, "suggest": {"type": "string"}}}
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {"type": "object", "required": ["kind"], "additionalProperties": false,
+        "properties": {"kind": {"enum": ["vector", "raster", "pointcloud", "mesh", "table", "drawing", "images", "observations", "document"]},
+          "geometry": {"type": "string"}, "required": {"type": "boolean"}, "many": {"type": "boolean"}, "describe": {"type": "string"}}}
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": {"type": "object", "required": ["type", "impact"], "additionalProperties": false,
+        "properties": {
+          "type": {"enum": ["number", "integer", "string", "boolean", "enum", "crs", "date"]},
+          "unit": {"type": "string"}, "choices": {"type": "array"}, "min": {"type": "number"}, "max": {"type": "number"},
+          "default": {}, "default_reason": {"type": "string"},
+          "infer": {"type": "string", "description": "推断规则的注册名"},
+          "impact": {"enum": ["high", "low"], "description": "high：推断不确定时必须问"},
+          "ask": {"type": "string"}
+        }}
+    },
+    "steps": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["id", "command"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "command": {"type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+@[0-9]+$"},
+          "with": {"type": "object"},
+          "when": {"type": "string"},
+          "for_each": {"type": "string"},
+          "after": {"type": "array", "items": {"type": "string"}},
+          "checkpoint": {"type": "array", "items": {"type": "object", "required": ["check", "on_fail"], "additionalProperties": false,
+            "properties": {"check": {"type": "string"}, "on_fail": {"enum": ["stop", "queue", "auto_fix", "warn"]}, "message": {"type": "string"}}}}
+        }}
+    },
+    "outputs": {"type": "object", "additionalProperties": {"type": "string"}},
+    "references": {"type": "array", "items": {"type": "string"}},
+    "tests": {"type": "array", "items": {"type": "string"}}
+  }
+}

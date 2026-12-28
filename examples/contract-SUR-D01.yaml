@@ -1,0 +1,39 @@
+# 示例合同：大比例尺数字地形图。所有限差都没有录入，必须由人对照标准原文核对。
+id: SUR-D01
+name: 1:500 / 1:1000 / 1:2000 数字地形图
+version: 0.1.0
+pack: survey
+status: draft
+standards: ["GB/T 20257.1", "GB/T 13923", "GB/T 14912", "GB/T 24356"]
+files:
+  - {name: "图幅号.dxf", format: DXF, required: true, note: "采购 DWG SDK 后增加 DWG"}
+  - {name: "图幅号.pdf", format: PDF, required: true}
+  - {name: "地形数据.gpkg", format: GeoPackage, required: true}
+  - {name: "质检报告.docx", format: DOCX, required: true}
+  - {name: "元数据.xml", format: XML, required: true}
+checks:
+  - {id: sheet-complete, class: A完整性, title: 图幅无遗漏, rule: files.sheets_cover_extent, severity: A, on_fail: block}
+  - {id: code-valid, class: B结构, title: 要素代码有效且图层对应, rule: attributes.code_in_table, severity: B, on_fail: queue}
+  - {id: building-closed, class: C几何拓扑, title: 房屋面闭合且不自交, rule: topology.closed_simple, with: {layer: building}, severity: A, on_fail: auto_fix}
+  - {id: measured-fixed, class: C几何拓扑, title: 实测点未被移动, rule: survey.measured_points_unmoved, severity: A, on_fail: block}
+  - {id: point-contour, class: F逻辑语义, title: 等高线与高程点无矛盾, rule: terrain.contour_point_consistent, severity: A, on_fail: queue}
+  - {id: slope-direction, class: F逻辑语义, title: 陡坎斜坡方向与高程一致, rule: survey.scarp_direction_matches_height, severity: B, on_fail: queue}
+  - {id: label-overlap, class: E图面, title: 注记不压盖重要地物, rule: carto.label_overlap_free, severity: C, on_fail: queue}
+  - {id: symbol-match, class: E图面, title: 符号与图式一致, rule: carto.symbol_matches_code, severity: B, on_fail: block}
+  - id: planimetric-accuracy
+    class: D精度
+    title: 地物点平面中误差
+    rule: accuracy.rmse_planimetric
+    severity: A
+    tolerance: {value: null, unit: m, source: {type: TODO-EXPERT, ref: null, verified_by: null, verified_on: null}}
+    on_fail: block
+    message: "没有录入限差时只报告实测值，不判定"
+  - id: height-accuracy
+    class: D精度
+    title: 高程注记点中误差
+    rule: accuracy.rmse_height
+    severity: A
+    tolerance: {value: null, unit: m, source: {type: TODO-EXPERT}}
+    on_fail: block
+metadata: [坐标系, 高程基准, 比例尺, 等高距, 测图日期, 作业方法, 工艺版本, 合同版本, 软件版本, 输入数据哈希]
+human_signoff: [外业检查记录, 限差来源核对, 成果负责人签字]

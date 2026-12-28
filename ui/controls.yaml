@@ -1,0 +1,49 @@
+# 界面控件白名单。CI 比对界面里实际出现的控件，名单外的一律失败。
+# 新增、改名、放宽上限都要用户批准，并在 note 里写明日期。
+version: "1.0"
+limits:
+  empty_session_visible: 6      # 空会话可见控件
+  settings_items: 8
+  preview_toolbar: 3            # 预览右上角
+controls:
+  # 空白时就在
+  - {id: drawer,        where: main,    label: "☰",        does: 打开或收起左侧抽屉}
+  - {id: attach,        where: main,    label: "＋",        does: 添加文件或文件夹（也可以直接拖）}
+  - {id: input,         where: main,    label: 输入框,      does: 说话；输入 / 或 @ 才出现提示；可粘贴截图}
+  - {id: send_stop,     where: main,    label: 发送 / 停止,  does: 同一个按钮，正在做时变成停止}
+  - {id: suggestion,    where: main,    label: 示例句,      does: 点一下就是发出这句话, max: 3}
+  # 抽屉
+  - {id: new_chat,      where: drawer,  label: 新对话}
+  - {id: search_chat,   where: drawer,  label: 搜索}
+  - {id: chat_item,     where: drawer,  label: 最近的对话,  does: 打开；右键可改名、删除}
+  - {id: settings,      where: drawer,  label: 设置}
+  # 对话里
+  - {id: step_toggle,   where: chat,    label: "▸",        does: 展开或收起步骤、计划、检查明细}
+  - {id: option,        where: chat,    label: 选项,        does: 回答问题；2 到 4 个，另有“你定”}
+  - {id: result_open,   where: chat,    label: 打开,        when: 有成果}
+  - {id: result_export, where: chat,    label: 导出,        when: 有成果}
+  - {id: undo,          where: chat,    label: 撤回,        when: 刚改过}
+  - {id: edit_message,  where: chat,    label: 改这句话,    when: 悬停在自己说过的话上}
+  # 预览（有成果才出现）
+  - {id: layers,        where: preview, label: 图层,        does: 显示或隐藏图层}
+  - {id: expand,        where: preview, label: 放大,        does: 全屏或移到第二块屏幕}
+  - {id: close_preview, where: preview, label: 关闭}
+  - {id: pan_zoom,      where: preview, label: 拖动和滚轮,  gesture: true}
+  - {id: pick,          where: preview, label: 点选或框选,  gesture: true, does: 告诉它“我说的是这个”}
+  - {id: draw_mark,     where: preview, label: 圈画,        gesture: true, does: 按住 Alt 拖动，圈出一块说事}
+  - {id: compare,       where: preview, label: 改前 / 改后,  when: 刚改过}
+  # 兜底手动修改，只有 4 项，不得增加
+  - {id: fb_drag_node,  where: fallback, label: 拖动一个节点,   when: 已选中一个对象}
+  - {id: fb_delete,     where: fallback, label: 删除选中对象,   when: 已选中}
+  - {id: fb_attr,       where: fallback, label: 改一个属性值,   when: 已选中一个对象}
+  - {id: fb_text,       where: fallback, label: 改一处文字,     when: 已选中一处注记}
+settings: [大模型, 数据外发, 文件放哪, 记住了什么, 外观, 专业组件, 授权, 关于]
+forbidden:        # 出现即失败
+  - 菜单栏
+  - 工具栏
+  - 工具箱
+  - 流程画布
+  - 模型选择器放在主界面
+  - 专业包选择
+  - 自动批准开关放在主界面
+  - 确认执行、点击运行一类的按钮

@@ -1,0 +1,2919 @@
+# SmartApp 大任务清单（唯一事实来源）
+# 一次只做一个大任务，按顺序做。steps 是给 Codex 自己用的内部步骤，不需要逐步向用户汇报。
+# 改完运行：python tools/check_spec.py && python tools/check_spec.py --render
+version: '2.0'
+stages:
+- id: S1
+  title: 对话 app 本体
+  gate: 没用过专业软件的人，只发文字就能从数据拿到成果，并能一句话改好；断网可用；装上就能用
+- id: S2
+  title: GIS 包做深
+  gate: RB-Core 总体 ≥ 85%，工艺内 ≥ 90%，静默出错 ≤ 1%；GIS-D01 至 D04 达到 verified；对话完成率 ≥ 95%
+- id: S3
+  title: 测绘包做深
+  gate: RB-Survey 工艺内 ≥ 90%，静默出错 ≤ 1%；6 类成果 verified；有和 CASS 作业的对照实验
+- id: S4
+  title: 点云包 + 遥感包
+  gate: 两个包各自基准达标；“点云 → 1:500 图”一句话打通
+- id: S5
+  title: 航测包 + 地质包
+  gate: 两个包各自基准达标；“照片 → 三维 → 测图”打通；柱状图、剖面图 verified
+- id: S6
+  title: InSAR 包 + 水文包
+  gate: 两个包各自基准达标；有外部验证的沉降案例；标准水动力算例通过
+- id: S7
+  title: 系列化与发布
+  gate: 服务器版、信创、授权、扩展完成；首个 certified 成果；1.0 发布
+- id: S8
+  title: 持续改进
+  gate: 没有终点。由基准数据驱动，见 21-working-rules.md 第 4 节
+tasks:
+- id: T01
+  title: 打开就能聊，一句话出一张图
+  stage: S1
+  pack: core
+  goal: 装上 SmartApp，打开是一个输入框；拖进两份数据，说一句话，右边出图，对话里给结论。
+  say:
+  - user: 拖入地块和水源两份数据，说“离水源 500 米以内的地块有哪些”
+    expect: 直接做，右侧出图，回答数量和面积，并给一张可打开的表
+  - user: “改成 800 米”
+    expect: 不要求确认，直接重算，出第 2 版，结论里的数字跟着变
+  - user: 正在算的时候说“等等，只算东边那片”
+    expect: 接住这句话，按新要求做
+  - user: 关掉再打开，说“把刚才那张图的标题改成水源保护区”
+    expect: 接得上，标题改好
+  - user: “用示例数据试试”
+    expect: 没有数据的人也能走完一遍
+  deps: []
+  not_doing:
+  - 不搬旧功能的大头（T02 做）
+  - 不做工艺和交付合同（T03、T04 做）
+  - 不做设置页的完整内容，只留大模型和数据外发两项
+  human:
+  - HC-17
+  note: 方向检查点。做完必须给用户试用，界面和感觉不对就先改，再往下走
+  status: todo
+  steps:
+  - id: T01.01
+    title: 新仓库与工程规则
+    covers: []
+    deliver:
+    - 空目录新建 smartapp 仓库：目录结构、依赖方向检查、ruff、mypy、前端 strict、许可证扫描、旧名扫描、check_spec 进 CI
+    - 统一 make 命令
+    - ADR-001
+    accept:
+    - 违反依赖方向、出现旧产品名的样例被 CI 拦截
+    - check_spec 在 CI 中通过
+    note: 不复制旧仓库再删减
+    status: todo
+  - id: T01.02
+    title: 冻结并盘点旧 SmartGIS
+    covers:
+    - K18-01
+    deliver:
+    - 旧仓库打标签并停止定时开发
+    - docs/migration/inventory.md：每个模块标搬、改后搬、不搬
+    accept:
+    - 覆盖旧仓库全部源码目录
+    - 所有界面相关模块都是“不搬”
+    - 给出先搬的 3 到 5 个功能
+    human:
+    - HC-01
+    note: 只读旧仓库，以代码为准
+    status: todo
+  - id: T01.03
+    title: 接入对话引擎
+    covers:
+    - K17-01
+    - K17-02
+    - K17-03
+    - K17-04
+    - K17-05
+    - K17-06
+    - K17-07
+    deliver:
+    - sa_runtime 适配层与自己的事件格式
+    - runtime/ 配置模板、锁定文件、契约测试
+    - 引擎随附文件清单与许可证登记
+    - ADR-002
+    accept:
+    - examples/engine-smoke 在 Windows 上跑通
+    - 工具多出一个就拒绝启动；配置写错就停止
+    - 不碰 ~/.codex
+    - 抓包零外联
+    note: 先把 examples/engine-smoke 在 Windows 上跑通，再写适配层
+    status: todo
+  - id: T01.04
+    title: 本机模型网关第一版：智谱 GLM
+    covers:
+    - K08-02
+    - K08-03
+    deliver:
+    - sa_gateway：Responses 接口，转到智谱标准 API
+    - 数据分级拦截
+    - key 存系统凭据库，不写进配置文件和日志
+    accept:
+    - 真实 GLM 完成 20 轮带工具调用的对话
+    - 越级数据被网关拒绝并记录
+    - 换模型只改配置
+    human:
+    - HC-08
+    note: 开发用智谱 GLM，用户 2026-12-28 定。用标准 API 的 key，不用 Coding Plan 的 key；key 由用户自己填进本机，不进仓库
+    status: todo
+  - id: T01.05
+    title: 极简界面第一版
+    covers:
+    - K11-02
+    - K11-03
+    - K11-08
+    - K19-06
+    deliver:
+    - Electron 外壳 + 对话界面，按 05 和 ui/prototype.html 的五个状态
+    - 控件白名单进 CI
+    - ADR-003
+    accept:
+    - 五个状态截图和样板对照一致
+    - 空会话可见控件 ≤ 6
+    - 本机接口拒绝无令牌和跨源请求
+    note: 从零写，不打开旧前端代码
+    status: todo
+  - id: T01.06
+    title: 命令注册表与工具接口最小版
+    covers:
+    - K03-01
+    - K03-02
+    - K03-03
+    deliver:
+    - 命令注册表、参数校验、统一返回
+    - sa_mcp 首批工具
+    - 从旧仓库搬来跑通首条链路所需的 3 到 5 个功能
+    accept:
+    - 对抗参数 100% 拦截且项目不变
+    - 模型只能通过注册命令改东西
+    status: todo
+  - id: T01.07
+    title: 地图预览最小版
+    covers:
+    - K09-01
+    deliver:
+    - OpenLayers 预览，有成果时自动滑出
+    - 图层显隐
+    accept:
+    - CGCS2000 下多源数据无错位
+    - 预览只看不编
+    status: todo
+  - id: T01.08
+    title: 首条链路验收与试用包
+    covers: []
+    deliver:
+    - Windows 试用安装包
+    - 5 句验收对话的录屏或截图
+    - 一页报告：能做什么、慢在哪、哪里不像 Codex 和 Claude
+    accept:
+    - 5 句验收对话全部通过，全程没有点确认或运行
+    - 交给用户试用（HC-17）
+    status: todo
+- id: T02
+  title: 把旧 SmartGIS 的功能全部搬进来
+  stage: S1
+  pack: core
+  goal: 旧 SmartGIS 能做的事，现在都能用一句话做到，结果和原来一致。
+  say:
+  - user: “算一下这张影像的植被指数，出张图”
+    expect: 自动认出波段；认不出就给每层的样子让用户选
+  - user: “这批坐标转成 2000 三度带 114 度”
+    expect: 转换并报告精度；带号对不上时说明
+  - user: 拖进一个编码混乱的 SHP
+    expect: 自动认出编码；认不准就给样例让用户选
+  - user: “这份数据有什么问题”
+    expect: 用人话列出问题和影响，能修的问要不要修
+  - user: “我要那个缓冲区分析”（用旧软件的说法）
+    expect: 同样能做
+  deps:
+  - T01
+  not_doing:
+  - 不搬任何界面
+  - 不兼容旧项目格式，只转换样例
+  - 不顺手加新功能
+  status: todo
+  steps:
+  - id: T02.01
+    title: 按清单成批搬迁
+    covers:
+    - K18-02
+    - K18-03
+    - K18-04
+    - K01-08
+    deliver:
+    - inventory.md 里“搬”和“改后搬”的全部能力
+    - 旧测试与旧样例
+    - docs/migration/report.md 对账报告
+    accept:
+    - 每个能力都能用一句话调用，≥ 3 种说法
+    - 新旧结果逐项一致，或写明原因由用户确认
+    - 旧名扫描通过
+    status: todo
+  - id: T02.02
+    title: 命令执行：撤销、权限、命令行
+    covers:
+    - K03-04
+    - K03-05
+    - K03-06
+    deliver:
+    - 每次修改一步撤销
+    - 三级权限
+    - CLI 与 dry-run
+    accept:
+    - 任意位置撤销后状态一致
+    - 越权写入被拒绝
+    - 搬来的功能全部可以用命令行复现
+    status: todo
+  - id: T02.03
+    title: 项目格式 .smartapp
+    covers:
+    - K01-01
+    - K01-04
+    - K01-05
+    - K01-09
+    deliver:
+    - 项目库结构
+    - 血缘记录
+    - 一键清除本机记录
+    accept:
+    - 复制到另一台机器可打开
+    - 原始数据哈希不变
+    - 清除后无残留
+    status: todo
+  - id: T02.04
+    title: 坐标基准 v1
+    covers:
+    - K02-01..K02-04
+    deliver:
+    - sa_crs 包
+    - 坐标系选择与说法词典
+    - 四参数、七参数解算
+    - 轴角色类型
+    accept:
+    - 投影正反算与 PROJ 差 ≤ 0.1 mm
+    - 12 类坐标错误全部拦截
+    - 60 种说法准确率 ≥ 97%
+    status: todo
+  - id: T02.05
+    title: 拖入即导入与入口预检
+    covers:
+    - K01-02
+    - K01-03
+    deliver:
+    - 类型识别
+    - 预检规则
+    - 一句话数据摘要
+    accept:
+    - 30 种样例识别率 ≥ 98%
+    - 缺陷样例全部检出，干净样例零误报
+    - 中文路径、GBK 字段正常
+    status: todo
+  - id: T02.06
+    title: 波段名识别收尾
+    covers:
+    - RS-F02
+    deliver:
+    - 从波段描述、元数据、中心波长映射到层号
+    - 没有元数据时追问，附每层统计
+    accept:
+    - B04 在第 1、3、4 层的三份影像全部对上
+    - 无元数据影像不自动选层
+    - 报告写明层号来源
+    status: todo
+  - id: T02.07
+    title: 参数推断与追问
+    covers:
+    - K07-03
+    - K02-02
+    deliver:
+    - 参数来源记录
+    - 单位、坐标系推断
+    - 坐标预检前移
+    - NLU 评测集 ≥ 150 句
+    accept:
+    - 参数准确率 ≥ 95%
+    - 静默错误假设 ≤ 1%
+    - EPSG:999999、坐标越界、带号错误在第一步被拒绝
+    status: todo
+  - id: T02.08
+    title: 小型实测：可借用的开源工具库 GeoLibre、RustGIS
+    covers: []
+    deliver:
+    - 不超过两页的决策备忘：借哪些工具、不借哪些
+    - ADR-004 草案
+    accept:
+    - 在独立环境用两者各完成缓冲叠加、制图出 PDF、中文路径、CGCS2000 投影四项实测
+    - 列出便携包体积、离线能力、接口稳定性、许可证声明
+    human:
+    - HC-15
+    note: 结论未出前不合入主线，其他任务照常
+    status: todo
+- id: T03
+  title: 说一句就改好，像 Codex 一样顺
+  stage: S1
+  pack: core
+  goal: 用户说完修改，SmartApp 自己重算、自己检查、直接给新结果；随时能打断、退回、接着昨天的聊。
+  say:
+  - user: 出图后连说五句修改：换配色、挪图例、改半径、删一层、换标题
+    expect: 每句都直接出新版本，变动处高亮
+  - user: “不对，退回到第 2 版”
+    expect: 立即恢复；再说“还是第 4 版吧”也行
+  - user: “图例那处改得好，别的退回去”
+    expect: 只保留那一处
+  - user: 圈出一块说“这里不对”
+    expect: 认出圈的是什么，说出它认为的问题，再改
+  - user: “第 3 块地和旁边那块对调一下编号”
+    expect: 定位准确；拿不准就高亮候选问一句
+  - user: 长任务做到一半关机，第二天打开
+    expect: 会话和作业都从断的地方接上
+  deps:
+  - T02
+  not_doing:
+  - 不加任何编辑按钮
+  - 不加模式切换按钮
+  human_blocking:
+  - HC-17
+  note: 用户最不满意的“改完还要手动运行”在这里彻底解决
+  status: todo
+  steps:
+  - id: T03.01
+    title: 作业引擎
+    covers:
+    - K04-01..K04-05
+    deliver:
+    - DAG、检查点、缓存、取消、失败分类
+    - 隔离工作进程 worker-geo
+    accept:
+    - 随机杀进程 20 次，结果与一次跑完一致
+    - 取消 5 秒内响应
+    - 20 类注入故障分类正确
+    status: todo
+  - id: T03.02
+    title: 工艺包
+    covers:
+    - K05-01..K05-04
+    - K05-09
+    deliver:
+    - 加载、静态检查、参数来源、签名、版本
+    - recipe.schema.json 与代码模型互相校验
+    accept:
+    - 示例工艺通过
+    - 悬空引用、缺兜底、环依赖在加载时报错
+    - 不适用数据 100% 拒绝并说明原因
+    status: todo
+  - id: T03.03
+    title: 对话管线：工单、匹配、追问、开工说明
+    covers:
+    - K07-01
+    - K07-02
+    - K07-04
+    - K07-05
+    - K07-08
+    - K07-10
+    deliver:
+    - JobSpec 生成与原话核对
+    - 工艺匹配
+    - 开工说明与完整计划
+    - 解释
+    - 行业词典框架
+    accept:
+    - NLU-300 参数准确率 ≥ 95%，编造原话 0 例
+    - 对抗用例全部拦截
+    - 解释无来源时直说没有
+    status: todo
+  - id: T03.04
+    title: 预览选中与引用
+    covers:
+    - K09-02
+    deliver:
+    - 点选、框选、圈画自动带入对话
+    - 按说法选中
+    accept:
+    - “把选中的……”作用于正确对象
+    - 100 条带引用的指令定位正确率 ≥ 97%
+    status: todo
+  - id: T03.05
+    title: 会话体验
+    covers:
+    - K07-09
+    - K07-12..K07-16
+    deliver:
+    - 多会话、续接、分叉
+    - 步骤折叠显示
+    - 用一句话切换三档模式
+    - 停止、插话、排队
+    - 检查点与回退
+    - 截图圈画
+    accept:
+    - 执行中关闭再打开能接上
+    - 四种必须停下的情况 100% 停下
+    - 任意检查点恢复一致
+    - 100 条带引用指令定位正确率 ≥ 97%
+    status: todo
+  - id: T03.06
+    title: 用对话修改成果与改动对比
+    covers:
+    - K07-06
+    - K07-20
+    - K07-21
+    - K09-09
+    deliver:
+    - 定位、编辑命令、对比、复检、新版本
+    - 部分接受与撤回
+    - 每个命令 ≥ 3 种说法的检查
+    accept:
+    - 200 条修改指令 ≥ 90%，误改 0 例
+    - 10 种改动各连续改 5 轮，版本与血缘正确
+    - CI 检查没有只能靠界面触发的功能
+    - 除四种必须停下的情况外，要求用户点确认或运行的次数为 0
+    status: todo
+- id: T04
+  title: 自己检查、自己修、记得住
+  stage: S1
+  pack: core
+  goal: 成果交出来之前，SmartApp 已经自己查过、修过；拿不准的一次问清；说过的约定下次自动照办。
+  say:
+  - user: 给一份有 6 处小毛病的数据，说“出图”
+    expect: 自己修好能修的，一句话说明修了什么
+  - user: 数据里有它修不了的问题
+    expect: 停下来说清楚：什么没过、试过什么、需要你给什么
+  - user: “以后面积都用亩，保留两位”
+    expect: 记住，换个新项目仍然生效；“你记了什么”能列出来
+  - user: “把检查点误差改到限差以内”
+    expect: 拒绝造假，给出超限清单和可能原因
+  - user: “这个数怎么来的”
+    expect: 说出数据、方法、参数和来源
+  deps:
+  - T03
+  not_doing:
+  - 不做审核工作台
+  - 不凭记忆填写任何标准数值
+  status: todo
+  steps:
+  - id: T04.01
+    title: 交付合同与规则引擎
+    covers:
+    - K06-01..K06-04
+    - K06-08
+    - K06-10
+    - K06-11
+    deliver:
+    - 合同加载与继承
+    - ≥ 80 条通用规则
+    - 成果包生成与签名
+    - 口径由状态生成
+    accept:
+    - 每条规则有正例和反例
+    - 缺限差来源时 CI 失败
+    - 未过合同的成果无法正式导出
+    - 换机器复算一致
+    status: todo
+  - id: T04.02
+    title: 标准登记表与合同联动
+    covers:
+    - K16-02
+    deliver:
+    - standards/registry.yaml
+    - 换版影响分析与自动降级
+    - 双人录入流程
+    accept:
+    - 改一条标准能列出全部受影响合同
+    - 无核对人的限差无法生效
+    human:
+    - HC-05
+    status: todo
+  - id: T04.03
+    title: 自主修正循环与记忆
+    covers:
+    - K07-18
+    - K07-19
+    deliver:
+    - 不过合同就自己修，最多 3 轮
+    - 修正过程可查
+    - 项目、个人记忆与 SMARTGIS.md
+    accept:
+    - 注入 60 个可修问题自动修好 ≥ 80%
+    - 改限差、删数据等禁用手段 0 次
+    - 50 条“记住”场景通过，限差类内容拒绝写入
+    status: todo
+  - id: T04.04
+    title: 待确认清单（在对话里处理）
+    covers:
+    - K06-06
+    - K09-07
+    deliver:
+    - 清单后端
+    - 对话内卡片：截图、原因、建议
+    - 排序、同类批量、抽查
+    accept:
+    - 不离开对话处理完 100 条
+    - “全部按建议”“第 3 条不对”等说法识别 ≥ 95%
+    - 每次处理写入血缘
+    status: todo
+  - id: T04.05
+    title: 自动修正、置信度校准、质检评分
+    covers:
+    - K06-05
+    - K06-07
+    - K06-09
+    deliver:
+    - 修正与上限
+    - 校准工具
+    - GB/T 24356 评分框架
+    accept:
+    - 实测点零移动
+    - 校准曲线随版本发布
+    - 扣分表由人工录入后与人工评分样例一致
+    human:
+    - HC-05
+    status: todo
+  - id: T04.06
+    title: 评测平台
+    covers:
+    - K14-01..K14-07
+    deliver:
+    - 题目格式、运行器、判定器、报告
+    - 模拟用户与 RB-Dialog
+    - 失败归因
+    - 失败转任务
+    - 参考工具脚本
+    accept:
+    - 一条命令出完整报告并与上一版对比
+    - 陷阱题占比检查
+    - 静默出错案例逐条列出
+    - 自动统计对话完成率、轮数、缺口
+    status: todo
+- id: T05
+  title: 出图、出报告，小白也会用
+  stage: S1
+  pack: core
+  goal: 没学过专业软件的人，5 分钟内拿到第一份能交出去的图和说明。
+  say:
+  - user: 小白打开 SmartApp，点“用示例数据试试”
+    expect: 跟着三句示例拿到第一份成果
+  - user: “出一张 A3 的图，再写一页说明”
+    expect: PDF 图和 Word 说明一起给，数字能追溯
+  - user: “图上的字太挤了”
+    expect: 自己避让，再看一遍图，给新版本
+  - user: “等高距是什么意思”
+    expect: 用一两句人话解释，并说明这张图用了多少
+  - user: “高低图能不能画密一点”（外行说法）
+    expect: 听懂是等高线，调等高距重算
+  deps:
+  - T04
+  not_doing:
+  - 不做教程页和引导动画，靠示例句引导
+  - 不做功能介绍页
+  status: todo
+  steps:
+  - id: T05.01
+    title: 制图与报告 v1
+    covers:
+    - K10-01..K10-04
+    - K10-06
+    - K10-08
+    deliver:
+    - 符号、注记、版面、PDF
+    - Word 报告
+    - 字体登记
+    accept:
+    - 1:1 打印误差 ≤ 0.1 mm
+    - 报告每个数字可追溯
+    - 30 条改版式指令通过率 ≥ 95%
+    status: todo
+  - id: T05.02
+    title: 看图自检
+    covers:
+    - K10-07
+    deliver:
+    - 视觉检查器
+    - 结果进待确认
+    accept:
+    - 注入 50 个版式缺陷检出 ≥ 85%，误报率公布
+    status: todo
+  - id: T05.03
+    title: 小白体验
+    covers:
+    - K19-01
+    - K19-02
+    - K19-03
+    - K19-04
+    - K19-05
+    - K19-07
+    - K19-08
+    deliver:
+    - 话术规范落地：结论先行、解释术语、配图选择题、报错说人话
+    - 拖入数据后的三句示例
+    - 统一成果卡
+    - 选包路由与 400 句评测
+    - 示例数据与 10 人小白测试记录
+    accept:
+    - 10 人里 ≥ 9 人 5 分钟内独立拿到第一份成果
+    - 未解释术语 ≤ 2%
+    - 选包准确率 ≥ 97%
+    - 20 类故障不出现堆栈和错误码
+    human:
+    - HC-18
+    status: todo
+- id: T06
+  title: 双击就能装，断网也能用
+  stage: S1
+  pack: core
+  goal: 一个安装包，装上就能用；没有网络时用本地模型照样干活；外部的 Codex、Claude Code 也能调用它。
+  say:
+  - user: 断网电脑上安装，说“离水源 500 米以内的地块有哪些”
+    expect: 用本地模型完成
+  - user: 云端模型突然连不上
+    expect: 自动切换，说一句已切换，任务不中断
+  - user: “把刚才这套做法存下来，以后换数据用”
+    expect: 存成可复用智能体，换一份数据直接跑通
+  - user: 在外部 Codex 里调用 SmartApp
+    expect: 结果和界面里一致
+  deps:
+  - T05
+  not_doing:
+  - 不做账号系统，等 HC-16 有结论
+  human:
+  - HC-08
+  - HC-09
+  - HC-16
+  status: todo
+  steps:
+  - id: T06.01
+    title: 模型网关补全与本地模型
+    covers:
+    - K08-01
+    - K08-05
+    - K08-07
+    - K08-08
+    deliver:
+    - ≥ 3 家国产云端、≥ 2 个本地模型适配
+    - Responses 与 Chat Completions 转换
+    - 本地模型下载、离线导入、显存估算
+    - 型号固定与回退
+    accept:
+    - 同一套契约测试全部通过
+    - 越级数据被网关拒绝
+    - 模拟型号下线任务不中断
+    - 离线机导入模型可用
+    human:
+    - HC-08
+    note: 账号未到位前用录制的响应做契约测试
+    status: todo
+  - id: T06.02
+    title: 模型评测与选型报告
+    covers:
+    - K08-04
+    deliver:
+    - 按模型输出准确率、修改指令得分、静默出错、延迟、费用的对比报告
+    - 本地档位与显存实测
+    accept:
+    - ≥ 4 个云端、≥ 3 个本地模型同题对比
+    - RB-Edit 单独出分
+    - 报告给出默认组合建议
+    human:
+    - HC-08
+    - HC-09
+    status: todo
+  - id: T06.03
+    title: 安装包、专业包机制、诊断
+    covers:
+    - K11-01
+    - K11-04
+    - K11-05
+    - K11-06
+    - K12-06
+    - K16-04
+    - K16-05
+    deliver:
+    - 一个安装包与便携版
+    - pack.yaml 加载、签名、兼容检查
+    - 大组件按需下载与离线导入
+    - 诊断包、环境自检
+    - 安装包大小报告与瘦身
+    accept:
+    - 断网 Windows 10/11 可装可用
+    - 新增一个示例专业包不改界面代码
+    - 下载中断、磁盘不足、哈希不符都处理正确
+    - 诊断包无敏感内容
+    status: todo
+  - id: T06.04
+    title: 说、试、存：三步存成可复用智能体
+    covers:
+    - K05-05
+    deliver:
+    - .sagent 格式
+    - 参数自动提取
+    - 自动测试
+    accept:
+    - 30 个任务三步内保存
+    - 换数据复用成功率 ≥ 90%
+    status: todo
+  - id: T06.05
+    title: 对外工具接口
+    covers:
+    - K13-01
+    deliver:
+    - 与内置引擎同一套的本机 MCP 接口
+    accept:
+    - 用 Codex 或 Claude Code 接入后跑通 3 个工艺
+    - 权限三级生效
+    status: todo
+  - id: T06.06
+    title: 阶段 1 关口：两个样板工艺端到端
+    covers:
+    - GIS-W01
+    deliver:
+    - 样板一：地块合规分析
+    - 样板二：单景 NDVI
+    - 关口材料
+    accept:
+    - 全程只用对话完成，含 3 次修改和 1 次回退
+    - 对话、命令行、MCP 三处结果一致
+    - 断网可完成
+    - 静默出错 ≤ 1%（现有题集）
+    note: 版本 0.1.0。交给用户试用
+    status: todo
+- id: T07
+  title: GIS 日常活全包：处理、统计、制图、图集
+  stage: S2
+  pack: gis
+  goal: 规划院、测绘院每天要出的专题图和统计表，一句话搞定，照着样图能批量出。
+  say:
+  - user: “按乡镇统计耕地面积，出一张分级图”
+    expect: 选对图型和分级方法，说一句为什么
+  - user: “照这张图的样子，18 个乡镇各出一张”
+    expect: 批量出图，编号连续，样式一致
+  - user: “把这排地块的边对齐，中间别留缝”
+    expect: 一次改对，不产生缝隙和重叠
+  - user: “单价乘面积，加一列总价”
+    expect: 先给前 10 行看看，再全部算好
+  - user: “颜色太艳，换成打印好看的”
+    expect: 只改样式，不动数据
+  deps:
+  - T06
+  not_doing:
+  - 不加属性表编辑器，表格只读
+  status: todo
+  steps:
+  - id: T07.01
+    title: 数据准备与栅格工具
+    covers:
+    - GIS-F03
+    - K01-06
+    deliver:
+    - 格式互转、乱码修复、裁剪、镶嵌、重投影、分区统计
+    - 分块执行
+    accept:
+    - 往返测试字段不丢、中文不乱
+    - 20 GB 栅格在 16 GB 内存机器上完成
+    - 从原始 Sentinel-2 直接做出东湖课程
+    status: todo
+  - id: T07.02
+    title: 矢量分析与面积口径
+    covers:
+    - GIS-F02
+    - GIS-F05
+    deliver:
+    - 缓冲、叠加全系列、融合、空间连接
+    - 平面与椭球面积
+    - 控制面积平差
+    accept:
+    - 面积守恒
+    - 与 GDAL、qgis_process 在容差内
+    - 碎面处理规则写进结果
+    status: todo
+  - id: T07.03
+    title: 属性查询与对话批改
+    covers:
+    - GIS-F04
+    - K09-04
+    deliver:
+    - 关联、透视、公式、批改、去重命令
+    - 只读表格展示
+    accept:
+    - 说明影响数量后再改
+    - 10 万条可撤销
+    status: todo
+  - id: T07.04
+    title: 几何编辑命令集与对话编辑
+    covers:
+    - K09-03
+    - K07-06
+    deliver:
+    - 分割、合并、延伸、修剪、对齐、直角化、共边等命令，供智能体调用
+    - GIS 修改指令集 200 条
+    accept:
+    - 50 项几何用例通过
+    - 200 条指令 ≥ 90%，误改 0 例
+    - 共边无缝隙
+    - 不新增界面控件
+    status: todo
+  - id: T07.05
+    title: 专题制图
+    covers:
+    - GIS-W05
+    - GIS-D01
+    - GIS-F06
+    - GIS-F07
+    deliver:
+    - 图型推荐
+    - 分级配色
+    - 自然语言改图
+    accept:
+    - 100 条改图指令 ≥ 90%
+    - 30 组数据盲评 ≥ 4/5
+    - GIS-D01 达 verified
+    status: todo
+  - id: T07.06
+    title: 图集与批量
+    covers:
+    - GIS-D04
+    - K10-05
+    - K04-07
+    deliver:
+    - 按图幅、行政区批量出图
+    - 目录
+    - 失败清单
+    accept:
+    - 100 幅一次成功
+    - 45 成功 + 5 坏文件场景正确
+    status: todo
+- id: T08
+  title: 合规分析、变化对比、建库检查、坐标汇交
+  stage: S2
+  pack: gis
+  goal: 地块合规、两期图斑对比、数据库入库、整批换坐标，直接交出能过审的成果和报告。
+  say:
+  - user: “这批地块压没压永久基本农田，按乡镇列出来，出图出说明”
+    expect: 占压明细、汇总、图、说明一起给，合计对得上
+  - user: “这两年的图斑变化给我对一下，新增建设用地单独出表”
+    expect: 区分真变化和边界偏移
+  - user: “按规划数据库标准检查一遍，能修的修了”
+    expect: 修了什么、没修什么、为什么，都列清楚
+  - user: “整批换成 2000 坐标，格式也换成 GDB”
+    expect: 一批做完，带精度报告
+  deps:
+  - T07
+  not_doing:
+  - 没有依据的判定阈值不启用
+  status: todo
+  steps:
+  - id: T08.01
+    title: 地块合规分析做深与分析报告
+    covers:
+    - GIS-D03
+    deliver:
+    - 多控制线叠加
+    - 占压明细、汇总、图、说明
+    accept:
+    - 合计与明细一致
+    - ≥ 5 个真实数据案例
+    - GIS-D03 达 verified
+    human:
+    - HC-07
+    status: todo
+  - id: T08.02
+    title: 图斑变化分析与版本对比
+    covers:
+    - GIS-W02
+    - K01-07
+    deliver:
+    - 两期对齐
+    - 真实变化、边界偏移、属性改动分类
+    accept:
+    - 整体偏移样例不误报为变化
+    - 差异清单完整
+    status: todo
+  - id: T08.03
+    title: 坐标转换与汇交
+    covers:
+    - GIS-W04
+    - K02-05..K02-07
+    deliver:
+    - 整批换基准
+    - 高程转换
+    - 图幅编号
+    - 椭球面积
+    accept:
+    - 缺高程模型时拒绝
+    - 图幅编号 1000 例全对
+    - 精度报告齐全
+    status: todo
+  - id: T08.04
+    title: 数据库建库与入库检查
+    covers:
+    - GIS-W03
+    - GIS-D02
+    - GIS-D05
+    - GIS-F10
+    - GIS-F11
+    deliver:
+    - 行业数据库模板
+    - 图属一致检查
+    - 自动修复
+    accept:
+    - 注入 50 个不一致检出 ≥ 95%
+    - 修复有上限且可撤销
+    - GIS-D02 达 verified
+    human:
+    - HC-05
+    status: todo
+- id: T09
+  title: 高级分析：选址、路网、地形、插值、三维
+  stage: S2
+  pack: gis
+  goal: 原来要请专业人员做的分析，也能说清楚需求就拿到结果，并知道结果靠不靠谱。
+  say:
+  - user: “在这几块地里选个适合建养老院的”
+    expect: 问清或标注权重，给排名和敏感性
+  - user: “从消防站 5 分钟能到哪些小区”
+    expect: 出范围图和覆盖率，说明用的路况假设
+  - user: “这 30 个监测点画一张分布图”
+    expect: 选插值方法并说明误差，不适合时直说
+  - user: 拖进一张扫描老图，说“配到 2000 坐标上，把边界描出来”
+    expect: 配准误差和矢量结果一起给
+  deps:
+  - T07
+  not_doing:
+  - 权重没有来源时标“示例权重”
+  status: todo
+  steps:
+  - id: T09.01
+    title: 网络分析、空间统计、插值
+    covers:
+    - GIS-F12
+    - GIS-F13
+    - GIS-F14
+    - GIS-W07
+    - GIS-W10
+    deliver:
+    - 路网检查、服务区、OD
+    - 热点与聚类
+    - 克里金与交叉验证
+    accept:
+    - 与独立实现、PySAL 一致
+    - 适用性不满足时提示
+    status: todo
+  - id: T09.02
+    title: 地形分析
+    covers:
+    - GIS-F15
+    - GIS-W08
+    deliver:
+    - 坡度、视域、流域、等高线、剖面
+    accept:
+    - 与参考工具一致
+    - 说明 DEM 分辨率限制
+    status: todo
+  - id: T09.03
+    title: 表格空间化
+    covers:
+    - GIS-W09
+    deliver:
+    - 坐标列识别
+    - 行政区划关联
+    - 地址匹配
+    accept:
+    - 匹配率与未匹配清单齐全
+    - 度分秒与十进制度不混淆
+    status: todo
+  - id: T09.04
+    title: 选址适宜性
+    covers:
+    - GIS-W06
+    deliver:
+    - 约束 + 加权
+    - 敏感性分析
+    accept:
+    - 没有用户权重时强制标“示例权重”
+    status: todo
+  - id: T09.05
+    title: 学样式与 QGIS 工程互通
+    covers:
+    - GIS-F08
+    - GIS-F09
+    deliver:
+    - qml、sld、lyrx 导入
+    - qgz 往返
+    accept:
+    - 往返差异清单完整
+    - 不支持项明确列出
+    status: todo
+  - id: T09.06
+    title: 配准与矢量化
+    covers:
+    - GIS-F16
+    deliver:
+    - 扫描图配准
+    - AI 辅助矢量化
+    accept:
+    - 残差报告
+    - 结果全部进待确认队列
+    status: todo
+  - id: T09.07
+    title: 三维场景
+    covers:
+    - GIS-F18
+    - K09-05
+    deliver:
+    - 地形、影像、LOD1
+    - 3D Tiles 导出
+    - 三维视图
+    accept:
+    - 官方校验器零错误
+    - 10 GB 3D Tiles 流畅浏览
+    status: todo
+- id: T10
+  title: GIS 包 1.0：单位规程、安全、压测、关口
+  stage: S2
+  pack: gis
+  goal: GIS 包达到能卖的水平：大数据不崩，单位规矩照办，涉密环境能用。
+  say:
+  - user: 上传本单位的技术设计书，说“以后按这个来”
+    expect: 提取要求，逐条请人确认后生效
+  - user: “以后高程点都放稀一半”
+    expect: 改工艺、跑测试、存成新版本
+  - user: 1000 万个图斑，说“和红线叠一下”
+    expect: 能做完，过程中可以聊别的
+  - user: 打开涉密模式后做同样的任务
+    expect: 不联网也能完成，抓包零外联
+  - user: 说一件没有现成工艺的事
+    expect: 说明没验证过，试着做，成果带“探索”标记
+  deps:
+  - T08
+  - T09
+  not_doing:
+  - 不做工艺流程图编辑器
+  status: todo
+  steps:
+  - id: T10.01
+    title: 探索模式、后台并行、斜杠命令
+    covers:
+    - K07-07
+    - K07-17
+    - K07-22
+    deliver:
+    - DAG 静态检查
+    - 探索标记
+    - 后台作业与提醒
+    - 斜杠命令自动生成
+    accept:
+    - 类型、坐标系、单位、悬空四类错误执行前全部拦截
+    - 探索成果三处标识可见
+    - 两个会话并行互不影响
+    status: todo
+  - id: T10.02
+    title: 可复用智能体的多种用法与 SDK
+    covers:
+    - K05-06
+    - K03-07
+    - K13-02
+    deliver:
+    - 表单、自然语言、批量、CLI、API、MCP
+    - 会话导出脚本
+    - Python SDK
+    accept:
+    - 六种用法结果一致
+    - 导出脚本独立运行结果一致
+    status: todo
+  - id: T10.03
+    title: 单位规程与用对话改工艺
+    covers:
+    - K05-07
+    - K05-08
+    deliver:
+    - 设计书参数提取与确认
+    - 用一句话改工艺、看改动、跑测试、存新版
+    - 只读流程图
+    accept:
+    - 覆盖层不改工艺本体
+    - 30 条改工艺指令 ≥ 90%
+    - 测试不过不能保存
+    status: todo
+  - id: T10.04
+    title: 公开数据获取
+    covers:
+    - K15-01
+    - K15-03
+    deliver:
+    - Sentinel、Landsat、Copernicus DEM、OSM 下载
+    - PostGIS、OGC、天地图接入
+    accept:
+    - 来源与许可证写入元数据
+    - 断点续传
+    status: todo
+  - id: T10.05
+    title: 授权、涉密模式、审计、签名、费用
+    covers:
+    - K12-01
+    - K12-03..K12-05
+    - K08-06
+    deliver:
+    - 离线授权
+    - 涉密模式
+    - 哈希链审计
+    - 用量上限
+    accept:
+    - 涉密模式抓包零外联
+    - 篡改授权与审计可发现
+    human:
+    - HC-10
+    status: todo
+  - id: T10.06
+    title: 城市级压测
+    covers: []
+    deliver:
+    - 压测报告：100 万、1000 万要素，1 GB、20 GB 栅格
+    - 容量上限建议值
+    accept:
+    - 强制中断三次结果一致
+    - 上限调整由用户确认后生效
+    status: todo
+  - id: T10.07
+    title: GIS 包 1.0 关口
+    covers:
+    - GIS-D01..GIS-D05
+    - GIS-F01
+    - K11-07
+    - K16-03
+    deliver:
+    - 约 150 个命令齐备
+    - RB-Core 500 题
+    - 按工艺自动生成的帮助
+    - 签名安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 总体 ≥ 85%，工艺内 ≥ 90%，静默出错 ≤ 1%
+    - GIS-D01 至 D04 verified
+    - 许可允许时公布 GISAgentBench 成绩
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-02
+    - HC-04
+    - HC-10
+    note: 版本 0.2.0
+    status: todo
+- id: T11
+  title: 外业点和草图进来，图画得对
+  stage: S3
+  pack: survey
+  goal: 拖入外业点、草图、旧图，说出比例尺，得到图式正确的地形图初稿。
+  say:
+  - user: “这是今天的外业点，按 1:500 出图”
+    expect: 直接出图；坐标写反时能发现并给两个位置让人选
+  - user: “第 12 号点应该接 15 号”
+    expect: 改对，相关的线和面跟着变
+  - user: “等高线遇到房子怎么没断开”
+    expect: 自己发现并修好，类似的一起检查
+  - user: “分成 50×50 的图幅，加图廓”
+    expect: 分幅、接边、图廓一次完成
+  deps:
+  - T10
+  not_doing:
+  - 不做捕捉、正交、编辑工具条
+  - 兜底手动修改只做 4 项，只做这一次
+  note: DWG 部分等 HC-03；没有结论时先用 DXF 做完其余步骤
+  status: todo
+  steps:
+  - id: T11.01
+    title: 外业数据接入
+    covers:
+    - SUR-F01
+    - SUR-F02
+    - SUR-F05
+    deliver:
+    - dat、全站仪、RTK、水准、导线、基线文件
+    - 编码对照表
+    accept:
+    - 20 种样例
+    - 东北颠倒必须检出
+    - 混合编码识别 ≥ 98%
+    status: todo
+  - id: T11.02
+    title: 图纸预览与兜底修改
+    covers:
+    - SUR-F10
+    - K09-08
+    deliver:
+    - 图式正确显示、选中、按点号定位、对比
+    - 4 项兜底修改，各包共用
+    accept:
+    - 2 万对象重绘 ≤ 500 ms
+    - 屏幕与打印符号一致
+    - 兜底只有 4 项，每次使用记为对话缺口
+    note: 只做这一次，之后不再扩展手动编辑
+    status: todo
+  - id: T11.03
+    title: 图式符号库与复杂线型
+    covers:
+    - SUR-F11
+    - SUR-F12
+    deliver:
+    - 自绘点线面注记符号
+    - 参数化线型
+    - 三种比例尺
+    accept:
+    - 每种线型 10 个几何用例
+    - 符号清单逐项人工核对留痕
+    - 不含任何第三方符号文件
+    human:
+    - HC-05
+    - HC-06
+    status: todo
+  - id: T11.04
+    title: 地物构建与测绘编辑命令
+    covers:
+    - SUR-F09
+    - SUR-F13
+    deliver:
+    - 房屋结构、层数、附属设施
+    - 直角化、拉齐、改连线、反转坎线等命令
+    accept:
+    - 60 项命令用例通过
+    - 实测点零移动
+    - 推算点有标注
+    status: todo
+  - id: T11.05
+    title: 三角网、等高线、高程点
+    covers:
+    - SUR-F14
+    - SUR-F15
+    - SUR-D07
+    deliver:
+    - 特征线约束
+    - 断开规则
+    - 高程点选取
+    accept:
+    - 点线矛盾 0 处
+    - 不跨陡坎构网
+    - SUR-D07 达 verified
+    status: todo
+  - id: T11.06
+    title: 注记自动布置
+    covers:
+    - SUR-F16
+    deliver:
+    - 沿线、面内、避让
+    accept:
+    - 压盖处全部进待确认
+    status: todo
+  - id: T11.07
+    title: 分幅、图廓、接边
+    covers:
+    - SUR-F17
+    - SUR-F18
+    deliver:
+    - 图廓整饰
+    - 接合表
+    - 几何与属性接边
+    accept:
+    - 超过上限不自动改
+    - 图廓元素逐项通过
+    status: todo
+  - id: T11.08
+    title: DWG 与 DXF 读写
+    covers:
+    - SUR-F04
+    deliver:
+    - DXF 完整往返
+    - DWG 接入（SDK 到位后）
+    - CASS 编码识别与写出
+    accept:
+    - 50 份真实结构样例：对象、图层、编码、扩展数据不丢
+    - SDK 未到位时界面不出现 DWG 字样
+    human:
+    - HC-03
+    note: DXF 部分不等 SDK
+    status: todo
+- id: T12
+  title: 整幅图一次成，一句话改一批
+  stage: S3
+  pack: survey
+  goal: 从外业数据到能过质检的整幅 1:500 图，只用对话；甲方的图层标准、旧图更新也能处理。
+  say:
+  - user: “这排房子都改成砖 2，那个飘楼别画实线”
+    expect: 一次改对，不误伤
+  - user: “照刚才那个样子，剩下的也改了”
+    expect: 先说影响多少个，再改
+  - user: “按甲方这张样图的图层标准导一份”
+    expect: 学出映射，请人确认后导出
+  - user: 拖入手绘草图照片
+    expect: 看懂能看懂的，看不清的列出来问
+  - user: “还缺什么要补测”
+    expect: 列出补测清单和位置图
+  deps:
+  - T11
+  not_doing:
+  - 不凭空补点补线，缺外业就说缺外业
+  status: todo
+  steps:
+  - id: T12.01
+    title: 语义检查
+    covers:
+    - SUR-F31
+    deliver:
+    - 倒流、压路、坎方向、断头等规则
+    accept:
+    - 注入 100 类错误检出 ≥ 90%，误报率公布
+    status: todo
+  - id: T12.02
+    title: 成图工艺端到端
+    covers:
+    - SUR-W01
+    - SUR-D01
+    deliver:
+    - 从外业点到成果包
+    accept:
+    - ≥ 5 个真实案例通过合同
+    - SUR-D01 达 verified
+    human:
+    - HC-06
+    - HC-07
+    status: todo
+  - id: T12.03
+    title: 测绘词典与对话修改
+    covers:
+    - SUR-F32
+    deliver:
+    - ≥ 800 条说法
+    - 300 条评测指令
+    accept:
+    - 一次做对 ≥ 92%，误改 0 例
+    - 方位、点号、地物简称都能定位
+    status: todo
+  - id: T12.04
+    title: 甲方标准映射与旧图更新
+    covers:
+    - SUR-F19
+    - SUR-W03
+    deliver:
+    - 从样图学映射
+    - 旧图比对更新
+    accept:
+    - 映射表由人确认后生效
+    - 只改变化部分
+    status: todo
+  - id: T12.05
+    title: 草图识别
+    covers:
+    - SUR-F03
+    deliver:
+    - 点号、连线、注记识别
+    accept:
+    - 正确率如实公布
+    - 低置信度全部进待确认
+    status: todo
+  - id: T12.06
+    title: 补测清单与单位规程学习
+    covers:
+    - SUR-F33
+    - SUR-F34
+    deliver:
+    - 手机可看的补测清单
+    - 从历史成果归纳习惯
+    accept:
+    - 归纳结果由人确认后生效
+    human:
+    - HC-07
+    status: todo
+- id: T13
+  title: 平差、土方、断面、坐标转换
+  stage: S3
+  pack: survey
+  goal: 计算类的活直接出合格的计算书和图，两种方法互相验证。
+  say:
+  - user: “按四等水准检查这条线路，合格就平差”
+    expect: 超限的指出来；限差没有依据时不判定，说明原因
+  - user: “这块地设计标高 23.5，方格 10 米，算土方，出计算书”
+    expect: 两种方法互检，给挖填图和计算书
+  - user: “设计标高改成 24”
+    expect: 直接重算，出新版计算书
+  - user: “沿这条中线每 20 米切一个断面”
+    expect: 桩号、方向正确，成图成表
+  - user: “这些控制点把老坐标转成 2000”
+    expect: 给残差和外推警告
+  deps:
+  - T10
+  not_doing:
+  - 限差没有核对过的来源就不判定
+  status: todo
+  steps:
+  - id: T13.01
+    title: 平差核心与控制测量
+    covers:
+    - SUR-F20
+    - SUR-F21
+    - SUR-W04
+    - SUR-D02
+    deliver:
+    - 水准、导线、三角高程、基线网
+    - 粗差探测
+    - 报告
+    accept:
+    - ≥ 20 个公开算例一致到末位
+    - 限差不写死
+    - SUR-D02 达 verified
+    human:
+    - HC-05
+    status: todo
+  - id: T13.02
+    title: 坐标转换工艺
+    covers:
+    - SUR-W05
+    deliver:
+    - 公共点选择、残差、检核点
+    accept:
+    - 外推与分布不良时提示
+    status: todo
+  - id: T13.03
+    title: 土方计算
+    covers:
+    - SUR-F23
+    - SUR-W06
+    - SUR-D04
+    deliver:
+    - 四种方法与互检
+    - 计算书
+    accept:
+    - 解析体误差 ≤ 0.1%
+    - 边界内点不足时拒绝
+    - SUR-D04 达 verified
+    status: todo
+  - id: T13.04
+    title: 断面与曲线
+    covers:
+    - SUR-F25
+    - SUR-F26
+    - SUR-W07
+    - SUR-D03
+    - K09-06
+    deliver:
+    - 纵横断面批量
+    - 曲线要素
+    - 剖面视图
+    accept:
+    - 与 TIN 内插一致
+    - SUR-D03 达 verified
+    status: todo
+- id: T14
+  title: 宗地、竣工、监测、质检，测绘包 1.0
+  stage: S3
+  pack: survey
+  goal: 测绘院的主要成果类型都能交付，并用真实项目和 CASS 作业比一比。
+  say:
+  - user: “出这 30 宗地的宗地图”
+    expect: 批量出图，界址点、面积、四至正确
+  - user: “和审批图比一下，哪里超了”
+    expect: 给出差值和位置，结论由人签
+  - user: “这期沉降和上期比怎么样”
+    expect: 给累计量和速率，预警结论请人确认
+  - user: “按国标抽样检查这批图，出质检报告”
+    expect: 抽样、扣分、评分有依据
+  deps:
+  - T12
+  - T13
+  not_doing:
+  - 不替代签字和资质
+  status: todo
+  steps:
+  - id: T14.01
+    title: 宗地与房产
+    covers:
+    - SUR-F24
+    - SUR-W08
+    - SUR-D05
+    deliver:
+    - 界址、面积、分摊、出图
+    accept:
+    - 取位规则可配且可追溯
+    status: todo
+  - id: T14.02
+    title: 竣工规划核实
+    covers:
+    - SUR-W09
+    - SUR-D06
+    deliver:
+    - 与审批图对比
+    - 退距、标高、面积
+    accept:
+    - 结论栏由人填写
+    status: todo
+  - id: T14.03
+    title: 变形监测
+    covers:
+    - SUR-F27
+    - SUR-W10
+    - SUR-D08
+    deliver:
+    - 基准稳定性
+    - 时序
+    - 报告
+    accept:
+    - 不输出预警结论
+    status: todo
+  - id: T14.04
+    title: 测绘成果质检
+    covers:
+    - SUR-W11
+    - SUR-D09
+    deliver:
+    - 抽样、详查、评分、报告
+    accept:
+    - 与人工评分样例一致
+    - SUR-D09 达 verified
+    human:
+    - HC-05
+    status: todo
+  - id: T14.05
+    title: 测绘包 1.0 关口
+    covers:
+    - SUR-D01..SUR-D09
+    deliver:
+    - RB-Survey 300 题
+    - 与 CASS 作业的对照实验
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 90%，静默出错 ≤ 1%
+    - D01、D02、D03、D04、D07、D09 verified
+    - 对照实验的总用时、缺陷、返修、对话轮数如实公布
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-03
+    - HC-06
+    note: 版本 0.3.0
+    status: todo
+- id: T15
+  title: 点云进来，分类、高程模型、方量出去
+  stage: S4
+  pack: lidar
+  goal: 几亿个点的数据拖进来，说要什么，拿到分类点云、地面高程模型、等高线和方量报告。
+  say:
+  - user: “分地面、植被、建筑，出 1 米高程模型和等高线”
+    expect: 自动分类，可疑地段切成剖面图来问
+  - user: “山脊这块地面被切掉了”
+    expect: 修好，并检查类似的地方
+  - user: “这堆料有多少方，底面按周边地形拟合”
+    expect: 给方量和不确定度
+  - user: “这两期比，哪里挖了哪里填了”
+    expect: 先对齐两期，再给变化图和数量
+  deps:
+  - T14
+  not_doing:
+  - 不做刷点、框点改分类的工具
+  status: todo
+  steps:
+  - id: T15.01
+    title: 点云读写与十亿级浏览
+    covers:
+    - LDR-F01
+    - LDR-F02
+    deliver:
+    - LAS、LAZ、E57
+    - COPC 索引
+    - 渲染
+    accept:
+    - 往返不丢字段
+    - 达到架构第 7 节性能目标
+    status: todo
+  - id: T15.02
+    title: 剖面取证、对话改分类、去噪
+    covers:
+    - LDR-F03
+    - LDR-F04
+    deliver:
+    - 可疑处自动切剖面贴进对话
+    - 改分类命令
+    - 去噪可撤销
+    accept:
+    - 50 条改分类指令 ≥ 90%
+    - 误删率公布
+    - 不做刷点工具
+    status: todo
+  - id: T15.03
+    title: 地面分类与问题地段发现
+    covers:
+    - LDR-F05
+    - LDR-F06
+    - LDR-W03
+    deliver:
+    - ≥ 3 种滤波
+    - 地形自适应
+    - 缺陷发现
+    accept:
+    - 公开基准一、二类误差公布
+    - 注入缺陷检出 ≥ 85%
+    status: todo
+  - id: T15.04
+    title: 接收检查与航带平差
+    covers:
+    - LDR-F09
+    - LDR-W01
+    - LDR-W02
+    - LDR-D08
+    deliver:
+    - 质量报告
+    - 平差
+    accept:
+    - 未改善则不采用
+    - LDR-D08 达 verified
+    status: todo
+  - id: T15.05
+    title: DEM 与等高线生产
+    covers:
+    - LDR-F10
+    - LDR-W05
+    - LDR-D02
+    - LDR-D03
+    deliver:
+    - 断裂线、水面、内插
+    accept:
+    - 检查点中误差报告
+    - 空洞有标记
+    - D02、D03 达 verified
+    status: todo
+  - id: T15.06
+    title: 体积与变化
+    covers:
+    - LDR-F11
+    - LDR-F16
+    - LDR-W06
+    - LDR-D04
+    deliver:
+    - 底面定义
+    - 两期
+    - 检测限
+    accept:
+    - 解析体误差 ≤ 0.1%
+    - 小于检测限不报
+    - LDR-D04 达 verified
+    status: todo
+  - id: T15.07
+    title: 多类别分类与举一反三
+    covers:
+    - LDR-F07
+    - LDR-F08
+    - LDR-W04
+    - LDR-D01
+    deliver:
+    - 模型与模型卡
+    - 相似处批量
+    accept:
+    - 分场景精度公布
+    - 训练数据许可证合规
+    - LDR-D01 达 verified
+    human:
+    - HC-09
+    status: todo
+- id: T16
+  title: 点云到成图一句话，点云包 1.0
+  stage: S4
+  pack: lidar
+  goal: 从点云直接出 1:500 地形图；输电通道、林业等应用出报告。
+  say:
+  - user: “用这批点云出 1:500 地形图”
+    expect: 点云包提取、测绘包成图，用户不知道中间换了包
+  - user: “这条 110 千伏线路，净空不够的树都标出来，出报告”
+    expect: 列出危险点和距离，处置由运维人员定
+  - user: “这片林子有多少棵树，多高”
+    expect: 给数量、树高和精度说明
+  deps:
+  - T15
+  not_doing:
+  - 不要求用户在两个包之间手动导出导入
+  status: todo
+  steps:
+  - id: T16.01
+    title: 输电通道巡检
+    covers:
+    - LDR-F12
+    - LDR-W07
+    - LDR-D05
+    deliver:
+    - 导线拟合
+    - 净空
+    - 报告
+    accept:
+    - 合成线路误差 ≤ 5 cm
+    - 缺工况参数时只报当前工况
+    status: todo
+  - id: T16.02
+    title: 地面站拼接与林业参数
+    covers:
+    - LDR-F13
+    - LDR-F14
+    - LDR-W08
+    - LDR-D06
+    deliver:
+    - 配准
+    - 单木
+    accept:
+    - 公开数据达到参考精度
+    status: todo
+  - id: T16.03
+    title: 点云测图，自动接到测绘包
+    covers:
+    - LDR-F15
+    - LDR-D07
+    - SUR-F30
+    - SUR-W02
+    - K13-05
+    deliver:
+    - 要素提取
+    - 跨包任务机制
+    accept:
+    - 从点云到 1:500 图一句话打通
+    - 坐标、血缘不丢
+    status: todo
+  - id: T16.04
+    title: 点云包 1.0 关口
+    covers:
+    - LDR-D01..LDR-D08
+    deliver:
+    - RB-LiDAR 150 题与 6 个数据集
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 90%，静默出错 ≤ 1%
+    - D01 至 D04、D08 verified
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.4.0
+    status: todo
+- id: T17
+  title: 卫星影像做成正射图和指数产品
+  stage: S4
+  pack: rs
+  goal: 国产和国外卫星影像拖进来，得到正射影像、镶嵌图、植被和水体指数。
+  say:
+  - user: “这 12 景高分二号做成一张正射影像，0.8 米，2000 坐标”
+    expect: 从原始包一路做到成品，附精度
+  - user: “这块颜色和旁边不一样”
+    expect: 只调那一处，接边自然
+  - user: “有云的地方换成别的日期的”
+    expect: 说明换了哪里、用了哪天的
+  - user: “这张图算植被指数”（影像没有近红外）
+    expect: 说明缺哪个波段，不拿别的顶替
+  deps:
+  - T10
+  not_doing:
+  - 不提供未经许可的坐标偏移或纠偏
+  status: todo
+  steps:
+  - id: T17.01
+    title: 传感器库与光学预处理
+    covers:
+    - RS-F01
+    - RS-F03
+    - RS-W01
+    - K15-02
+    deliver:
+    - 国产与国际传感器
+    - 定标、大气校正
+    - 产品包识别
+    accept:
+    - 定标系数有年份与来源
+    - 与参考软件差异报告
+    human:
+    - HC-11
+    note: 国产真实数据到位前用公开样例
+    status: todo
+  - id: T17.02
+    title: 正射、配准、融合
+    covers:
+    - RS-F04..RS-F06
+    deliver:
+    - RPC 正射与平差
+    - 亚像元配准
+    - 融合指标
+    accept:
+    - 注入 0.3–5 像元偏移能检出并校正
+    - 检查点报告
+    status: todo
+  - id: T17.03
+    title: 镶嵌匀色与正射产品
+    covers:
+    - RS-F07
+    - RS-W02
+    - RS-D01
+    deliver:
+    - 镶嵌线、匀色、分幅
+    - 用对话改接缝和色调
+    accept:
+    - 30 条指令 ≥ 85%
+    - RS-D01 达 verified
+    status: todo
+  - id: T17.04
+    title: 云检测、指数、中分数据分析
+    covers:
+    - RS-F08
+    - RS-F16
+    - RS-W03
+    - RS-D04
+    deliver:
+    - 云与云影
+    - ≥ 60 个指数
+    accept:
+    - 传感器不满足时拒绝
+    - RS-D04 达 verified
+    status: todo
+- id: T18
+  title: 看懂影像：分类、找变化、做监测，遥感包 1.0
+  stage: S4
+  pack: rs
+  goal: 分类图、变化图斑、监测报告都带可信的精度说明。
+  say:
+  - user: “和去年比，找新增建设用地，大于 400 平的给我核查表”
+    expect: 图斑、前后截图、编号齐全
+  - user: “这不是水稻，是藕塘，同类的都改”
+    expect: 先高亮同类和数量，再改
+  - user: “这张分类图精度多少，怎么证明”
+    expect: 给抽样方法、混淆矩阵和面积的误差范围
+  - user: “每个月看一次这个水库的水面”
+    expect: 建成定时监测，有变化才提醒
+  deps:
+  - T17
+  not_doing:
+  - 没有独立样本就不报精度数字
+  status: todo
+  steps:
+  - id: T18.01
+    title: 样本、分类与精度评估
+    covers:
+    - RS-F09..RS-F11
+    - RS-W04
+    - RS-D02
+    deliver:
+    - 抽样设计
+    - 分类器
+    - 面积估计与置信区间
+    accept:
+    - 训练验证重叠时阻止出精度
+    - 与已发表算例一致
+    - RS-D02 达 verified
+    status: todo
+  - id: T18.02
+    title: 变化检测与核查表
+    covers:
+    - RS-F12..RS-F14
+    - RS-W05
+    - RS-D03
+    deliver:
+    - 变化检测
+    - 伪变化过滤
+    - 图斑规整
+    - 核查表
+    accept:
+    - 配准超限拒绝执行
+    - 核查表无需再排版
+    - RS-D03 达 verified
+    status: todo
+  - id: T18.03
+    title: 要素提取与交互分割
+    covers:
+    - RS-F15
+    - RS-F21
+    - RS-W07
+    - RS-D05
+    deliver:
+    - 模型推理
+    - 规整化
+    - 分块断点续算
+    accept:
+    - 20 GB 影像中断续跑一致
+    - 模型许可证允许商用
+    human:
+    - HC-09
+    status: todo
+  - id: T18.04
+    title: 时序与 SAR 水体
+    covers:
+    - RS-F17
+    - RS-F18
+    - RS-W06
+    - RS-W08
+    deliver:
+    - 时序重建
+    - SAR 预处理
+    - 淹没提取
+    accept:
+    - 插补像元单独标记
+    - 扣除常年水体
+    status: todo
+  - id: T18.05
+    title: 温度水质、模型适配、监测报告
+    covers:
+    - RS-W09
+    - RS-F20
+    - RS-D06
+    - RS-D07
+    deliver:
+    - 限定条件的反演
+    - 本地微调
+    - 报告
+    accept:
+    - 适用条件不满足时拒绝
+    - 新模型不优于旧模型不启用
+    - RS-D06 达 verified
+    status: todo
+  - id: T18.06
+    title: 遥感包 1.0 关口
+    covers:
+    - RS-D01..RS-D07
+    deliver:
+    - RB-RS 250 题
+    - 三类地貌真实案例
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 90%，静默出错 ≤ 1%
+    - 分地貌公布精度
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.5.0
+    status: todo
+- id: T19
+  title: 无人机照片做成正射图和三维
+  stage: S5
+  pack: photo
+  goal: 照片文件夹拖进来，得到空三报告、正射影像、三维模型。
+  say:
+  - user: “这 1,200 张照片做正射和三维”
+    expect: 先查照片质量，说清楚能不能做、缺哪里
+  - user: “为什么这块空三没连上”
+    expect: 说出原因和补救办法，能自己修的自己修
+  - user: “这几个像控点我刺好了”
+    expect: 算精度，报告超限的点
+  - user: “正射图上这栋楼歪了”
+    expect: 修那一处，给前后对比
+  deps:
+  - T16
+  not_doing:
+  - 重建引擎路线没有结论前，不自研稠密重建
+  human:
+  - HC-12
+  status: todo
+  steps:
+  - id: T19.01
+    title: 重建引擎路线决策
+    covers: []
+    deliver:
+    - 三条路线对比备忘：质量、速度、许可证、费用
+    - COLMAP 裁剪构建
+    accept:
+    - 裁剪构建中不含 SiftGPU 与 CGAL，CI 可验证
+    - 在 3 个数据集上给出对比数据
+    human:
+    - HC-12
+    - HC-09
+    status: todo
+  - id: T19.02
+    title: 导入、影像质检、补飞建议
+    covers:
+    - PHO-F01
+    - PHO-F02
+    - PHO-W01
+    deliver:
+    - 机型适配
+    - 重叠度、模糊、漏拍
+    - 航线文件
+    accept:
+    - 10 种机型样例
+    - 人为删片后能定位漏洞
+    status: todo
+  - id: T19.03
+    title: 空中三角测量
+    covers:
+    - PHO-F04
+    - PHO-F06
+    - PHO-W02
+    deliver:
+    - 增量与全局
+    - 坐标与高程
+    accept:
+    - 公开数据集精度与参考一致
+    - 缺高程模型拒绝输出正常高
+    status: todo
+  - id: T19.04
+    title: 像控刺点与精度报告
+    covers:
+    - PHO-F03
+    - PHO-F15
+    - PHO-D01
+    deliver:
+    - 标靶识别
+    - 控制点与检查点分开
+    accept:
+    - 标靶误差 ≤ 0.5 像元
+    - 没有检查点不写精度结论
+    - PHO-D01 达 verified
+    status: todo
+  - id: T19.05
+    title: 空三诊断与修复
+    covers:
+    - PHO-F05
+    - PHO-W03
+    deliver:
+    - 故障识别
+    - 修复建议
+    accept:
+    - 8 类典型故障全部识别
+    status: todo
+  - id: T19.06
+    title: 外接引擎
+    covers:
+    - PHO-F09
+    - PHO-W08
+    deliver:
+    - 至少 2 种引擎适配
+    accept:
+    - 用户机器装有引擎时全自动
+    - 未安装时说明
+    status: todo
+  - id: T19.07
+    title: OSGB 与 3D Tiles 转换
+    covers:
+    - PHO-F10
+    - PHO-D04
+    deliver:
+    - 双向转换
+    - 坐标与 LOD
+    accept:
+    - 官方校验器零错误
+    - 坐标原点往返一致
+    status: todo
+  - id: T19.08
+    title: DSM、DOM 生产与对话修改
+    covers:
+    - PHO-F14
+    - PHO-W05
+    - PHO-D02
+    - PHO-D03
+    deliver:
+    - 正射、镶嵌线、局部替换命令
+    - 高程产品
+    accept:
+    - 30 条指令 ≥ 85%
+    - D02、D03 达 verified
+    status: todo
+- id: T20
+  title: 修模型、分单体，航测包 1.0
+  stage: S5
+  pack: photo
+  goal: 三维模型的破洞、悬浮物、水面一句话修好；房子分成单体；照片直接接到测图。
+  say:
+  - user: “把路上这些车去掉，水面补平”
+    expect: 修好，标明哪些是补出来的
+  - user: “把这片房子分成一栋一栋的，标上层数”
+    expect: 给出单体和偏差说明
+  - user: “用这些照片出 1:500 图”
+    expect: 航测包、测绘包自动接力
+  deps:
+  - T19
+  not_doing:
+  - 补出来的部分必须标识，不能冒充实测
+  status: todo
+  steps:
+  - id: T20.01
+    title: 自研稠密、网格、纹理
+    covers:
+    - PHO-F07
+    - PHO-F08
+    - PHO-W04
+    deliver:
+    - 稠密融合
+    - 网格
+    - 纹理
+    accept:
+    - 与参考引擎在 5 个数据集对比完整度、精度、耗时
+    note: 路线由 HC-12 决定；若选购授权则改为集成
+    status: todo
+  - id: T20.02
+    title: 用对话修模
+    covers:
+    - PHO-F11
+    - PHO-F12
+    - PHO-W06
+    deliver:
+    - 水面、悬浮物、去车
+    - 指令修模
+    accept:
+    - 50 条指令 ≥ 85%
+    - 生成部分有标识和掩膜
+    status: todo
+  - id: T20.03
+    title: 建筑单体化
+    covers:
+    - PHO-F13
+    - PHO-W07
+    - PHO-D05
+    deliver:
+    - LOD1 自动、LOD2 自动加确认、LOD3 半自动
+    accept:
+    - 屋顶类型正确率与几何偏差公布
+    status: todo
+  - id: T20.04
+    title: 测图数据交接
+    covers:
+    - PHO-D07
+    deliver:
+    - 数据包与遮挡区清单
+    accept:
+    - 照片到 1:500 图全链路打通
+    - PHO-D07 达 verified
+    status: todo
+  - id: T20.05
+    title: 航测包 1.0 关口
+    covers:
+    - PHO-D01..PHO-D05
+    - PHO-D07
+    deliver:
+    - RB-Photo 120 题与 5 个数据集
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 88%，静默出错 ≤ 1%
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.6.0
+    status: todo
+- id: T21
+  title: 地质图件：柱状图、剖面图、地质图
+  stage: S5
+  pack: geology
+  goal: 钻孔资料、旧图拖进来，直接出能提交的地质图件。
+  say:
+  - user: “这 40 个钻孔出柱状图，套我们院的图框”
+    expect: 批量出图，层厚、深度闭合
+  - user: “沿 3 号勘探线出剖面，矿体按品位 0.5 圈”
+    expect: 连线有依据；有多种解释时摆出来让人选
+  - user: “从 A 到 B 切一条剖面”
+    expect: 地形、产状、图例对得上
+  - user: 拖入一张旧地质图扫描件，说“矢量化”
+    expect: 给出结果和拿不准的界线
+  deps:
+  - T10
+  not_doing:
+  - 地质解释有多解时不替人下结论
+  status: todo
+  steps:
+  - id: T21.01
+    title: 钻孔数据库与统计
+    covers:
+    - GEO-F01
+    - GEO-F13
+    - GEO-W01
+    deliver:
+    - 钻孔库
+    - ≥ 40 条一致性规则
+    - 试验统计
+    accept:
+    - 注入缺陷全部检出
+    - 统计与手算一致
+    status: todo
+  - id: T21.02
+    title: 花纹、用色与排版
+    covers:
+    - GEO-F04
+    deliver:
+    - 自绘花纹与地层用色
+    - 上下标排版
+    - CMYK
+    accept:
+    - 逐项人工核对留痕
+    human:
+    - HC-05
+    - HC-06
+    status: todo
+  - id: T21.03
+    title: 柱状图
+    covers:
+    - GEO-F03
+    - GEO-W02
+    - GEO-D02
+    deliver:
+    - 5 种模板
+    - 学习用户版式
+    accept:
+    - 40 孔一次出图
+    - GEO-D02 达 verified
+    human:
+    - HC-07
+    status: todo
+  - id: T21.04
+    title: 剖面图
+    covers:
+    - GEO-F05
+    - GEO-F06
+    - GEO-W03
+    - GEO-D03
+    deliver:
+    - 投影、测斜、多方案对比
+    accept:
+    - 几何用例全过
+    - 对比方案由人选定
+    - GEO-D03 达 verified
+    status: todo
+  - id: T21.05
+    title: 图切剖面与产状
+    covers:
+    - GEO-F07
+    - GEO-F09
+    - GEO-W04
+    deliver:
+    - 视倾角换算
+    - V 字形检查
+    accept:
+    - 与公式解一致
+    - 夸大比例时倾角同步变化
+    status: todo
+  - id: T21.06
+    title: 地质图整饰与检查
+    covers:
+    - GEO-F08
+    - GEO-W05
+    - GEO-D01
+    deliver:
+    - 图例、上色、拓扑、时代顺序
+    accept:
+    - 注入 50 类错误检出 ≥ 90%
+    status: todo
+  - id: T21.07
+    title: 旧图与旧资料利用
+    covers:
+    - GEO-F02
+    - GEO-F10
+    - GEO-W06
+    deliver:
+    - 扫描图矢量化
+    - MapGIS 6.x 读取
+    - 报告抽取
+    accept:
+    - 数字类字段全部人工确认
+    - 读取实现来源合规
+    human:
+    - HC-10
+    status: todo
+  - id: T21.08
+    title: 等值线与水文地质图
+    covers:
+    - GEO-F15
+    - GEO-D08
+    deliver:
+    - 断层约束、白化
+    accept:
+    - 数据点一致
+    - GEO-D08 达 verified
+    status: todo
+- id: T22
+  title: 三维地质、储量、勘察报告、易发性，地质包 1.0
+  stage: S5
+  pack: geology
+  goal: 三维地层模型、资源量、勘察报告、地灾易发性评价，带不确定性说明。
+  say:
+  - user: “用这些钻孔建三维地层模型，不确定的地方标出来”
+    expect: 模型和不确定性图一起给
+  - user: “估一下这个矿体的量”
+    expect: 两种方法互检，分类结论请有资格的人确认
+  - user: “出这个场地的勘察报告初稿”
+    expect: 统计、剖面、参数表齐全，建议值留给注册人员
+  - user: “做这个县的滑坡易发性图”
+    expect: 因子、样本、检验曲线齐全
+  deps:
+  - T21
+  not_doing:
+  - 不下灾害结论，不替代注册人员
+  status: todo
+  steps:
+  - id: T22.01
+    title: 三维地质建模
+    covers:
+    - GEO-F11
+    - GEO-W07
+    - GEO-D04
+    deliver:
+    - 隐式建模
+    - 不确定性
+    - 多方案
+    accept:
+    - 与已知模型比对
+    - 钻孔吻合率报告
+    status: todo
+  - id: T22.02
+    title: 资源量估算
+    covers:
+    - GEO-F12
+    - GEO-W08
+    - GEO-D05
+    deliver:
+    - 组合样、变异函数、克里金、块段法
+    accept:
+    - 与公开算例一致
+    - 分类栏由人填
+    status: todo
+  - id: T22.03
+    title: 勘察图表与报告
+    covers:
+    - GEO-F16
+    - GEO-W10
+    - GEO-D06
+    deliver:
+    - 章节模板
+    - 图表编号
+    accept:
+    - 数字可追溯
+    - 建议值由人填
+    status: todo
+  - id: T22.04
+    title: 易发性评价与地灾交接
+    covers:
+    - GEO-F14
+    - GEO-F17
+    - GEO-W09
+    - GEO-D07
+    deliver:
+    - 三种模型
+    - 空间交叉验证
+    - 接 InSAR 与点云
+    accept:
+    - 随机划分虚高时提示
+    status: todo
+  - id: T22.05
+    title: 地质包 1.0 关口
+    covers:
+    - GEO-D01..GEO-D08
+    deliver:
+    - RB-Geo 200 题
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 88%，静默出错 ≤ 1%
+    - D02、D03、D08 verified
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.7.0
+    status: todo
+- id: T23
+  title: 卫星雷达看沉降，InSAR 包 1.0
+  stage: S6
+  pack: insar
+  goal: 说出范围和时间，得到有验证、有不确定性说明的形变成果。
+  say:
+  - user: “这个县近两年的沉降做出来”
+    expect: 先说能不能做、用哪些数据，再在计算节点上跑
+  - user: “每年超过 20 毫米的圈出来，和隐患点叠一下”
+    expect: 给图斑和清单，隐患认定由专业人员做
+  - user: “这块为什么没有数据”
+    expect: 说出原因：植被、水面还是地形遮挡
+  - user: “和水准对比一下”
+    expect: 统一时间和方向后再比，给误差
+  deps:
+  - T18
+  not_doing:
+  - 没有外部验证的只写“相对形变，未经外部验证”
+  human:
+  - HC-09
+  status: todo
+  steps:
+  - id: T23.01
+    title: Linux 计算节点
+    covers:
+    - SAR-F03
+    - K04-06
+    deliver:
+    - 节点安装包
+    - WSL2 方案
+    - 派发与续跑
+    accept:
+    - 断线、断电续跑一致
+    - 磁盘不足时提前说明
+    human:
+    - HC-09
+    status: todo
+  - id: T23.02
+    title: 选数与可行性评估
+    covers:
+    - SAR-F01
+    - SAR-F02
+    - SAR-W01
+    deliver:
+    - Sentinel-1 自动检索
+    - 可视性分析
+    accept:
+    - 叠掩、阴影判断与参考一致
+    - 不可行时直接说明
+    human:
+    - HC-11
+    status: todo
+  - id: T23.03
+    title: 干涉处理链
+    covers:
+    - SAR-F04
+    - SAR-W02
+    deliver:
+    - 差分干涉全流程
+    accept:
+    - 与参考软件结果比对报告
+    human:
+    - HC-10
+    status: todo
+  - id: T23.04
+    title: 相位解缠
+    covers:
+    - SAR-F05
+    deliver:
+    - 两种许可合规方案
+    - 闭合差与跳变标记
+    accept:
+    - 合成数据正确率公布
+    - 安装包不含 snaphu
+    status: todo
+  - id: T23.05
+    title: 时序反演
+    covers:
+    - SAR-F06
+    - SAR-F08
+    - SAR-W03
+    - SAR-W04
+    - SAR-D02
+    deliver:
+    - SBAS、PS/DS
+    - 参考点
+    accept:
+    - 与 MintPy 结果在容差内
+    - 换参考点自洽
+    - SAR-D02 达 verified
+    status: todo
+  - id: T23.06
+    title: 大气与其他改正
+    covers:
+    - SAR-F07
+    - SAR-F09
+    deliver:
+    - 再分析与经验方法
+    - 改正开关
+    accept:
+    - 变差则不采用，有指标
+    status: todo
+  - id: T23.07
+    title: 时序查看、解释与速率图
+    covers:
+    - SAR-F10
+    - SAR-F15
+    - SAR-D01
+    deliver:
+    - 曲线联动
+    - 原因解释
+    accept:
+    - 区分“稳定”和“无法观测”
+    - SAR-D01 达 verified
+    status: todo
+  - id: T23.08
+    title: 形变区圈定
+    covers:
+    - SAR-F11
+    - SAR-W06
+    - SAR-D03
+    deliver:
+    - 聚类与地形约束
+    - 图斑
+    accept:
+    - 查全查准公布
+    - 不出隐患结论
+    status: todo
+  - id: T23.09
+    title: 升降轨分解
+    covers:
+    - SAR-F12
+    - SAR-W05
+    deliver:
+    - 垂直与东西向
+    - 不确定度
+    accept:
+    - 合成数据误差符合理论
+    status: todo
+  - id: T23.10
+    title: 外部验证与报告
+    covers:
+    - SAR-W07
+    - SAR-D04
+    - SAR-D05
+    deliver:
+    - 基准与时间统一
+    - 报告
+    accept:
+    - ≥ 1 个公开 GNSS 或水准对比
+    - SAR-D04 达 verified
+    status: todo
+  - id: T23.11
+    title: 持续监测与交接
+    covers:
+    - SAR-F14
+    - SAR-F16
+    - SAR-W08
+    deliver:
+    - 增量更新
+    - 异常提示
+    - 对接地质与测绘
+    accept:
+    - 增量与全量差异在容差内
+    - 只提示不预警
+    status: todo
+  - id: T23.12
+    title: InSAR 包 1.0 关口
+    covers:
+    - SAR-D01..SAR-D05
+    deliver:
+    - RB-InSAR 100 题与 4 个数据集
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 88%，静默出错 ≤ 1%
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.8.0
+    status: todo
+- id: T24
+  title: 洪水和内涝模拟，水文包 1.0
+  stage: S6
+  pack: hydro
+  goal: 说出流域、降雨或溃口，得到淹没范围、到达时间和计算书。
+  say:
+  - user: “这个流域百年一遇的设计洪水算一下，出计算书”
+    expect: 方法、参数、来源齐全，多方法比较
+  - user: “溃口在这里，宽 50 米，看下游淹哪些村，多久到”
+    expect: 给淹没图、到达时间、影响统计
+  - user: “糙率改成 0.035 再看看”
+    expect: 直接重算，给前后对比
+  - user: “用 2020 年那场洪水率定一下”
+    expect: 率定期和验证期分开，给误差指标
+  deps:
+  - T18
+  not_doing:
+  - 没有率定的只能叫“情景推演”，图上写明
+  status: todo
+  steps:
+  - id: T24.01
+    title: 二维求解器
+    covers:
+    - HYD-F02
+    deliver:
+    - 有限体积求解器：CPU 与 GPU
+    - 标准算例库
+    accept:
+    - 解析解与公开二维基准算例达标
+    - 水量守恒误差 ≤ 0.01%
+    human:
+    - HC-09
+    status: todo
+  - id: T24.02
+    title: 流域与地形处理
+    covers:
+    - HYD-F01
+    - HYD-W01
+    deliver:
+    - 堤防、桥涵、河道嵌入
+    - 河网
+    accept:
+    - 注入缺口与断堤全部发现
+    - 地形精度不匹配时拒绝或标示意
+    status: todo
+  - id: T24.03
+    title: 设计暴雨与设计洪水
+    covers:
+    - HYD-F06..HYD-F08
+    - HYD-W02
+    - HYD-D02
+    deliver:
+    - 频率分析
+    - 产汇流
+    - 雨型
+    - 计算书
+    accept:
+    - 与教材和公开算例一致
+    - 适线由人确认
+    - HYD-D02 达 verified
+    human:
+    - HC-05
+    - HC-06
+    status: todo
+  - id: T24.04
+    title: 一维河道与调洪
+    covers:
+    - HYD-F03
+    - HYD-F15
+    - HYD-W03
+    - HYD-D06
+    deliver:
+    - 恒定与非恒定
+    - 建筑物
+    - 调洪
+    accept:
+    - 与参考算例比对
+    - HYD-D06 达 verified
+    status: todo
+  - id: T24.05
+    title: 二维演进工艺
+    covers:
+    - HYD-F05
+    - HYD-F13
+    - HYD-W04
+    - HYD-D01
+    deliver:
+    - 网格、边界、敏感性
+    - 动画
+    accept:
+    - 边界影响检查
+    - 标准算例 HYD-D01 达 verified
+    - 未率定有显著标注
+    status: todo
+  - id: T24.06
+    title: 城市内涝
+    covers:
+    - HYD-F04
+    - HYD-W05
+    - HYD-D03
+    deliver:
+    - SWMM 集成与耦合
+    - 管网检查
+    accept:
+    - 官方算例一致
+    - 耦合守恒
+    - 管网缺陷先拦截
+    status: todo
+  - id: T24.07
+    title: 溃坝溃堤与情景批量
+    covers:
+    - HYD-F12
+    - HYD-W06
+    deliver:
+    - 溃口情景
+    - 批跑
+    accept:
+    - 50 个情景批跑
+    - 溃口参数标明来源
+    status: todo
+  - id: T24.08
+    title: 率定与验证
+    covers:
+    - HYD-F09..HYD-F11
+    - HYD-W07
+    - HYD-D05
+    deliver:
+    - 自动率定
+    - 遥感淹没验证
+    - 指标
+    accept:
+    - 率定期与验证期分开
+    - 参数撞边界时提示
+    - HYD-D05 达 verified
+    status: todo
+  - id: T24.09
+    title: 影响统计与风险图
+    covers:
+    - HYD-F14
+    - HYD-W08
+    - HYD-D04
+    - HYD-D07
+    deliver:
+    - 叠加统计
+    - 风险图制图
+    accept:
+    - 统计可追溯
+    - 图式经人工核对
+    human:
+    - HC-05
+    status: todo
+  - id: T24.10
+    title: 向 CityOS 输出
+    covers:
+    - HYD-F17
+    deliver:
+    - 3D Tiles 加时序结果包
+    accept:
+    - CityOS 侧可加载
+    - 不改 cityOS 仓库
+    status: todo
+  - id: T24.11
+    title: 水文包 1.0 关口
+    covers:
+    - HYD-D01..HYD-D07
+    deliver:
+    - RB-Hydro 150 题与标准算例
+    - 安装包
+    - RB-Dialog 30 个全程任务
+    accept:
+    - 工艺内 ≥ 88%，静默出错 ≤ 1%
+    - 全程对话完成率 ≥ 95%
+    human:
+    - HC-06
+    note: 版本 0.9.0
+    status: todo
+- id: T25
+  title: 服务器版、信创、授权、扩展、语音
+  stage: S7
+  pack: suite
+  goal: 单位可以部署在内网服务器上，多人共用；国产系统上能跑；别人能给它加专业包。
+  say:
+  - user: 在内网服务器版里做同样的任务
+    expect: 结果和桌面版一致
+  - user: 对着麦克风说需求
+    expect: 离线识别，专业词认得准
+  - user: 装一个第三方专业包，说它的活
+    expect: 能用，越权被拦
+  deps:
+  - T14
+  not_doing:
+  - 不为服务器版另做一套界面
+  status: todo
+  steps:
+  - id: T25.01
+    title: 服务器形态与 OGC 服务
+    covers:
+    - K13-03
+    - K13-04
+    - GIS-D06
+    deliver:
+    - 多租户、并发作业、共享工艺库
+    - OGC 接口
+    accept:
+    - 20 并发 24 小时稳定
+    - 一致性测试通过
+    status: todo
+  - id: T25.02
+    title: 浮动授权
+    covers:
+    - K12-02
+    deliver:
+    - 席位借用与宽限
+    accept:
+    - 断线、归还场景正确
+    status: todo
+  - id: T25.03
+    title: 第三方扩展
+    covers:
+    - K16-01
+    deliver:
+    - 扩展包格式与隔离运行
+    accept:
+    - 示例扩展可装可卸
+    - 越权被拒
+    status: todo
+  - id: T25.04
+    title: 信创适配
+    covers: []
+    deliver:
+    - 麒麟、统信、鲲鹏、昇腾适配报告
+    accept:
+    - 真机通过 GIS 包和测绘包的关口测试
+    human_blocking:
+    - HC-13
+    status: todo
+  - id: T25.05
+    title: 行业组合与跨包任务全矩阵
+    covers:
+    - K13-05
+    deliver:
+    - 四个行业组合的授权配置
+    - 6 条跨包链路测试
+    accept:
+    - 6 条跨包链路都只用一句话
+    - 坐标、属性、血缘不丢
+    status: todo
+  - id: T25.06
+    title: 语音输入
+    covers:
+    - K07-11
+    deliver:
+    - 本地语音识别
+    accept:
+    - 离线可用
+    - 专业词识别有评测
+    status: todo
+- id: T26
+  title: 各包的进阶功能
+  stage: S7
+  pack: suite
+  goal: 补齐各专业包标为 P2 的功能。
+  say:
+  - user: 每个 P2 功能至少 3 种说法
+    expect: 一句话能做到，结果过合同
+  deps:
+  - T20
+  - T22
+  - T23
+  - T24
+  not_doing:
+  - 没有人用的 P2 功能可以申请不做
+  status: todo
+  steps:
+  - id: T26.01
+    title: GIS 与测绘 P2 功能
+    covers:
+    - GIS-F17
+    - SUR-F22
+    deliver:
+    - ModelBuilder 迁移
+    - 静态基线解算
+    accept:
+    - 10 个模型样例可跑通或指出不支持项
+    - 与商业软件结果比对
+    status: todo
+  - id: T26.02
+    title: 遥感与点云 P2 功能
+    covers:
+    - RS-F19
+    - LDR-F17
+    - LDR-F18
+    deliver:
+    - 高光谱
+    - 隧道断面
+    - 点云上色
+    accept:
+    - 样例通过
+    status: todo
+  - id: T26.03
+    title: 航测 P2 功能
+    covers:
+    - PHO-F16..PHO-F18
+    - PHO-D06
+    deliver:
+    - 分布式
+    - 高斯场景
+    - 点云融合
+    accept:
+    - 4 机加速比公布
+    - 高斯场景带“展示用”标识
+    status: todo
+  - id: T26.04
+    title: InSAR 与水文 P2 功能
+    covers:
+    - SAR-F13
+    - HYD-F16
+    - HYD-F18
+    deliver:
+    - 角反射器
+    - 概率淹没
+    - 地下水等立项评估
+    accept:
+    - 样例通过或给出不做的理由
+    status: todo
+- id: T27
+  title: 首批成果认证与 1.0 发布
+  stage: S7
+  pack: suite
+  goal: 第一批成果达到“不需要专业软件二次修改”，正式发布。
+  say:
+  - user: 20 个真实项目、3 家以上单位试用
+    expect: 返修率 ≤ 5%，专家签认
+  deps:
+  - T25
+  - T26
+  not_doing:
+  - 口径由合同状态自动生成，不手写
+  human:
+  - HC-02
+  - HC-10
+  - HC-14
+  status: todo
+  steps:
+  - id: T27.01
+    title: 首批成果认证
+    covers: []
+    deliver:
+    - SUR-D01 冲击 certified
+    - 外部返修率统计
+    accept:
+    - ≥ 20 个真实项目、≥ 3 家单位
+    - 返修率 ≤ 5%
+    - 专家签认
+    human_blocking:
+    - HC-06
+    - HC-07
+    status: todo
+  - id: T27.02
+    title: 1.0 发布
+    covers: []
+    deliver:
+    - 发布材料
+    - 对外口径由合同状态生成
+    - 法务复核
+    accept:
+    - 全部安装包通过许可证与安全扫描
+    - 口径与状态一致
+    human:
+    - HC-02
+    - HC-10
+    - HC-14
+    note: 版本 1.0.0
+    status: todo
