@@ -397,7 +397,8 @@ def execute(
                 if files[0].site_key or files[0].site_east or files[0].site_north:
                     raise Issue("site_column")
                 return inspect_pairs(files[0], decoded, step)
-        inputs, notes = normalize(files)
+        shape_readings: list[Json] = []
+        inputs, notes = normalize(files, readings=shape_readings)
         if command == "data.parcel_check":
             checked = item_spec.handler(query, inputs, step)
             checked.notices.extend(notes)
@@ -419,6 +420,8 @@ def execute(
         reply = item_spec.handler(query, inputs, step)
         if readings and reply.result and not reply.error:
             reply.result["pointReadings"] = readings
+        if shape_readings and reply.result and not reply.error and item_spec.modifies:
+            reply.result["shapeReadings"] = shape_readings
         reply.notices.extend(notes)
         return reply
     except DetailedIssue as exc:

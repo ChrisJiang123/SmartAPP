@@ -53,7 +53,11 @@ function parameters(node:HistoryNode) {
         <summary data-control="step_toggle">{{row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
         <div v-for="file in row.sources" :key="file.name" class="file">
           <strong>{{file.name}}</strong> · {{file.bytes.toLocaleString()}} {{t.bytes}}
-          <span v-if="file.codec&&!file.reading"> · {{file.codec.toUpperCase()}}</span>
+          <template v-if="file.shapeReading">
+            <div>{{file.shapeReading.encoding.toUpperCase()}} · {{t.shapeCodec[file.shapeReading.origin]}} · EPSG:{{file.shapeReading.epsg}}</div>
+            <div>{{t.shapeRead(file.shapeReading.count,file.shapeReading.parts.length)}}</div>
+          </template>
+          <span v-if="file.codec&&!file.reading&&!file.shapeReading"> · {{file.codec.toUpperCase()}}</span>
           <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
           <template v-if="file.reading">
             <div>{{file.reading.encoding.toUpperCase()}} · EPSG:{{file.reading.epsg}}<span v-if="file.reading.crsColumn"> · {{t.csvCrsColumn}} {{file.reading.crsColumn}}</span></div>

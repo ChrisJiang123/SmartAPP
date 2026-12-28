@@ -38,6 +38,8 @@ INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
 LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
+SHP_UNKNOWN = "无法识别的编码"
+SHP_OVERRIDE = "{name} 的 CPG 标注为{label}，本次按指定的 {codec} 读取。请核对中文属性。"
 ENCODED = "{name} 的属性按 {codec} 读取。"
 PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
 UTM_TITLE = "WGS 84 UTM {zone} 点表"
@@ -364,7 +366,7 @@ ERRORS = {
     "axes": "经纬度越界，轴序可能颠倒，请核对是否经度在前、纬度在后。",
     "points": "请添加一份二维点图层，每个要素一个点。",
     "point_id": "点号有重复，请先核对点号。",
-    "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8 和 GBK。",
+    "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8、GBK 和 GB18030。",
     "parts": "请一起添加同名的 SHP、DBF、PRJ，若有 SHX 和 CPG 也一起添加，并核对文件是否完整。",
     "redo": "没有可恢复的修改。",
     "integrity": "项目中的数据或参数来源与原记录不一致，请核对备份。",

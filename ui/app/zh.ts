@@ -101,6 +101,8 @@ export const t={
   keyHint:'只核对方位，可能产生调用费用。数据和原话留在本机。',settingsError:'未能保存，请检查密钥和系统凭据库。',
   blocked:'当前不外发。使用智谱需选择“只发查询方位”。',
   branches:'版本关系',branchStatus:{ancestor:'此前',current:'当时版本',redo:'可重做',detached:'其他分支'},parentVersion:(n:number)=>'来自第 '+n+' 版',
+  shapeRead:(n:number,count:number)=>n+' 个要素 · '+count+' 个配套文件（含 SHP）',
+  shapeCodec:{user:'用户指定',cpg:'来自 CPG',detected:'按文件内容读取'},
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
   operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.custom':'自定义三度带','crs.project':'高斯投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',

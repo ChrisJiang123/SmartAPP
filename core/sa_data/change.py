@@ -234,13 +234,14 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
 def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     parcels = None
     vector_notes: list[str] = []
+    shape_readings: list[Json] = []
     if isinstance(q, ZonalQuery):
         vectors = [f for f in files if not f.name.lower().endswith((".tif", ".tiff"))]
         files = [f for f in files if f.name.lower().endswith((".tif", ".tiff"))]
         if len(files) != 2:
             raise Issue("zonal_input")
         # Normalize only vector sidecars. The order of the two scenes must not change.
-        layers, vector_notes = normalize(vectors)
+        layers, vector_notes = normalize(vectors, readings=shape_readings)
         if len(layers) != 1 or not layers[0].name.lower().endswith(
             (".geojson", ".json", ".shp", ".gpkg")
         ):
@@ -293,6 +294,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             notices=notes,
             result={
                 "analysis": "change",
+                **({"shapeReadings": shape_readings} if shape_readings else {}),
                 "query": q.model_dump(),
                 "crs": left.code,
                 "extent": left.extent,

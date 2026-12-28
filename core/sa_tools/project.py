@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from sa_data.csv_points import convert
+from sa_data.shp import normalize
 from sa_spec.models import File, Issue, Json
 from sa_spec.provenance import resolved_params, verify_origins
 
@@ -78,9 +79,39 @@ def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     return sources
 
 
+def shape_sources(
+    db: sqlite3.Connection, dataset: str, result: Json, sources: list[Json], cache: dict[str, list[Json]]
+) -> list[Json]:
+    if "shapeReadings" not in result:
+        return sources
+    key = encode([dataset, "shp"])
+    if key not in cache:
+        rows = db.execute(
+            """SELECT j.value FROM inputs AS i,json_each(i.files) AS j
+            WHERE i.id=? AND lower(substr(json_extract(j.value,'$.name'),-4)) IN ('.shp','.shx','.dbf','.prj','.cpg')
+            ORDER BY j.key""",
+            (dataset,),
+        )
+        shapes = [File.model_validate_json(row[0]) for row in rows]
+        records: list[Json] = []
+        try:
+            normalize(shapes, readings=records)
+        except Issue as exc:
+            raise Issue("integrity") from exc
+        cache[key] = records
+    records = cache[key]
+    if not records or json.dumps(records, sort_keys=True) != json.dumps(
+        result["shapeReadings"], sort_keys=True
+    ):
+        raise Issue("integrity")
+    grouped = {record["name"]: record for record in records}
+    return [s | {"shapeReading": grouped[s["name"]]} if s["name"] in grouped else s for s in sources]
+
+
 def with_readings(
     db: sqlite3.Connection, dataset: str, result: Json, sources: list[Json], cache: dict[str, list[Json]]
 ) -> list[Json]:
+    sources = shape_sources(db, dataset, result, sources, cache)
     if "pointReadings" not in result:
         return sources
     source = result["query"].get("source") if result.get("analysis") == "buffer" else None

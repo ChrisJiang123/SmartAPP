@@ -19,6 +19,7 @@ CODECS = {
     "65001": "utf-8",
     "utf8": "utf-8",
     "utf-8": "utf-8",
+    "gb18030": "gb18030",
     "gbk": "gbk",
     "936": "gbk",
     "cp936": "gbk",
@@ -61,7 +62,7 @@ def sample(data: Json) -> str:
     return ""
 
 
-def decode(group: dict[str, File]) -> tuple[File, str]:
+def decode(group: dict[str, File], *, readings: list[Json] | None = None) -> tuple[File, str]:
     if not {".dbf", ".prj", ".shp"}.issubset(group):
         raise Issue("parts")
     source = group[".shp"]
@@ -75,16 +76,18 @@ def decode(group: dict[str, File]) -> tuple[File, str]:
         declared = source.codec or CODECS.get(cpg)
         if cpg and not declared:
             raise Issue("encoding")
-        candidates = {}
-        for codec in [declared] if declared else ["utf-8", "gbk"]:
+        candidates: dict[str, Json] = {}
+        for codec in [declared] if declared else ["utf-8", "gbk", "gb18030"]:
             try:
-                candidates[codec] = read_group(parts, codec)
+                data = read_group(parts, codec)
+                if data not in candidates.values():
+                    candidates[codec] = data
             except (UnicodeDecodeError, sf.dbfFileException):
                 continue
         if not candidates:
             raise Issue("encoding")
         codec, obj = next(iter(candidates.items()))
-        if any(data != obj for data in candidates.values()):
+        if len(candidates) > 1:
             raise EncodingChoice(source.name, {key: sample(v) for key, v in candidates.items()})
         obj["crs"] = {"type": "name", "properties": {"name": f"EPSG:{code}"}}
 
@@ -97,6 +100,22 @@ def decode(group: dict[str, File]) -> tuple[File, str]:
             name=source.name,
             content=json.dumps(obj, ensure_ascii=False, allow_nan=False, default=convert),
         )
+        if readings is not None:
+            readings.append(
+                {
+                    "name": source.name,
+                    "encoding": codec,
+                    "origin": "user" if source.codec else "cpg" if cpg else "detected",
+                    "count": len(obj["features"]),
+                    "epsg": code,
+                    "parts": sorted(item.name for item in group.values()),
+                }
+            )
+        if cpg and source.codec and CODECS.get(cpg) != source.codec:
+            label = CODECS.get(cpg)
+            return file, zh.SHP_OVERRIDE.format(
+                name=source.name, codec=codec.upper(), label=label.upper() if label else zh.SHP_UNKNOWN
+            )
         return file, zh.ENCODED.format(name=source.name, codec=codec.upper())
     except Issue:
         raise
@@ -116,7 +135,7 @@ def decode(group: dict[str, File]) -> tuple[File, str]:
         raise Issue("parts") from exc
 
 
-def normalize(files: list[File]) -> tuple[list[File], list[str]]:
+def normalize(files: list[File], *, readings: list[Json] | None = None) -> tuple[list[File], list[str]]:
     groups: dict[str, dict[str, File]] = {}
     layers = []
     notes = []
@@ -131,7 +150,7 @@ def normalize(files: list[File]) -> tuple[list[File], list[str]]:
             raise Issue("parts")
         group[ext] = file
     for group in groups.values():
-        item, notice = decode(group)
+        item, notice = decode(group, readings=readings)
         layers.append(item)
         notes.append(notice)
     if len(layers) > 2:

@@ -43,7 +43,7 @@ export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number|null; customWkt?:string; sourceCrs:number|null; demo:boolean
   params:LocalGrid & {title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; width?:number; meridian?:number; prefix?:boolean}
-  sources:{name:string; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
+  sources:{name:string; shapeReading?:{encoding:string;origin:'cpg'|'detected'|'user';count:number;epsg:number;parts:string[]}; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {
   name:string; width:number; height:number; sha256:string; origin:string|null; namedPair:boolean; canChoose:boolean
