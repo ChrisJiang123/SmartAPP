@@ -14,6 +14,8 @@ from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json
 
+from sa_data.shape_index import check_index
+
 SUFFIXES = {".shp", ".dbf", ".prj", ".shx", ".cpg"}
 CODECS = {
     "65001": "utf-8",
@@ -68,6 +70,7 @@ def decode(group: dict[str, File], *, readings: list[Json] | None = None) -> tup
     source = group[".shp"]
     try:
         parts = {key: base64.b64decode(f.content, validate=True) for key, f in group.items()}
+        check_index(parts[".shp"], parts.get(".shx"))
         code = CRS.from_wkt(parts[".prj"].decode("utf-8-sig")).to_epsg()
         if code is None:
             raise Issue("crs")

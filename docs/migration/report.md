@@ -99,6 +99,7 @@
 | 自定义投影比例因子 | 0.0.91 首批 | tests/test_custom_scale.py 与桌面 custom-scale。按 [PROJ 横轴墨卡托参数](https://proj.org/en/stable/operations/projections/tmerc.html) 使用中央经线比例因子，独立比较直接管道结果和扣除加常数后的坐标缩放。未根据高程推算比例因子。 |
 | 成果回读与旧记录清理 | 0.0.92 首批 | tests/test_change_readback.py 模拟压缩包内 6 个成员分别丢失、截短或内容改变，并独立检测公用 CSV 写出顺序出错。测试覆盖有分区及无分区结果，未改变既有表头。 tests/test_clear_storage.py 对分支、待答和已撤销记录逐项检查，覆盖数据库空闲页、日志和本机临时目录。 |
 | 安装后旧名检查 | 0.0.93 首批 | tests/test_installed_names.py 验证嵌套函数、资源、文件路径及缺失后端等情形。Windows CI 扫描打包前界面，本机另查实际安装目录。 |
+| SHP 图形与索引一致性 | 0.0.94 首批 | 依据 [Esri Shapefile 技术说明](https://www.esri.com/library/whitepapers/pdfs/shapefile.pdf) 的表 1、2 和 17，tests/test_shape_index.py 复现错误头部、记录编号和偏移问题。只处理记录连续且可对应的文件，不自动修复或重排。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
