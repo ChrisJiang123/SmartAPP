@@ -49,6 +49,7 @@ class SurveyQuery(Titled):
 
 
 class NdviQuery(Titled):
+    named_pair: bool = False
     title: str = Field(default="NDVI", min_length=1, max_length=64)
     red_band: int | None = Field(default=None, gt=0)
     nir_band: int | None = Field(default=None, gt=0)

@@ -223,8 +223,10 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
     with open_scene(files) as (raw, page, mask):
         plane = grid(page)
         step(1)
-        selection = BandQuery(red_band=query.red_band, nir_band=query.nir_band)
-        details = band_report(selection, page, lambda _: None, mask)
+        selection = BandQuery(
+            named_pair=query.named_pair, red_band=query.red_band, nir_band=query.nir_band
+        )
+        details = band_report(selection, page, lambda _: None, mask, allow_partial=True)
         chosen = details["selected"]
         if not chosen:
             details.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
@@ -234,6 +236,8 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         if a["unit"] != b["unit"]:
             raise Issue("calibration")
         notices = [zh.NDVI_NOTE.format(**chosen, origin=zh.BAND_ORIGINS[details["origin"]])]
+        if query.named_pair:
+            notices.append(zh.NDVI_CODES)
         if a["defaulted"] or b["defaulted"]:
             notices.append(zh.NDVI_DEFAULT)
         if not a["unit"]:
@@ -252,7 +256,11 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             outcome="changed",
             result={
                 "analysis": "ndvi",
-                "query": {"title": query.title, **chosen},
+                "query": {
+                    "title": query.title,
+                    **({"named_pair": True} if query.named_pair else {}),
+                    **chosen,
+                },
                 "stats": stats,
                 "count": stats["valid"],
                 "crs": plane.code,

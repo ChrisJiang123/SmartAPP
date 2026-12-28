@@ -192,7 +192,7 @@ class Service:
                 )
             if (
                 plan.action == "bands"
-                and "red_band" in plan.query
+                and ("red_band" in plan.query or "nir_band" in plan.query)
                 and not job.files
                 and (
                     (state["pending"] and last.get("needNdvi")) or (previous and "red_band" in previous)
@@ -208,6 +208,8 @@ class Service:
                         raise Issue("raster")
                     images, _ = self.db.files(dataset)
                 params = plan.query
+                if not job.files and state["pending"] and last.get("needNdvi"):
+                    params = last.get("pendingBands", {}) | params
                 previous_bands = last.get("bands")
                 if (
                     not job.files
@@ -222,8 +224,15 @@ class Service:
                 if report.outcome == "unchanged":
                     details = report.result["bands"]
                     prompt = zh.BAND_ASK if details["canChoose"] else zh.BAND_REVIEW
+                    answer = prompt.format(reason=details["reason"])
+                    if details["canChoose"]:
+                        if "red_band" in params:
+                            answer = zh.ASK_NIR.format(**params)
+                        elif "nir_band" in params:
+                            answer = zh.ASK_RED.format(**params)
                     entry.update(
-                        answer=prompt.format(reason=details["reason"]),
+                        answer=answer,
+                        pendingBands=params,
                         bands=details,
                         needNdvi=details["canChoose"],
                         notices=report.notices,
@@ -276,6 +285,7 @@ class Service:
                         "prefix",
                         "pendingBuffer",
                         "needNdvi",
+                        "pendingBands",
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
@@ -490,7 +500,7 @@ class Service:
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
             if state["pending"] and last.get("needNdvi") and not job.files:
-                entry.update(needNdvi=True)
+                entry.update(needNdvi=True, pendingBands=last.get("pendingBands", {}))
             if retrying and (
                 not job.files
                 or (
@@ -547,6 +557,7 @@ class Service:
                 "target_conflict",
                 "web_extent",
                 "web_datum",
+                "band_repeat",
                 "band_same",
                 "band_range",
                 "band_disagreement",

@@ -7,6 +7,7 @@ from sa_spec.models import Issue, Json
 
 from sa_agent.coordinates import coordinate_request
 from sa_agent.distance import normalize
+from sa_agent.vegetation import vegetation
 
 
 @dataclass(frozen=True)
@@ -43,15 +44,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"(?:请|帮我)?(?:识别|查找|核对)?b04(?:、|和|,|与)b08(?:分别)?(?:在第几层|在哪一层|的层号)?", raw
     ):
         return Intent("bands", {"named_pair": True})
-    if re.fullmatch(
-        r"(?:请|帮我)?(?:计算|算一下|算|生成|做|重新计算)?(?:单景|这景影像的?)?(?:ndvi|归一化植被指数|归一化差值植被指数|植被指数)",
-        raw,
-    ):
-        return Intent("ndvi", {})
-    manual = re.fullmatch(
-        r"(?:红光|红光波段)(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段),?近红外(?:波段)?(?:是|用)?第?([1-9][0-9]{0,4})(?:层|波段)",
-        raw,
-    )
+    if vegetation_request := vegetation(raw):
+        return Intent(*vegetation_request)
     survey = re.fullmatch(
         r"(?:(?:epsg:?([1-9][0-9]{3,4})),?(椭球高|1985国家高程基准|同一项目独立高程),?)?(?:请|帮我)?(?:解算|计算|求|求解|拟合)?(?:平面)?四参数(?:解算|拟合|平差)?",
         raw,
@@ -61,8 +55,6 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
             datum = "1985 国家高程基准" if survey[2] == "1985国家高程基准" else survey[2]
             return Intent("survey", {"epsg": int(survey[1]), "datum": datum})
         return Intent("survey", {})
-    if manual:
-        return Intent("bands", {"red_band": int(manual[1]), "nir_band": int(manual[2])})
     if trace := lineage_request(clean):
         return trace
     if re.fullmatch(

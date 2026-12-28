@@ -55,6 +55,7 @@ NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指
 NDVI_COMPLETE = "已计算 {valid:,} 个像元的 NDVI，均值 {mean:.6g}。"
 NDVI_SUMMARY = "已计算 {valid} 个有效像元的 NDVI，均值 {mean:.6g}。{invalid} 个像元不参与统计。"
 NDVI_REVIEW = "有定标或数值范围提示，请展开计算过程核对。"
+NDVI_CODES = "按指定的 B04 和 B08 查询文件内的层号，分别作为红光和近红外。"
 NDVI_NOTE = "红光第 {red_band} 层，近红外第 {nir_band} 层，依据为{origin}。"
 NDVI_DEFAULT = "影像缺少部分定标信息，已按缺省缩放 1、偏移 0 计算，请按产品说明核对。"
 NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射率。"
@@ -69,6 +70,8 @@ RASTER_MISSING = "各层合计排除 {n} 个无效样本，已计入掩膜、空
 RASTER_EMPTY = "第 {layers} 层无有效像元。"
 BAND_STEPS = ["读取影像", "核对波段标签", "整理波段信息"]
 BAND_REVIEW = "{reason}请复核产品说明及波段标签后重新拖入影像。"
+ASK_NIR = "已记下红光在第 {red_band} 层。近红外在第几层？"
+ASK_RED = "已记下近红外在第 {nir_band} 层。红光在第几层？"
 BAND_ASK = "{reason}红光和近红外分别在第几层？请按产品说明回答。"
 BAND_CODES = "B04 在第 {red_band} 层，B08 在第 {nir_band} 层。依据为{origin}。"
 BAND_RESULT = "红光在第 {red_band} 层，近红外在第 {nir_band} 层。依据为{origin}。"
@@ -111,6 +114,7 @@ ERRORS = {
     "ndvi_overflow": "计算超过数值范围，请复核像元和定标信息。",
     "raster": "请添加一份二维多波段 TIFF 影像，检查文件、内嵌标签及压缩格式。",
     "raster_block": "影像单块解压体积过大，请按较小的瓦片重新导出。",
+    "band_repeat": "同一波段出现了多个层号，请分别说明红光和近红外的层号。",
     "band_same": "红光和近红外必须使用不同的层。",
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",

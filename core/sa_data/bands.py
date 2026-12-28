@@ -116,6 +116,7 @@ def band_report(
     mask: tif.TiffPage | None,
     *,
     inspection: bool = False,
+    allow_partial: bool = False,
 ) -> Json:
     if (
         page.axes not in (("SYX", "YXS", "YX") if inspection else ("SYX", "YXS"))
@@ -134,9 +135,20 @@ def band_report(
     origin = None
     if selected:
         origin = "wavelength" if any(i in info.centers_um for i in selected.values()) else "labels"
-    if q.red_band is not None or q.nir_band is not None:
-        if q.red_band is None or q.nir_band is None:
+    if (q.red_band is None) != (q.nir_band is None):
+        if not allow_partial:
             raise Issue("params")
+        role = "nir_band" if q.red_band is None else "red_band"
+        supplied = q.red_band or q.nir_band
+        if supplied is None or supplied > page.samplesperpixel:
+            raise Issue("band_range")
+        if (
+            (info.reason and not info.missing)
+            or supplied in info.other
+            or any((key == role) != (value == supplied) for key, value in info.known.items())
+        ):
+            raise Issue("band_disagreement")
+    elif q.red_band is not None and q.nir_band is not None:
         if q.red_band == q.nir_band:
             raise Issue("band_same")
         if max(q.red_band, q.nir_band) > page.samplesperpixel:
