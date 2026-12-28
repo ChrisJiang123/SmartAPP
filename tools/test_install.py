@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     os.chdir(ROOT)
+    from tools.checkpoint import page
     from tools.product_scan import installed
 
     version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
@@ -39,6 +40,7 @@ def main() -> None:
     info["sha256"] = digest
     info["installer"] = setup.name
     proof.write_text(json.dumps(info, indent=2) + "\n", "utf8")
+    (proof.parent / "index.html").write_text(page(proof.parent, info), "utf8")
     print(proof, digest)
 
 

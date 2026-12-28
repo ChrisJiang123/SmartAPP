@@ -1,0 +1,91 @@
+"""Create an offline index of the five T02 scenarios after an installed desktop run."""
+
+import re
+from pathlib import Path
+from typing import Any
+
+CASES = {
+    "vegetation": (
+        "算一下这张影像的植被指数，出张图",
+        "按波段标签出图。标签缺失时列出每层缩略图，等你指定层号。",
+        {
+            "ndvi": "指数图",
+            "band-stats": "各层预览",
+            "missing-nir": "补充层号",
+            "ndvi-origins": "参数来源",
+        },
+    ),
+    "coordinates": (
+        "这批坐标转成 2000 三度带 114 度",
+        "转换测点，显示投影和往返差。往返差不能用于判断实测精度。",
+        {"projection": "查看测点"},
+    ),
+    "encoding": (
+        "拖进一个编码混乱的 SHP",
+        "对照同一字段的两种读法。按选择继续计算，并保留使用的编码。",
+        {"encoding": "样例", "shape-source": "原件记录"},
+    ),
+    "inspection": (
+        "这份数据有什么问题",
+        "先检查图形和属性。编码有歧义时，选对样例会接着检查。",
+        {"inspect": "检查记录", "inspect-choice": "发现歧义", "inspect-again": "重新检查"},
+    ),
+    "buffer": (
+        "我要那个缓冲区分析",
+        "沿用同一对话里给出的半径，在地图上看覆盖范围和分地块面积。",
+        {"buffer": "覆盖图", "question": "补充半径"},
+    ),
+}
+
+
+def page(folder: Path, proof: dict[str, Any]) -> str:
+    installer = proof.get("installer", "")
+    digest = proof.get("sha256", "")
+    if (
+        proof.get("passed") is not True
+        or proof.get("errors") != []
+        or not re.fullmatch(r"SmartApp-\d+\.\d+\.\d+-win-x64\.exe", installer)
+        or not re.fullmatch(r"[a-f0-9]{64}", digest)
+    ):
+        raise ValueError("安装包或桌面验证记录不完整")
+    counts = next((c for c in proof.get("checks", []) if "windowControls" in c), {})
+    if not all(type(counts.get(k)) is int for k in ("windowControls", "conversationControls")):
+        raise ValueError("缺少窗口检查记录")
+    items = []
+    for key, (request, caption, pictures) in CASES.items():
+        if set(proof.get("t02", {}).get(key, [])) != set(pictures):
+            raise ValueError("对话截图清单不完整")
+        links = []
+        for tag, label in pictures.items():
+            path = folder / (tag + ".png")
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError("缺少对话截图 " + tag)
+            links.append(f'<a href="{tag}.png">{label}</a>')
+        cover = next(iter(pictures))
+        items.append(
+            f'<article><a href="{cover}.png"><img src="{cover}.png" alt="{pictures[cover]}"></a>'
+            f"<div><h2>{request}</h2><p>{caption}</p><nav>{''.join(links)}</nav></div></article>"
+        )
+    return f"""<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartApp · 桌面试用记录</title>
+<style>
+*{{box-sizing:border-box}}
+body{{max-width:920px;margin:3em auto;padding:0 24px;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#202123}}
+header,article{{border-bottom:1px solid #ddd;padding:15px 0}}header{{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}}
+h1,h2,p{{margin:0}}h1{{font-size:25px}}h2{{font-size:17px}}p{{color:#50545a;margin:4px 0}}
+article{{display:grid;grid-template-columns:27% auto;gap:24px;align-items:center;break-inside:avoid}}
+img{{width:100%;display:block;border:1px solid #e6e6e6;border-radius:7px}}
+nav{{display:flex;flex-wrap:wrap;gap:14px}}a{{text-decoration:underline;text-underline-offset:3px;color:#165994}}
+footer{{padding-top:12px;font-size:13px;overflow-wrap:anywhere}}
+@media(max-width:600px){{article{{grid-template-columns:1fr;gap:10px}}}}
+@page{{size:A4;margin:12mm}}@media print{{body{{margin:0;padding:0;font-size:10pt}}article{{padding:9px 0}}h2{{font-size:11pt}}}}
+</style>
+<header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
+<p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
+{"".join(items)}
+<footer><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
+当前版本保留常驻侧栏，试用反馈将用于确认后续布局。</p>
+<p>部分旧功能还在逐项比对。示例结果仅供核对，尚未通过正式交付验收。</p>
+<p>安装包 SHA-256 <code>{digest}</code></p></footer></html>
+"""
