@@ -12,6 +12,7 @@ class Strict(BaseModel):
 class File(Strict):
     name: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
+    codec: Literal["utf-8", "gbk"] | None = None
 
 
 class Query(Strict):
@@ -34,6 +35,7 @@ class Reply(Strict):
     notices: list[str] = Field(default_factory=list)
     losses: list[str] = Field(default_factory=list)
     error: str | None = None
+    choice: Json | None = None
 
 
 class Issue(ValueError):

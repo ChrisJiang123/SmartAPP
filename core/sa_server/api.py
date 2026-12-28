@@ -17,7 +17,7 @@ from sa_tools.project import Project
 
 class Turn(Strict):
     text: str = Field(min_length=1, max_length=2000)
-    files: list[File] = Field(default_factory=list, max_length=2)
+    files: list[File] = Field(default_factory=list, max_length=10)
 
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:

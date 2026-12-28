@@ -4,7 +4,11 @@ INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
 LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
 RESET = "已撤销第一版。可以说“重做”恢复。"
+ENCODED = "{name} 的属性按 {codec} 读取。"
+PICK_CODEC = "{name} 有两种读法，请选文字正确的一项。"
 ERRORS = {
+    "encoding": "属性编码与文件不符或暂不支持，请核对 CPG，支持 UTF-8 和 GBK。",
+    "parts": "请一起添加同名的 SHP、DBF、PRJ，若有 SHX 和 CPG 也一起添加，并核对文件是否完整。",
     "redo": "没有可恢复的修改。",
     "integrity": "项目中的输入与导入时不一致，请核对备份。",
     "fields": "各要素的字段不一致，合并后可能缺少属性。",

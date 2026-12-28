@@ -24,7 +24,7 @@ const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
 const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
 const hint=computed(()=>busy.value?t.steer:last.value?.options?t.ask:blank.value?t.first:current.value?t.next:t.again)
-const choices=computed(()=>files.value.length===1?t.inspect:files.value.length?t.attached:t.suggestions)
+const choices=computed(()=>files.value.length?files.value.filter(f=>/\.(geojson|json|shp)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
 const clock=ref(Date.now())
@@ -170,10 +170,20 @@ async function upload(items:FileList|null){
   reading.value=true
   try{
     const incoming=Array.from(items)
-    if(incoming.some(f=>!/\.(geojson|json)$/i.test(f.name))||incoming.length+files.value.length>2)
+    if(incoming.some(f=>!/\.(geojson|json|shp|shx|dbf|cpg|prj)$/i.test(f.name))||incoming.length+files.value.length>10)
       throw new Error()
     const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
-    const data=await Promise.all(incoming.map(async f=>({name:f.name,content:decoder.decode(await f.arrayBuffer())})))
+    const data=await Promise.all(incoming.map(async f=>{
+      if(!f.size)throw new Error()
+      if(/\.(geojson|json)$/i.test(f.name))return {name:f.name,content:decoder.decode(await f.arrayBuffer())}
+      const content=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(String(reader.result).split(',')[1])
+        reader.onerror=reject
+        reader.readAsDataURL(f)
+      })
+      return {name:f.name,content}
+    }))
     files.value=[...files.value,...data]
     input.value?.focus()
   }catch{error.value=t.fileError}
@@ -304,7 +314,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
         </div>
         <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
-          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json" @change="upload(picker?.files??null)"/>
+          <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
           <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>

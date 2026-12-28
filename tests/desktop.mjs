@@ -57,7 +57,7 @@ async function ready(version){
 async function drag(items){
   await page.locator('main').evaluate((root,data)=>{
     const transfer=new DataTransfer()
-    for(const file of data)transfer.items.add(new File([file.content],file.name,{type:'application/geo+json'}))
+    for(const file of data)transfer.items.add(new File([/\.(shp|dbf|shx|prj|cpg)$/i.test(file.name)?Uint8Array.from(atob(file.content),c=>c.charCodeAt(0)):file.content],file.name,{type:'application/geo+json'}))
     for(const type of ['dragover','drop'])root.dispatchEvent(new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true}))
   },items)
   await page.locator('.attachments button').nth(1).waitFor()
@@ -147,6 +147,17 @@ try{
   await page.locator('[data-control=expand]').click()
   await page.locator('main.full').waitFor()
   await page.locator('[data-control=close_preview]').click()
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  const shapeFiles=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_shp import point;from test_gis import files;print(json.dumps([f.model_dump() for f in point()+[files()[1]]]))"],{env,encoding:'utf8'}))
+  await drag(shapeFiles)
+  await say('500米')
+  await page.locator('.options').waitFor()
+  await shot('encoding')
+  await page.locator('.options button').filter({hasText:'GBK'}).click()
+  await ready(1)
+  assert.equal(await page.locator('tbody tr').count(),1)
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)

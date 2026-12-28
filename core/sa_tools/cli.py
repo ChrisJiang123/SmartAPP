@@ -1,10 +1,12 @@
 """Reproduce registered computations. No implicit project writes or file exports."""
 
 import argparse
+import base64
 import json
 import sys
 from pathlib import Path
 
+from sa_data.shp import SUFFIXES
 from sa_spec.models import File, Issue, Json
 
 from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
@@ -18,7 +20,9 @@ def run(args: argparse.Namespace) -> Json:
     if not jobs or not all(isinstance(item, dict) for item in jobs):
         raise Issue("params")
     params = [validate(args.command, item).model_dump() for item in jobs]
-    count = 2 if args.sample else len(args.input)
+    count = (
+        2 if args.sample else sum(p.suffix.lower() in (".shp", ".geojson", ".json") for p in args.input)
+    )
     if count not in (1, 2) or COMMANDS[args.command].modifies and count != 2:
         raise Issue("files")
     if args.dry_run:
@@ -28,7 +32,18 @@ def run(args: argparse.Namespace) -> Json:
         files = sample_files()
     else:
         for path in args.input:
-            if path.suffix.lower() not in (".geojson", ".json") or not path.is_file():
+            if not path.is_file():
+                raise Issue("files")
+            if path.suffix.lower() in SUFFIXES:
+                files.append(
+                    File(
+                        name=path.name,
+                        content=base64.b64encode(path.read_bytes()).decode(),
+                        codec=args.encoding if path.suffix.lower() == ".shp" else None,
+                    )
+                )
+                continue
+            if path.suffix.lower() not in (".geojson", ".json"):
                 raise Issue("files")
             files.append(File(name=path.name, content=path.read_bytes().decode("utf-8")))
     results = [execute(args.command, item, files).model_dump() for item in params]
@@ -43,6 +58,7 @@ def main() -> int:
     job = sub.add_parser("run")
     job.add_argument("command")
     job.add_argument("--params", required=True)
+    job.add_argument("--encoding", choices=["utf-8", "gbk"])
     job.add_argument("--dry-run", action="store_true")
     sources = job.add_mutually_exclusive_group(required=True)
     sources.add_argument("--input", type=Path, nargs="+")

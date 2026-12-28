@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sa_data.inspect import inspect
 from sa_data.parcels import buffer, nearby
 from sa_data.sample import example
+from sa_data.shp import EncodingChoice, normalize
 from sa_spec.models import File, Issue, Json, Query, Reply, Strict
 
 
@@ -62,7 +63,12 @@ def execute(
 ) -> Reply:
     try:
         query = validate(command, params)
-        return COMMANDS[command].handler(query, files, step)
+        inputs, notes = normalize(files)
+        reply = COMMANDS[command].handler(query, inputs, step)
+        reply.notices.extend(notes)
+        return reply
+    except EncodingChoice as exc:
+        return Reply(error="encoding", choice={"name": exc.name, "options": exc.choices})
     except ValidationError:
         return Reply(error="params")
     except Issue as exc:

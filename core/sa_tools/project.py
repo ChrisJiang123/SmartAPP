@@ -1,5 +1,6 @@
 """SQLite commits a complete immutable revision and its conversation in one transaction."""
 
+import base64
 import hashlib
 import json
 import sqlite3
@@ -19,8 +20,18 @@ def fingerprint(files: list[File]) -> list[Json]:
     sources = []
     for file in files:
         data = file.content.encode("utf-8")
+        if Path(file.name).suffix.lower() in {".shp", ".dbf", ".shx", ".prj", ".cpg"}:
+            try:
+                data = base64.b64decode(data, validate=True)
+            except ValueError as exc:
+                raise Issue("parts") from exc
         sources.append(
-            {"name": file.name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+            {
+                "name": file.name,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+                **({"codec": file.codec} if file.codec else {}),
+            }
         )
     return sources
 

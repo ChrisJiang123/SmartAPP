@@ -10,6 +10,11 @@ from sa_tools.registry import execute, sample_files
 from sa_agent.intent import Intent, parse
 
 
+class NeedsEncoding(Exception):
+    def __init__(self, choice: Json):
+        self.choice = choice
+
+
 class Cancelled(Exception):
     pass
 
@@ -71,13 +76,28 @@ class Service:
         current = state["current"]
         try:
             previous = current["query"] if current and not state["pending"] else None
-            plan = self.planner(job.words[0], previous, bool(job.files))
-            for extra in job.words[1:]:
+            words = job.words
+            last = state["entries"][-1] if state["entries"] else {}
+            if (
+                state["pending"]
+                and not job.files
+                and last.get("retry")
+                and job.text in last.get("options", [])
+            ):
+                inputs, _ = self.db.files(state["pending"])
+                chosen = last["options"].index(job.text)
+                codec = last["codecs"][chosen]
+                job.files = [
+                    f.model_copy(update={"codec": codec}) if f.name == last["pickFile"] else f
+                    for f in inputs
+                ]
+                words = last["retry"]
+            plan = self.planner(words[0], previous, bool(job.files))
+            for extra in words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
                 plan = Intent(
                     updated.action, updated.query, plan.example or updated.example, updated.defaulted
                 )
-            last = state["entries"][-1] if state["entries"] else {}
             resume_buffer = (
                 last.get("pendingBuffer")
                 if state["pending"]
@@ -109,6 +129,8 @@ class Service:
                         raise Issue("missing")
                     inputs, _ = self.db.files(dataset)
                 report = execute("data.check", {}, inputs, step)
+                if report.choice:
+                    raise NeedsEncoding(report.choice)
                 if report.error:
                     raise Issue(report.error)
                 issues = report.result["issues"]
@@ -157,6 +179,8 @@ class Service:
                     response = execute(
                         "gis.buffer" if is_buffer else "gis.near", plan.query, files, step
                     )
+                    if response.choice:
+                        raise NeedsEncoding(response.choice)
                     if response.error:
                         raise Issue(response.error)
                     out = response.result
@@ -188,6 +212,17 @@ class Service:
                         plan.action
                     ],
                 )
+        except NeedsEncoding as exc:
+            choice = exc.choice
+            options = choice["options"]
+            entry.update(
+                answer=zh.PICK_CODEC.format(name=choice["name"]),
+                pickFile=choice["name"],
+                options=[k.upper() + " · " + v for k, v in options.items()],
+                codecs=list(options),
+                retry=words,
+            )
+            opts.update(files=job.files, pending=True)
         except Cancelled:
             return
         except Issue as exc:
