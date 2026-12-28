@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from sa_crs.custom import local_points
+from sa_crs.custom import local_points, surface_parameters
 from sa_crs.guide import point_candidate, utm_candidate
 from sa_crs.plane import to_geo
 from sa_crs.points import EN, project_points, projected_code, projection_parameters
@@ -114,6 +114,19 @@ def suggest_utm(_: Strict, files: list[File], step: Callable[[int], None]) -> Re
 def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, source = _input(files, step)
     points, error, wkt = local_points(layer.code, source, q, progress=step)
+    surface = surface_parameters(q)
+    if surface:
+        note = zh.CUSTOM_SURFACE.format(
+            source=layer.code,
+            latitude=q.gaussian_latitude,
+            height=q.gaussian_height,
+            radius=surface[0],
+            scale=surface[1],
+        )
+    elif q.scale_factor is not None:
+        note = zh.CUSTOM_SCALE.format(source=layer.code, factor=q.scale_factor)
+    else:
+        note = zh.CUSTOM_PATH.format(source=layer.code)
     rows = [
         {"id": key, "east": p.east, "north": p.north} for key, p in zip(layer.keys, points, strict=True)
     ]
@@ -132,9 +145,7 @@ def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Re
             "mode": "explore",
         },
         notices=[
-            zh.CUSTOM_PATH.format(source=layer.code)
-            if q.scale_factor is None
-            else zh.CUSTOM_SCALE.format(source=layer.code, factor=q.scale_factor),
+            note,
             zh.ROUNDTRIP_NOTE,
             *layer.notes(),
         ],

@@ -182,6 +182,16 @@ class CustomQuery(Titled):
     false_east: float
     false_north: float
     scale_factor: float | None = Field(default=None, gt=0)
+    gaussian_height: float | None = None
+    gaussian_latitude: float | None = Field(default=None, ge=-90, le=90)
+
+    @model_validator(mode="after")
+    def surface_basis(self) -> "CustomQuery":
+        if (self.gaussian_height is None) != (self.gaussian_latitude is None) or (
+            self.gaussian_height is not None and self.scale_factor is not None
+        ):
+            raise ValueError("surface")
+        return self
 
 
 class StripAdvice(Strict):

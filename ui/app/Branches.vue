@@ -16,6 +16,7 @@ function hint(p?:BranchParams){
   if(p.red_band && p.nir_band)fields.push(t.red+' '+p.red_band,t.nir+' '+p.nir_band)
   if(p.width)fields.push(t.originKeys.width+' '+p.width+'°')
   if(p.meridian||p.central!=null)fields.push(t.cm+' '+(p.meridian??p.central)+'°')
+  if(p.gaussian_height!=null)fields.push(t.originKeys.gaussian_height+' '+p.gaussian_height+' m',t.originKeys.gaussian_latitude+' '+p.gaussian_latitude+'°')
   if(p.scale_factor!=null)fields.push(t.originKeys.scale_factor+' '+p.scale_factor)
   if(p.variant)fields.push(t.spatialModels[p.variant])
   if(p.crs)fields.push('EPSG:'+p.crs)

@@ -9,6 +9,8 @@ UNITS = {
     "false_north": "m",
     "meridian": "degree",
     "central": "degree",
+    "gaussian_height": "m",
+    "gaussian_latitude": "degree",
     "scale_factor": "1",
     "width": "degree",
     "threshold": "source",

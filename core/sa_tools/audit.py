@@ -128,6 +128,8 @@ def _check(
                 "meridian",
                 "central",
                 "scale_factor",
+                "gaussian_height",
+                "gaussian_latitude",
                 "width",
                 "variant",
                 "target_epsg",

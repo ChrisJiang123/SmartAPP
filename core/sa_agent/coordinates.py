@@ -28,6 +28,8 @@ SUFFIX = rf"(?:,?{PREFIX})?"
 _NUMBER = r"[-+]?[0-9]+(?:\.[0-9]+)?"
 _CHANGE = r"(?:改成|改为|换成|设为|为|是|:)?"
 LOCAL_FIELDS = {
+    "gaussian_height": rf"抵偿面椭球高{_CHANGE}({_NUMBER})(?:米|m)",
+    "gaussian_latitude": rf"按纬度({_NUMBER})(?:度|°)的高斯平均曲率半径",
     "scale_factor": rf"(?:中央经线)?比例因子{_CHANGE}({_NUMBER})",
     "central": rf"(?:中央经线|中央子午线){_CHANGE}({_NUMBER})(?:度|°)",
     "false_east": rf"东加常数{_CHANGE}({_NUMBER})(?:米|m)",
@@ -37,12 +39,14 @@ LOCAL_FIELDS = {
 
 def custom_request(clean: str, old: Json) -> Json | None:
     text = re.sub(r"\s+", "", clean).lower()
-    if "抵偿" in text:
+    if "抵偿" in text and "抵偿面椭球高" not in text:
         raise Issue("custom_height")
     if not (
         "自定义" in text
         or "加常数" in text
         or "比例因子" in text
+        or "抵偿" in text
+        or "高斯平均曲率半径" in text
         or ("central" in old and text.startswith(("中央经线", "中央子午线")))
     ):
         return None
@@ -62,6 +66,11 @@ def custom_request(clean: str, old: Json) -> Json | None:
                 break
         else:
             raise Issue("custom_params")
+    combined = params if header else old | params
+    if ("gaussian_height" in combined) != ("gaussian_latitude" in combined) or (
+        "gaussian_height" in combined and "scale_factor" in combined
+    ):
+        raise Issue("custom_height")
     if header:
         if not {"central", "false_east", "false_north"} <= params.keys():
             raise Issue("custom_params")

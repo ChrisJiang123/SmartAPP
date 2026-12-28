@@ -69,6 +69,10 @@ BAND_OPTION = "中央经线 {meridian}°"
 CUSTOM_TITLE = "自定义三度带坐标"
 CUSTOM_DESCRIPTION = "按指定中央经线和东、北加常数投影 CGCS2000 点表，保留 WKT2 定义。"
 CUSTOM_ANSWER = "已转换 {count} 个点，中央经线 {central}°，东加常数 {false_east} 米，北加常数 {false_north} 米。最大往返差 {error:.4f} 毫米。"
+CUSTOM_SURFACE_SHORT = (
+    "按纬度 {gaussian_latitude}° 的高斯平均曲率半径和椭球高 {gaussian_height} 米近似设置比例。"
+)
+CUSTOM_SURFACE = "原始 EPSG:{source}。抵偿面椭球高 {height} 米，代表纬度 {latitude}° 的高斯平均曲率半径为 {radius} 米，以 1 + 椭球高 / 半径近似设置中央经线比例因子 {scale}。未进行高程基准转换，不能代表全区变形。"
 CUSTOM_SCALE_SHORT = "采用指定比例因子 {factor}。"
 CUSTOM_SCALE = "原始 EPSG:{source}。自定义三度带，中央经线比例因子采用指定值 {factor}，未根据高程推算。"
 CUSTOM_PATH = "原始 EPSG:{source}。目标为 CGCS2000 自定义三度带。原点纬度与比例因子沿用 EPSG:4547 的定义，未作抵偿面改正。"
@@ -325,6 +329,8 @@ PARAMETER_LABELS: dict[str, str] = {
     "meridian": "中央经线，经度以度计",
     "prefix": "东坐标是否含带号",
     "central": "自定义投影的中央经线，经度以度计",
+    "gaussian_height": "抵偿面椭球高，以米计，须指定高斯平均曲率半径对应的纬度",
+    "gaussian_latitude": "计算高斯平均曲率半径的代表纬度，以度计",
     "scale_factor": "中央经线比例因子，无量纲",
     "false_east": "东加常数，以米计",
     "false_north": "北加常数，以米计",
@@ -350,7 +356,9 @@ PARAMETER_ROLES = {
 }
 
 DEFAULT_REASONS: dict[str, str] = {
-    "scale_factor": "未指定时采用 EPSG:4547 的中央经线比例因子。",
+    "gaussian_height": "未指定时不做抵偿面改正。",
+    "gaussian_latitude": "不推断代表纬度。",
+    "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
     "branches": "默认追溯指定成果的来源。",
@@ -375,7 +383,7 @@ ERRORS = {
     "pixel_table": "像元分项与原图网格不一致，已停止生成结果。",
     "custom_precision": "加常数过大或反算丢失精度，本次没有输出坐标。请核对东、北加常数和单位。",
     "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",
-    "custom_height": "还不能计算抵偿面改正，本次没有转换坐标。",
+    "custom_height": "抵偿面计算需要项目明确的椭球高与方法。采用高斯平均曲率半径时请同时写明代表纬度，不能另给比例因子。",
     "custom_extent": "有点超出了指定中央经线的三度带或 CGCS2000 登记范围。请核对点位和中央经线。",
     "area_context": "请先说明要统计哪一处缓冲区的覆盖面积和半径。",
     "format_unknown": "未识别文件类型，请核对扩展名和格式。",

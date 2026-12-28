@@ -4,7 +4,7 @@ const quantity = /([+-]?\d{1,15}(?:,\d{3}){0,5}(?:\.\d{1,14})?(?:e[+-]?\d{1,3})?
 export const t={
   answerParts:(text:string)=>text.split(quantity),
   customHint:'接着说，比如“东加常数改为 500000 米”',
-  localLabel:(q:LocalGrid)=>'CGCS2000 自定义三度带 · '+q.central+'° · 东加常数 '+q.false_east+' 米 · 北加常数 '+q.false_north+' 米'+(q.scale_factor!=null?' · 比例因子 '+q.scale_factor:''),
+  localLabel:(q:LocalGrid)=>'CGCS2000 自定义三度带 · '+q.central+'° · 东加常数 '+q.false_east+' 米 · 北加常数 '+q.false_north+' 米'+(q.scale_factor!=null?' · 比例因子 '+q.scale_factor:'')+(q.gaussian_height!=null?' · 抵偿面椭球高 '+q.gaussian_height+' 米 · 代表纬度 '+q.gaussian_latitude+'°':''),
   wkt:'目标坐标系定义（WKT2）',
   keepDays:'自动保留天数',days:'天数',forever:'自动清理已关闭。',wholeDays:'请填正整数天数。',
   keepFor:(n:number)=>'启动时自动清理超过 '+n+' 天未更新的对话。',
@@ -48,7 +48,7 @@ export const t={
   archive:'压缩包',member:'文件路径',
   originalCrs:'原始坐标系',originTitle:'参数来源',originKeys:{
     calculationCrs:'计算投影',radius:'半径',side:'地块方向',unit:'距离单位',site_label:'对象',sites_format:'点位格式',area_unit:'面积单位',shared_crs:'共用坐标系声明',export_uncovered:'导出未覆盖面',export_coverage:'导出覆盖面',
-    scale_factor:'中央经线比例因子',central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',width:'分带宽度',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
+    gaussian_height:'抵偿面椭球高',gaussian_latitude:'代表纬度',scale_factor:'中央经线比例因子',central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',width:'分带宽度',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
   pointRead:(count:number,ignored:number)=>'读取 '+count+' 个点，未参与坐标计算的列数为 '+ignored,
   csvCrsColumn:'坐标系列',
   siteColumns:(key:string,east?:string,north?:string)=>`点号 ${key} · 东向 ${east} · 北向 ${north}`,

@@ -1,7 +1,7 @@
 """Local CGCS2000 grid with explicit offsets and an auditable WKT2 definition."""
 
 from collections.abc import Callable
-from math import hypot, isfinite, ulp
+from math import hypot, isfinite, radians, sin, ulp
 
 from pyproj import CRS, Transformer
 from pyproj.crs import ProjectedCRS
@@ -16,6 +16,27 @@ from sa_crs.points import EN, project_points
 PLANAR_RESOLUTION_M = 0.1 / 1000
 
 
+def surface_parameters(q: CustomQuery) -> tuple[float, float] | None:
+    # NOAA NGS Real-Time GNSS User Guidelines v1.1, low distortion TM example.
+    # Evaluate at the explicitly requested representative latitude on CGCS2000.
+    if q.gaussian_height is None or q.gaussian_latitude is None:
+        return None
+    base = CRS.from_epsg(4490)
+    area = base.area_of_use
+    if area is None or not area.south <= q.gaussian_latitude <= area.north:
+        raise Issue("custom_extent")
+    ellipsoid = base.ellipsoid
+    if ellipsoid is None:
+        raise Issue("crs")
+    a, b = ellipsoid.semi_major_metre, ellipsoid.semi_minor_metre
+    e2 = 1 - (b / a) ** 2
+    radius = b / (1 - e2 * sin(radians(q.gaussian_latitude)) ** 2)
+    scale = 1 + q.gaussian_height / radius
+    if not isfinite(scale) or scale <= 0:
+        raise Issue("custom_height")
+    return radius, scale
+
+
 def custom_crs(q: CustomQuery) -> CRS:
     # Retain natural origin latitude and scale from the local EPSG definition.
     operation = CRS.from_epsg(4547).coordinate_operation
@@ -24,12 +45,14 @@ def custom_crs(q: CustomQuery) -> CRS:
     fixed = {p.code: float(p.value) for p in operation.params}
     if not {"8801", "8805"} <= fixed.keys():
         raise Issue("crs")
+    surface = surface_parameters(q)
+    scale = q.scale_factor if q.scale_factor is not None else fixed["8805"]
     conversion = TransverseMercatorConversion(
         latitude_natural_origin=fixed["8801"],
         longitude_natural_origin=q.central,
         false_easting=q.false_east,
         false_northing=q.false_north,
-        scale_factor_natural_origin=q.scale_factor if q.scale_factor is not None else fixed["8805"],
+        scale_factor_natural_origin=surface[1] if surface else scale,
     )
     return ProjectedCRS(
         conversion=conversion, name="CGCS2000 / Local TM", geodetic_crs=CRS.from_epsg(4490)
