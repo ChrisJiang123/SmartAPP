@@ -17,6 +17,7 @@ from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, Reply
 
 from sa_data import band_labels
+from sa_data.band_preview import BandPreview
 
 # The block limit is from the archived GeoTIFF input checker, not a radiometric threshold.
 MAX_BLOCK = 64 * 1024**2
@@ -82,12 +83,16 @@ def samples(
             yield sample + offset, y, x, np.where(keep, cells, np.nan).astype(np.float64, copy=False)
 
 
-def statistics(page: tif.TiffPage, mask: tif.TiffPage | None) -> list[Json]:
+def statistics(
+    page: tif.TiffPage, mask: tif.TiffPage | None, preview: BandPreview | None = None
+) -> list[Json]:
     stats: list[Json] = [
         {"valid": 0, "min": None, "max": None, "mean": None} for _ in range(page.samplesperpixel)
     ]
     sums = [0.0] * page.samplesperpixel
-    for index, _, _, cells in samples(page, mask):
+    for index, y, x, cells in samples(page, mask):
+        if preview is not None:
+            preview.add(index, y, x, cells)
         values = cells[np.isfinite(cells)]
         n = int(values.size)
         if not n:
@@ -161,11 +166,17 @@ def band_report(
         ):
             raise Issue("band_disagreement")
         origin = "user"
-    stats = statistics(page, mask) if inspection or not selected else None
+    preview = (
+        BandPreview(page.imagewidth, page.imagelength, page.samplesperpixel)
+        if info.missing and not selected and page.samplesperpixel > 1
+        else None
+    )
+    stats = statistics(page, mask, preview) if inspection or not selected else None
     step(2)
     layers = [
         {
             "index": i,
+            **({"preview": preview.render(i - 1, stats[i - 1])} if preview and stats else {}),
             "names": names,
             "centerUm": str(info.centers_um[i]) if i in info.centers_um else None,
             "stats": stats[i - 1] if stats else None,

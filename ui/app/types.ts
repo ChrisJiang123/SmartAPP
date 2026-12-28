@@ -48,7 +48,7 @@ export type HistoryNode = {
 export type BandReport = {
   name:string; width:number; height:number; sha256:string; origin:string|null; namedPair:boolean; canChoose:boolean
   selected: {red_band?:number;nir_band?:number}
-  layers:{index:number; names:string[]; centerUm:string|null; stats:null|{
+  layers:{index:number; preview?:{width:number;height:number;pixels:string}; names:string[]; centerUm:string|null; stats:null|{
     valid:number; min:number|null; max:number|null; mean:number|null
   }}[]
 }

@@ -2,7 +2,9 @@
 import {computed} from 'vue'
 import type {BandReport} from './types'
 import {t} from './zh'
+import BandPreview from './BandPreview.vue'
 const props=defineProps<{report:BandReport}>()
+const previews=computed(()=>props.report.layers.some(b=>b.preview))
 const hasStats=computed(()=>props.report.layers.some(b=>b.stats))
 const hasWavelength=computed(()=>props.report.layers.some(b=>b.centerUm))
 function format(n:number|null){return n===null?'—':String(Number(n.toPrecision(8)))}
@@ -13,13 +15,14 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
     <div class="scroll">
       <table>
         <thead><tr>
-          <th>{{t.layer}}</th><th>{{t.tag}}</th>
+          <th>{{t.layer}}</th><th>{{t.tag}}</th><th v-if="previews">{{t.bandPreviewTitle}}</th>
           <th v-if="hasWavelength">{{t.center}}</th>
           <th v-if="report.origin">{{report.namedPair?t.bandCode:t.role}}</th>
           <template v-if="hasStats"><th>{{t.valid}}</th><th>{{t.min}}</th><th>{{t.max}}</th><th>{{t.mean}}</th></template>
         </tr></thead>
         <tbody><tr v-for="band in report.layers" :key="band.index">
           <td>{{band.index}}</td><td>{{band.names.join(' / ')||'—'}}</td>
+          <td v-if="previews"><BandPreview v-if="band.preview" :data="band.preview" :index="band.index" /></td>
           <td v-if="hasWavelength">{{band.centerUm||'—'}}</td>
           <td v-if="report.origin">{{band.index===report.selected.red_band?(report.namedPair?'B04':t.red):band.index===report.selected.nir_band?(report.namedPair?'B08':t.nir):'—'}}</td>
           <template v-if="band.stats">
@@ -29,6 +32,7 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
       </table>
     </div>
     <small v-if="hasStats">{{t.raw}}</small>
+    <small v-if="previews">{{t.bandScale}}</small>
   </section>
 </template>
 <style scoped>

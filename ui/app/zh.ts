@@ -68,6 +68,8 @@ export const t={
   ndviFields:{valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',outside:'超出 −1 至 1',redInvalid:'仅红光无效',nirInvalid:'仅近红外无效',bothInvalid:'两层均无效',zero:'分母为零',unstable:'分母接近零'},
   ndviCount:(n:number)=>n.toLocaleString()+' 个有效像元',
   identify:['识别红光和近红外','B04 和 B08 分别在第几层'],bandHint:'按资料填写，例如“红光第3层，近红外第1层”',
+  bandPreviewTitle:'缩略图',bandPreview:(index:number)=>'第 '+index+' 层灰度预览',
+  bandScale:'缩略图取各格中心的原始像元，按每层自身的范围显示灰度。方格底纹表示空白。请根据产品说明选层。',
   layer:'层',tag:'标签',center:'中心波长（μm）',valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',
   red:'红光',nir:'近红外',role:'用途',bandCode:'查询编号',raw:'原始像元统计，已排除空值和非有限值',bandInfo:'波段信息',
   sourceHint:'请输入原始坐标系编号，例如 EPSG:4547',
