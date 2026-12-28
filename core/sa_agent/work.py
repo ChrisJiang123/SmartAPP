@@ -960,6 +960,10 @@ class Service:
                         entry["answer"] = zh.CUSTOM_ANSWER.format(
                             count=out["count"], error=out["roundtripMm"], **plan.query
                         )
+                        if "scale_factor" in plan.query:
+                            entry["answer"] += zh.CUSTOM_SCALE_SHORT.format(
+                                factor=plan.query["scale_factor"]
+                            )
                     elif plan.action == "utm":
                         entry["answer"] = zh.UTM_ANSWER.format(
                             count=out["count"],

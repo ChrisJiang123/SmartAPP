@@ -29,7 +29,7 @@ def custom_crs(q: CustomQuery) -> CRS:
         longitude_natural_origin=q.central,
         false_easting=q.false_east,
         false_northing=q.false_north,
-        scale_factor_natural_origin=fixed["8805"],
+        scale_factor_natural_origin=q.scale_factor if q.scale_factor is not None else fixed["8805"],
     )
     return ProjectedCRS(
         conversion=conversion, name="CGCS2000 / Local TM", geodetic_crs=CRS.from_epsg(4490)

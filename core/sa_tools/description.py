@@ -9,6 +9,7 @@ UNITS = {
     "false_north": "m",
     "meridian": "degree",
     "central": "degree",
+    "scale_factor": "1",
     "width": "degree",
     "threshold": "source",
     "band": "band-index",

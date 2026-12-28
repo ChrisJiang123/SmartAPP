@@ -3,7 +3,7 @@ export type Row = {id:string; area:number; distance:number; covered?:number; rem
 type Base = {
   count:number; crs:number; version:number; parent:number; demo:boolean; notices:string[]; dataset:string
 }
-export type LocalGrid={central?:number; false_east?:number; false_north?:number}
+export type LocalGrid={scale_factor?:number; central?:number; false_east?:number; false_north?:number}
 export type PointMap=Omit<Base,'crs'> & {
   crs:number|null; customWkt?:string
   analysis:'projection'

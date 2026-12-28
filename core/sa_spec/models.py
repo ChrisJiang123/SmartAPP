@@ -181,6 +181,7 @@ class CustomQuery(Titled):
     central: float = Field(ge=-180, le=180)
     false_east: float
     false_north: float
+    scale_factor: float | None = Field(default=None, gt=0)
 
 
 class StripAdvice(Strict):

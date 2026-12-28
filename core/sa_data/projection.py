@@ -121,7 +121,7 @@ def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Re
         outcome="changed",
         result={
             "analysis": "projection",
-            "query": q.model_dump(),
+            "query": q.model_dump(exclude_none=True),
             "sourceCrs": layer.code,
             "unit": "m",
             "crs": None,
@@ -131,7 +131,13 @@ def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Re
             "count": len(rows),
             "mode": "explore",
         },
-        notices=[zh.CUSTOM_PATH.format(source=layer.code), zh.ROUNDTRIP_NOTE, *layer.notes()],
+        notices=[
+            zh.CUSTOM_PATH.format(source=layer.code)
+            if q.scale_factor is None
+            else zh.CUSTOM_SCALE.format(source=layer.code, factor=q.scale_factor),
+            zh.ROUNDTRIP_NOTE,
+            *layer.notes(),
+        ],
     )
 
 

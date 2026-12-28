@@ -28,6 +28,7 @@ SUFFIX = rf"(?:,?{PREFIX})?"
 _NUMBER = r"[-+]?[0-9]+(?:\.[0-9]+)?"
 _CHANGE = r"(?:改成|改为|换成|设为|为|是|:)?"
 LOCAL_FIELDS = {
+    "scale_factor": rf"(?:中央经线)?比例因子{_CHANGE}({_NUMBER})",
     "central": rf"(?:中央经线|中央子午线){_CHANGE}({_NUMBER})(?:度|°)",
     "false_east": rf"东加常数{_CHANGE}({_NUMBER})(?:米|m)",
     "false_north": rf"北加常数{_CHANGE}({_NUMBER})(?:米|m)",
@@ -41,6 +42,7 @@ def custom_request(clean: str, old: Json) -> Json | None:
     if not (
         "自定义" in text
         or "加常数" in text
+        or "比例因子" in text
         or ("central" in old and text.startswith(("中央经线", "中央子午线")))
     ):
         return None
@@ -61,7 +63,7 @@ def custom_request(clean: str, old: Json) -> Json | None:
         else:
             raise Issue("custom_params")
     if header:
-        if params.keys() != LOCAL_FIELDS.keys():
+        if not {"central", "false_east", "false_north"} <= params.keys():
             raise Issue("custom_params")
         return {"title": zh.CUSTOM_TITLE, **params}
     return old | params

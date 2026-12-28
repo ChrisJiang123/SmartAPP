@@ -69,6 +69,8 @@ BAND_OPTION = "中央经线 {meridian}°"
 CUSTOM_TITLE = "自定义三度带坐标"
 CUSTOM_DESCRIPTION = "按指定中央经线和东、北加常数投影 CGCS2000 点表，保留 WKT2 定义。"
 CUSTOM_ANSWER = "已转换 {count} 个点，中央经线 {central}°，东加常数 {false_east} 米，北加常数 {false_north} 米。最大往返差 {error:.4f} 毫米。"
+CUSTOM_SCALE_SHORT = "采用指定比例因子 {factor}。"
+CUSTOM_SCALE = "原始 EPSG:{source}。自定义三度带，中央经线比例因子采用指定值 {factor}，未根据高程推算。"
 CUSTOM_PATH = "原始 EPSG:{source}。目标为 CGCS2000 自定义三度带。原点纬度与比例因子沿用 EPSG:4547 的定义，未作抵偿面改正。"
 STRIP_ADVICE_TITLE = "分带建议"
 STRIP_ADVICE_DESCRIPTION = "按全部点位和适用范围给出候选中央经线。默认使用三度带，也可指定六度带。"
@@ -323,6 +325,7 @@ PARAMETER_LABELS: dict[str, str] = {
     "meridian": "中央经线，经度以度计",
     "prefix": "东坐标是否含带号",
     "central": "自定义投影的中央经线，经度以度计",
+    "scale_factor": "中央经线比例因子，无量纲",
     "false_east": "东加常数，以米计",
     "false_north": "北加常数，以米计",
     "named_pair": "是否按 B04 和 B08 名称查找波段",
@@ -347,6 +350,7 @@ PARAMETER_ROLES = {
 }
 
 DEFAULT_REASONS: dict[str, str] = {
+    "scale_factor": "未指定时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
     "branches": "默认追溯指定成果的来源。",

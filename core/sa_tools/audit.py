@@ -127,6 +127,7 @@ def _check(
                 "nir_band",
                 "meridian",
                 "central",
+                "scale_factor",
                 "width",
                 "variant",
                 "target_epsg",
