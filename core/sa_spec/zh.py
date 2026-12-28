@@ -518,6 +518,7 @@ GUIDE_OPTION = "按地块范围和缓冲半径核对，候选 EPSG:{epsg}（{lab
 GUIDE_ANSWER = "计算投影 EPSG:{epsg}"
 GUIDE_USED = "实际计算 EPSG:{epsg}。{reason}"
 GUIDE_INCOMPLETE = "输入尚未完整核对，未给出候选。"
+RADIUS_UNAVAILABLE = "“{value}”超过缓冲区分析支持的最大半径，未列入选项。"
 GRID_QUESTIONS = {
     "radius": "缓冲半径需要一个明确的距离和单位，例如 300 米。你要用多远？",
     "source": "输入数据用的是哪个坐标系？请按资料填写源 EPSG 编号。",

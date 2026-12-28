@@ -147,7 +147,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     pair = radius_request.PAIR.search(rest)
     bare = radius_request.BARE.search(rest)
     if pair:
-        q["radiusChoices"] = list(dict.fromkeys(radius_request.metres(t) for t in pair.groups()))
+        q["radiusChoices"] = radius_request.alternatives(pair.groups())
         rest = rest[: pair.start()] + rest[pair.end() :]
     elif bare:
         q["radiusChoices"] = radius_request.missing_unit(bare[1])

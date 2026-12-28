@@ -35,6 +35,7 @@ from sa_agent.gis_origins import gis_origins
 from sa_agent.intent import Intent, lineage_request, parse
 from sa_agent.origins import complete_origins
 from sa_agent.projection_origins import projection_origins, projection_proof
+from sa_agent.radius_request import excluded as excluded_radius
 from sa_agent.radius_request import labels as radius_labels
 from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
@@ -834,6 +835,9 @@ class Service:
                         if plan.options
                         else last.get("radiusLabels", choices)
                     )
+                    if plan.options and (rejected := excluded_radius(job.text)):
+                        notice = zh.RADIUS_UNAVAILABLE.format(value=rejected)
+                        entry.update(answer=notice + entry["answer"], notices=[notice])
                     entry.update(radiusOptions=choices, radiusLabels=labels)
                     if key_missing == "radius":
                         entry.update(options=choices, optionLabels=labels)

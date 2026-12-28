@@ -448,6 +448,16 @@ try{
   assert.equal(await mini.count(),4)
   const alpha=await mini.evaluateAll(nodes=>nodes.map(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).filter((v,i)=>i%4===3&&v).length))
   assert.deepEqual(alpha,[304,306,306,0])
+  const previewBox=await unknown.locator('.scroll').evaluate(scroller=>{
+    const title=scroller.querySelector('th:nth-child(3)').getBoundingClientRect()
+    const mid=title.x+title.width/2
+    return {visible:scroller.scrollHeight<=scroller.clientHeight,
+      centered:Array.from(scroller.querySelectorAll('canvas')).every(node=>{
+        const box=node.getBoundingClientRect()
+        return Math.abs(box.x+box.width/2-mid)<=1
+      })}
+  })
+  assert.deepEqual(previewBox,{visible:true,centered:true})
   await shot('band-stats')
   await say('红光第3层，近红外第1层')
   await page.getByText(/红光在第 3 层，近红外在第 1 层/).waitFor()

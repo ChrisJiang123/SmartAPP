@@ -12,7 +12,7 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
 <template>
   <section class="bands" :aria-label="t.bandInfo">
     <header><strong>{{report.name}}</strong> · {{report.width}} × {{report.height}}</header>
-    <div class="scroll">
+    <div class="scroll" :class="{previews}">
       <table>
         <thead><tr>
           <th>{{t.layer}}</th><th>{{t.tag}}</th><th v-if="previews">{{t.bandPreviewTitle}}</th>
@@ -40,6 +40,9 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
 header,small{color:var(--mute);display:block;overflow-wrap:anywhere}
 header strong{font-weight:500;color:var(--ink)}
 small{margin-top:8px}
+.previews{max-height:310px}
+.previews :is(th,td):nth-child(3){text-align:center}
+.previews td:nth-child(3) canvas{margin-inline:auto}
 th,td{white-space:nowrap;padding:6px 8px}
 td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal;min-width:65px;overflow-wrap:anywhere}
 </style>
