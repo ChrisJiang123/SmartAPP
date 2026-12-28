@@ -24,6 +24,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         raw,
     ):
         return Intent("check", {})
+    if re.fullmatch("重做|恢复上一操作|取消撤销|恢复刚才的修改", raw):
+        return Intent("redo", {})
     if re.fullmatch("撤回|撤销|退回去|退回|回到上一版|退回上一版|上一版|不对,?退回去", raw):
         return Intent("undo", {})
     sample = bool(re.search("示例|样例|演示数据", raw))

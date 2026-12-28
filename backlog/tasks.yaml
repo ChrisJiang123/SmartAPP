@@ -236,7 +236,8 @@ tasks:
     - 任意位置撤销后状态一致
     - 越权写入被拒绝
     - 搬来的功能全部可以用命令行复现
-    status: todo
+    status: doing
+    evidence: [tests/test_cli.py, tests/test_project.py]
   - id: T02.03
     title: 项目格式 .smartapp
     covers:
@@ -252,7 +253,8 @@ tasks:
     - 复制到另一台机器可打开
     - 原始数据哈希不变
     - 清除后无残留
-    status: todo
+    status: doing
+    evidence: [tests/test_project.py]
   - id: T02.04
     title: 坐标基准 v1
     covers:
@@ -280,7 +282,8 @@ tasks:
     - 30 种样例识别率 ≥ 98%
     - 缺陷样例全部检出，干净样例零误报
     - 中文路径、GBK 字段正常
-    status: todo
+    status: doing
+    evidence: [tests/test_inspect.py]
   - id: T02.06
     title: 波段名识别收尾
     covers:

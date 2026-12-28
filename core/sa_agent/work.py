@@ -92,10 +92,15 @@ class Service:
                 )
             job.plan = plan
             if plan.action == "undo":
-                if not current or not current["parent"]:
+                if not current:
                     raise Issue("undo")
-                entry["answer"] = zh.RESTORED.format(version=current["parent"])
+                entry["answer"] = (
+                    zh.RESTORED.format(version=current["parent"]) if current["parent"] else zh.RESET
+                )
                 opts["undo"] = True
+            elif plan.action == "redo":
+                entry["answer"] = zh.RESTORED.format(version=self.db.redo_target(key))
+                opts["redo"] = True
             elif plan.action == "check":
                 inputs = job.files
                 if not inputs:
@@ -175,7 +180,14 @@ class Service:
                     entry["answer"] = answer
                 step(3)
                 entry.update(steps=job.steps, notices=out["notices"])
-                opts.update(files=source, output=out, demo=demo)
+                opts.update(
+                    files=source,
+                    output=out,
+                    demo=demo,
+                    command={"rename": "map.rename", "buffer": "gis.buffer", "query": "gis.near"}[
+                        plan.action
+                    ],
+                )
         except Cancelled:
             return
         except Issue as exc:

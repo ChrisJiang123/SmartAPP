@@ -4,6 +4,12 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 
 本机按最近距离筛选地块，包含恰好落在边界的地块，汇总整块投影平面面积。蓝色虚线为近似示意。东侧以所有地块范围的东西中线和地块质心划分。未声明坐标系的 GeoJSON 按 WGS 84 经纬度读取。支持 CGCS2000 经纬度和三度带、WGS 84 经纬度和 UTM，同一批次不混用不同大地基准。预览和导出的 CSV 用于核对，目前没有正式交付合同。
 
+## 0.0.3 新增
+
+- 一起拖入地块和水源后可先说“这份数据有什么问题”，再接着说“我要那个缓冲区分析”。没有距离会追问。说“改成 800 米”重算，说“撤销”或“重做”切换版本。
+- 普通查询统计整块面积。缓冲区分析先对水源缓冲区求并集，再按地块切分。接触边界但没有覆盖面积的地块不计入覆盖数。明细列出指定方位内所有地块的覆盖和剩余面积。圆弧以每象限 64 段近似，表格保留计算精度。
+- 项目保存在应用用户数据目录下的 `projects/SmartApp.smartapp/`。首次启动会复制旧的 `project.smartapp` 数据库并保留原件。关闭应用后复制整个项目目录可备份。输入快照、哈希、历史和重做记录在 `project.db`，不依赖原文件位置。旧版项目只能从已有快照开始记录哈希。
+
 ## 本地开发
 
 Windows x64、Python 3.12、uv 和 Node 22.13+。在仓库根目录运行
@@ -15,6 +21,18 @@ uv run --frozen python tools/dev.py run
 ```
 
 `python tools/dev.py test-fast` 检查依赖、许可、类型和单元测试。`test` 增加 Electron 窗口验收。`package` 生成未签名的用户级安装程序并在独立目录中安装复测。构建产物、窗口截图、校验值、测试项目和清单都留在本地。使用 Make 时可执行相应的同名命令。
+
+开发环境可通过命令行复现。下列示例使用 PowerShell 7 和 Python 3.12。
+
+```powershell
+.\smartapp.cmd list
+.\smartapp.cmd describe gis.buffer
+.\smartapp.cmd run data.check --sample --params '{}'
+$env:PYTHONPATH = "$PWD\core"
+.\.venv\Scripts\python.exe -m sa_tools.cli run gis.buffer --sample --params '{"radius":500,"unit":"m","side":"all","title":"范围"}' --dry-run
+```
+
+指定本机文件用 `--input 地块.geojson 水源.geojson` 替换 `--sample`。参数可传对象数组批量运行。预演只校验参数和输入数量，实际执行将 JSON 输出到标准输出，不自动写入项目。
 
 默认使用本机规则。可在左下角“设置”内选择智谱标准 API，输入密钥并按回车，密钥仅存 Windows 凭据管理器。“数据外发”选择“只发查询方位”后才启用，调用可能产生费用。当前云端只核对查询方位，不发送文件、原话和数值。模型配置在 runtime/gateway.toml，接口见[智谱开发文档](https://docs.bigmodel.cn/cn/update/new-releases)。未通过真实云服务验收。
 

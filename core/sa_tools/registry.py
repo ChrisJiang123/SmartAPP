@@ -47,13 +47,21 @@ def sample_files() -> list[File]:
     return example()
 
 
+def validate(command: str, params: Json) -> Strict:
+    if command not in COMMANDS:
+        raise Issue("command")
+    try:
+        model: type[Strict] = COMMANDS[command].model
+        return model.model_validate(params)
+    except ValidationError as exc:
+        raise Issue("params") from exc
+
+
 def execute(
     command: str, params: Json, files: list[File], step: Callable[[int], None] = lambda _: None
 ) -> Reply:
-    if command not in COMMANDS:
-        return Reply(error="command")
     try:
-        query = COMMANDS[command].model.model_validate(params)
+        query = validate(command, params)
         return COMMANDS[command].handler(query, files, step)
     except ValidationError:
         return Reply(error="params")

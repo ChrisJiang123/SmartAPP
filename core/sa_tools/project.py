@@ -1,5 +1,6 @@
 """SQLite commits a complete immutable revision and its conversation in one transaction."""
 
+import hashlib
 import json
 import sqlite3
 import time
@@ -7,27 +8,62 @@ from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
 
-from sa_spec.models import File, Json
+from sa_spec.models import File, Issue, Json
 
 
 def encode(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
+def fingerprint(files: list[File]) -> list[Json]:
+    sources = []
+    for file in files:
+        data = file.content.encode("utf-8")
+        sources.append(
+            {"name": file.name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+        )
+    return sources
+
+
 class Project:
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        with closing(self.connect()) as db:
+    def __init__(self, path: Path, *, legacy: Path | None = None) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        self.path = path / "project.db"
+        for child in ("data", "deliverables", "agents"):
+            (path / child).mkdir(exist_ok=True)
+        if not self.path.exists() and legacy is not None and legacy.is_file():
+            # Backup includes committed WAL pages. Keep the previous project intact.
+            temp = path / (uuid4().hex + ".tmp")
+            with (
+                closing(sqlite3.connect(legacy.resolve().as_uri() + "?mode=ro", uri=True)) as old,
+                closing(sqlite3.connect(temp)) as new,
+            ):
+                old.backup(new)
+                if new.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    raise Issue("integrity")
+            temp.rename(self.path)
+        with closing(self.connect()) as db, db:
             db.executescript("""
             PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS chats(
                 id TEXT PRIMARY KEY, label TEXT, touched INTEGER, head INTEGER DEFAULT 0,
                 pending TEXT, entries TEXT DEFAULT '[]');
             CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY, files TEXT, demo INTEGER);
+            CREATE TABLE IF NOT EXISTS source_hashes(id TEXT PRIMARY KEY,sources TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS actions(chat TEXT,num INTEGER,command TEXT,PRIMARY KEY(chat,num));
+            CREATE TABLE IF NOT EXISTS redo(seq INTEGER PRIMARY KEY,chat TEXT,num INTEGER);
             CREATE TABLE IF NOT EXISTS versions(
                 chat TEXT, num INTEGER, parent INTEGER, dataset TEXT, result TEXT,
                 PRIMARY KEY(chat,num));
             """)
+            for row in db.execute(
+                "SELECT id,files FROM inputs WHERE id NOT IN (SELECT id FROM source_hashes)"
+            ):
+                data = [File.model_validate(f) for f in json.loads(row["files"])]
+                db.execute(
+                    "INSERT OR IGNORE INTO source_hashes VALUES(?,?)",
+                    (row["id"], encode(fingerprint(data))),
+                )
 
     def connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10)
@@ -84,7 +120,48 @@ class Project:
     def files(self, dataset: str) -> tuple[list[File], bool]:
         with closing(self.connect()) as db:
             row = db.execute("SELECT * FROM inputs WHERE id=?", (dataset,)).fetchone()
-            return [File.model_validate(f) for f in json.loads(row["files"])], bool(row["demo"])
+            if row is None:
+                raise Issue("integrity")
+            files = [File.model_validate(f) for f in json.loads(row["files"])]
+            expected = db.execute("SELECT sources FROM source_hashes WHERE id=?", (dataset,)).fetchone()
+            if not expected or fingerprint(files) != json.loads(expected["sources"]):
+                raise Issue("integrity")
+            return files, bool(row["demo"])
+
+    def lineage(self, key: str, number: int) -> list[Json]:
+        chain: list[Json] = []
+        with closing(self.connect()) as db:
+            while number:
+                row = db.execute(
+                    """SELECT v.parent,v.dataset,v.result,a.command,s.sources
+                    FROM versions v JOIN source_hashes s ON s.id=v.dataset
+                    LEFT JOIN actions a ON a.chat=v.chat AND a.num=v.num
+                    WHERE v.chat=? AND v.num=?""",
+                    (key, number),
+                ).fetchone()
+                if row is None or not 0 <= row["parent"] < number:
+                    raise Issue("integrity")
+                chain.append(
+                    {
+                        "version": number,
+                        "parent": row["parent"],
+                        "dataset": row["dataset"],
+                        "command": row["command"] or "legacy",
+                        "params": json.loads(row["result"])["query"],
+                        "sources": json.loads(row["sources"]),
+                    }
+                )
+                number = row["parent"]
+        return chain[::-1]
+
+    def redo_target(self, key: str) -> int:
+        with closing(self.connect()) as db:
+            row = db.execute(
+                "SELECT num FROM redo WHERE chat=? ORDER BY seq DESC LIMIT 1", (key,)
+            ).fetchone()
+            if not row:
+                raise Issue("redo")
+            return int(row["num"])
 
     def save(
         self,
@@ -96,6 +173,8 @@ class Project:
         pending: bool = False,
         output: Json | None = None,
         undo: bool = False,
+        redo: bool = False,
+        command: str = "gis.near",
     ) -> None:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -109,7 +188,20 @@ class Project:
                     "INSERT INTO inputs VALUES(?,?,?)",
                     (dataset, encode([f.model_dump() for f in files]), demo),
                 )
+                db.execute(
+                    "INSERT INTO source_hashes VALUES(?,?)", (dataset, encode(fingerprint(files)))
+                )
+            if redo:
+                target = db.execute(
+                    "DELETE FROM redo WHERE seq=(SELECT max(seq) FROM redo WHERE chat=?) RETURNING num",
+                    (key,),
+                ).fetchone()
+                if not target:
+                    raise Issue("redo")
+                head = target["num"]
+                entry["version"] = head
             if undo:
+                db.execute("INSERT INTO redo(chat,num) VALUES(?,?)", (key, head))
                 head = db.execute(
                     "SELECT parent FROM versions WHERE chat=? AND num=?", (key, head)
                 ).fetchone()[0]
@@ -126,6 +218,8 @@ class Project:
                     "INSERT INTO versions VALUES(?,?,?,?,?)",
                     (key, number, head, dataset, encode(output)),
                 )
+                db.execute("INSERT INTO actions VALUES(?,?,?)", (key, number, command))
+                db.execute("DELETE FROM redo WHERE chat=?", (key,))
                 head = number
                 entry["version"] = head
             entries.append(entry)

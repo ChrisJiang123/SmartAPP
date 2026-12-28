@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     os.chdir(ROOT)
-    setup = ROOT / "out/SmartApp-0.0.2-win-x64.exe"
+    version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
+    setup = ROOT / f"out/SmartApp-{version}-win-x64.exe"
     with setup.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
     if digest != setup.with_suffix(".sha256").read_text().split()[0]:

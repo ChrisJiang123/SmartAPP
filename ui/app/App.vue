@@ -172,7 +172,7 @@ async function upload(items:FileList|null){
     const incoming=Array.from(items)
     if(incoming.some(f=>!/\.(geojson|json)$/i.test(f.name))||incoming.length+files.value.length>2)
       throw new Error()
-    const decoder=new TextDecoder('utf-8',{fatal:true})
+    const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
     const data=await Promise.all(incoming.map(async f=>({name:f.name,content:decoder.decode(await f.arrayBuffer())})))
     files.value=[...files.value,...data]
     input.value?.focus()
@@ -273,7 +273,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </div>
                   </div>
                 </div>
-                <details class="table">
+                <details class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}</summary>
                   <div class="scroll"><table>
                     <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered}}</th><th>{{t.remaining}}</th></template></tr></thead>

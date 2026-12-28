@@ -21,7 +21,7 @@ class Turn(Strict):
 
 
 def create_app(folder: Path, origin: str, secret: str, static: Path | None = None) -> FastAPI:
-    service = Service(Project(folder / "project.smartapp"))
+    service = Service(Project(folder / "SmartApp.smartapp", legacy=folder / "project.smartapp"))
     vault = Vault(folder)
     service.planner = Planner(vault)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)

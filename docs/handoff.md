@@ -3,10 +3,11 @@
 2026-12-28　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.2 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.3 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
-T02.01 缓冲区切分和入口检查已到桌面，见 docs/migration/report.md。接着补命令行复现、项目血缘和后续数据格式。
+T02.01 缓冲区切分和入口检查已到桌面，见 docs/migration/report.md。命令行、撤销重做、项目升级与血缘已有首批测试。
+接着处理 SHP 编码及后续数据格式，权限分级和记录清除还未完成。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
