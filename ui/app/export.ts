@@ -11,7 +11,13 @@ function save(file:Blob,name:string){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-export async function download(data:MapData,key:string){
+export async function download(data:MapData,key:string,uncovered=false){
+  if(uncovered&&data.analysis==='buffer'&&data.gpkgId){
+    const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/uncovered')
+    if(!response.ok)throw new Error(String(response.status))
+    save(await response.blob(),'uncovered.gpkg')
+    return
+  }
   if(data.analysis==='ndvi'||data.analysis==='change'){
     const archive=data.analysis==='change'
     const response=await fetch('/api/chats/'+key+'/version/'+data.version+'/raster'+(archive?'?archive=true':''))

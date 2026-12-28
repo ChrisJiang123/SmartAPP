@@ -86,6 +86,20 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
             raise HTTPException(404)
         return result
 
+    @app.get("/api/chats/{key}/version/{num}/uncovered")
+    def uncovered(key: str, num: int) -> Response:
+        if not 0 < num < 2**63:
+            raise HTTPException(404)
+        try:
+            data = service.db.uncovered(key, num)
+        except Issue as exc:
+            raise HTTPException(409) from exc
+        return Response(
+            content=data,
+            media_type="application/geopackage+sqlite3",
+            headers={"content-disposition": 'attachment; filename="uncovered.gpkg"'},
+        )
+
     @app.get("/api/chats/{key}/version/{num}/raster")
     def raster(key: str, num: int, archive: bool = False) -> Response:
         if not 0 < num < 2**63:

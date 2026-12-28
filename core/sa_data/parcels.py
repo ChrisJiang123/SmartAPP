@@ -13,6 +13,8 @@ from sa_spec import zh
 from sa_spec.models import BufferQuery, CoordinateIssue, File, Issue, Json, Query, Reply
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
+from sa_data.uncovered import layer as uncovered_layer
+
 
 @dataclass
 class Layer:
@@ -193,6 +195,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     step(1)
     parcels, sites = roles(layers)
     specified = q if isinstance(q, BufferQuery) else None
+    if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
+        raise Issue("sites_format")
     if specified and specified.source is not None:
         to_geo(specified.source)
         for layer in layers:
@@ -228,6 +232,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     center = (west + east) / 2
     rows: list[Json] = []
     objects: list[Json] = []
+    uncovered: list[tuple[str, Any]] = []
     for key, g in zip(parcels.keys, parcels.items, strict=True):
         side = "east" if g.centroid.x >= center else "west"
         distance = float(g.distance(sites.items[water_index.nearest(g)]))
@@ -238,6 +243,17 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             cut = g.intersection(zone)
             covered = float(cut.area)
             record.update(covered=covered, remaining=_remainder(g.area, covered))
+            if specified and specified.export_uncovered:
+                parts = [
+                    p
+                    for p in sh.get_parts(g.difference(zone))
+                    if p.geom_type == "Polygon" and p.area > 0
+                ]
+                multi = sh.MultiPolygon(parts)
+                if not math.isclose(multi.area, record["remaining"], rel_tol=1e-8, abs_tol=1e-5):
+                    raise Issue("balance")
+                if not multi.is_empty:
+                    uncovered.append((key, multi))
             hit = covered > 0
             if hit:
                 # Exclude isolated tangencies from a mixed intersection.
@@ -283,6 +299,12 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         remaining = math.fsum(r["remaining"] for r in rows)
         if not math.isclose(covered + remaining, area, rel_tol=1e-8, abs_tol=1e-5):
             raise Issue("balance")
+        if specified and specified.export_uncovered:
+            result.update(geopackage=uncovered_layer(plane, uncovered), uncoveredCount=len(uncovered))
+            notices.append(
+                zh.UNCOVERED.format(count=len(uncovered)) if uncovered else zh.UNCOVERED_EMPTY
+            )
+            notices.append(zh.GPKG_NOTE)
         if specified and specified.area_unit:
             factors = {"平方米": 1.0, "公顷": 1e-4, "平方公里": 1e-6, "亩": 15 / 10000}
             result.update(

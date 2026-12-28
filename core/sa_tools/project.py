@@ -143,6 +143,7 @@ class Project:
             CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY, files TEXT, demo INTEGER);
             CREATE TABLE IF NOT EXISTS source_hashes(id TEXT PRIMARY KEY,sources TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS actions(chat TEXT,num INTEGER,command TEXT,PRIMARY KEY(chat,num));
+            CREATE TABLE IF NOT EXISTS vector_exports(sha256 TEXT PRIMARY KEY,content BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS rasters(sha256 TEXT PRIMARY KEY,content BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS redo(seq INTEGER PRIMARY KEY,chat TEXT,num INTEGER);
             CREATE TABLE IF NOT EXISTS versions(
@@ -227,6 +228,21 @@ class Project:
     def lineage(self, key: str, number: int) -> list[Json]:
         return ProjectRef(self.path, key).trace(number)
 
+    def uncovered(self, key: str, version: int) -> bytes:
+        with closing(self.connect()) as db:
+            row = db.execute(
+                """SELECT f.sha256,f.content FROM versions v JOIN vector_exports f
+                ON json_extract(v.result,'$.gpkgId')=f.sha256
+                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'""",
+                (key, version),
+            ).fetchone()
+            if row is None:
+                raise KeyError(version)
+            data = bytes(row["content"])
+            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+                raise Issue("integrity")
+            return data
+
     def raster(self, key: str, version: int, *, archive: bool = False) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
@@ -295,6 +311,12 @@ class Project:
                 ).fetchone()[0]
                 entry["version"] = head
             if output:
+                if "geopackage" in output:
+                    output = dict(output)
+                    vector = base64.b64decode(output.pop("geopackage"), validate=True)
+                    checksum = hashlib.sha256(vector).hexdigest()
+                    db.execute("INSERT OR IGNORE INTO vector_exports VALUES(?,?)", (checksum, vector))
+                    output["gpkgId"] = checksum
                 payload = "archive" if output.get("analysis") == "change" else "geotiff"
                 if payload in output:
                     output = dict(output)

@@ -73,9 +73,9 @@ function display(value:State){
   preview.value=value.current
   prior.value=value.before
 }
-async function saveResult(data:MapData){
+async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
-  try{await download(data,state.value.id)}catch{error.value=t.fail}
+  try{await download(data,state.value.id,uncovered)}catch{error.value=t.fail}
 }
 function bottom(){
   nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight})
@@ -292,6 +292,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
+                      <button v-if="current.analysis==='buffer'&&current.gpkgId" data-control="result_export" @click="saveResult(current,true)">{{t.exportUncovered}}</button>
                       <button v-if="current.parent" data-control="undo" @click="say(t.undo)">{{t.undo}}</button>
                     </div>
                   </div>

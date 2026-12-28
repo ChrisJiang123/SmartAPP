@@ -29,7 +29,7 @@ export const t={
   fail:'连接中断了，请稍后再试。',status:'正在理解你的要求…',inspection:'检查记录',check:'查看计算过程',steps:'正在',
   version:(n:number)=>'第 '+n+' 版',summary:(n:number)=>n+' 个地块',open:'打开',export:'导出表格',
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',
-  coverage:'覆盖区域',covered:'覆盖面积（平方米）',remaining:'剩余面积（平方米）',bufferScope:'缓冲并集覆盖，排除相切',
+  exportUncovered:'导出未覆盖面',coverage:'覆盖区域',covered:'覆盖面积（平方米）',remaining:'剩余面积（平方米）',bufferScope:'缓冲并集覆盖，排除相切',
   pointSummary:(n:number)=>n+' 个点',points:'转换点位',pointTitle:'坐标明细',pointId:'点号',
   webLabel:'Web 墨卡托',webHint:'接着说，比如“转回 WGS84 经纬度”',webGeoHint:'接着说，比如“转成 Web 墨卡托”',
   longitude:'经度（度）',latitude:'纬度（度）',degree:'度',geoLabel:'经纬度',geoHint:'接着说，比如“转成 2000 三度带”',

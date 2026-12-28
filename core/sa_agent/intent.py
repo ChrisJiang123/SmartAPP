@@ -131,7 +131,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     default = not numbers and (sample or "你定" in raw)
     if not (numbers or default or old):
         return Intent("ask_buffer" if buffer else "ask", {})
-    if old.get("epsg") and old.get("source"):
+    if old.get("export_uncovered") or (old.get("epsg") and old.get("source")):
         return Intent(
             "buffer",
             old

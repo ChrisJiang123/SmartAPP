@@ -453,6 +453,31 @@ try{
   await say('查看来源')
   await page.locator('.lineage').filter({hasText:'EPSG:4547 → EPSG:4526'}).waitFor()
   checks.push({declaredBuffer:true,areaUnit:'ha',preservedAfterEdit:true})
+  await say('导出未覆盖面')
+  await ready(3)
+  const gpkg=page.locator('button[data-control=result_export]').filter({hasText:'导出未覆盖面'})
+  await gpkg.waitFor()
+  await shot('uncovered')
+  const packageInfo=await gpkg.evaluate(async button=>{
+    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
+    let timer
+    try{
+      return await new Promise((resolve,reject)=>{
+        let blob
+        timer=setTimeout(()=>reject(Error('GeoPackage download timed out')),6000)
+        URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
+        HTMLAnchorElement.prototype.click=async function(){
+          resolve({name:this.download,header:await blob.slice(0,15).text(),size:blob.size})
+        }
+        button.click()
+      })
+    }finally{
+      clearTimeout(timer);URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click
+    }
+  })
+  assert.equal(packageInfo.header,'SQLite format 3')
+  assert.equal(packageInfo.name,'uncovered.gpkg')
+  checks.push({uncoveredBytes:packageInfo.size})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const parcels=JSON.parse(files[0].content)

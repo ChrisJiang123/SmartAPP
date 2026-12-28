@@ -28,7 +28,7 @@ def assess(case: Json) -> str:
             return "rejected"
         return "missed_block"
     route = ROUTES.get(expected["goal"])
-    if route is None or not expected.get("values") or case.get("type") == "composite":
+    if route is None or not expected.get("values"):
         return "uncovered"
     action, command = route
     try:
@@ -59,7 +59,21 @@ def assess(case: Json) -> str:
                 return "wrong_value"
             if bool(expected.get("sources")) != bool(values.get("shared_crs")):
                 return "wrong_source"
-            known = {"unit", "side", "title", "site_label", "shared_crs"}
+            if values.get("sites_format") != expected.get("sites_format"):
+                return "wrong_format"
+            if bool(values.get("export_uncovered")) != (
+                expected.get("extra_output") == "uncovered.gpkg"
+            ):
+                return "wrong_output"
+            known = {
+                "unit",
+                "side",
+                "title",
+                "site_label",
+                "shared_crs",
+                "sites_format",
+                "export_uncovered",
+            }
         if set(values) - set(fields) - known:
             return "extra_value"
         if any(values.get(k) != v for k, v in fields.items()):

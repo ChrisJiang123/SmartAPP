@@ -70,6 +70,8 @@ class Query(Titled):
 
 class BufferQuery(Query):
     shared_crs: bool = False
+    export_uncovered: bool = False
+    sites_format: Literal["csv"] | None = None
     source: int | None = Field(default=None, gt=0, le=99999)
     epsg: int | None = Field(default=None, gt=0, le=99999)
     site_label: str | None = Field(default=None, min_length=1, max_length=64)

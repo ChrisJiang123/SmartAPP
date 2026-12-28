@@ -26,7 +26,7 @@ export type SurveyMap=Base & {
 export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
   query:{title:string; radius:number; site_label?:string; area_unit?:string; side:'all'|'east'|'west'}
   analysis?:'near'|'buffer'
-  area:number; mu:number; rows: Row[]
+  area:number; mu:number; rows: Row[]; gpkgId?:string; uncoveredCount?:number
   parcels: {id:string; hit:boolean; geometry:Geometry; coverage?:Geometry}[]
   water:Geometry[]; zone:Geometry
 }
