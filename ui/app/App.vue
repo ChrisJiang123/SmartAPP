@@ -109,7 +109,7 @@ function display(value:State){
   preview.value=value.current
   prior.value=value.before
 }
-async function saveChecks(version:number,sha256:string,kind:'ndvi'|'survey'='survey'){
+async function saveChecks(version:number,sha256:string,kind:'ndvi'|'survey'|'buffer'='survey'){
   if(!state.value)return
   try{await downloadChecks(state.value.id,version,sha256,kind)}catch{error.value=t.fail}
 }
@@ -323,6 +323,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
             </details>
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p>{{entry.answer}}</p>
+            <button v-if="entry.bufferBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.bufferBundle.version,entry.bufferBundle.sha256,'buffer')"><Icon name="download"/>{{t.bufferZip}}</button>
             <button v-if="entry.ndviBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.ndviBundle.version,entry.ndviBundle.sha256,'ndvi')"><Icon name="download"/>{{t.ndviZip}}</button>
             <button v-if="entry.surveyBundle" class="exportChecks" data-control="result_export" @click="saveChecks(entry.surveyBundle.version,entry.surveyBundle.sha256)"><Icon name="download"/>{{t.surveyZip}}</button>
             <Bands v-if="entry.bands" :report="entry.bands"/>

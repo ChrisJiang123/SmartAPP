@@ -25,6 +25,15 @@ class Intent:
 
 def lineage_request(text: str) -> Intent | None:
     raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
+    split_bundle = re.fullmatch(
+        r"(?:请|帮我)?(?:导出|下载|打包)(?:第([1-9][0-9]{0,17})版的?)?(?:缓冲区结果|地块覆盖包|缓冲区成果包|地块覆盖成果包)",
+        raw,
+    )
+    if split_bundle:
+        return Intent(
+            "lineage",
+            {"bufferBundle": True, "version": int(split_bundle[1]) if split_bundle[1] else None},
+        )
     vegetation_bundle = re.fullmatch(
         r"(?:请|帮我)?(?:打包|导出|下载)(?:第([1-9][0-9]{0,17})版的?)?(?:植被指数|ndvi)(?:统计包|成果包|压缩包)?",
         raw.lower(),

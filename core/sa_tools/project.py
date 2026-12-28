@@ -166,6 +166,13 @@ class ProjectRef:
                 if row is None:
                     raise Issue("integrity")
                 result = json.loads(row["result"])
+                if result.get("analysis") == "buffer" and result.get("gpkgId"):
+                    vector_key = result["gpkgId"]
+                    vector = db.execute(
+                        "SELECT content FROM vector_exports WHERE sha256=?", (vector_key,)
+                    ).fetchone()
+                    if vector is None or hashlib.sha256(vector[0]).hexdigest() != vector_key:
+                        raise Issue("integrity")
                 if result.get("analysis") == "ndvi":
                     digest = result.get("rasterId")
                     raster = db.execute(

@@ -222,6 +222,8 @@ class Service:
                     if job.plan and job.plan.action == "bands"
                     else zh.AUDIT_STEPS
                     if job.plan and job.plan.action == "audit"
+                    else zh.BUFFER_ZIP_STEPS
+                    if job.plan and job.plan.query.get("bufferBundle")
                     else zh.NDVI_ZIP_STEPS
                     if job.plan and job.plan.query.get("ndviBundle")
                     else zh.BUNDLE_STEPS
@@ -244,7 +246,13 @@ class Service:
         opts: Json = {}
 
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
-            if name in ("project.lineage", "project.audit", "survey.archive", "rs.ndvi_archive"):
+            if name in (
+                "project.lineage",
+                "project.audit",
+                "survey.archive",
+                "rs.ndvi_archive",
+                "gis.buffer_archive",
+            ):
                 reply = execute(name, params, inputs, step, workspace=ProjectRef(self.db.path, key))
             else:
                 reply = execute(name, params, inputs, step)
@@ -611,6 +619,16 @@ class Service:
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
+                elif plan.query.get("bufferBundle"):
+                    split_files = command(
+                        "gis.buffer_archive", {"version": plan.query["version"]}, job.files
+                    ).result
+                    split_files.pop("archive")
+                    message = zh.BUFFER_ZIP_READY.format(
+                        layers=zh.ZIP_BOTH if split_files["uncovered"] else zh.ZIP_COVERAGE,
+                        **split_files,
+                    )
+                    entry.update(answer=message, bufferBundle=split_files)
                 elif plan.query.get("ndviBundle"):
                     ndvi_files = command(
                         "rs.ndvi_archive", {"version": plan.query["version"]}, job.files

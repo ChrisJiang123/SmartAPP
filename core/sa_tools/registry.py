@@ -15,7 +15,13 @@ from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby
 from sa_data.projection import custom, project, recommend, suggest, suggest_utm
-from sa_data.result_archive import canonical, ndvi_package, restore_lengths, survey_package
+from sa_data.result_archive import (
+    buffer_package,
+    canonical,
+    ndvi_package,
+    restore_lengths,
+    survey_package,
+)
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
@@ -65,6 +71,63 @@ class Command[T: Strict]:
     inputs: tuple[str, ...] = ("parcel", "water")
     counts: tuple[int, ...] = (2,)
     project_handler: Callable[[T, ProjectRef, Callable[[int], None]], Reply] | None = None
+
+
+def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    step(0)
+    n, record, files = project.checked_version(query.version)
+    if record.get("analysis") != "buffer":
+        raise Issue("buffer_only")
+    step(1)
+    q = record["query"]
+    extra = bool(q.get("export_uncovered"))
+    with_layer = extra or bool(q.get("export_coverage"))
+    request = q if with_layer else {**q, "export_coverage": True}
+    replay = execute("gis.buffer", request, files)
+    if replay.error or "geopackage" not in replay.result:
+        raise Issue("integrity")
+    for field in (
+        "rows",
+        "area",
+        "covered",
+        "remaining",
+        "zoneArea",
+        "outside",
+        "crs",
+        "count",
+        "parcels",
+        "water",
+        "zone",
+    ):
+        if canonical(record.get(field)) != canonical(replay.result[field]):
+            raise Issue("integrity")
+    layer = base64.b64decode(replay.result["geopackage"], validate=True)
+    if with_layer and hashlib.sha256(layer).hexdigest() != record.get("gpkgId"):
+        raise Issue("integrity")
+    missing = None
+    if extra:
+        missing = layer
+        positive = execute(
+            "gis.buffer", {**q, "export_uncovered": False, "export_coverage": True}, files
+        )
+        if positive.error or "geopackage" not in positive.result:
+            raise Issue("integrity")
+        for field in ("parcels", "covered", "count", "crs"):
+            if canonical(record[field]) != canonical(positive.result[field]):
+                raise Issue("integrity")
+        layer = base64.b64decode(positive.result["geopackage"], validate=True)
+    step(2)
+    binary = buffer_package(record["rows"], layer, missing)
+    return Reply(
+        outcome="unchanged",
+        result={
+            "version": n,
+            "parcels": len(record["rows"]),
+            "uncovered": extra,
+            "sha256": hashlib.sha256(binary).hexdigest(),
+            "archive": base64.b64encode(binary).decode("ascii"),
+        },
+    )
 
 
 def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
@@ -157,6 +220,16 @@ def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None
 
 
 COMMANDS: dict[str, Command[Any]] = {
+    "gis.buffer_archive": Command(
+        zh.BUFFER_ZIP_TITLE,
+        zh.BUFFER_ZIP_DESCRIPTION,
+        None,
+        VersionQuery,
+        False,
+        ("project",),
+        (0,),
+        buffer_archive,
+    ),
     "gis.buffer_projection": Command(
         "缓冲投影建议",
         "对两层经纬度范围和缓冲半径核对共同投影带，不修改数据。",

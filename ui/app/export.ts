@@ -13,10 +13,10 @@ function save(file:Blob,name:string){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-export async function downloadChecks(key:string,version:number,sha256:string,kind:'ndvi'|'survey'){
+export async function downloadChecks(key:string,version:number,sha256:string,kind:'ndvi'|'survey'|'buffer'){
   const response=await fetch('/api/chats/'+key+'/version/'+version+'/'+kind+'?sha256='+encodeURIComponent(sha256))
   if(!response.ok)throw new Error(String(response.status))
-  save(await response.blob(),'SmartApp-'+(kind==='ndvi'?'NDVI':'survey')+'-v'+version+'.zip')
+  save(await response.blob(),'SmartApp-'+(kind==='ndvi'?'NDVI':kind)+'-v'+version+'.zip')
 }
 export async function download(data:MapData,key:string,uncovered=false){
   if(uncovered&&data.analysis==='buffer'&&data.gpkgId){

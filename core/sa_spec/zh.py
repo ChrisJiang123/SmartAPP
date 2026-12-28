@@ -258,6 +258,12 @@ HELMERT_METHODS = {
 HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。三维范围依据源控制点的地心坐标。"
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
+BUFFER_ZIP_TITLE = "地块覆盖包"
+BUFFER_ZIP_DESCRIPTION = "重新核对指定版本，将覆盖面、已要求的未覆盖面和逐地块统计打包。"
+BUFFER_ZIP_STEPS = ["核对原始图层", "复算地块覆盖面积", "核对打包文件"]
+ZIP_BOTH = "覆盖面、未覆盖面"
+ZIP_COVERAGE = "覆盖面"
+BUFFER_ZIP_READY = "已核对第 {version} 版的 {parcels} 个地块。压缩包内有{layers}和逐地块统计表，面积以平方米计，保留四位小数，覆盖率保留三位小数。仅供探索核对。"
 NDVI_ZIP_TITLE = "植被指数统计包"
 NDVI_ZIP_DESCRIPTION = "复核历史版本的单景 NDVI 原网格和统计，导出 GeoTIFF 和 CSV。"
 NDVI_ZIP_STEPS = ["核对原始影像", "复算植被指数", "核对网格和统计表"]
@@ -325,6 +331,7 @@ ERRORS = {
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
     "survey_references": "源点与参考点需要使用同一投影和高程基准，请核对原始测量记录。",
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
+    "buffer_only": "这版没有地块覆盖面积，请指定做过缓冲区叠加的版本。",
     "ndvi_only": "这版没有植被指数结果，请指定计算过植被指数的版本。",
     "plane_only": "这版没有平面四参数结果。请指定做过平面四参数拟合的版本。",
     "survey_review": "逐点核对时发现点位、外推距离或残差统计不符，这次未保存结果。",

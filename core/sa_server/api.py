@@ -147,6 +147,10 @@ def create_app(folder: Path, origin: str, secret: str, static: Path | None = Non
     def ndvi_files(key: str, num: int, sha256: str) -> Response:
         return archive_response("rs.ndvi_archive", "NDVI", key, num, sha256)
 
+    @app.get("/api/chats/{key}/version/{num}/buffer")
+    def buffer_files(key: str, num: int, sha256: str) -> Response:
+        return archive_response("gis.buffer_archive", "buffer", key, num, sha256)
+
     def archive_response(command: str, label: str, key: str, num: int, sha256: str) -> Response:
         report = execute(command, {"version": num}, [], workspace=ProjectRef(service.db.path, key))
         if report.error:

@@ -60,6 +60,27 @@ def survey_package(result: Json) -> bytes:
     return bundle(files)
 
 
+def buffer_package(rows: list[Json], coverage: bytes, missing: bytes | None) -> bytes:
+    # Four decimals for areas and three for percent, as in archive B vector.
+    metrics = csv_bytes(
+        ["parcel_id", "area_m2", "covered_m2", "percent", "uncovered_m2"],
+        (
+            [
+                row["id"],
+                round(row["area"], 4),
+                round(row["covered"], 4),
+                round(min(row["covered"] / row["area"], 1.0) * 100, 3),
+                round(row["remaining"], 4),
+            ]
+            for row in rows
+        ),
+    )
+    files = {"coverage.gpkg": coverage, "parcels.csv": metrics}
+    if missing is not None:
+        files["uncovered.gpkg"] = missing
+    return bundle(files)
+
+
 def ndvi_package(result: Json, geotiff: bytes) -> bytes:
     q = result["query"]
     stats = result["stats"]

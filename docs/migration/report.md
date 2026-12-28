@@ -83,6 +83,7 @@
 | 平面四参数检查包 | 0.0.75 首批 | tests/test_survey_bundle.py 与桌面 survey-archive。对照归档 B 的 survey 和 delivery 字段，核对来源、残差正负号、转义后的点号、控制点与检查点分离、客户端及跨对话访问。 在 0.0.73 安装版生成 40 份不同残差的项目记录，迁移后核对 160 条检查点记录，旧版计算的残差长度和原始记录完全相同。 |
 | 默认参数逐项复核 | 0.0.76 首批 | tests/test_replay_assumptions.py 和 docs/migration/replay.md。验证未要求的额外输出、错用范围、未经证明的坐标系或单位等情形。 |
 | 植被指数与统计文件 | 0.0.77 首批 | tests/test_ndvi_archive.py 和桌面 ndvi-archive，归档 B ndvi 的 14 列顺序、两种输出一致性、损坏来源、统计或影像时拦截。 |
+| 地块叠加结果打包 | 0.0.78 首批 | tests/test_buffer_archive.py 和桌面 buffer-archive。归档 B vector 的五列顺序、精度和公制单位。核对虚假面积、篡改文件、跨版本、撤销、重做与显示单位切换。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节
