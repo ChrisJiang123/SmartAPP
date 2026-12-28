@@ -5,6 +5,11 @@ import Icon from './Icon.vue'
 defineProps<{rows:HistoryNode[]}>()
 defineEmits<{open:[version:number]; resize:[]}>()
 
+function displayOrigin(key:string, value:string|number|boolean){
+  if(typeof value==='boolean')return value?t.yes:t.no
+  if(key==='variant'&&Object.hasOwn(t.spatialModels,value))return t.spatialModels[value as keyof typeof t.spatialModels]
+  return ['source','epsg','target_epsg'].includes(key)?'EPSG:'+value:value
+}
 function parameters(node:HistoryNode) {
   const q=node.params
   if(node.command==='map.rename')return q.title
@@ -31,7 +36,7 @@ function parameters(node:HistoryNode) {
       <details class="origins" v-if="row.origins" @toggle="$emit('resize')">
         <summary data-control="step_toggle">{{t.originTitle}}</summary>
         <div v-for="(item,key) in row.origins" :key="key" class="file">
-          <strong>{{t.originKeys[key]||key}} · {{key==='source'?'EPSG:':''}}{{typeof item.value==='boolean'?(item.value?t.yes:t.no):item.value}}</strong>
+          <strong>{{t.originKeys[key]||key}} · {{displayOrigin(String(key),item.value)}}</strong>
           <span> · {{t.originSource[item.source]}}</span>
           <p v-if="item.turn">{{t.turnNumber(item.turn)}}　“{{item.quote}}”</p>
           <p v-else>{{item.reason}}</p>

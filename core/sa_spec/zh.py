@@ -64,6 +64,7 @@ NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，�
 NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
 INSPECT_STEPS = ["读取图层和空间参考", "检查坐标、几何与属性"]
 ORIGIN_TITLE = "使用命令的默认标题。"
+ORIGIN_ATTACHED = "从输入文件的随附声明读取。"
 ORIGIN_LEGACY = "旧版本未记录此参数的来源。"
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"

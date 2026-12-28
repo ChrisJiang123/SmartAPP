@@ -27,8 +27,10 @@ from sa_tools.project import Project, ProjectRef
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.intent import Intent, lineage_request, parse
-from sa_agent.raster_origins import band_origins, complete_origins, request_origins
+from sa_agent.origins import complete_origins
+from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
+from sa_agent.survey_origins import survey_origins
 from sa_agent.survey_request import survey_request
 
 
@@ -284,7 +286,9 @@ class Service:
                     plan = Intent("change", plan.query | {"source": None})
             job.plan = plan
             if plan.action in ("ask_zonal", "change") or (
-                plan.action == "rename" and current and current.get("analysis") in ("change", "ndvi")
+                plan.action == "rename"
+                and current
+                and current.get("analysis") in ("change", "ndvi", "survey")
             ):
                 prior = (
                     last.get("pendingOrigins", {})
@@ -312,7 +316,12 @@ class Service:
             if plan.action == "ask_helmert":
                 if not job.files and not state["pending"]:
                     raise Issue("survey_header")
-                entry.update(answer=missing_spatial(plan.query), spatialPending=plan.query)
+                origins = survey_origins(
+                    plan.query, job.files, last, [*state["entries"], entry], retrying=False
+                )
+                entry.update(
+                    answer=missing_spatial(plan.query), spatialPending=plan.query, pendingOrigins=origins
+                )
                 opts.update(files=job.files, pending=True)
             elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
@@ -581,17 +590,27 @@ class Service:
                     out["query"] = model.model_validate(plan.query).model_dump(
                         exclude_unset=out.get("analysis") == "ndvi"
                     )
-                    if out.get("analysis") in ("change", "ndvi"):
+                    if out.get("analysis") in ("change", "ndvi", "survey"):
                         out["origins"] = complete_origins(
                             out, plan.query, origins, current, [*state["entries"], entry]
                         )
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action == "survey":
+                    origins = survey_origins(
+                        plan.query,
+                        files,
+                        last,
+                        [*state["entries"], entry],
+                        retrying=retrying,
+                    )
                     response = command(
                         "survey.helmert" if "variant" in plan.query else "survey.fit", plan.query, files
                     )
                     out = response.result
                     out.update(notices=response.notices, losses=response.losses, demo=False)
+                    out["origins"] = complete_origins(
+                        out, {}, origins, current, [*state["entries"], entry]
+                    )
                     entry["answer"] = (
                         zh.SPATIAL_SUMMARY.format(
                             method=zh.HELMERT_METHODS[plan.query["variant"]], **out["stats"]
@@ -688,7 +707,7 @@ class Service:
                 )
         except NeedsInput as exc:
             choice = exc.choice
-            if origins:
+            if origins or (job.plan and job.plan.action == "survey"):
                 entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
@@ -717,6 +736,7 @@ class Service:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
             if state["pending"] and last.get("spatialPending") and not job.files:
                 entry["spatialPending"] = last["spatialPending"]
+                entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 opts.update(pending=True)
             if state["pending"] and last.get("zonalPending") and not job.files:
                 entry["zonalPending"] = last["zonalPending"]
