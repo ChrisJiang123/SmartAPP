@@ -7,7 +7,7 @@ from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
 from sa_spec.models import Issue
 
-from sa_crs.plane import check_extent, to_geo
+from sa_crs.plane import check_extent, check_locations, to_geo
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +20,14 @@ def projected_code(meridian: int, prefix: bool) -> int:
     if meridian % 3 or not 75 <= meridian <= 135:
         raise Issue("band")
     return (4513 if prefix else 4534) + meridian // 3 - 25
+
+
+def projection_parameters(code: int) -> tuple[int, bool]:
+    if not 4513 <= code <= 4554:
+        raise Issue("target_code")
+    with_zone = code <= 4533
+    first = 4513 if with_zone else 4534
+    return (25 + code - first) * 3, with_zone
 
 
 def _check(code: int, coordinates: list[EN]) -> None:
@@ -44,10 +52,8 @@ def _check(code: int, coordinates: list[EN]) -> None:
                     else:
                         raise Issue("projected_axes")
                 raise Issue("prefix")
-    east = [p.east for p in coordinates]
-    north = [p.north for p in coordinates]
     try:
-        check_extent(code, (min(east), min(north), max(east), max(north)))
+        check_locations(code, [p.east for p in coordinates], [p.north for p in coordinates])
     except (Issue, ProjError) as exc:
         raise Issue("source_extent") from exc
 

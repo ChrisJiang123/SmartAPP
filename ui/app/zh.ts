@@ -1,5 +1,5 @@
 export const t={
-  hello:'今天想做什么？',first:'给 SmartApp 发消息，或拖入地块和水源数据',
+  hello:'今天想做什么？',first:'给 SmartApp 发消息，或拖入点表和地图数据',
   project:'项目',workspace:'SmartApp',back:'后退',forward:'前进',toggle:'切换侧边栏',local:'本地',lockedMode:'仅限本机',
   load:'打开',examples:'示例',openData:'打开数据',hide:'收起',show:'展开',localModel:'本机查询',
   started:'刚刚',minAgo:'分钟前',hourAgo:'小时前',dayAgo:'天前',noChats:'暂无对话',results:'成果预览',

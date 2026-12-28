@@ -19,7 +19,7 @@ class AreaAsDistance(ValueError):
     """需要长度时提供了面积或体积。"""
 
 
-def _integer(text: str) -> int:
+def integer(text: str) -> int:
     if len(text) == 1 and text in _DIGITS:
         return _DIGITS.index(text)
     if text.startswith("十"):
@@ -56,7 +56,7 @@ def _amount(text: str) -> Decimal:
     if not whole or (point and not part) or any(ch not in _DIGITS for ch in part):
         raise ValueError
     fraction = "".join(str(_DIGITS.index(ch)) for ch in part)
-    return Decimal(str(_integer(whole)) + ("." + fraction if point else ""))
+    return Decimal(str(integer(whole)) + ("." + fraction if point else ""))
 
 
 def _metres(match: re.Match[str]) -> str:

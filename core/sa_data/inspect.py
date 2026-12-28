@@ -5,12 +5,12 @@ from collections.abc import Callable
 
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
-from sa_crs.plane import check_extent, to_geo
+from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
-from sa_data.parcels import overlaps, parse
+from sa_data.parcels import check_layer, overlaps, parse
 
 
 def examine(file: File) -> Json:
@@ -41,7 +41,7 @@ def examine(file: File) -> Json:
             issues.append("nulls")
         if all("Polygon" in kind for kind in report["kinds"]) and overlaps(layer.items):
             issues.append("overlap")
-        check_extent(layer.code, tuple(bounds))
+        check_layer(layer.code, layer.items)
     except Issue as exc:
         issues.append(str(exc))
     except ProjError:

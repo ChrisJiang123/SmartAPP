@@ -1,0 +1,70 @@
+"""Parse complete target requests. An answer to a source question is handled by the job."""
+
+import re
+
+from sa_crs.points import projected_code, projection_parameters
+from sa_spec import zh
+from sa_spec.models import Issue, Json
+
+from sa_agent.distance import integer
+
+START = (
+    r"(?:请)?(?:帮我)?(?:把|将)?(?:这批|这些|这份|刚才的)?(?:坐标|测点|点位|点数据|点表)?"
+    r"(?:转成|转为|转换到|转换成|转换为|投影到|投影至|转到|转回|还原为|反算为|反算成|反算|"
+    r"改成|改为|换成|采用|用|目标(?:投影|坐标系)(?:是|为|:)?|输出坐标系(?:是|为|:)?)?"
+)
+DATUM = r"(?:cgcs|国家)?2000(?:坐标系)?"
+STRIP = rf"(?:{DATUM})?(?:三|3)度分?带(?:坐标)?"
+VALUE = r"(?:[1-9][0-9]{1,2}|[零一二三四五六七八九十百]{2,6})"
+CENTRE = rf"(?:(?:中央经线|中央子午线)(?:是|为|:)?|东经)?(?P<lon>{VALUE})(?:度|°)"
+ZONE = rf"第?(?P<zone>{VALUE})带"
+WITH = ("加带号", "带上带号", "加上带号", "带带号", "保留带号")
+WITHOUT = ("不加带号", "去掉带号", "不要带号", "不带带号")
+PREFIX = r"(?P<prefix>" + "|".join((*WITH, *WITHOUT)) + r")"
+SUFFIX = rf"(?:,?{PREFIX})?"
+
+
+def _meridian(match: re.Match[str]) -> int:
+    raw = match["lon"] or match["zone"]
+    try:
+        value = int(raw) if raw.isascii() else integer(raw)
+    except ValueError as exc:
+        raise Issue("band") from exc
+    return value if match["lon"] else 3 * value
+
+
+def _project(meridian: int, prefix: bool, title: str = zh.PROJECTION_TITLE) -> tuple[str, Json]:
+    projected_code(meridian, prefix)
+    return "project", {"meridian": meridian, "prefix": prefix, "title": title}
+
+
+def coordinate_request(text: str, old: Json) -> tuple[str, Json] | None:
+    if "epsg" in text:
+        code = re.fullmatch(START + r"epsg:?([1-9][0-9]{3,4})" + SUFFIX, text)
+        if not code:
+            raise Issue("target_code")
+        if code[1] == "4490":
+            if code["prefix"]:
+                raise Issue("target_code")
+            return "geographic", {"title": zh.GEO_TITLE, "target": 4490}
+        meridian, prefix = projection_parameters(int(code[1]))
+        if code["prefix"] and (code["prefix"] in WITH) != prefix:
+            raise Issue("target_conflict")
+        return _project(meridian, prefix)
+    if re.fullmatch(START + rf"(?:{DATUM})?(?:经纬度|经纬度坐标|经度纬度|地理坐标)", text):
+        return "geographic", {"title": zh.GEO_TITLE, "target": 4490}
+    if re.fullmatch(START + DATUM + r"(?:坐标)?", text):
+        return "ask_crs", {}
+    if ask := re.fullmatch(START + STRIP + SUFFIX, text):
+        return "ask_meridian", {"prefix": ask["prefix"] in WITH}
+    if direct := re.fullmatch(START + STRIP + rf",?(?:{CENTRE}|{ZONE})" + SUFFIX, text):
+        return _project(_meridian(direct), direct["prefix"] in WITH)
+    if old.get("needMeridian") or "meridian" in old or old.get("target") == 4490:
+        answer = re.fullmatch(r"(?:改成|换成|用|采用)?" + rf"(?:{CENTRE}?|{ZONE})" + SUFFIX, text)
+        if answer:
+            prefix = answer["prefix"] in WITH if answer["prefix"] else old.get("prefix", False)
+            title = old["title"] if "meridian" in old else zh.PROJECTION_TITLE
+            return _project(_meridian(answer), prefix, title)
+    if "meridian" in old and text in (*WITH, *WITHOUT):
+        return "project", old | {"prefix": text in WITH}
+    return None

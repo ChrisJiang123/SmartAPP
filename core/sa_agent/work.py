@@ -360,7 +360,11 @@ class Service:
                 )
                 job.files = []
                 opts.update(pending=True)
-            if last.get("askMeridian") and not job.files and str(exc) in {"unknown", "band", "number"}:
+            if (
+                last.get("askMeridian")
+                and not job.files
+                and str(exc) in {"unknown", "band", "number", "target_code", "target_conflict"}
+            ):
                 entry.update(
                     askMeridian=True, prefix=last.get("prefix", False), options=last.get("options", [])
                 )
@@ -369,6 +373,8 @@ class Service:
                 "params",
                 "unknown",
                 "scope",
+                "target_code",
+                "target_conflict",
                 "missing",
                 "band",
                 "prefix",

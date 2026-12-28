@@ -28,6 +28,24 @@ def target(codes: list[int], east: float, north: float) -> int:
     return (32600 if north >= 0 else 32700) + min(60, floor((east + 180) / 6) + 1)
 
 
+def check_locations(code: int, east: list[float], north: list[float]) -> None:
+    # Corners of a projected bounding box may lie outside the strip even when all points are inside it.
+    if not east or len(east) != len(north):
+        raise Issue("crs")
+    geo = to_geo(code)
+    area = CRS.from_epsg(code).area_of_use
+    if area is None:
+        raise Issue("crs")
+    if code != geo:
+        back = Transformer.from_crs(code, geo, always_xy=True, allow_ballpark=False)
+        east, north = back.transform(east, north, errcheck=True)
+    if any(
+        not (area.west <= lon <= area.east and area.south <= lat <= area.north)
+        for lon, lat in zip(east, north, strict=True)
+    ):
+        raise Issue("crs")
+
+
 def check_extent(code: int, bounds: tuple[float, ...]) -> None:
     crs = CRS.from_epsg(code)
     area = crs.area_of_use
