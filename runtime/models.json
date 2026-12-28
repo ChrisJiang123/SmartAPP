@@ -1,0 +1,76 @@
+{
+  "models": [
+    {
+      "slug": "glm-5.4",
+      "prefer_websockets": false,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": null,
+      "web_search_tool_type": "text",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_image_detail_original": true,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "tool_mode": null,
+      "multi_agent_version": null,
+      "multi_agent_reasoning_effort": null,
+      "multi_agent_tools_in_code_mode": null,
+      "code_mode_all_tools_schema": null,
+      "use_responses_lite": false,
+      "supports_reasoning_effort_updates": true,
+      "include_skills_usage_instructions": false,
+      "include_apps_usage_instructions": false,
+      "include_plugin_usage_instructions": false,
+      "guardian": null,
+      "node_repl_auto_review_required": false,
+      "node_repl_disabled": true,
+      "requires_sandboxed_review": false,
+      "allow_only_codex_cloud_agent_orchestrator": false,
+      "allow_only_chatgpt_workspace_executor": false,
+      "auto_review_model_override": null,
+      "model_specialty": null,
+      "context_window": 512000,
+      "max_context_window": 1048576,
+      "auto_compact_token_limit": null,
+      "comp_hash": null,
+      "default_reasoning_summary": "none",
+      "display_name": "GLM-5.4",
+      "description": "开发阶段默认模型；上下文长度与能力以智谱官方文档为准",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "disabled",
+      "visibility": "list",
+      "minimal_client_version": null,
+      "supported_in_api": true,
+      "availability_nux": null,
+      "upgrade": null,
+      "priority": 1,
+      "model_messages": null,
+      "experimental_supported_tools": [],
+      "available_in_plans": [],
+      "supports_search_tool": false,
+      "supports_experimental_context": false,
+      "default_service_tier": null,
+      "service_tiers": [],
+      "additional_speed_tiers": [],
+      "supports_reasoning_summary_parameter": true,
+      "supports_reasoning_summaries": true,
+      "base_instructions": "你是 SmartApp 的地理空间智能体。"
+    }
+  ]
+}

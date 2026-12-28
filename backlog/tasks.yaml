@@ -52,7 +52,7 @@ tasks:
   human:
   - HC-17
   note: 方向检查点。做完必须给用户试用，界面和感觉不对就先改，再往下走
-  status: todo
+  status: doing
   steps:
   - id: T01.01
     title: 新仓库与工程规则
@@ -65,7 +65,8 @@ tasks:
     - 违反依赖方向、出现旧产品名的样例被 CI 拦截
     - check_spec 在 CI 中通过
     note: 不复制旧仓库再删减
-    status: todo
+    status: done
+    evidence: [tests/test_guard.py, .github/workflows/test.yml, docs/adr/001-structure.md]
   - id: T01.02
     title: 冻结并盘点旧 SmartGIS
     covers:
@@ -80,7 +81,8 @@ tasks:
     human:
     - HC-01
     note: 只读旧仓库，以代码为准
-    status: todo
+    status: review
+    evidence: [docs/migration/inventory.md, tests/test_inventory.py]
   - id: T01.03
     title: 接入对话引擎
     covers:
@@ -102,7 +104,8 @@ tasks:
     - 不碰 ~/.codex
     - 抓包零外联
     note: 先把 examples/engine-smoke 在 Windows 上跑通，再写适配层
-    status: todo
+    status: doing
+    evidence: [docs/tasks/engine-smoke.txt, runtime/contract-tests/test_runtime.py]
   - id: T01.04
     title: 本机模型网关第一版：智谱 GLM
     covers:

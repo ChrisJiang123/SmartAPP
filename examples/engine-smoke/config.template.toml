@@ -6,6 +6,7 @@ model_catalog_json = "{{MODELS_JSON}}"
 approval_policy = "never"          # 权限由 SmartApp 的命令注册表管，不用引擎的审批
 sandbox_mode = "read-only"
 web_search = "disabled"
+project_doc_max_bytes = 0  # 避免上级目录的项目说明与路径进入模型
 check_for_update_on_startup = false
 include_environment_context = false        # 不把工作目录、系统信息发给模型
 include_permissions_instructions = false

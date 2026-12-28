@@ -1,0 +1,7 @@
+{
+  "version": "0.180.0",
+  "platform": "win32-x64",
+  "file": "codex.exe",
+  "sha256": "1ced3037c27ab68bd7e53e7ef5801293fea743ec7474b6318d2788c8d0bbf9a2",
+  "excluded": ["codex-code-mode-host.exe","rg.exe","codex-command-runner.exe","codex-windows-sandbox-setup.exe","codex-voice-host.exe","voice/*.dll"]
+}
