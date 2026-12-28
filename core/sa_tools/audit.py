@@ -30,6 +30,7 @@ def _check(
     db: sqlite3.Connection, chat: str, step: Callable[[int], None], *, with_branches: bool = False
 ) -> Json:
     nodes: list[Json] = []
+    settings: list[Json] = []
     state = db.execute("SELECT head,pending,entries FROM chats WHERE id=?", (chat,)).fetchone()
     if state is None:
         raise Issue("version_missing")
@@ -76,6 +77,24 @@ def _check(
             title = result["query"].get("title", "")
             if not isinstance(title, str):
                 raise Issue("integrity")
+            keys = (
+                "radius",
+                "side",
+                "area_unit",
+                "export_coverage",
+                "export_uncovered",
+                "band",
+                "threshold",
+                "red_band",
+                "nir_band",
+                "meridian",
+                "central",
+                "width",
+                "variant",
+                "target_epsg",
+            )
+            params = {k: result["query"][k] for k in keys if result["query"].get(k) is not None}
+            settings.append(params | {"crs": result["crs"]})
             nodes.append(
                 {
                     "version": n,
@@ -130,7 +149,7 @@ def _check(
         if with_branches:
             nodes[head - 1]["status"] = "redo"
     if with_branches:
-        return {"branches": nodes}
+        return {"branches": nodes, "branchParams": settings}
     return {
         "versions": len(parents),
         "batches": len(inputs),

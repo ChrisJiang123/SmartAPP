@@ -52,8 +52,9 @@ export type BandReport = {
     valid:number; min:number|null; max:number|null; mean:number|null
   }}[]
 }
+export type BranchParams=Omit<HistoryNode['params'],'title'> & {crs:number|null;export_uncovered?:boolean;export_coverage?:boolean}
 export type Branch={version:number;parent:number;title:string;command:string|null;status:'ancestor'|'current'|'redo'|'detached'}
-export type Entry = {user:string; branches?:Branch[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
+export type Entry = {user:string; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   steps?:string[]; inspection?:unknown[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];

@@ -218,6 +218,8 @@ try{
   assert.equal(await versions.locator('svg path').count(),4)
   assert.match(await versions.locator('button').nth(3).innerText(),/其他分支/)
   assert.match(await versions.locator('button').last().innerText(),/可重做/)
+  assert.match(await versions.locator('.summary').nth(3).innerText(),/900 米/)
+  assert.match(await versions.locator('.summary').nth(4).innerText(),/850 米/)
   await shot('version-tree')
   await versions.locator('button').nth(3).click()
   await page.locator('.mapname').filter({hasText:'第 4 版'}).waitFor()

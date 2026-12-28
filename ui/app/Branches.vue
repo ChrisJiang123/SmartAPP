@@ -1,11 +1,27 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import type {Branch} from './types'
+import type {Branch,BranchParams} from './types'
 import {t} from './zh'
-const props=defineProps<{nodes:Branch[]}>()
+const props=defineProps<{nodes:Branch[];settings?:BranchParams[]}>()
 defineEmits<{open:[version:number]}>()
 
-const height=46
+function hint(p?:BranchParams){
+  if(!p)return ''
+  const fields:string[]=[]
+  if(p.radius!=null)fields.push(p.radius+' '+t.m)
+  if(p.side)fields.push(t[p.side])
+  if(p.export_coverage)fields.push(t.originKeys.export_coverage)
+  if(p.export_uncovered)fields.push(t.originKeys.export_uncovered)
+  if(p.band && p.threshold)fields.push(t.threshold(p.band,p.threshold))
+  if(p.red_band && p.nir_band)fields.push(t.red+' '+p.red_band,t.nir+' '+p.nir_band)
+  if(p.width)fields.push(t.originKeys.width+' '+p.width+'°')
+  if(p.meridian||p.central!=null)fields.push(t.cm+' '+(p.meridian??p.central)+'°')
+  if(p.variant)fields.push(t.spatialModels[p.variant])
+  if(p.crs)fields.push('EPSG:'+p.crs)
+  if(p.target_epsg)fields.push('→ EPSG:'+p.target_epsg)
+  return fields.join(' · ')
+}
+const height=57
 // Give a fork one lane until its last child. Keeping rows chronological
 // preserves the version numbers used by follow-up questions.
 const graph=computed(()=>{
@@ -47,6 +63,7 @@ const graph=computed(()=>{
       <span>{{t.version(node.version)}} · {{t.branchStatus[node.status]}}</span>
       <strong>{{node.title || t.operations[node.command || ''] || t.earlier}}</strong>
       <small v-if="node.parent">{{t.parentVersion(node.parent)}}</small>
+      <span v-if="settings?.[node.version-1]" class="summary" :title="hint(settings[node.version-1])">{{hint(settings[node.version-1])}}</span>
     </button>
     </div>
   </div>
@@ -59,7 +76,8 @@ path,circle{stroke:var(--mute);fill:none;stroke-width:1}
 circle{fill:var(--bg)}
 circle.current{stroke:var(--ink);fill:var(--ink)}
 circle.redo{stroke-dasharray:3 2}
-button{display:grid;width:100%;grid-template-columns:auto minmax(40px,1fr) auto;gap:10px;align-items:center;padding:0 10px 0 calc(var(--axis) + 15px);background:none;text-align:left;font-size:13px;border-radius:8px}
+button{display:grid;width:100%;grid-template-columns:auto minmax(40px,1fr) auto;gap:0 10px;grid-template-rows:auto auto;align-items:center;padding:0 10px 0 calc(var(--axis) + 15px);background:none;text-align:left;font-size:13px;border-radius:8px}
+.summary{grid-column:1/-1;grid-row:2;align-self:start;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button:hover{background:var(--soft)}
 button:focus-visible{outline-offset:-2px}
 span,small{color:var(--mute)}

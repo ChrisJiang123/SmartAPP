@@ -608,10 +608,12 @@ class Service:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
                 elif plan.query.get("branches"):
-                    nodes = command("project.lineage", plan.query, job.files).result["branches"]
+                    branch_report = command("project.lineage", plan.query, job.files).result
+                    nodes = branch_report["branches"]
                     entry.update(
                         answer=zh.BRANCH_SUMMARY.format(total=len(nodes)) if nodes else zh.BRANCH_EMPTY,
                         branches=nodes,
+                        branchParams=branch_report["branchParams"],
                     )
                 else:
                     report = command("project.lineage", plan.query, job.files)

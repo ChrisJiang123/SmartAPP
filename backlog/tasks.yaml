@@ -254,7 +254,7 @@ tasks:
     - 原始数据哈希不变
     - 清除后无残留
     status: doing
-    evidence: [tests/test_project.py, tests/test_lineage.py, tests/test_version_branches.py, tests/test_project_audit.py, tests/test_records.py, tests/test_retention.py, tests/desktop.mjs]
+    evidence: [tests/test_project.py, tests/test_lineage.py, tests/test_version_branches.py, tests/test_branch_params.py, tests/test_project_audit.py, tests/test_records.py, tests/test_retention.py, tests/desktop.mjs]
   - id: T02.04
     title: 坐标基准 v1
     covers:
