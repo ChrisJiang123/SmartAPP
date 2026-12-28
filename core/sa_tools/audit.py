@@ -10,7 +10,7 @@ from typing import Literal
 from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins
 
-from sa_tools.project import ProjectRef, checked_sources
+from sa_tools.project import ProjectRef, checked_sources, with_readings
 
 
 def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -33,14 +33,15 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
     entries = json.loads(state["entries"])
     if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
         raise Issue("integrity")
-    inputs: set[str] = set()
+    inputs: dict[str, list[Json]] = {}
+    readings: dict[str, list[Json]] = {}
     file_count = 0
     rasters: set[str] = set()
     vectors: set[str] = set()
     pending = state["pending"]
     if pending is not None:
-        file_count += len(checked_sources(db, pending))
-        inputs.add(pending)
+        inputs[pending] = checked_sources(db, pending)
+        file_count += len(inputs[pending])
     parents: dict[int, int] = {}
     legacy = 0
     rows = db.execute(
@@ -58,8 +59,8 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
         parents[n] = parent
         dataset = row["dataset"]
         if dataset not in inputs:
-            file_count += len(checked_sources(db, dataset))
-            inputs.add(dataset)
+            inputs[dataset] = checked_sources(db, dataset)
+            file_count += len(inputs[dataset])
         result = json.loads(row["result"])
         if (
             not isinstance(result, dict)
@@ -67,6 +68,7 @@ def _check(db: sqlite3.Connection, chat: str, step: Callable[[int], None]) -> Js
             or "crs" not in result
         ):
             raise Issue("integrity")
+        with_readings(db, dataset, result, inputs[dataset], readings)
         if "origins" in result:
             verify_origins(result["origins"], resolved_params(result), entries)
         if "origins" not in result or not row["command"]:

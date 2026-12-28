@@ -3,6 +3,7 @@
 import base64
 import codecs
 import csv
+import hashlib
 import io
 import json
 import math
@@ -226,7 +227,11 @@ def decode_table(file: File) -> tuple[str, str]:
 
 
 def convert(
-    file: File, decoded: tuple[str, str] | None = None, *, allow_site: bool = False
+    file: File,
+    decoded: tuple[str, str] | None = None,
+    *,
+    allow_site: bool = False,
+    readings: list[Json] | None = None,
 ) -> tuple[File, str]:
     encoding, text = decoded or decode_table(file)
     stream = io.StringIO(text, newline="")
@@ -302,4 +307,22 @@ def convert(
         east=header[columns.east],
         north=header[columns.north],
     )
+    unused = len(header) - 3 - int(columns.crs is not None)
+    if unused:
+        note += zh.CSV_IGNORED.format(count=unused)
+    if readings is not None:
+        readings.append(
+            {
+                "name": file.name,
+                "sha256": hashlib.sha256(text.encode(encoding)).hexdigest(),
+                "encoding": encoding,
+                "count": len(features),
+                "ignored": unused,
+                "epsg": epsg,
+                "key": header[columns.key],
+                "east": header[columns.east],
+                "north": header[columns.north],
+                "crsColumn": header[columns.crs] if columns.crs is not None else None,
+            }
+        )
     return File(name=file.name, content=json.dumps(geo, ensure_ascii=False, allow_nan=False)), note

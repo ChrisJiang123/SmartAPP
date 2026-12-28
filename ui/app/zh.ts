@@ -41,6 +41,8 @@ export const t={
   originalCrs:'原始坐标系',originTitle:'参数来源',originKeys:{
     calculationCrs:'计算投影',radius:'半径',side:'地块方向',unit:'距离单位',site_label:'对象',sites_format:'点位格式',area_unit:'面积单位',shared_crs:'共用坐标系声明',export_uncovered:'导出未覆盖面',
     central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
+  pointRead:(count:number,ignored:number)=>'读取 '+count+' 个点，未参与坐标计算的列数为 '+ignored,
+  csvCrsColumn:'坐标系列',
   siteColumns:(key:string,east?:string,north?:string)=>`点号 ${key} · 东向 ${east} · 北向 ${north}`,
   layerName:'图层',idField:'编号字段',
   originSource:{user:'用户指定',inferred:'数据推断',default:'默认值',unknown:'未记录'},

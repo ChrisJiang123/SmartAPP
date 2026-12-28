@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from sa_data.csv_points import convert
 from sa_spec.models import File, Issue, Json
 from sa_spec.provenance import resolved_params, verify_origins
 
@@ -77,6 +78,39 @@ def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     return sources
 
 
+def with_readings(
+    db: sqlite3.Connection, dataset: str, result: Json, sources: list[Json], cache: dict[str, list[Json]]
+) -> list[Json]:
+    if "pointReadings" not in result:
+        return sources
+    source = result["query"].get("source") if result.get("analysis") == "buffer" else None
+    cache_key = encode([dataset, source])
+    if cache_key not in cache:
+        records: list[Json] = []
+        rows = db.execute(
+            """SELECT j.value FROM inputs AS i,json_each(i.files) AS j
+            WHERE i.id=? AND lower(substr(json_extract(j.value,'$.name'),-4))='.csv'
+            ORDER BY j.key""",
+            (dataset,),
+        )
+        for row in rows:
+            file = File.model_validate_json(row[0])
+            if source and file.source_epsg is None:
+                file = file.model_copy(update={"source_epsg": source})
+            try:
+                convert(file, allow_site=True, readings=records)
+            except Issue as exc:
+                raise Issue("integrity") from exc
+        cache[cache_key] = records
+    records = cache[cache_key]
+    if not records or json.dumps(records, sort_keys=True) != json.dumps(
+        result["pointReadings"], sort_keys=True
+    ):
+        raise Issue("integrity")
+    by_name = {item["name"]: item for item in records}
+    return [s | {"reading": by_name[s["name"]]} if s["name"] in by_name else s for s in sources]
+
+
 @dataclass(frozen=True)
 class ProjectRef:
     path: Path
@@ -105,6 +139,7 @@ class ProjectRef:
             raise Issue("version_missing")
         entries = json.loads(chat["entries"])
         verified: dict[str, list[Json]] = {}
+        readings: dict[str, list[Json]] = {}
         chain: list[Json] = []
         while n:
             row = db.execute(
@@ -131,7 +166,7 @@ class ProjectRef:
                     "command": row["command"] or "legacy",
                     "params": result["query"],
                     **({"origins": result["origins"]} if "origins" in result else {}),
-                    "sources": verified[dataset],
+                    "sources": with_readings(db, dataset, result, verified[dataset], readings),
                     "crs": result["crs"],
                     **({"customWkt": result["customWkt"]} if "customWkt" in result else {}),
                     "sourceCrs": result.get("sourceCrs"),

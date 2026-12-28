@@ -52,12 +52,17 @@ function parameters(node:HistoryNode) {
         <summary data-control="step_toggle">{{row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
         <div v-for="file in row.sources" :key="file.name" class="file">
           <strong>{{file.name}}</strong> · {{file.bytes.toLocaleString()}} {{t.bytes}}
-          <span v-if="file.codec"> · {{file.codec.toUpperCase()}}</span>
+          <span v-if="file.codec&&!file.reading"> · {{file.codec.toUpperCase()}}</span>
           <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
-          <span v-if="file.site_key"> · {{t.siteColumns(file.site_key,file.site_east,file.site_north)}}</span>
+          <template v-if="file.reading">
+            <div>{{file.reading.encoding.toUpperCase()}} · EPSG:{{file.reading.epsg}}<span v-if="file.reading.crsColumn"> · {{t.csvCrsColumn}} {{file.reading.crsColumn}}</span></div>
+            <div>{{t.siteColumns(file.reading.key,file.reading.east,file.reading.north)}}</div>
+            <div>{{t.pointRead(file.reading.count,file.reading.ignored)}}</div>
+          </template>
+          <span v-else-if="file.site_key"> · {{t.siteColumns(file.site_key,file.site_east,file.site_north)}}</span>
           <span v-if="file.gpkg_layer"> · {{t.layerName}} {{file.gpkg_layer}}</span>
           <span v-if="file.gpkg_id"> · {{t.idField}} {{file.gpkg_id}}</span>
-          <span v-if="file.source_epsg"> · EPSG:{{file.source_epsg}}</span>
+          <span v-if="file.source_epsg&&!file.reading"> · EPSG:{{file.source_epsg}}</span>
           <div>SHA-256</div><code>{{file.sha256}}</code>
           <template v-if="file.archive">
             <div>{{t.member}} · {{file.archive.member}}</div>

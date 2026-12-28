@@ -3,7 +3,7 @@
 2026-12-29　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.57 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.58 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -26,9 +26,10 @@ T02.01 缓冲区切分和入口检查已到桌面，见 docs/migration/report.md
 0.0.55 NDVI 与变化图写出后逐块回读，失败不入库。外部 Rasterio 对 6 份植被指数和 2 组变化图核对一致。
 0.0.56 project.audit 用单次只读快照检查本对话全部分支、待补充附件和已存文件。尚未在另一台物理机器上验证。
 0.0.57 replay-points 只转换归档教学样例，原始表和生成的项目留在本机。逐地块对账见迁移报告。
+0.0.58 CSV 列与编码按实际解析结果记录。查看来源和核对本次对话时重新读取，旧结果仍可查看。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 继续补全坐标与输入格式、影像及历史后端对账。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
-0.0.56 已同步远端，Windows CI 52357002557 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.57 已同步远端，Windows CI 52357959788 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

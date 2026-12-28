@@ -87,6 +87,7 @@ CSV_AXIS = "{name} 使用 X、Y 两列。哪一列是东坐标或经度？"
 CSV_AXIS_OPTIONS = {"EN": "X 是东坐标，Y 是北坐标", "NE": "X 是北坐标，Y 是东坐标"}
 CSV_SOURCE = "{name} 没有标注原始坐标系。请按原始资料填写 EPSG 编号。"
 CSV_DETAIL = "第 {line} 行，{reason}"
+CSV_IGNORED = "另有 {count} 列未用于坐标计算，原表已保留。"
 CSV_LOAD = (
     "{name} 按 {encoding} 读取，使用 EPSG:{code}。点号列为 {key}，东、北方向分别使用 {east}、{north}。"
 )

@@ -385,6 +385,7 @@ def execute(
         tables = [i.name.casefold() for i in inputs if i.name.lower().endswith(".csv")]
         if len(set(tables)) != len(tables):
             raise Issue("duplicate_file")
+        readings: list[Json] = []
         for index, item in enumerate(inputs):
             if item.name.lower().endswith(".csv"):
                 if (
@@ -393,9 +394,11 @@ def execute(
                     and item.source_epsg is None
                 ):
                     item = item.model_copy(update={"source_epsg": query.source})
-                inputs[index], notice = convert(item, decoded, allow_site=site_job)
+                inputs[index], notice = convert(item, decoded, allow_site=site_job, readings=readings)
                 notes.append(notice)
         reply = item_spec.handler(query, inputs, step)
+        if readings and reply.result and not reply.error:
+            reply.result["pointReadings"] = readings
         reply.notices.extend(notes)
         return reply
     except DetailedIssue as exc:
