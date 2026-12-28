@@ -619,7 +619,12 @@ try{
   assert.equal(surveyZip.type,'application/zip')
   assert.equal(surveyZip.name,'SmartApp-survey-v1.zip')
   assert(surveyZip.size>700)
-  checks.push({fourParameter:true,independentChecks:4,archive:surveyZip.size})
+  await say('把标题改成检查点残差')
+  await ready(2)
+  await page.locator('.mapname').filter({hasText:'检查点残差'}).waitFor()
+  await say('撤销')
+  await ready(1)
+  checks.push({fourParameter:true,independentChecks:4,archive:surveyZip.size,titleUndo:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const commonPoints=execFileSync(resolve('.venv/Scripts/python.exe'),['-c',

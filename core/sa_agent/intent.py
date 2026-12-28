@@ -77,6 +77,17 @@ def lineage_request(text: str) -> Intent | None:
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
+    title = re.fullmatch(
+        r"(?:把|将)?(?:刚才那张图的?|这张图的?|地图的?|图的?)?(?:标题|图名|名字|名称)\s*(?:改成|设为|换成|改为|叫|改叫|改一下为)\s*(.+)",
+        clean,
+    )
+    if title:
+        if has_files:
+            raise Issue("rename_files")
+        old = previous or {}
+        if not old or old.get("needMeridian"):
+            raise Issue("missing")
+        return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
     if re.fullmatch(
         r"(?:请|帮我)?(?:识别|检查|查看|核对|看看)(?:一下)?(?:这份|这张|这景)?(?:影像的?)?(?:波段|红光和近红外)(?:层号)?",
         raw,
@@ -126,14 +137,6 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if sample and has_files:
         raise Issue("scope")
     old = {} if sample or has_files else (previous or {})
-    title = re.fullmatch(
-        r"(?:把|将)?(?:刚才那张图的?|这张图的?|地图的?|图的?)?(?:标题|图名|名字|名称)\s*(?:改成|设为|换成|改为|叫|改叫|改一下为)\s*(.+)",
-        clean,
-    )
-    if title:
-        if not old or old.get("needMeridian"):
-            raise Issue("missing")
-        return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
     if local := custom_request(clean, old):
         return Intent("custom", local)
     if re.search(r"[\d.]\s+[\d.]", clean) and re.search(r"(?:半径|缓冲|改成|改到|改为|调整|换成)", raw):

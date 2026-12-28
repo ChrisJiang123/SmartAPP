@@ -3,7 +3,7 @@
 2026-12-29　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.78 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.79 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -21,9 +21,10 @@ T02.08 独立试验记录在本机 out/T02-08/，HC-15 尚未定。依赖不合�
 0.0.76 逐项核对 278 个默认值，限于归档的 150 句回归集。
 0.0.77 rs.ndvi_archive 对照指定版本原件、已保存影像和统计。
 0.0.78 gis.buffer_archive 根据所选版本复算，包内分地块面积表沿用原精度。
+0.0.79 标题内的工艺词不再触发分析。隔离项目已跨目录逐版核对十次操作和分支归档。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 继续补全坐标与输入格式、影像及历史后端对账。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
-0.0.77 已同步远端，Windows CI 52378931903 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.78 已同步远端，Windows CI 52379985859 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
