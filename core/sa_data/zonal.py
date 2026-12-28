@@ -10,7 +10,8 @@ from shapely.geometry import mapping  # type: ignore[import-untyped]
 
 from sa_data.formats import csv_bytes
 from sa_data.ndvi import Grid
-from sa_data.parcels import overlaps, parse, project
+from sa_data.parcel_geometry import overlap
+from sa_data.parcels import parse, project
 
 FIELDS = ("stable", "increase", "decrease", "beforeInvalid", "afterInvalid", "bothInvalid")
 
@@ -40,8 +41,8 @@ class Zonal:
             project([layer], grid.code)
         except ProjError as exc:
             raise Issue("crs") from exc
-        if overlaps(layer.items):
-            raise Issue("overlap")
+        if conflict := overlap(layer.items, layer.name):
+            raise DetailedIssue("overlap", conflict)
         order = sorted(range(len(layer.keys)), key=layer.keys.__getitem__)
         self.keys = [layer.keys[i] for i in order]
         self.shapes = [layer.items[i] for i in order]

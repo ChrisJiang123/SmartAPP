@@ -32,6 +32,7 @@ from sa_data.formats import (
     decode_geojson,
 )
 from sa_data.geopackage import read_parcels
+from sa_data.parcel_geometry import overlap, polygon
 from sa_data.uncovered import layer as uncovered_layer
 
 
@@ -69,18 +70,44 @@ class Layer:
         return None
 
 
-def check_coords(coords: Any, depth: int, polygon: bool) -> None:
+def check_coords(coords: Any, depth: int) -> None:
     if not isinstance(coords, list) or not coords:
         raise Issue("geometry")
     if depth == 0:
         if len(coords) != 2 or not all(type(c) in (float, int) and math.isfinite(c) for c in coords):
             raise Issue("geometry")
         return
-    # Reject nonclosed rings before GEOS would silently append a closing point.
-    if polygon and depth == 1 and (len(coords) < 4 or coords[0] != coords[-1]):
-        raise Issue("geometry")
     for child in coords:
-        check_coords(child, depth - 1, polygon)
+        check_coords(child, depth - 1)
+
+
+def read_geometry(row: object, name: str, position: int) -> Any:
+    try:
+        if not isinstance(row, dict) or row.get("type") != "Feature":
+            raise Issue("geometry")
+        geom = row.get("geometry")
+        if not isinstance(geom, dict):
+            raise Issue("geometry")
+        kind = geom.get("type")
+        if not isinstance(kind, str):
+            raise Issue("geometry")
+        if kind in ("Polygon", "MultiPolygon"):
+            return polygon(geom, name, position)
+        depth = {"Point": 0, "MultiPoint": 1, "LineString": 1, "MultiLineString": 2}.get(kind)
+        if depth is None:
+            raise Issue("geometry")
+        check_coords(geom.get("coordinates"), depth)
+        item = shape(geom)
+        if item.is_empty or not item.is_valid:
+            raise Issue("geometry")
+        return item
+    except DetailedIssue:
+        raise
+    except (ValueError, TypeError, OverflowError, sh.errors.GEOSException):
+        raise DetailedIssue(
+            "geometry",
+            zh.FEATURE_ERROR.format(name=name, position=position, reason=zh.ERRORS["geometry"]),
+        ) from None
 
 
 def parse(file: File) -> Layer:
@@ -101,24 +128,7 @@ def parse(file: File) -> Layer:
         to_geo(code)
         layer = Layer(file.name, code, "crs" not in obj, [], [])
         for i, row in enumerate(obj["features"], 1):
-            geom = row["geometry"]
-            if row.get("type") != "Feature" or not isinstance(geom, dict):
-                raise Issue("geometry")
-            kind = geom["type"]
-            depth = {
-                "Point": 0,
-                "MultiPoint": 1,
-                "LineString": 1,
-                "MultiLineString": 2,
-                "Polygon": 2,
-                "MultiPolygon": 3,
-            }.get(kind)
-            if depth is None:
-                raise Issue("geometry")
-            check_coords(geom["coordinates"], depth, "Polygon" in kind)
-            item = shape(geom)
-            if item.is_empty or not item.is_valid:
-                raise Issue("geometry")
+            item = read_geometry(row, file.name, i)
             layer.attributes.append(row.get("properties"))
             props = row.get("properties") or {}
             # An explicit null identifier is invalid even when another label exists.
@@ -224,15 +234,6 @@ def convert(area_m2: float) -> float:
     return float(f"{mu:.6g}") if abs(mu) < 0.1 else round(mu, 6)
 
 
-def overlaps(items: list[Any]) -> bool:
-    index = sh.STRtree(items)
-    return any(
-        j > i and g.relate_pattern(items[j], "T********")
-        for i, g in enumerate(items)
-        for j in index.query(g)
-    )
-
-
 def source_layers(layers: list[Layer], source: int) -> None:
     to_geo(source)
     for layer in layers:
@@ -261,8 +262,8 @@ def buffer_projection(q: BufferGuideQuery, files: list[File], step: Callable[[in
     step(1)
     for layer in layers:
         check_source(layer)
-    if overlaps(parcels.items):
-        raise Issue("overlap")
+    if conflict := overlap(parcels.items, parcels.name):
+        raise DetailedIssue("overlap", conflict)
     result = projection_guide(sites, parcels, q.radius)
     return Reply(outcome="unchanged", result=result, notices=[result["reason"]])
 
@@ -312,8 +313,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         plane = project(layers, specified.epsg if specified else None)
     except ProjError as exc:
         raise Issue("crs") from exc
-    if overlaps(parcels.items):
-        raise Issue("overlap")
+    if conflict := overlap(parcels.items, parcels.name):
+        raise DetailedIssue("overlap", conflict)
     step(2)
     # Match the archived buffer preview. Select by distance to include exact tangencies.
     zone = sh.union_all(

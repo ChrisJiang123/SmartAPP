@@ -1,6 +1,30 @@
 """简体中文。"""
 
 FEATURE_ERROR = "{name} 第 {position} 个要素。{reason}"
+FACE_EMPTY = "面为空或缺少坐标，请检查原始图层。"
+FACE_PART = "第 {part} 部分的"
+FACE_HOLE = "第 {hole} 个内环"
+FACE_OUTER = "外环"
+RING_EMPTY = "为空，请核对边界。"
+RING_SHORT = "至少需要 4 个位置，包括闭合点。"
+RING_OPEN = "没有闭合，请核对首尾位置。"
+RING_VERTEX = "的第 {vertex} 个位置"
+VERTEX_DIM = "需要二维坐标，东向在前。"
+VERTEX_VALUE = "需要两个有限数值。"
+FACE_LIMIT = "单个要素的位置数超过 {limit}，请检查原始边界。"
+FACE_INVALID = "面边界无效，请检查边界相交或重叠的位置。"
+FACE_PROBLEMS = {
+    "Self-intersection": "面边界自相交，请检查交叉处。",
+    "Ring Self-intersection": "同一条环线自相交，请检查环线。",
+    "Hole lies outside shell": "内环位于外环外部，请检查所属面。",
+    "Holes are nested": "内环彼此嵌套，请检查孔洞的位置。",
+    "Nested shells": "外环彼此嵌套，请检查各部分的范围。",
+    "Too few points in geometry component": "边界的有效位置过少，请检查重复点。",
+    "Interior is disconnected": "面的内部不连通，请核对边界。",
+}
+OVERLAP_POSITION = "{name} 第 {first} 个要素与第 {second} 个要素的内部重叠。"
+OVERLAP_PACKAGE = "{name} 按主键顺序，第 {first} 行与第 {second} 行的内部重叠。"
+OVERLAP_UNKNOWN = "{name} 无法核对第 {first}、{second} 个地块的相交关系，请检查边界。"
 ID_GENERATED = "{name} 有 {count} 个要素缺少编号，已按原文件顺序临时编号。调整要素顺序会改变编号。"
 ID_CONFLICT = "{name} 第 {first} 个要素和第 {second} 个要素的编号相同。"
 ID_POSITION = "第 {position} 个要素使用了顺序编号。"
@@ -357,6 +381,8 @@ GPKG_HEADER = "地块第 {row} 行缺少有效的 GeoPackage 几何头。"
 GPKG_FLAGS = "地块第 {row} 行含空、扩展或非二维几何标记。"
 GPKG_GEOMETRY_SRS = "地块第 {row} 行坐标参考编号与图层登记不符。"
 GPKG_UNREADABLE = "无法解析面几何。请核对各环的首尾坐标及文件是否完整。"
+GPKG_EMPTY_PART = "按主键顺序，第 {row} 行第 {part} 部分为空或含有空内环。"
+GPKG_TOPOLOGY = "按主键顺序，第 {row} 行。{reason}"
 GPKG_GEOMETRY_TYPE = "地块第 {row} 行实际几何与登记的二维面类型不符。"
 GPKG_LAYER_NOT_FOUND = "未找到选定的地块图层，请重新核对。"
 GPKG_INVALID_LAYER = "选定的图层不符合要求。"

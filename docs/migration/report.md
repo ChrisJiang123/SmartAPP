@@ -55,6 +55,7 @@
 | 本次分析的 CSV 点表列选择 | 0.0.47 首批 | `test_site_columns.py` 对照等价点图层及 CLI 输出，覆盖选列、轴和单位冲突、重开、投影及多层 GeoPackage。桌面 site-columns、site-sources 核对选项与文件来源。 |
 | ZIP 内点表与地块选项的命令行复现 | 0.0.48 首批 | `test_archive_choices.py` 检查 CLI 与对话结果一致、原件哈希、无展开文件、缺少目标以及存在多份目标时的拦截。 |
 | 原始编号、空值和顺序编号 | 0.0.49 首批 | `test_parcel_ids.py` 对照归档 B 的 parcel_ids，保留对中文编号的兼容。重号诊断不回显编号，桌面 parcel-id-conflict 核对纠正前不创建版本。 |
+| 地块环线、拓扑与重叠定位 | 0.0.50 首批 | `test_parcel_geometry.py` 对照归档 B 的 parcel_geometry 和 test_parcel_contract，检查四种内外环方向、1600 平方单位总面积、孔内邻块、共享点边、大端无包络、空部件和异常提示。 |
 | 其他模块 | 待迁或待核 | 尚未完成 SHP 全量样例、影像、测量、其余投影转换、全量样例和清单逐项对账。 |
 
 ## T02.06 对账细节

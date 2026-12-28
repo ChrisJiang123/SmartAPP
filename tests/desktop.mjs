@@ -647,6 +647,18 @@ try{
   checks.push({parcelIdConflict:true,temporaryIdsDisclosed:true})
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const crossingSet=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_parcel_geometry import crossing;print(json.dumps([f.model_dump() for f in crossing()]))"],{env,encoding:'utf8'}))
+  await drag(crossingSet)
+  await page.locator('.overview .issue').filter({hasText:'自相交'}).waitFor()
+  await say('水源附近800米缓冲')
+  await page.locator('.problems li').filter({hasText:/第 2 个要素.*自相交/}).waitFor()
+  assert.equal(await page.locator('.card').count(),0)
+  assert.doesNotMatch(await page.locator('.problems').innerText(),/3300|5000|隐私编号/)
+  await shot('parcel-geometry')
+  checks.push({locatedSelfIntersection:true,hiddenRawCoordinates:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const mislabelled=JSON.parse(files[0].content)
   mislabelled.crs.properties.name='EPSG:4526'
   await drag([{name:'带号核对.geojson',content:JSON.stringify(mislabelled)},files[1]])

@@ -13,7 +13,8 @@ from shapely.errors import GEOSException  # type: ignore[import-untyped]
 from sa_data.bands import band_report, open_scene
 from sa_data.geopackage import overview
 from sa_data.ndvi import grid
-from sa_data.parcels import check_source, overlaps, parse
+from sa_data.parcel_geometry import overlap
+from sa_data.parcels import check_source, parse
 
 
 def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
@@ -81,8 +82,11 @@ def examine(file: File) -> Json:
             if isinstance(p, dict) or p is None
         ):
             issues.append("nulls")
-        if all("Polygon" in kind for kind in report["kinds"]) and overlaps(layer.items):
+        if all("Polygon" in kind for kind in report["kinds"]) and (
+            message := overlap(layer.items, layer.name)
+        ):
             issues.append("overlap")
+            report["detail"] = report.get("detail", "") + message
         check_source(layer)
     except CoordinateIssue as exc:
         issues.append(str(exc))

@@ -19,6 +19,7 @@ from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untype
 
 from sa_data.bands import MAX_BLOCK
 from sa_data.formats import IdentifierTypeError, InvalidIdentifier, check_id
+from sa_data.parcel_geometry import topology
 
 
 class Problem(DetailedIssue):
@@ -340,12 +341,17 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> Any:
         not isinstance(geom, (Polygon, MultiPolygon))
         or geom.geom_type.upper() != layer["geometry"]
         or geom.is_empty
-        or not geom.is_valid
-        or not math.isfinite(geom.area)
-        or geom.area <= 0
         or sh.get_coordinate_dimension(geom) != 2
         or len(sh.to_wkb(geom)) != len(payload)
     ):
+        raise Problem(zh.GPKG_GEOMETRY_TYPE.format(row=row))
+    parts = geom.geoms if isinstance(geom, MultiPolygon) else (geom,)
+    for part_index, part in enumerate(parts, 1):
+        if part.is_empty or any(hole.is_empty for hole in part.interiors):
+            raise Problem(zh.GPKG_EMPTY_PART.format(row=row, part=part_index))
+    if not geom.is_valid:
+        raise Problem(zh.GPKG_TOPOLOGY.format(row=row, reason=topology(geom)))
+    if not math.isfinite(geom.area) or geom.area <= 0:
         raise Problem(zh.GPKG_GEOMETRY_TYPE.format(row=row))
     return geom
 
