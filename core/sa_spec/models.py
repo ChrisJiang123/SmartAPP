@@ -21,6 +21,8 @@ class ArchiveRef(Strict):
 
 class File(Strict):
     archive: ArchiveRef | None = None
+    gpkg_layer: str | None = Field(default=None, min_length=1, max_length=256)
+    gpkg_id: str | None = Field(default=None, min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
     codec: Literal["utf-8", "gbk", "gb18030"] | None = None

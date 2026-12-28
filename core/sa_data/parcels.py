@@ -31,6 +31,7 @@ from sa_data.formats import (
     check_id,
     decode_geojson,
 )
+from sa_data.geopackage import read_parcels
 from sa_data.uncovered import layer as uncovered_layer
 
 
@@ -43,9 +44,12 @@ class Layer:
     items: list[Any]
     attributes: list[Json | None] = field(default_factory=list)
     trimmed: int = 0
+    package_notes: list[str] = field(default_factory=list)
 
     def notes(self) -> list[str]:
-        return [zh.ID_STRIPPED.format(name=self.name, count=self.trimmed)] if self.trimmed else []
+        return self.package_notes + (
+            [zh.ID_STRIPPED.format(name=self.name, count=self.trimmed)] if self.trimmed else []
+        )
 
 
 def check_coords(coords: Any, depth: int, polygon: bool) -> None:
@@ -63,6 +67,9 @@ def check_coords(coords: Any, depth: int, polygon: bool) -> None:
 
 
 def parse(file: File) -> Layer:
+    if file.name.lower().endswith(".gpkg"):
+        code, keys, polygons, notes = read_parcels(file)
+        return Layer(file.name, code, False, keys, polygons, package_notes=notes)
     try:
         obj = decode_geojson(file.content)
         if not obj["features"]:

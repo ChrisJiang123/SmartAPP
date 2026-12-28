@@ -43,7 +43,15 @@ def fingerprint(files: list[File]) -> list[Json]:
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
                 **file.model_dump(
-                    include={"codec", "source_epsg", "xy_order", "height_datum", "archive"},
+                    include={
+                        "codec",
+                        "source_epsg",
+                        "xy_order",
+                        "height_datum",
+                        "archive",
+                        "gpkg_layer",
+                        "gpkg_id",
+                    },
                     exclude_none=True,
                 ),
             }

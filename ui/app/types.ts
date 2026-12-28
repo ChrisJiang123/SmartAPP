@@ -39,7 +39,7 @@ export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number; sourceCrs:number|null; demo:boolean
   params:{title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; meridian?:number; prefix?:boolean}
-  sources:{name:string; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; source_epsg?:number; xy_order?:string}[]
+  sources:{name:string; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }
 export type BandReport = {
   name:string; width:number; height:number; sha256:string; origin:string|null; namedPair:boolean; canChoose:boolean

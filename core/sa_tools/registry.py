@@ -7,7 +7,7 @@ from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
-from sa_data.geopackage import catalog
+from sa_data.geopackage import GpkgChoice, catalog
 from sa_data.inspect import inspect, inspect_raster
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
@@ -365,6 +365,8 @@ def execute(
             error="survey_rows" if command in ("survey.fit", "survey.helmert") else "csv_rows",
             notices=exc.notices,
         )
+    except GpkgChoice as exc:
+        return Reply(error="gpkg_choice", choice=exc.choice)
     except CsvChoice as exc:
         return Reply(
             error={"source_epsg": "csv_source", "height_datum": "survey_height"}.get(

@@ -279,6 +279,7 @@ ERRORS = {
     "json": "文件读不出来。请检查是不是 UTF-8 编码的 GeoJSON 要素集合。",
     "geometry": "坐标或边界有问题。请检查是否为有效、闭合的二维几何，东坐标在前。",
     "overlap": "地块相互重叠，合计会重复。请核对边界后再试。",
+    "gpkg_choice": "请从文件登记的图层或编号字段中选择。",
     "gpkg_input": "地块文件无法读取。请核对 GeoPackage 目录和文件是否完整。",
     "gpkg_layer": "部分图层不符合地块面要求，请在检查记录中核对。",
     "gpkg": "未能校验导出的未覆盖面，请核对原始地块边界。",
@@ -336,6 +337,20 @@ GPKG_LIMIT = "此文件超过单次内存读取上限 64 MiB。"
 GPKG_UNSUPPORTED = "暂不支持这个图层的坐标系。"
 GPKG_FIELDS = "可用编号字段 {fields}"
 GPKG_SUMMARY = "GeoPackage 有 {count} 个矢量图层，{candidates} 个符合地块面目录要求。仅核对目录，未读取要素。"
+GPKG_HEADER = "地块第 {row} 行缺少有效的 GeoPackage 几何头。"
+GPKG_FLAGS = "地块第 {row} 行含空、扩展或非二维几何标记。"
+GPKG_GEOMETRY_SRS = "地块第 {row} 行坐标参考编号与图层登记不符。"
+GPKG_UNREADABLE = "无法解析面几何。请核对各环的首尾坐标及文件是否完整。"
+GPKG_GEOMETRY_TYPE = "地块第 {row} 行实际几何与登记的二维面类型不符。"
+GPKG_LAYER_NOT_FOUND = "未找到选定的地块图层，请重新核对。"
+GPKG_INVALID_LAYER = "选定的图层不符合要求。"
+GPKG_ID_FIELD = "请选择图层中的文本或整数字段作为地块编号。"
+GPKG_COUNT = "每个图层需有 1 至 {limit} 个要素。"
+GPKG_USED = "{name} 使用图层“{layer}”，地块编号取自“{field}”。"
+GPKG_ASK_LAYER = "{name} 有多个地块面图层。要用哪一层？"
+GPKG_ASK_ID = "{name} 要用哪一列作为地块编号？"
+GPKG_LAYER_OPTION = "使用图层“{value}”"
+GPKG_ID_OPTION = "使用编号“{value}”"
 GPKG_NOTE = (
     "导出图层保留地块编号和未覆盖面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )

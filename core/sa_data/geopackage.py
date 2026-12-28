@@ -7,15 +7,18 @@ import re
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
-from typing import NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
+import shapely as sh  # type: ignore[import-untyped]
 from pyproj import CRS
 from pyproj.exceptions import CRSError
 from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, GpkgQuery, Issue, Json, Reply
+from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untyped]
 
 from sa_data.bands import MAX_BLOCK
+from sa_data.formats import IdentifierTypeError, InvalidIdentifier, check_id
 
 
 class Problem(DetailedIssue):
@@ -311,3 +314,109 @@ def catalog(q: GpkgQuery, files: list[File], step: Callable[[int], None]) -> Rep
         result={"catalog": info, "summary": summary(info)},
         notices=[describe_layer(r) for r in info["layers"]],
     )
+
+
+def _identifier(name: str) -> str:
+    # 标识符必须从已核对的目录中选取，双写内部引号。
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _geometry(blob: object, layer: LayerInfo, row: int) -> Any:
+    if not isinstance(blob, bytes) or len(blob) < 13 or blob[:3] != b"GP\x00":
+        raise Problem(zh.GPKG_HEADER.format(row=row))
+    flags = blob[3]
+    # 标准、非空、二维，只允许无包络或 XY 包络。几何范围由坐标重算。
+    if flags not in (0, 1, 2, 3):
+        raise Problem(zh.GPKG_FLAGS.format(row=row))
+    order: Literal["little", "big"] = "little" if flags & 1 else "big"
+    if int.from_bytes(blob[4:8], order, signed=True) != layer["srs_id"]:
+        raise Problem(zh.GPKG_GEOMETRY_SRS.format(row=row))
+    payload = blob[40 if flags & 2 else 8 :]
+    try:
+        geom = sh.from_wkb(payload)
+    except sh.errors.GEOSException:
+        raise Problem(zh.GPKG_UNREADABLE) from None
+    if (
+        not isinstance(geom, (Polygon, MultiPolygon))
+        or geom.geom_type.upper() != layer["geometry"]
+        or geom.is_empty
+        or not geom.is_valid
+        or not math.isfinite(geom.area)
+        or geom.area <= 0
+        or sh.get_coordinate_dimension(geom) != 2
+        or len(sh.to_wkb(geom)) != len(payload)
+    ):
+        raise Problem(zh.GPKG_GEOMETRY_TYPE.format(row=row))
+    return geom
+
+
+# Archive B vector.MAX_FEATURES applies to each selected parcel layer.
+MAX_FEATURES = 2000
+
+
+class GpkgChoice(Exception):
+    def __init__(self, file: File, names: list[str], layer: str | None = None):
+        kind = "gpkg_id" if layer else "gpkg_layer"
+        template = zh.GPKG_ID_OPTION if layer else zh.GPKG_LAYER_OPTION
+        self.choice: Json = {
+            "kind": kind,
+            "name": file.name,
+            "layer": layer,
+            "options": {name: template.format(value=name) for name in names},
+        }
+
+
+def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str]]:
+    with _open(raw_bytes(file)) as db:
+        layers = _catalog(db, None)
+        eligible = [v for v in layers if not v["issues"]]
+        if file.gpkg_layer is None:
+            if not eligible:
+                raise Problem(zh.GPKG_INVALID_LAYER + " ".join(layers[0]["issues"]))
+            if len(eligible) != 1:
+                raise GpkgChoice(file, [v["name"] for v in eligible])
+            layer = eligible[0]
+        else:
+            selected = next((v for v in layers if v["name"] == file.gpkg_layer), None)
+            if selected is None:
+                raise Problem(zh.GPKG_LAYER_NOT_FOUND)
+            if selected["issues"]:
+                raise Problem(zh.GPKG_INVALID_LAYER + " ".join(selected["issues"]))
+            layer = selected
+        if not layer["column"] or not layer["epsg"]:
+            raise Problem(zh.GPKG_GEOMETRY_COLUMN)
+        fields = layer.get("id_fields", [])
+        if not fields:
+            raise Problem(zh.GPKG_ID_FIELD)
+        if file.gpkg_id is None:
+            raise GpkgChoice(file, fields, layer["name"])
+        if file.gpkg_id not in fields:
+            raise Problem(zh.GPKG_ID_FIELD)
+        primary = next(f["name"] for f in layer["fields"] if f["primary"])
+        table, key, geom, pk = map(_identifier, (layer["name"], file.gpkg_id, layer["column"], primary))
+        rows = db.execute(
+            f"SELECT {key},{geom} FROM main.{table} ORDER BY {pk} LIMIT ?", (MAX_FEATURES + 1,)
+        )
+        keys: list[str] = []
+        geometries: list[Any] = []
+        trimmed = 0
+        for i, (value, blob) in enumerate(rows, 1):
+            if i > MAX_FEATURES:
+                raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
+            try:
+                key_text = check_id(value)
+            except (IdentifierTypeError, InvalidIdentifier) as exc:
+                raise Problem(
+                    zh.FEATURE_ERROR.format(name=file.name, position=i, reason=zh.ERRORS["feature_id"])
+                ) from exc
+            trimmed += key_text != str(value)
+            keys.append(key_text)
+            geometries.append(_geometry(blob, layer, i))
+        if not keys:
+            raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
+        if len(set(keys)) != len(keys):
+            raise Issue("duplicate")
+        notes = [zh.GPKG_USED.format(name=file.name, layer=layer["name"], field=file.gpkg_id)]
+        if trimmed:
+            notes.append(zh.ID_STRIPPED.format(name=file.name, count=trimmed))
+        return layer["epsg"], keys, geometries, notes

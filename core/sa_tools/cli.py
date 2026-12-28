@@ -34,6 +34,11 @@ def run(args: argparse.Namespace) -> Json:
             for p in args.input
         )
     )
+    if (args.gpkg_layer is not None or args.gpkg_id is not None) and (
+        sum(p.suffix.lower() == ".gpkg" for p in args.input or []) != 1
+        or args.command not in {"gis.buffer", "gis.near", "gis.buffer_projection"}
+    ):
+        raise Issue("params")
     archives = sum(p.suffix.lower() == ".zip" for p in args.input or [])
     if archives and args.dry_run:
         # Resolve neither member names nor counts when dry-running a path.
@@ -76,6 +81,8 @@ def run(args: argparse.Namespace) -> Json:
                         name=path.name,
                         content=base64.b64encode(path.read_bytes()).decode(),
                         codec=args.encoding if path.suffix.lower() == ".shp" else None,
+                        gpkg_layer=args.gpkg_layer if path.suffix.lower() == ".gpkg" else None,
+                        gpkg_id=args.gpkg_id if path.suffix.lower() == ".gpkg" else None,
                     )
                 )
                 continue
@@ -94,6 +101,8 @@ def main() -> int:
     job = sub.add_parser("run")
     job.add_argument("command")
     job.add_argument("--params", required=True)
+    job.add_argument("--gpkg-layer")
+    job.add_argument("--gpkg-id")
     job.add_argument("--encoding", choices=["utf-8", "gbk", "gb18030"])
     job.add_argument("--source-epsg", type=int)
     job.add_argument("--xy-order", choices=["EN", "NE"])

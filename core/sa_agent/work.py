@@ -54,7 +54,7 @@ class NeedsInput(Exception):
 
 def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     kind = last.get("choiceKind", "codec")
-    if kind not in {"source_epsg", "xy_order", "codec", "height_datum"}:
+    if kind not in {"source_epsg", "xy_order", "codec", "height_datum", "gpkg_layer", "gpkg_id"}:
         raise Issue("integrity")
     options = last["options"]
     keys: list[str] = last.get("choiceValues") or last.get("codecs") or []
@@ -78,6 +78,17 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
             return [File.model_validate(f.model_dump() | updates)]
     if answer.strip() in options:
         raw = keys[options.index(answer.strip())]
+    if kind in ("gpkg_layer", "gpkg_id"):
+        selected = raw if answer.strip() in options else answer.strip()
+        if selected not in keys or sum(f.name == last["pickFile"] for f in inputs) != 1:
+            raise Issue("gpkg_choice")
+        picks = {kind: selected}
+        if kind == "gpkg_id":
+            picks["gpkg_layer"] = last["pickLayer"]
+        return [
+            File.model_validate(f.model_dump() | picks) if f.name == last["pickFile"] else f
+            for f in inputs
+        ]
     value: str | int
     if kind == "source_epsg":
         match = re.fullmatch(r"(?:epsg\s*[:：]?\s*)?([0-9]{4,5})", raw, re.IGNORECASE)
@@ -252,11 +263,16 @@ class Service:
                 previous = {"zonalPending": last["zonalPending"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
                 previous = {"spatialPending": last["spatialPending"]}
-            if retrying and "variant" in last.get("surveyParams", {}):
+            if retrying and last.get("gisRetry"):
+                retry = last["gisRetry"]
+                if retry["action"] not in ("query", "buffer"):
+                    raise Issue("integrity")
+                plan = Intent(retry["action"], retry["query"], defaulted=retry["defaulted"])
+            elif retrying and "variant" in last.get("surveyParams", {}):
                 plan = Intent("survey", last["surveyParams"])
             else:
                 plan = self.planner(words[0], previous, bool(job.files))
-            for extra in words[1:]:
+            for extra in [] if retrying and last.get("gisRetry") else words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
                 plan = Intent(
                     updated.action,
@@ -498,6 +514,8 @@ class Service:
                     opts["pending"] = True
                     for field_name in (
                         "retry",
+                        "gisRetry",
+                        "pickLayer",
                         "options",
                         "pickFile",
                         "choiceKind",
@@ -861,6 +879,14 @@ class Service:
                 entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
+            if job.plan and job.plan.action in ("query", "buffer"):
+                entry["gisRetry"] = {
+                    "action": job.plan.action,
+                    "query": job.plan.query,
+                    "defaulted": job.plan.defaulted,
+                }
+            if choice.get("layer"):
+                entry["pickLayer"] = choice["layer"]
             options = choice["options"]
             entry.update(
                 answer={
@@ -869,6 +895,8 @@ class Service:
                     else zh.CSV_SOURCE,
                     "height_datum": zh.SURVEY_HEIGHT,
                     "xy_order": zh.CSV_AXIS,
+                    "gpkg_layer": zh.GPKG_ASK_LAYER,
+                    "gpkg_id": zh.GPKG_ASK_ID,
                 }.get(choice.get("kind", "codec"), zh.PICK_CODEC).format(name=choice["name"]),
                 pickFile=choice["name"],
                 options=list(options.values())
@@ -941,6 +969,8 @@ class Service:
                             "codecs",
                             "retry",
                             "pendingBuffer",
+                            "gisRetry",
+                            "pickLayer",
                             "pendingOrigins",
                             "surveyParams",
                         }
