@@ -79,8 +79,16 @@ function render(){
   c.restore()
   for(const g of d.water){
     c.fillStyle=c.strokeStyle='#247db4';c.lineWidth=3/ratio;c.lineCap='round'
+    if(g.type==='Point'||g.type==='MultiPoint'){
+      const points=g.type==='Point'?[g.coordinates]:g.coordinates
+      for(const [east,north] of points){
+        c.beginPath()
+        c.arc(east,north,4/ratio,0,2*Math.PI)
+        c.fill()
+      }
+      continue
+    }
     c.beginPath();visit(g,true);c.stroke();if(g.type.includes('Polygon'))c.fill('evenodd')
-    if(g.type==='Point'){c.beginPath();c.arc(g.coordinates[0],g.coordinates[1],4/ratio,0,2*Math.PI);c.fill()}
   }
 }
 onMounted(render);watch(()=>props.data,render,{flush:'post'})

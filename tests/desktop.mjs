@@ -2517,6 +2517,35 @@ try{
     }
     checks.push({projectedThumbnails:3})
   }
+  {
+    const west=[500000,3300000],east=[501000,3300000]
+    const makeLayer=(name,type,coords)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},
+      features:coords.map((coordinates,index)=>({id:String(index+1),type:'Feature',properties:{},
+        geometry:{type,coordinates}}))
+    })})
+    const middle=makeLayer('地块','Polygon',[[[
+      [500450,3299950],[500550,3299950],[500550,3300050],[500450,3300050],[500450,3299950]
+    ]]])
+    for(const [type,coords] of [['MultiPoint',[[west,east]]],['Point',[west,east]],['LineString',[[west,east]]]]){
+      await page.locator('textarea').fill('更换点线')
+      await page.locator('[data-control=new_chat]').click()
+      await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+      await drag([makeLayer('水源',type,coords),middle])
+      await say('离水源 100 米以内的地块有哪些')
+      await ready(1)
+      const marks=await page.locator('canvas.thumb').evaluate(c=>{
+        const ctx=c.getContext('2d')
+        return [28,112,196].map(x=>{
+          const [r,g,b]=ctx.getImageData(x,82,1,1).data
+          return b>r+60 && b>g+20
+        })
+      })
+      assert.deepEqual(marks,[true,type==='LineString',true],type+' '+JSON.stringify(marks))
+      await shot('thumb-'+type)
+    }
+    checks.push({sourceGeometry:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
