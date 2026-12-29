@@ -2,7 +2,7 @@
 
 import re
 
-from sa_spec.band_phrases import BAND, INDEX, NAMED_PAIR, PAIR, REVIEW
+from sa_spec.band_phrases import BAND, CONNECTOR, INDEX, NAMED_PAIR, PAIR, REVIEW, ROLE
 from sa_spec.models import Issue, Json
 
 REQUEST = (
@@ -26,6 +26,27 @@ INDEX_MAP = (
 )
 
 
+def partial_bands(raw: str) -> Json | None:
+    """A role without a number stays unresolved, even next to a numbered role."""
+    if re.fullmatch(
+        rf"(?:麻烦你)?(?:请)?(?:帮我)?用(?:红光{CONNECTOR}近红外|近红外{CONNECTOR}红光){REQUEST}",
+        raw,
+    ):
+        return {}
+    if match := re.fullmatch(rf"(?:麻烦你)?(?:请)?(?:帮我)?用({BAND}),?{REQUEST}", raw):
+        phrase = match[1]
+    elif match := re.fullmatch(
+        rf"{REQUEST},(?:({ROLE}){CONNECTOR}({BAND})|({BAND}){CONNECTOR}({ROLE}))", raw
+    ):
+        phrase = match[2] or match[3]
+        if (match[1] or match[4]) in phrase:
+            raise Issue("band_repeat")
+    else:
+        return None
+    name = "red_band" if "红光" in phrase else "nir_band"
+    return {name: int(re.findall(INDEX, phrase)[0])}
+
+
 def vegetation(raw: str) -> tuple[str, Json] | None:
     if re.fullmatch(LAYER_QUERY, raw):
         return "bands", {}
@@ -40,6 +61,8 @@ def vegetation(raw: str) -> tuple[str, Json] | None:
         return "ndvi", {}
     if re.fullmatch(rf"(?:请?(?:帮我)?用{NAMED_PAIR},?{REQUEST}|{REQUEST},{NAMED_PAIR})", raw):
         return "ndvi", {"named_pair": True}
+    if not reviewed and (partial := partial_bands(raw)) is not None:
+        return "ndvi", partial
     match = re.fullmatch(rf"{REQUEST},(?P<after>{PAIR}|{BAND})", raw)
     if match:
         phrase = match["after"]
