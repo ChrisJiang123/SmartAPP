@@ -15,7 +15,9 @@ from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.revision import PACKAGE, RADIUS_REVISION, RadiusChange, parse_change, parse_radius_change
 
 DISTANCE = r"\d+(?:\.\d+)?米"
-EXPORT = r"(?:导出|输出)(?:地块)?(?P<which>未覆盖|已?覆盖)(?:面|区域)(?:图层)?"
+EXPORT = (
+    r"(?:导出|输出|生成)(?:地块)?(?P<which>未覆盖|已?覆盖)(?:面(?!积)|区域)(?:图层)?(?:geopackage|gpkg)?"
+)
 SITE = r"消防站|道路|水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
 WORDS = (
     rf"{SITE}|先|再|读取|转为|将|叠加|合并|重叠区域|按地块|按|后|汇总|、|逐|以|为中心|给|围着|两侧|附近|半径|缓冲区?|周围|周边|地块|相交|覆盖|"
@@ -114,7 +116,9 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         if re.fullmatch(DISTANCE, radius):
             q["radius"] = float(radius_request.metres(text)[:-1])
             return _validate(q)
-    if not re.search("缓冲|相交|周边|周围|覆盖面积", text):
+    if not re.search("缓冲|相交|周边|周围|覆盖面积", text) and not (
+        "半径" in text and re.search(EXPORT, text)
+    ):
         return None
     stripped, requested_unit = area_units.extract(text, whole_clause=True)
     if (
