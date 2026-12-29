@@ -292,6 +292,7 @@ def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
 CHANGE_AREA_LABEL = "变化面积"
 CHANGE_RATE_LABEL = "有效区变化率"
 CHANGE_COVER_LABEL = "有效覆盖率"
+BAND_INTEGER = "波段层号应为从 1 开始的正整数，请按影像里的实际顺序填写。"
 PAIR_VALIDITY_SUMMARY = (
     "全图 {total} 个像元里，两期都有效 {valid} 个，仅前期无效 {beforeInvalid} 个，"
     "仅后期无效 {afterInvalid} 个，两期都无效 {bothInvalid} 个。"
@@ -650,7 +651,7 @@ ERRORS = {
     "raster": "请添加一份二维多波段 TIFF 影像，检查文件、内嵌标签及压缩格式。",
     "raster_block": "影像单块解压体积过大，请按较小的瓦片重新导出。",
     "band_repeat": "同一波段出现了多个层号，请分别说明红光和近红外的层号。",
-    "band_same": "红光和近红外必须使用不同的层。",
+    "band_same": "红光和近红外必须使用不同的波段层号。",
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",

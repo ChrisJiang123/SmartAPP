@@ -330,6 +330,7 @@ class Service:
             if reply.error:
                 if len(reply.notices) == 1 and (
                     reply.error in ("field_repeat", "crs", "web_extent", "source_conflict")
+                    or (reply.error == "params" and reply.notices[0] == zh.BAND_INTEGER)
                     or (name == "gis.buffer_archive" and reply.error == "integrity")
                 ):
                     raise DetailedIssue(reply.error, reply.notices[0])

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from sa_crs.plane import vector_base
 from sa_data.formats import unique_object
 from sa_data.shp import SUFFIXES
-from sa_spec.models import File, Issue, Json
+from sa_spec.models import DetailedIssue, File, Issue, Json
 
 from sa_tools.project import ProjectRef
 from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
@@ -229,6 +229,8 @@ def main() -> int:
             response = describe(args.command)
         else:
             response = run(args)
+    except DetailedIssue as exc:
+        response = {"error": str(exc), "notices": [exc.notice]}
     except Issue as exc:
         response = {"error": str(exc)}
     except (UnicodeError, OSError):

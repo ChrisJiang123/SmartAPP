@@ -578,6 +578,12 @@ def validate(command: str, params: Json) -> Strict:
         model: type[Strict] = COMMANDS[command].model
         return model.model_validate(params)
     except ValidationError as exc:
+        if command in ("rs.ndvi", "rs.bands", "rs.change", "rs.zonal", "rs.check_pair") and any(
+            error["loc"] in (("band",), ("red_band",), ("nir_band",))
+            and error["type"] != "extra_forbidden"
+            for error in exc.errors(include_input=False)
+        ):
+            raise DetailedIssue("params", zh.BAND_INTEGER) from exc
         raise Issue("params") from exc
 
 
