@@ -245,6 +245,11 @@ PAIR_UNIT = "原始单位标注不同"
 PAIR_GRID_DETAIL = "前期和后期的{differences}。"
 PAIR_BAND_DETAIL = "前期和后期第 {band} 层的{differences}。"
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
+PAIR_ASK_THRESHOLD = (
+    "比较第 {band} 波段时，绝对差阈值取多少？请回复“阈值”加数值，单位与定标后的影像一致。"
+)
+PAIR_ASK_BAND = "绝对差阈值为 {threshold}，要比较哪个波段？请回复“第几波段”，用数字填写层号。"
+PAIR_BAND_REPLY = "波段序号须为正整数，请重新填写要比较的波段。"
 PAIR_NUMBERS = "请把波段序号和绝对差阈值分别写清楚，用逗号隔开。波段序号须为正整数。"
 PAIR_LIMIT = "请填写一个完整的绝对差阈值，范围为 0.000001 到 10000000000，单位沿用影像定标后的数值单位。"
 CHANGE_UNITS = "文件未标注波段单位，阈值按两期共同标定后的数值解释。"

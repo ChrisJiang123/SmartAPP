@@ -355,6 +355,8 @@ class Service:
                 }
             if not job.files and state["pending"] and last.get("bufferRequest"):
                 previous = {"bufferRequest": last["bufferRequest"]}
+            if not job.files and state["pending"] and last.get("pairPending"):
+                previous = {"pairPending": last["pairPending"]}
             if not job.files and state["pending"] and last.get("zonalPending"):
                 previous = {"zonalPending": last["zonalPending"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
@@ -369,7 +371,12 @@ class Service:
             else:
                 plan = self.planner(words[0], previous, bool(job.files))
             for extra in [] if retrying and last.get("gisRetry") else words[1:]:
-                updated = self.planner(extra, plan.query or previous, False)
+                context = (
+                    {"pairPending": plan.query}
+                    if plan.action == "ask_change"
+                    else plan.query or previous
+                )
+                updated = self.planner(extra, context, False)
                 if plan.buffer_zip and updated.action != "buffer":
                     raise Issue("scope")
                 plan = Intent(
@@ -445,7 +452,7 @@ class Service:
                     [*state["entries"], entry],
                     defaulted=plan.defaulted,
                 )
-            if plan.action in ("ask_zonal", "change") or (
+            if plan.action in ("ask_change", "ask_zonal", "change") or (
                 plan.action == "rename"
                 and current
                 and current.get("analysis") in ("change", "ndvi", "survey")
@@ -503,6 +510,16 @@ class Service:
                 entry.update(
                     answer=missing_spatial(plan.query), spatialPending=plan.query, pendingOrigins=origins
                 )
+                opts.update(files=job.files, pending=True)
+            elif plan.action == "ask_change":
+                if not job.files and not state["pending"]:
+                    raise Issue("pair")
+                question = (
+                    zh.PAIR_ASK_THRESHOLD.format(**plan.query)
+                    if "band" in plan.query
+                    else zh.PAIR_ASK_BAND.format(**plan.query)
+                )
+                entry.update(answer=question, pairPending=plan.query, pendingOrigins=origins)
                 opts.update(files=job.files, pending=True)
             elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
@@ -682,6 +699,7 @@ class Service:
                         "radiusLabels",
                         "optionLabels",
                         "spatialPending",
+                        "pairPending",
                         "zonalPending",
                         "pendingOrigins",
                     ):
@@ -1298,6 +1316,10 @@ class Service:
                 opts.update(pending=bool(state["pending"]))
             if state["pending"] and last.get("spatialPending") and not job.files:
                 entry["spatialPending"] = last["spatialPending"]
+                entry["pendingOrigins"] = last.get("pendingOrigins", {})
+                opts.update(pending=True)
+            if state["pending"] and last.get("pairPending") and not job.files:
+                entry["pairPending"] = last["pairPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 opts.update(pending=True)
             if state["pending"] and last.get("zonalPending") and not job.files:

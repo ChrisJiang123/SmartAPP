@@ -63,6 +63,53 @@ def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
     return rest.strip(",")
 
 
+def partial_request(text: str, previous: Json | None) -> Json | None:
+    """Keep one unambiguous field, never complete a malformed pair with an old value."""
+    if previous and (pending := previous.get("pairPending")):
+        if "band" in pending:
+            if threshold := re.fullmatch(LIMIT, text):
+                return dict(pending) | {"threshold": threshold_value(threshold[1])}
+            if re.match(r"(?:(?:绝对)?差值?|变化)?阈值", text) and not re.search(
+                "两期|双时相|双期", text
+            ):
+                raise DetailedIssue("params", zh.PAIR_LIMIT)
+        else:
+            if band := re.fullmatch(BAND, text):
+                number = int(band[1] or band[2] or band[3])
+                values = dict(pending)
+                if values.pop("single", False) and number != 1:
+                    raise Issue("band_range")
+                return values | {"band": number}
+            if re.fullmatch(r"(?:第[^,]*(?:层|波段)|波段[^,]*|[\d.]+波段)", text):
+                raise DetailedIssue("params", zh.PAIR_BAND_REPLY)
+
+    clauses = text.split(",")
+    if len(clauses) < 2 or not re.fullmatch(ANALYSIS, clauses[0]):
+        return None
+    query: Json = {}
+    if band := re.fullmatch(BAND, clauses[1]):
+        number = int(band[1] or band[2] or band[3])
+        if "单波段" in clauses[0] and number != 1:
+            raise Issue("band_range")
+        query["band"] = number
+    elif threshold := re.fullmatch(LIMIT, clauses[1]):
+        query["threshold"] = threshold_value(threshold[1])
+        if "单波段" in clauses[0]:
+            query["single"] = True
+    else:
+        return None
+    if len(clauses) == 2 or clauses[2:] == ["统计变化面积"]:
+        return query
+    if not re.fullmatch(r"按(?:地块|宗地)(?:统计|汇总)变化面积", clauses[2]):
+        return None
+    if len(clauses) == 3:
+        return query | {"needParcelSource": True}
+    if len(clauses) == 4 and (code := re.fullmatch(PARCEL_CRS, clauses[3])):
+        to_geo(int(code[1]))
+        return query | {"source": int(code[1])}
+    return None
+
+
 def change_request(text: str, previous: Json | None) -> Json | None:
     if (
         previous
@@ -82,7 +129,11 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         and not re.search("两期|双时相|双期", text)
     ):
         raise DetailedIssue("params", zh.PAIR_LIMIT)
+    if partial := partial_request(text, previous):
+        return partial
     if "阈值" not in text:
+        if re.fullmatch(ANALYSIS, text.split(",")[0]) and re.search("波段|层|b[0-9]", text):
+            raise DetailedIssue("params", zh.PAIR_NUMBERS)
         return None
     text = change_terms(text)
     bands = list(re.finditer(BAND, text))

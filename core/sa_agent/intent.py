@@ -183,6 +183,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if request := inspection_request(clean):
         return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
+        if "band" not in change or "threshold" not in change:
+            return Intent("ask_change", change)
         if change.pop("needParcelSource", False):
             return Intent("ask_zonal", change)
         return Intent("change", change)

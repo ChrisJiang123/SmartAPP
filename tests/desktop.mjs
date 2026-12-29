@@ -2443,6 +2443,22 @@ try{
     assert.doesNotMatch(await legend.innerText(),/未抽到变化/)
     checks.push({sampledGrid:true})
   }
+  {
+    await page.locator('textarea').fill('切换到两期影像')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    await drag(desktopInputs.regions)
+    await say('比较两期影像，第１波段，按地块统计变化面积')
+    await page.getByText(/绝对差阈值取多少/).waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('pair-ask-limit')
+    await say('阈值５')
+    await page.getByText(/地块的源坐标系是什么/).waitFor()
+    await say('EPSG:4547')
+    await ready(1)
+    assert.match(await page.locator('.response > p').last().innerText(),/^地块内变化面积为/)
+    checks.push({pairQuestions:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
