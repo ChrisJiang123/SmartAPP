@@ -27,7 +27,7 @@ from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, display_sample, geotiff, grid, png_preview
 from sa_data.pair_review import reference
-from sa_data.pixel_table import PAIR, change_table
+from sa_data.pixel_table import PAIR, area_losses, change_table
 from sa_data.raster_review import write_checked
 from sa_data.sample_raster import pair_examples
 from sa_data.shp import normalize
@@ -384,6 +384,13 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             if partition["unobserved"]:
                 notes.append(zh.ZONAL_UNOBSERVED)
         small, display, losses = display_sample(classes)
+        losses.extend(
+            area_losses(
+                validity,
+                pixel_area,
+                [stats[key] for key in ("stable", "increase", "decrease", "invalid")],
+            )
+        )
         if display:
             if not np.any(small != 255):
                 display["previewWarning"] = "empty"

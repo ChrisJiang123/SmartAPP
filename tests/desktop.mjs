@@ -2597,6 +2597,19 @@ try{
     await ready(1)
     checks.push({pairHints:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag([desktopInputs.fineGrid])
+    await say('算一下这张影像的植被指数，出张图')
+    await ready(1)
+    await page.locator('.table summary').click()
+    const areas=await page.locator('.validity tbody tr td:nth-child(3)').allTextContents()
+    assert.deepEqual(areas,['<0.000001','0','0','0','0','0'])
+    await page.locator('details.step summary').last().click()
+    await page.getByText(/六位小数.*像元数/).waitFor()
+    checks.push({fineGridArea:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

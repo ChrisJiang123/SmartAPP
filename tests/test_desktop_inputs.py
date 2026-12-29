@@ -15,6 +15,7 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "transferPoints",
         "scenes",
         "raster",
+        "fineGrid",
         "unlabelled",
         "misaligned",
         "pair",
@@ -36,6 +37,7 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "zippedInput",
         "tiny",
     }
+    assert data["fineGrid"]["name"].endswith(".tif")
     assert len(data["rectangular"]) == 4
     assert [row["name"] for row in data["files"]] == ["地块.geojson", "水源.geojson"]
     assert [f["name"] for f in data["sparsePair"]] == ["前期.tif", "后期.tif"]

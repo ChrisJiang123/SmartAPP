@@ -62,6 +62,7 @@ def inputs() -> Json:
             ]
         ),
         "raster": test_ndvi.desktop_scene().model_dump(),
+        "fineGrid": test_strip_grid.scaled(0.0001, 0.0001).model_dump(),
         "unlabelled": test_ndvi.scene(labels=("", "")).model_dump(),
         "misaligned": records(test_pair_grid.misaligned()),
         "pair": records(test_change.demo()),

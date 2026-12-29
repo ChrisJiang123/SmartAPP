@@ -77,6 +77,15 @@ def pixel_report(stats: Json, table: Json) -> list[list[str | float]]:
     return report
 
 
+def area_losses(table: Json, pixel_area: float, extra: Sequence[int] = ()) -> list[str]:
+    # The archived six-place area columns can round a nonempty class down to zero.
+    if any(row["pixels"] and row["area_m2"] == 0 for row in table["rows"]) or any(
+        n and round(n * pixel_area, 6) == 0 for n in extra
+    ):
+        return [zh.RASTER_SMALL_AREA.format(area=pixel_area)]
+    return []
+
+
 def ndvi_table(stats: Json, total: int, pixel_area: float) -> Json:
     if _count(stats.get("total")) != total:
         raise Issue("pixel_table")
