@@ -18,7 +18,24 @@ REQUEST = (
 )
 
 
+IMAGE = r"(?:这张|这幅|这景)(?:卫星|遥感)?(?:图|影像)"
+LAYER_QUERY = (
+    rf"(?:请)?(?:帮我)?(?:看看|查一下)?(?:{IMAGE}(?:里|的|中)?)?"
+    r"(?:红光(?:和|与|、)近红外|近红外(?:和|与|、)红光)"
+    r"(?:各|分别)?(?:在哪(?:一|两)层|(?:是|在)第几(?:层|波段))"
+)
+INDEX_MAP = (
+    rf"(?:请)?(?:帮我|给我)?(?:用{IMAGE}(?:画|做|生成)一?张|"
+    rf"(?:画|做|生成)一?张(?:{IMAGE}的)?|一张{IMAGE}的|把{IMAGE}做成)"
+    r"(?:ndvi|归一化(?:差值)?植被指数|植被指数)图"
+)
+
+
 def vegetation(raw: str) -> tuple[str, Json] | None:
+    if re.fullmatch(LAYER_QUERY, raw):
+        return "bands", {}
+    if re.fullmatch(INDEX_MAP, raw):
+        return "ndvi", {}
     reviewed = re.match(rf"^{REVIEW},", raw)
     if reviewed:
         raw = raw[reviewed.end() :]
