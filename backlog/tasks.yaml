@@ -253,7 +253,7 @@ tasks:
     - 复制到另一台机器可打开
     - 原始数据哈希不变
     - 清除后无残留
-    status: doing
+    status: review
     evidence: [tests/test_project.py, tests/test_open_project.py, tests/test_portable_windows.py, tests/test_project_upgrade.py, tests/test_lineage.py, tests/test_version_branches.py, tests/test_branch_params.py, tests/test_archive_references.py, tests/test_action_lineage.py, tests/test_project_audit.py, tests/test_clear_storage.py, tests/test_records.py, tests/test_clear_identity.py, tests/test_record_settings.py, tests/test_retention.py, tests/desktop.mjs]
   - id: T02.04
     title: 坐标基准 v1
@@ -268,8 +268,8 @@ tasks:
     - 投影正反算与 PROJ 差 ≤ 0.1 mm
     - 12 类坐标错误全部拦截
     - 60 种说法准确率 ≥ 97%
-    status: review
-    evidence: [tests/test_projection.py, tests/test_projection_preflight.py, tests/test_six_degree.py, tests/test_six_advice.py, tests/test_projection_origins.py, tests/test_geographic.py, tests/test_point_extents.py, tests/test_crs_phrases.py, tests/test_crs_advice.py, tests/test_custom_projection.py, tests/test_custom_scale.py, tests/test_surface_scale.py, tests/test_survey.py, tests/test_plane_oracle.py, tests/test_survey_review.py, tests/test_survey_peaks.py, tests/test_survey_bundle.py, tests/test_helmert.py, tests/test_hull.py, tests/test_survey_origins.py, tests/test_web_crs.py, tests/test_utm.py, tests/test_layer_bounds.py, tests/desktop.mjs]
+    status: done
+    evidence: [tests/test_projection.py, tests/test_projection_preflight.py, tests/test_six_degree.py, tests/test_six_advice.py, tests/test_projection_origins.py, tests/test_geographic.py, tests/test_point_extents.py, tests/test_crs_phrases.py, tests/test_crs_roundtrip_requests.py, tests/test_crs_advice.py, tests/test_custom_projection.py, tests/test_custom_scale.py, tests/test_surface_scale.py, tests/test_survey.py, tests/test_plane_oracle.py, tests/test_survey_review.py, tests/test_survey_peaks.py, tests/test_survey_bundle.py, tests/test_helmert.py, tests/test_hull.py, tests/test_survey_origins.py, tests/test_web_crs.py, tests/test_utm.py, tests/test_layer_bounds.py, tests/desktop.mjs]
   - id: T02.05
     title: 拖入即导入与入口预检
     covers:
