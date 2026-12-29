@@ -3,7 +3,9 @@
 | 大任务 | 最近检查及状态 | 本地试用包 | 报告 |
 |---|---|---|---|
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
-| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.268-win-x64.exe` | [迁移对账](migration/report.md) |
+| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.269-win-x64.exe` | [迁移对账](migration/report.md) |
+
+0.0.269 `python -m pytest -q tests/test_inventory_dialogues.py` 按模块核实三种说法。另用 `python tools/check_inventory_calls.py` 复查 47 条清单和各自的代表用例。首次开发版桌面测试在保留记录场景后等待退出，已结束该测试的 Electron 进程。首次退出不计通过。在相同源码的隔离目录完整重跑通过，另在安装后验证通过。4552 项测试及 26 个子用例通过。
 
 0.0.268 复查学校、医院、车站、消防站、公园、小区和商店七类点表，核对对象、半径和覆盖面积。4528 项测试及 26 个子用例通过。
 

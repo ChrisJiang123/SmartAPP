@@ -3,6 +3,8 @@
 import os
 import re
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -115,14 +117,12 @@ class Observation:
             self.commands.add(command)
 
 
-def main() -> int:
-    os.chdir(ROOT)
-    sys.path.insert(0, str(ROOT / "core"))
+@contextmanager
+def tracing(probe: Observation) -> Iterator[None]:
+    """Release the selected monitoring slot even if a conversation fails."""
     from sa_tools.registry import describe, execute
 
     handlers = (execute.__code__, describe.__code__)
-    claims = routes()
-    probe = Observation(claims)
     monitor = sys.monitoring
     tool = next(i for i in (3, 4) if monitor.get_tool(i) is None)
     monitor.use_tool_id(tool, "SmartApp migration evidence")
@@ -132,8 +132,7 @@ def main() -> int:
         for code in handlers:
             monitor.set_local_events(tool, code, monitor.events.PY_RETURN)
         monitor.set_events(tool, monitor.events.PY_START)
-        paths = sorted({row.test for row in claims})
-        status = pytest.main(["-q", "--tb=short", *paths], plugins=[probe])
+        yield
     finally:
         monitor.set_events(tool, 0)
         for code in handlers:
@@ -141,6 +140,16 @@ def main() -> int:
         monitor.register_callback(tool, monitor.events.PY_RETURN, None)
         monitor.register_callback(tool, monitor.events.PY_START, None)
         monitor.free_tool_id(tool)
+
+
+def main() -> int:
+    os.chdir(ROOT)
+    sys.path.insert(0, str(ROOT / "core"))
+    claims = routes()
+    probe = Observation(claims)
+    paths = sorted({row.test for row in claims})
+    with tracing(probe):
+        status = pytest.main(["-q", "--tb=short", *paths], plugins=[probe])
     if status:
         return int(status)
     for row in probe.missing():
