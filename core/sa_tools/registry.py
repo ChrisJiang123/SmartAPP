@@ -229,8 +229,12 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     replay = execute("survey.fit", record["query"], files)
     if replay.error or not replay.result:
         raise Issue("integrity")
+    if "residualFormat" in record and record["residualFormat"] != replay.result["residualFormat"]:
+        raise Issue("integrity")
     if isinstance(record.get("stats"), dict) and "maxCheckHorizontal" not in record["stats"]:
         restore_lengths(replay.result)
+    elif "residualFormat" not in record:
+        restore_lengths(replay.result, vector=True)
     for field in ("analysis", "query", "crs", "rows", "fit", "count", "hull"):
         if canonical(record.get(field)) != canonical(replay.result[field]):
             raise Issue("integrity")

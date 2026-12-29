@@ -250,6 +250,12 @@ def solve(
     horizontal = (
         np.hypot(delta[:, 0], delta[:, 1]) if spatial else np.abs(delta[:, 0] + 1j * delta[:, 1])
     )
+    # Archive B exports abs of each complex scalar but reduces the vector magnitudes above.
+    row_lengths = horizontal
+    if not spatial:
+        residual = delta[count:, 0] + 1j * delta[count:, 1]
+        row_lengths = horizontal.copy()
+        row_lengths[count:] = [float(abs(r)) for r in residual]
     labels, distances, hull = positions(src, count)
     result: list[Json] = []
     for i, row in enumerate(rows):
@@ -262,7 +268,7 @@ def solve(
                 "deltaE": float(delta[i, 0]),
                 "deltaN": float(delta[i, 1]),
                 "deltaH": float(dz[i]),
-                "horizontal": float(horizontal[i]),
+                "horizontal": float(row_lengths[i]),
                 "position": "control" if i < count else labels[i - count],
                 "outsideM": 0.0 if i < count else distances[i - count],
             }
@@ -450,6 +456,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         result={
             "analysis": "survey",
             "exampleChecked": True,
+            **({} if spatial else {"residualFormat": "scalar"}),
             "inputColumns": mapping,
             "demo": demo,
             "crs": code,

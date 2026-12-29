@@ -109,7 +109,15 @@ def review_residuals(stats: Json, rows: list[Json], *, spatial: bool) -> None:
                 raise Issue("survey_review")
         data = np.array([[r[name] for r in selected] for name in names], dtype=np.float64)
         lengths = np.hypot(data[0], data[1]) if spatial else np.abs(data[0] + 1j * data[1])
-        if not np.array_equal(lengths, data[3]):
+        if group == "check" and not spatial:
+            # Check each exported scalar separately from the full vector used by the summary.
+            expected = [
+                float(abs(np.complex128(complex(e, n)))) for e, n in zip(data[0], data[1], strict=True)
+            ]
+            if not np.array_equal(expected, data[3]):
+                raise Issue("survey_review")
+            data[3] = lengths
+        elif not np.array_equal(lengths, data[3]):
             raise Issue("survey_review")
         measures = [(2, "Height", "Height"), (3, "Rmse", "Horizontal")]
         if spatial:

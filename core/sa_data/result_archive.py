@@ -45,10 +45,12 @@ def canonical(value: object) -> bytes:
     ).encode()
 
 
-def restore_lengths(result: Json) -> None:
-    """Reproduce the exact binary64 row and summary convention before 0.0.74."""
+def restore_lengths(result: Json, *, vector: bool = False) -> None:
+    """Reproduce project rows from before 0.0.74 (hypot) or 0.0.258 (vector abs)."""
     rows = result["rows"]
-    lengths = np.hypot([r["deltaE"] for r in rows], [r["deltaN"] for r in rows])
+    east = np.asarray([r["deltaE"] for r in rows])
+    north = np.asarray([r["deltaN"] for r in rows])
+    lengths = np.abs(east + 1j * north) if vector else np.hypot(east, north)
     stats = result["stats"]
     split = stats["controls"]
     for record, length in zip(rows, lengths, strict=True):
