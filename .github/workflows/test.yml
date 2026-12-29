@@ -3,6 +3,8 @@ on: [push, pull_request]
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      project: ${{ steps.transfer.outputs.project }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -13,9 +15,28 @@ jobs:
       - run: uv sync --frozen --python 3.12
       - run: npm ci
       - run: uv run --frozen python tools/dev.py test
+      - name: Create disposable project with synthetic inputs
+        id: transfer
+        env:
+          PYTHONPATH: core;.
+          PYTHONUTF8: '1'
+        run: uv run --frozen python tests/portable_windows.py make
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: evidence
           path: out/T01/desktop.json
           if-no-files-found: ignore
+  reopen:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --python 3.12
+      - name: Open and edit the transferred project on a second Windows runner
+        env:
+          SMARTAPP_TEST_TRANSFER: ${{ needs.windows.outputs.project }}
+          PYTHONPATH: core;.
+          PYTHONUTF8: '1'
+        run: uv run --frozen python tests/portable_windows.py check
