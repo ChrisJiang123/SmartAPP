@@ -1,6 +1,7 @@
 """Validate each original boundary before GEOS can close rings or omit empty parts."""
 
 import math
+from itertools import batched
 from typing import Any, NoReturn
 
 import shapely as sh  # type: ignore[import-untyped]
@@ -8,12 +9,19 @@ from sa_spec import zh
 from sa_spec.models import DetailedIssue, Json
 from shapely.geometry import shape  # type: ignore[import-untyped]
 
-# Archive B parcel_geometry.MAX_VERTICES, a resource bound per feature, including holes.
-MAX_VERTICES = 100_000
+from sa_data import memory
+
+# The former archive B limit now bounds one coordinate check, not a feature.
+VERTICES_PER_BLOCK = 100_000
 
 
 def polygon(geom: Json, name: str, position: int) -> Any:
+    total = 0
+    ring_count = 0
+
     def fail(reason: str) -> NoReturn:
+        if total > VERTICES_PER_BLOCK:
+            reason += zh.FACE_BATCHED.format(block=VERTICES_PER_BLOCK)
         raise DetailedIssue(
             "geometry", zh.FEATURE_ERROR.format(name=name, position=position, reason=reason)
         )
@@ -22,7 +30,6 @@ def polygon(geom: Json, name: str, position: int) -> Any:
     coords = geom.get("coordinates")
     if not isinstance(coords, list) or not coords:
         fail(zh.FACE_EMPTY)
-    total = 0
     for part, rings in enumerate(coords if multi else [coords], 1):
         label = zh.FACE_PART.format(part=part) if multi else ""
         if not isinstance(rings, list) or not rings:
@@ -32,24 +39,31 @@ def polygon(geom: Json, name: str, position: int) -> Any:
             if not isinstance(ring, list) or not ring:
                 fail(where + zh.RING_EMPTY)
             total += len(ring)
-            if total > MAX_VERTICES:
-                fail(zh.FACE_LIMIT.format(limit=MAX_VERTICES))
+            ring_count += 1
             if len(ring) < 4:
                 fail(where + zh.RING_SHORT)
-            for i, point in enumerate(ring, 1):
-                vertex = where + zh.RING_VERTEX.format(vertex=i)
-                if not isinstance(point, list) or len(point) != 2:
-                    fail(vertex + zh.VERTEX_DIM)
-                if not all(type(value) in (float, int) for value in point):
-                    fail(vertex + zh.VERTEX_VALUE)
-                try:
-                    finite = all(math.isfinite(value) for value in point)
-                except OverflowError:
-                    finite = False
-                if not finite:
-                    fail(vertex + zh.VERTEX_VALUE)
+            for start, block in enumerate(batched(ring, VERTICES_PER_BLOCK)):
+                for i, point in enumerate(block, start * VERTICES_PER_BLOCK + 1):
+                    if not isinstance(point, list) or len(point) != 2:
+                        fail(where + zh.RING_VERTEX.format(vertex=i) + zh.VERTEX_DIM)
+                    try:
+                        valid = all(type(v) in (float, int) and math.isfinite(v) for v in point)
+                    except OverflowError:
+                        valid = False
+                    if not valid:
+                        fail(where + zh.RING_VERTEX.format(vertex=i) + zh.VERTEX_VALUE)
             if ring[0] != ring[-1]:
                 fail(where + zh.RING_OPEN)
+    if total > VERTICES_PER_BLOCK:
+        # See the measured Windows working sets in the migration report.
+        # Include the native geometry and transient coordinate lists.
+        needed = 256 * total + 4096 * ring_count
+        try:
+            free = memory.available()
+        except OSError:
+            fail(zh.FACE_MEMORY_UNKNOWN)
+        if free < needed:
+            fail(zh.FACE_MEMORY.format(needed=needed, free=free))
     try:
         item = shape(geom)
         if item.is_empty:

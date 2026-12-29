@@ -11,7 +11,9 @@ RING_OPEN = "没有闭合，请核对首尾位置。"
 RING_VERTEX = "的第 {vertex} 个位置"
 VERTEX_DIM = "需要二维坐标，东向在前。"
 VERTEX_VALUE = "需要两个有限数值。"
-FACE_LIMIT = "单个要素的位置数超过 {limit}，请检查原始边界。"
+FACE_BATCHED = "本次按每段最多 {block} 个位置核对，位置编号从该环起点算起。"
+FACE_MEMORY = "构建此面预计还需 {needed:,} 字节内存，当前可用 {free:,} 字节，请释放内存后重试。"
+FACE_MEMORY_UNKNOWN = "无法获取可用内存，本次未构建此面。"
 FACE_INVALID = "面边界无效，请检查边界相交或重叠的位置。"
 FACE_PROBLEMS = {
     "Self-intersection": "面边界自相交，请检查交叉处。",
