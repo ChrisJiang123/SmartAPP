@@ -568,7 +568,9 @@ class Service:
                     ).format(
                         valid=stats["valid"], mean=stats["mean"], invalid=stats["total"] - stats["valid"]
                     )
-                    if len(report.notices) > 1:
+                    if out.get("labelledBands"):
+                        answer += zh.NDVI_REVIEWED_SHORT
+                    elif len(report.notices) > 1:
                         answer += zh.NDVI_REVIEW
                     step(3)
                     entry.update(answer=answer, steps=job.steps, notices=report.notices + report.losses)
@@ -1192,6 +1194,13 @@ class Service:
                     pendingBands=last.get("pendingBands", {}),
                     pendingOrigins=last.get("pendingOrigins", {}),
                 )
+            elif (
+                job.plan
+                and job.plan.action == "ndvi"
+                and str(exc) in {"band_range", "band_disagreement", "band_same"}
+            ):
+                # Resume the computation, never the rejected layer choices.
+                entry.update(needNdvi=True, pendingBands={}, pendingOrigins={})
             # Keep the untouched pending input. Hide only the rejected column so the
             # next answer still has to select a specific identifier, even if just one remains.
             rejected_id = None

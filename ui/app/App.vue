@@ -40,6 +40,7 @@ watch(files,async (batch,_previous,onCleanup)=>{
 })
 const busy=computed(()=>state.value?.busy)
 const current=computed(()=>state.value?.current)
+const vegetationRoles=['red_band','nir_band'] as const
 const rasterLabels=computed<Record<string,string>>(()=>current.value?.analysis==='change'?t.changeFields:t.ndviFields)
 const rasterMetrics=computed(()=>{
   const d=current.value
@@ -378,6 +379,18 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                           <td>{{t.gridRate(row.changedPercent??undefined)}}</td>
                         </template>
                         <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
+                      </tr></tbody>
+                    </table>
+                    <table v-if="current.analysis==='ndvi'" class="ndviRoles">
+                      <thead><tr>
+                        <th>{{t.role}}</th><th>{{t.appliedLayer}}</th><th>{{t.selectionBasis}}</th>
+                        <th v-if="current.labelledBands">{{t.labelledLayer}}</th>
+                      </tr></thead>
+                      <tbody><tr v-for="band in vegetationRoles" :key="band">
+                        <td>{{band==='red_band'?t.red:t.nir}}</td>
+                        <td>{{t.bandLayer(current.query[band])}}</td>
+                        <td>{{current.bandSources?.[band]?t.bandEvidence[current.bandSources[band]]:t.originSource.unknown}}</td>
+                        <td v-if="current.labelledBands">{{t.bandLayer(current.labelledBands[band])}}</td>
                       </tr></tbody>
                     </table>
                     <table><tbody>

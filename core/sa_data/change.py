@@ -23,7 +23,7 @@ from sa_spec.models import (
     ZonalQuery,
 )
 
-from sa_data.bands import MAX_BLOCK, check_layers, metadata, open_scene, overview_notices, samples
+from sa_data.bands import check_block, check_layers, metadata, open_scene, overview_notices, samples
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
@@ -36,8 +36,7 @@ from sa_data.zonal import Zonal, balance_rows, csv_rows
 def check_storage(page: tif.TiffPage) -> None:
     if page.axes not in ("YX", "YXS", "SYX") or page.dtype is None or page.dtype.kind not in "iuf":
         raise Issue("pair")
-    if math.prod(page.chunks) * page.samplesperpixel * page.dtype.itemsize > MAX_BLOCK:
-        raise Issue("raster_block")
+    check_block(page)
 
 
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:

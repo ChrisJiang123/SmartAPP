@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from zipfile import ZipFile, ZipInfo
 
 import numpy as np
+from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 from sa_data.formats import csv_bytes, needs_escape
@@ -125,7 +126,12 @@ def ndvi_package(result: Json, geotiff: bytes) -> bytes:
         "zero_denominator": stats["zero"],
         "unstable_denominator": stats["unstable"],
     }
-    return bundle({"ndvi.tif": geotiff, "ndvi.csv": checked_table(list(row), [list(row.values())])})
+    files = {"ndvi.tif": geotiff, "ndvi.csv": checked_table(list(row), [list(row.values())])}
+    if labelled := result.get("labelledBands"):
+        files["band_review.txt"] = zh.NDVI_REVIEWED.format(
+            **labelled, red=q["red_band"], nir=q["nir_band"]
+        ).encode("utf-8-sig")
+    return bundle(files)
 
 
 def bundle(files: dict[str, bytes]) -> bytes:

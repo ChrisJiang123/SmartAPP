@@ -128,6 +128,8 @@ AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
 LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
 NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指数", "保存影像"]
+NDVI_REVIEWED = "文件标注为红光第 {red_band} 层、近红外第 {nir_band} 层。按你核对后的说明，本次使用红光第 {red} 层、近红外第 {nir} 层。"
+NDVI_REVIEWED_SHORT = "本次使用你核对的层号，与文件标注不同，详见计算过程。"
 NDVI_COMPLETE = "已计算 {valid:,} 个像元的 NDVI，均值 {mean:.6g}。"
 NDVI_SUMMARY = "已计算 {valid} 个有效像元的 NDVI，均值 {mean:.6g}。{invalid} 个像元不参与统计。"
 NDVI_REVIEW = "有定标或数值范围提示，请展开计算过程核对。"
@@ -366,6 +368,7 @@ PARAMETER_LABELS: dict[str, str] = {
     "scale_factor": "中央经线比例因子，无量纲",
     "false_east": "东加常数，以米计",
     "false_north": "北加常数，以米计",
+    "reviewed_bands": "是否已按产品说明核对本次手填的红光和近红外层号",
     "named_pair": "是否按 B04 和 B08 名称查找波段",
     "band": "用于比较的影像层号，从 1 起",
     "red_band": "红光层号，从 1 起",
@@ -396,6 +399,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "branches": "默认追溯指定成果的来源。",
     "epsg": "未声明时先核对输入和坐标要求。",
     "datum": "未声明时核对资料或追问，不代选高程基准。",
+    "reviewed_bands": "默认按影像标注核对，未声明复核时拒绝相反的层号。",
     "named_pair": "默认根据影像中的波段信息识别，不指定产品编号。",
     "red_band": "核对影像证据，无法唯一识别时追问。",
     "nir_band": "核对影像证据，无法唯一识别时追问。",

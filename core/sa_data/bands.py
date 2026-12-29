@@ -13,11 +13,12 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import BandQuery, File, Issue, Json, Reply
+from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, Reply
 
 from sa_data import band_labels, memory, tiff_lzw
 from sa_data.band_preview import BandPreview
 from sa_data.encoded import binary
+from sa_data.mask import Mask
 
 # The block limit is from the archived GeoTIFF input checker, not a radiometric threshold.
 MAX_BLOCK = 64 * 1024**2
@@ -65,6 +66,17 @@ def require_raster_memory(size: int) -> None:
         raise Issue("raster_memory") from exc
 
 
+def check_block(page: tif.TiffPage) -> None:
+    if page.dtype is None:
+        raise Issue("raster")
+    # TIFF strips stop at the last row, edge tiles occupy their whole rectangle.
+    w = page.tilewidth if page.is_tiled else page.imagewidth
+    h = page.tilelength if page.is_tiled else min(page.rowsperstrip, page.imagelength)
+    channels = 1 if page.planarconfig == 2 else page.samplesperpixel
+    if w * h * channels * page.dtype.itemsize > MAX_BLOCK:
+        raise Issue("raster_block")
+
+
 def check_layers(width: int, height: int, *, change: bool) -> None:
     # Both calculations retain two Float64 inputs. NDVI adds a Float64 grid,
     # change reuses the second input and allocates a byte classification grid.
@@ -93,8 +105,8 @@ def samples(
         chunk = math.prod(mask.chunks)
         if chunk > MAX_BLOCK:
             raise Issue("raster_block")
-        require_raster_memory(mask.size + chunk)
-        valid_mask = mask.asarray(maxworkers=1)
+        require_raster_memory(math.prod(page.chunks[:2]) + chunk)
+        valid_mask = Mask(mask)
     missing = page.nodata if 42113 in page.tags else None
     segments = tiff_lzw.blocks(page, MAX_BLOCK) if page.compression == 5 else page.segments(maxworkers=1)
     for data, position, _ in segments:
@@ -102,11 +114,12 @@ def samples(
             raise Issue("raster")
         sample, _, y, x, _ = position
         block = data[0, : page.imagelength - y, : page.imagewidth - x, :]
+        visible = valid_mask.window(y, x, block.shape[0], block.shape[1]) if valid_mask else None
         for offset in range(block.shape[-1]):
             cells = block[:, :, offset]
             keep = np.isfinite(cells)
-            if valid_mask is not None:
-                keep &= valid_mask[y : y + cells.shape[0], x : x + cells.shape[1]]
+            if visible is not None:
+                keep &= visible
             if missing is not None:
                 keep &= cells != missing
             yield sample + offset, y, x, np.where(keep, cells, np.nan).astype(np.float64, copy=False)
@@ -151,6 +164,7 @@ def band_report(
     *,
     inspection: bool = False,
     allow_partial: bool = False,
+    reviewed: bool = False,
 ) -> Json:
     if (
         page.axes not in (("SYX", "YXS", "YX") if inspection else ("SYX", "YXS"))
@@ -159,13 +173,13 @@ def band_report(
         or page.dtype.kind not in "uif"
     ):
         raise Issue("raster")
-    w = page.tilewidth if page.is_tiled else page.imagewidth
-    h = page.tilelength if page.is_tiled else min(page.rowsperstrip, page.imagelength)
-    if w * h * page.samplesperpixel * page.dtype.itemsize > MAX_BLOCK:
-        raise Issue("raster_block")
+    check_block(page)
     step(1)
     info = metadata(page, q.named_pair)
     selected = info.suggested
+    labelled: dict[str, int] | None = None
+    if reviewed and (q.red_band is None or q.nir_band is None or q.named_pair):
+        raise Issue("params")
     origin = None
     if selected:
         origin = "wavelength" if any(i in info.centers_um for i in selected.values()) else "labels"
@@ -187,12 +201,17 @@ def band_report(
             raise Issue("band_same")
         if max(q.red_band, q.nir_band) > page.samplesperpixel:
             raise Issue("band_range")
-        if band_labels.mismatch(selected, q.red_band, q.nir_band) or (info.reason and not info.missing):
+        if warning := band_labels.mismatch(selected, q.red_band, q.nir_band):
+            # Only a fully identified pair may be explicitly reversed.
+            if not reviewed or set(selected.values()) != {q.red_band, q.nir_band}:
+                raise DetailedIssue("band_disagreement", warning)
+            labelled = dict(selected)
+        if info.reason and not info.missing:
             raise Issue("band_disagreement")
         selected = {"red_band": q.red_band, "nir_band": q.nir_band}
-        if any(selected[role] != i for role, i in info.known.items()) or info.other.intersection(
-            selected.values()
-        ):
+        if (
+            not labelled and any(selected[role] != i for role, i in info.known.items())
+        ) or info.other.intersection(selected.values()):
             raise Issue("band_disagreement")
         origin = "user"
     preview = (
@@ -213,6 +232,7 @@ def band_report(
         for i, names in enumerate(info.names, 1)
     ]
     return {
+        **({"labelledBands": labelled} if labelled else {}),
         "namedPair": q.named_pair,
         "canChoose": page.samplesperpixel > 1 and info.missing and not selected,
         "selected": selected,

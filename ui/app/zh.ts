@@ -52,7 +52,7 @@ export const t={
   archive:'压缩包',member:'文件路径',
   originalCrs:'原始坐标系',originTitle:'参数来源',originKeys:{
     calculationCrs:'计算投影',radius:'半径',side:'地块方向',unit:'距离单位',site_label:'对象',sites_format:'点位格式',area_unit:'面积单位',shared_crs:'共用坐标系声明',export_uncovered:'导出未覆盖面',export_coverage:'导出覆盖面',
-    gaussian_height:'抵偿面椭球高',gaussian_latitude:'代表纬度',scale_factor:'中央经线比例因子',central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',width:'分带宽度',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
+    gaussian_height:'抵偿面椭球高',gaussian_latitude:'代表纬度',scale_factor:'中央经线比例因子',central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',width:'分带宽度',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',reviewed_bands:'已核对波段用途',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
   pointRead:(count:number,ignored:number)=>'读取 '+count+' 个点，未参与坐标计算的列数为 '+ignored,
   csvCrsColumn:'坐标系列',
   siteColumns:(key:string,east?:string,north?:string)=>`点号 ${key} · 东向 ${east} · 北向 ${north}`,
@@ -75,6 +75,9 @@ export const t={
   gridShare:'全图占比',gridArea:'面积（平方米）',gridClass:'像元类别',gridPixels:'像元数',
   gridTotal:(total:number,nodata:number)=>'原图 '+total+' 个像元，其中 '+nodata+' 个无效',
   ndviFields:{valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',outside:'超出 −1 至 1',redInvalid:'仅红光无效',nirInvalid:'仅近红外无效',bothInvalid:'两层均无效',zero:'分母为零',unstable:'分母接近零'},
+  bandLayer:(index:number)=>'第 '+index+' 层',
+  appliedLayer:'使用层号',labelledLayer:'原标注',selectionBasis:'选择依据',
+  bandEvidence:{labels:'文件标注',wavelength:'中心波长',user:'用户指定'},
   ndviCount:(n:number)=>n.toLocaleString()+' 个有效像元',
   identify:['识别红光和近红外','B04 和 B08 分别在第几层'],bandHint:'按资料填写，例如“红光第3层，近红外第1层”',
   bandPreviewTitle:'缩略图',bandPreview:(index:number)=>'第 '+index+' 层灰度预览',

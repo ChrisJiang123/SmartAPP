@@ -12,7 +12,10 @@ export type PointMap=Omit<Base,'crs'> & {
   sourceCrs:number; roundtripMm:number
   rows:{id:string;east:number;north:number}[]
 }
+type BandRole='red_band'|'nir_band'
 export type NdviMap=Base & {
+  labelledBands?:Record<BandRole,number>
+  bandSources?:Record<BandRole,'labels'|'wavelength'|'user'>
   readback?:{grids:number;pixels:number;tiles:number}
   validity?:{total:number;nodata:number;rows:{class:string;pixels:number;area_m2:number;grid_percent:number}[]}
   analysis:'ndvi'; preview:string; extent:number[]; rasterId:string; width:number; height:number

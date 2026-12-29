@@ -206,12 +206,18 @@ def png_preview(rgba: NDArray[np.uint8]) -> str:
     return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
-def export(values: Values, plane: Grid, a: Json, b: Json) -> tuple[str, int]:
+def export(
+    values: Values, plane: Grid, a: Json, b: Json, labelled: Json | None = None
+) -> tuple[str, int]:
     tags = ET.Element("GDALMetadata")
     ET.SubElement(tags, "Item", name="DESCRIPTION", sample="0", role="description").text = "NDVI"
     for role, band in (("red", a), ("nir", b)):
         for key in ("band", "scale", "offset"):
             ET.SubElement(tags, "Item", name=f"{role}_{key}").text = str(band[key])
+    if labelled:
+        for name, index in labelled.items():
+            ET.SubElement(tags, "Item", name=f"labelled_{name}").text = str(index)
+        ET.SubElement(tags, "Item", name="band_selection").text = "user_reviewed"
     ET.SubElement(tags, "Item", name="formula").text = "(nir - red) / (nir + red)"
     ET.SubElement(tags, "Item", name="method").text = "ndvi/1"
     raw = geotiff(values, plane, tags, "nan")
@@ -247,7 +253,9 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         selection = BandQuery(
             named_pair=query.named_pair, red_band=query.red_band, nir_band=query.nir_band
         )
-        details = band_report(selection, page, lambda _: None, mask, allow_partial=True)
+        details = band_report(
+            selection, page, lambda _: None, mask, allow_partial=True, reviewed=query.reviewed_bands
+        )
         chosen = details["selected"]
         if not chosen:
             details.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
@@ -267,6 +275,9 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             if red_source == nir_source
             else zh.NDVI_MIXED.format(**chosen, red=red_source, nir=nir_source)
         ]
+        labelled = details.get("labelledBands")
+        if labelled:
+            notices.append(zh.NDVI_REVIEWED.format(**labelled, red=red, nir=nir))
         if query.named_pair:
             notices.append(zh.NDVI_CODES)
         if a["defaulted"] or b["defaulted"]:
@@ -283,15 +294,17 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 layers[index + 1][y : y + h, x : x + w] = block
         pixels, stats = calculate(layers[red], layers[nir], a, b, step)
         layers.clear()
-        payload, checked = export(pixels, plane, a, b)
+        payload, checked = export(pixels, plane, a, b, labelled)
         if stats["outside"]:
             notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
         return Reply(
             outcome="changed",
             result={
                 "analysis": "ndvi",
+                **({"labelledBands": labelled} if labelled else {}),
                 "query": {
                     "title": query.title,
+                    **({"reviewed_bands": True} if query.reviewed_bands else {}),
                     **({"named_pair": True} if query.named_pair else {}),
                     **chosen,
                 },

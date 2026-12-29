@@ -4,6 +4,7 @@ import re
 
 from sa_spec.models import Issue, Json
 
+REVIEW = r"(?:我)?已(?:核对产品说明|核实波段用途)"
 ROLE = r"(?:红光|近红外)"
 INDEX = r"(?:[1-9][0-9]{0,4})"
 LEVEL = r"(?:波段|层)"
@@ -18,6 +19,11 @@ REQUEST = (
 
 
 def vegetation(raw: str) -> tuple[str, Json] | None:
+    reviewed = re.match(rf"^{REVIEW},", raw)
+    if reviewed:
+        raw = raw[reviewed.end() :]
+        if not re.fullmatch(rf"{REQUEST},{PAIR}", raw):
+            raise Issue("params")
     if re.fullmatch(rf"{REQUEST}(?:,红光和近红外)?(?:,?(?:出|画)(?:一?张)?图)?", raw):
         return "ndvi", {}
     if re.fullmatch(rf"用b04(?:和|与|、)b08{REQUEST}", raw):
@@ -41,4 +47,6 @@ def vegetation(raw: str) -> tuple[str, Json] | None:
         args[key] = int(re.findall(INDEX, part[0])[0])
     if len(set(args.values())) != len(args):
         raise Issue("band_same")
+    if reviewed:
+        args["reviewed_bands"] = True
     return ("bands" if phrase == raw else "ndvi"), args

@@ -172,6 +172,8 @@ def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int],
             raise Issue("integrity")
     if "validity" in record and canonical(record["validity"]) != canonical(replay.result["validity"]):
         raise Issue("integrity")
+    if canonical(record.get("labelledBands")) != canonical(replay.result.get("labelledBands")):
+        raise Issue("integrity")
     layer = base64.b64decode(replay.result.pop("geotiff"), validate=True)
     if hashlib.sha256(layer).hexdigest() != record["rasterId"]:
         raise Issue("integrity")
