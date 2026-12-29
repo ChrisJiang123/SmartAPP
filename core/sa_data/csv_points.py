@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from sa_crs.plane import to_geo
 from sa_spec import zh
-from sa_spec.models import File, Issue, Json
+from sa_spec.models import DetailedIssue, File, Issue, Json
 
 from sa_data.shp import EncodingChoice
 
@@ -226,6 +226,30 @@ def decode_table(file: File) -> tuple[str, str]:
     return next(iter(candidates.items()))
 
 
+def coordinate(value: str, field: str) -> float:
+    if not NUMBER.fullmatch(value):
+        raise DetailedIssue("coordinate", zh.CSV_DECIMAL.format(field=field))
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise DetailedIssue("coordinate", zh.CSV_FINITE.format(field=field))
+    return parsed
+
+
+def row_detail(line: int, exc: Issue) -> str:
+    reason = exc.notice if isinstance(exc, DetailedIssue) else zh.CSV_ISSUES[str(exc)]
+    return zh.CSV_DETAIL.format(line=line, reason=reason)
+
+
+def field_label(name: str, position: int) -> str:
+    # Custom headings may contain project and client identifiers. Only use
+    # conventional terms in diagnostics, even when a manual mapping is present.
+    known = _normalize(name)
+    standard = known in POINT_NAMES or any(known in east or known in north for _, east, north in AXES)
+    if not standard and known not in zh.CSV_PUBLIC_FIELDS:
+        return zh.CSV_POSITION.format(column=position + 1)
+    return zh.CSV_FIELD_POSITION.format(field=name, columns=position + 1)
+
+
 def convert(
     file: File,
     decoded: tuple[str, str] | None = None,
@@ -243,44 +267,49 @@ def convert(
     epsg = file.source_epsg
     if epsg is not None:
         to_geo(epsg)
+    labels = [field_label(name, i) for i, name in enumerate(header)]
     features: list[Json] = []
-    seen = set()
+    seen: dict[str, int] = {}
     problems: list[str] = []
     failures = 0
     for line_no, line in enumerate(stream, 2):
         try:
             row = read_line(line)
             if len(row) != len(header):
-                raise Issue("width")
+                raise DetailedIssue("width", zh.CSV_WIDTH.format(actual=len(row), expected=len(header)))
             key = row[columns.key]
             if not key or len(key) > MAX_NAME or not key.isprintable():
-                raise Issue("id")
+                raise DetailedIssue("id", zh.CSV_ID.format(field=labels[columns.key], limit=MAX_NAME))
             if key in seen:
-                raise Issue("duplicate")
-            coords = [row[columns.east], row[columns.north]]
-            if not all(NUMBER.fullmatch(x) and math.isfinite(float(x)) for x in coords):
-                raise Issue("coordinate")
+                raise DetailedIssue(
+                    "duplicate", zh.CSV_DUPLICATE.format(fields=labels[columns.key], first=seen[key])
+                )
+            coords = [coordinate(row[j], labels[j]) for j in (columns.east, columns.north)]
             if columns.crs is not None:
                 try:
                     current = code(row[columns.crs])
                 except Issue as exc:
-                    raise Issue("code") from exc
+                    raise DetailedIssue(
+                        "code", zh.CSV_UNKNOWN.format(field=labels[columns.crs])
+                    ) from exc
                 if epsg is not None and epsg != current:
-                    raise Issue("code")
+                    raise DetailedIssue(
+                        "code", zh.CSV_CONFLICT.format(field=labels[columns.crs], epsg=epsg)
+                    )
                 epsg = current
-            seen.add(key)
+            seen[key] = line_no
             features.append(
                 {
                     "type": "Feature",
                     "id": key,
-                    "geometry": {"type": "Point", "coordinates": [float(c) for c in coords]},
+                    "geometry": {"type": "Point", "coordinates": coords},
                     "properties": dict(zip(header, row, strict=True)),
                 }
             )
         except Issue as exc:
             failures += 1
             if len(problems) < MAX_EXAMPLES:
-                problems.append(zh.CSV_DETAIL.format(line=line_no, reason=zh.CSV_ISSUES[str(exc)]))
+                problems.append(row_detail(line_no, exc))
     if failures:
         raise RowErrors(failures, problems)
     if not features:

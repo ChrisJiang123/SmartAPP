@@ -1,7 +1,6 @@
 """Planar and geocentric least-squares fits on common points, with independent check residuals."""
 
 import io
-import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -13,10 +12,19 @@ from sa_crs import helmert
 from sa_crs.hull import classify
 from sa_crs.plane import check_locations, expected_prefix, invalid_locations
 from sa_spec import zh
-from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
+from sa_spec.models import (
+    CoordinateIssue,
+    DetailedIssue,
+    File,
+    HelmertQuery,
+    Issue,
+    Json,
+    Reply,
+    SurveyQuery,
+)
 
 from sa_data import memory
-from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
+from sa_data.csv_points import CsvChoice, RowErrors, coordinate, decode_table, read_line, row_detail
 from sa_data.survey_review import review_positions, review_residuals
 
 FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
@@ -47,7 +55,8 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
         raise Issue("survey_memory") from exc
     reader = io.StringIO(text, newline="")
     try:
-        names = [v.casefold() for v in read_line(reader.readline())]
+        header = read_line(reader.readline())
+        names = [v.casefold() for v in header]
     except Issue as exc:
         raise Issue("survey_header") from exc
     columns = FIELDS
@@ -63,32 +72,45 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
         raise Issue("survey_header")
     order = [names.index(col) for col in columns]
     rows = []
-    ids: set[str] = set()
-    source: set[tuple[float, float]] = set()
-    target: set[tuple[float, float]] = set()
+    labels = [header[j] for j in order]
+    ids: dict[str, int] = {}
+    source: dict[tuple[float, float], int] = {}
+    target: dict[tuple[float, float], int] = {}
     errors: list[str] = []
     failures = 0
     for i, line in enumerate(reader, 2):
         try:
             fields = read_line(line)
-            if len(fields) != 8:
-                raise Issue("survey_rows")
+            if len(fields) != len(columns):
+                raise DetailedIssue(
+                    "survey_rows", zh.CSV_WIDTH.format(actual=len(fields), expected=len(columns))
+                )
             name, role, *raw = [fields[j] for j in order]
-            if not name or not name.isprintable() or name in ids or role not in ("control", "check"):
-                raise Issue("survey_rows")
-            if not all(NUMBER.fullmatch(s) and math.isfinite(float(s)) for s in raw):
-                raise Issue("survey_rows")
-            e, n, h, re, rn, rh = map(float, raw)
-            if (e, n) in source or (re, rn) in target:
-                raise Issue("survey_rows")
-            ids.add(name)
-            source.add((e, n))
-            target.add((re, rn))
+            if not name or not name.isprintable():
+                raise DetailedIssue("survey_rows", zh.PAIR_ID.format(field=labels[0]))
+            if role not in ("control", "check"):
+                raise DetailedIssue("survey_rows", zh.PAIR_ROLE.format(field=labels[1]))
+            e, n, h, re, rn, rh = (
+                coordinate(value, field) for field, value in zip(labels[2:], raw, strict=True)
+            )
+            for first, fields_used in (
+                (ids.get(name), labels[:1]),
+                (source.get((e, n)), labels[2:4]),
+                (target.get((re, rn)), labels[5:7]),
+            ):
+                if first is not None:
+                    raise DetailedIssue(
+                        "survey_rows",
+                        zh.CSV_DUPLICATE.format(first=first, fields=zh.PAIR_FIELDS.join(fields_used)),
+                    )
+            ids[name] = i
+            source[e, n] = i
+            target[re, rn] = i
             rows.append(PointPair(name, role, e, n, h, re, rn, rh))
-        except Issue:
+        except Issue as exc:
             failures += 1
             if len(errors) < 8:
-                errors.append(zh.SURVEY_ISSUE.format(line=i))
+                errors.append(row_detail(i, exc))
     if failures:
         raise RowErrors(failures, errors)
     return rows, encoding

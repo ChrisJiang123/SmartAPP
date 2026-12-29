@@ -113,11 +113,6 @@ CSV_LOAD = (
 )
 CSV_ISSUES = {
     "length": "超过点表单行长度限制。",
-    "width": "列数与表头不同。",
-    "id": "点号缺失、超过 80 个字符或含不可打印字符。",
-    "duplicate": "点号与前面重复。",
-    "coordinate": "坐标需要填写有效的十进制数字。",
-    "code": "坐标系未识别或与同一表中的其他坐标系冲突。",
     "quote": "引号不配对，请检查分隔符。",
 }
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
@@ -292,7 +287,21 @@ SURVEY_REVIEWED = (
 )
 SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大外推距离 {distance:.3f} 米。"
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
-SURVEY_ISSUE = "第 {line} 行的点号、角色或坐标有误，请检查格式与重复点。"
+CSV_PUBLIC_FIELDS = frozenset(
+    ("测站编码", "横距", "纵距", "epsg", "crs", "坐标系", "目标坐标系", "epsg编号", "源坐标系")
+)
+CSV_POSITION = "第 {column} 列"
+CSV_FIELD_POSITION = "{field}（第 {columns} 列）"
+CSV_ID = "点号列 {field} 为空、超过 {limit} 个字符或含不可打印字符。"
+CSV_DECIMAL = "坐标列 {field} 需要填写有效的十进制数字。"
+CSV_FINITE = "坐标列 {field} 超出有限数值范围，请检查指数。"
+CSV_UNKNOWN = "未识别 {field} 中的坐标系。"
+CSV_CONFLICT = "{field} 中的坐标系与本表采用的 EPSG:{epsg} 冲突。"
+CSV_WIDTH = "读到 {actual} 列，表头有 {expected} 列，请检查分隔符。"
+PAIR_ID = "点号列 {field} 为空或含不可打印字符。"
+PAIR_ROLE = "角色列 {field} 请填写 control（控制点）或 check（检查点）。"
+PAIR_FIELDS = "、"
+CSV_DUPLICATE = "{fields} 与第 {first} 行重复。"
 ZIP_IMPORT = "已从 {name} 在内存中读取 {count} 份文件。"
 ATTACHMENT_TYPES = {
     "tiff": "TIFF",
