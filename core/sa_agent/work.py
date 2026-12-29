@@ -999,7 +999,8 @@ class Service:
                         "survey.helmert" if "variant" in plan.query else "survey.fit", plan.query, files
                     )
                     out = response.result
-                    out.update(notices=response.notices, losses=response.losses, demo=False)
+                    demo = bool(out.get("demo"))
+                    out.update(notices=response.notices, losses=response.losses, demo=demo)
                     out["origins"] = complete_origins(
                         out, {}, origins, current, [*state["entries"], entry]
                     )

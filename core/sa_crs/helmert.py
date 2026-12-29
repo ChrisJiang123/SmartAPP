@@ -55,9 +55,9 @@ def reference_coordinates(projected: Matrix, code: int) -> Matrix:
     return refined
 
 
-def fit_geocentric(
+def coefficients(
     source: Matrix, reference: Matrix, controls: int, variant: Variant
-) -> tuple[Json, Matrix]:
+) -> tuple[Matrix, float, Matrix]:
     """Fit ECEF translations, scale and optionally rotations on control rows only.
 
     See PROJ Helmert equation (7), https://proj.org/en/stable/operations/transformations/helmert.html
@@ -84,6 +84,13 @@ def fit_geocentric(
     if variant != "translation_scale":
         rotation[:] = params[1:]
     translation = mean - centre * scale - np.cross(rotation, centre)
+    return translation, float(scale), rotation
+
+
+def fit_geocentric(
+    source: Matrix, reference: Matrix, controls: int, variant: Variant
+) -> tuple[Json, Matrix]:
+    translation, scale, rotation = coefficients(source, reference, controls, variant)
     predicted = source + (translation + source * scale + np.cross(rotation, source))
     fit = {
         "translationX": float(translation[0]),

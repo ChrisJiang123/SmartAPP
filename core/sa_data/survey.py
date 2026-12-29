@@ -1,7 +1,9 @@
 """Planar and geocentric least-squares fits on common points, with independent check residuals."""
 
 import csv
+import hashlib
 import io
+import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
@@ -35,7 +37,7 @@ from sa_data.csv_points import (
     read_line,
     row_detail,
 )
-from sa_data.survey_review import review_positions, review_residuals
+from sa_data.survey_review import review_plane, review_positions, review_residuals, review_spatial
 
 FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
 LEGACY = ("id", "role", "x", "y", "z", "ref_x", "ref_y", "ref_z")
@@ -55,6 +57,21 @@ class PointPair:
     line: int
     source_columns: str
     reference_columns: str
+
+
+# Normalised digest of archive B's nine generated survey_points.sample() records.
+# Neither filename, physical column order nor the placement of quotes identifies the example.
+EXAMPLE_DIGEST = "a9506067073a021f00e2d550c59bf405a570f107ce1c1e8956a3018adf9a3cd5"
+
+
+def survey_example(rows: list[PointPair]) -> bool:
+    if len(rows) != 9:
+        return False
+    values = sorted(
+        (r.name, r.role, r.east, r.north, r.height, r.ref_east, r.ref_north, r.ref_height) for r in rows
+    )
+    raw = json.dumps(values, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest() == EXAMPLE_DIGEST
 
 
 def survey_record(first: str, lines: Iterator[tuple[int, str]]) -> list[str]:
@@ -382,6 +399,14 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
     step(2)
     stats.update(review_positions(rows, stats, summary, hull))
     review_residuals(stats, summary, spatial=spatial is not None)
+    if spatial:
+        try:
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                review_spatial(rows, spatial, fit, stats, summary)
+        except (np.linalg.LinAlgError, FloatingPointError, ProjError) as exc:
+            raise Issue("survey_review") from exc
+    else:
+        review_plane(rows, fit, summary)
     notes = [
         zh.SURVEY_LOAD.format(name=f.name, encoding=encoding.upper(), epsg=code, datum=datum),
         zh.SURVEY_METHOD,
@@ -398,14 +423,22 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
             )
         )
         notes.append(zh.spatial_scope(stats["outside"], stats["spaceOutside"]))
+        notes.append(zh.SURVEY_SPACE_VERIFIED)
+    else:
+        notes.append(zh.SURVEY_PLANE_VERIFIED)
     notes.append(zh.SURVEY_REVIEWED.format(**stats))
     if stats["outside"]:
         notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
+    demo = survey_example(rows)
+    if demo:
+        notes.insert(0, zh.SURVEY_EXAMPLE)
     return Reply(
         outcome="changed",
         notices=notes,
         result={
             "analysis": "survey",
+            "exampleChecked": True,
+            "demo": demo,
             "crs": code,
             "mode": "explore",
             "count": len(rows),

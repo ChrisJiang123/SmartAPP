@@ -72,6 +72,8 @@ def survey_package(result: Json) -> bytes:
         "epsg": result["crs"],
         "datum": result["query"]["datum"],
     }
+    if result.get("demo"):
+        parameters["sample_only"] = True
     files = {
         "residuals.csv": checked_table(
             ["check_id", "dx_m", "dy_m", "dz_m", "radial_m"],

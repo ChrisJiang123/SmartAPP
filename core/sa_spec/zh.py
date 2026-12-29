@@ -300,6 +300,7 @@ HELMERT_METHODS = {
 }
 HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残差取参考投影中的预测值减实测值。参考地心坐标按投影往返差做一次数值修正。三维范围依据源控制点的地心坐标。"
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
+SURVEY_EXAMPLE = "点号、角色和坐标均与归档示例一致，结果仅供演示。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
 BUFFER_ZIP_TITLE = "地块覆盖包"
 BUFFER_ZIP_DESCRIPTION = "重新核对指定版本，将覆盖面、已要求的未覆盖面和逐地块统计打包。"
@@ -321,6 +322,10 @@ BUNDLE_DESCRIPTION = "按项目版本复算并核对，导出平面四参数、�
 BUNDLE_READY = "已核对第 {version} 版的平面四参数和 {checks} 个独立检查点。压缩包内有转换参数、残差表和分布表，仅供探索核对。"
 BUNDLE_STEPS = ["核对版本来源", "复算平面四参数", "核对检查点文件"]
 
+SURVEY_SPACE_VERIFIED = (
+    "已按所选模型逐点复核地心转换参数、三维位置和距离，以及投影后的东、北、高程残差方向。"
+)
+SURVEY_PLANE_VERIFIED = "已按控制点复核四参数和高程平移量，并核对每个点的东、北和高程残差及方向。"
 SURVEY_REVIEWED = (
     "已逐点核对平面位置，控制点凸包内部 {inside} 个检查点，边界 {boundary} 个，外推 {outside} 个。"
 )
@@ -488,7 +493,7 @@ ERRORS = {
     "ndvi_only": "这版没有植被指数结果，请指定计算过植被指数的版本。",
     "rename_files": "改标题只作用于已有成果。这次没有导入附件，请单独发送改名要求。",
     "plane_only": "这版没有平面四参数结果。请指定做过平面四参数拟合的版本。",
-    "survey_review": "逐点核对时发现点位、外推距离或残差统计不符，这次未保存结果。",
+    "survey_review": "逐点核对时发现转换参数、点位、外推距离或残差统计不符，这次未保存结果。",
     "survey_degenerate": "点位重复、近似共线或尺度退化，无法可靠拟合和检核。",
     "survey_height": "请按原始资料确认源点与参考点使用的共同高程基准。",
     "zonal_window": "影像分块超出范围或重复，未保存分区统计。",

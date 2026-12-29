@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
-from sa_spec.models import Issue, Json
+from sa_crs import helmert
+from sa_crs.hull import classify
+from sa_spec.models import HelmertQuery, Issue, Json
 
 if TYPE_CHECKING:
     from sa_data.survey import PointPair
@@ -13,8 +15,84 @@ if TYPE_CHECKING:
 
 def match(record: Json, key: str, expected: object) -> None:
     actual = record.get(key)
-    if type(actual) is not type(expected) or actual != expected:
+    if key not in record or type(actual) is not type(expected) or actual != expected:
         raise Issue("survey_review")
+
+
+def observations(pairs: list["PointPair"]) -> tuple[int, helmert.Matrix, helmert.Matrix]:
+    """Read the original controls and check points, never the fitted arrays."""
+    ordered = sorted(pairs, key=lambda p: p.role != "control")
+    count = sum(p.role == "control" for p in ordered)
+    source = np.array([(p.east, p.north, p.height) for p in ordered], dtype=np.float64)
+    target = np.array([(p.ref_east, p.ref_north, p.ref_height) for p in ordered], dtype=np.float64)
+    return count, source, target
+
+
+def review_spatial(
+    pairs: list["PointPair"], query: HelmertQuery, fit: Json, stats: Json, rows: list[Json]
+) -> None:
+    """Recover the unrounded coefficients before converting angles to degrees and scale to ppm."""
+    count, source, target = observations(pairs)
+    xyz = helmert.transform(source, query.epsg)
+    reference = helmert.reference_coordinates(target, query.target_epsg)
+    shift, scale, rotation = helmert.coefficients(xyz, reference, count, query.variant)
+    for axis, component in zip("XYZ", shift, strict=True):
+        match(fit, "translation" + axis, float(component))
+    match(fit, "scalePpm", scale * 1e6)
+    rotate = query.variant != "translation_scale"
+    if len(fit) != (7 if rotate else 4):
+        raise Issue("survey_review")
+    if rotate:
+        angles = np.rad2deg(rotation / (1 + scale))
+        for axis, angle in zip("XYZ", angles, strict=True):
+            match(
+                fit, "rotation" + axis, float(-angle if query.variant == "coordinate_frame" else angle)
+            )
+    # Check the three component equations directly, with the same grouping as the fit.
+    rx, ry, rz = rotation
+    x, y, z = xyz.T
+    turns = np.column_stack((ry * z - rz * y, rz * x - rx * z, rx * y - ry * x))
+    projected = xyz + (shift + xyz * scale + turns)
+    residuals = helmert.transform(projected, query.target_epsg, inverse=True) - target
+    lengths = np.linalg.norm(projected - reference, axis=1)
+    positions = classify(xyz, count)
+    match(stats, "spaceOutside", None if "flat" in positions else positions.count("outside"))
+    for i, row in enumerate(rows):
+        for j, key in enumerate(("deltaE", "deltaN", "deltaH")):
+            match(row, key, float(residuals[i, j]))
+        match(row, "spatial", float(lengths[i]))
+        match(row, "spacePosition", "control" if i < count else positions[i - count])
+
+
+def review_plane(pairs: list["PointPair"], fit: Json, rows: list[Json]) -> None:
+    count, source, target = observations(pairs)
+    start = source[:count].mean(axis=0)
+    end = target[:count].mean(axis=0)
+    for name, origin in (("sourceOrigin", start), ("targetOrigin", end)):
+        match(fit, name, origin[:2].tolist())
+        if any(type(component) is not float for component in fit[name]):
+            raise Issue("survey_review")
+    # Preserve the dot-product order of the recorded fit for an exact readback.
+    observed = (source[:, 0] - start[0]) + 1j * (source[:, 1] - start[1])
+    reference = (target[:, 0] - end[0]) + 1j * (target[:, 1] - end[1])
+    control = observed[:count]
+    factor = np.vdot(control, reference[:count]) / np.vdot(control, control)
+    match(fit, "a", float(factor.real))
+    match(fit, "b", float(factor.imag))
+    value = complex(fit["a"], fit["b"])
+    shift = complex(*end[:2]) - value * complex(*start[:2])
+    match(fit, "translationE", float(shift.real))
+    match(fit, "translationN", float(shift.imag))
+    match(fit, "scale", float(abs(factor)))
+    match(fit, "angle", float(np.angle(factor, deg=True)))
+    match(fit, "dh", float(end[2] - start[2]))
+    # Absolute distances and RMS alone cannot detect sign changes.
+    expected = observed * value - reference
+    height = source[:, 2] + fit["dh"] - target[:, 2]
+    for i, row in enumerate(rows):
+        match(row, "deltaE", float(expected.real[i]))
+        match(row, "deltaN", float(expected.imag[i]))
+        match(row, "deltaH", float(height[i]))
 
 
 def review_residuals(stats: Json, rows: list[Json], *, spatial: bool) -> None:

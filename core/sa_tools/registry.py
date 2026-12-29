@@ -218,11 +218,19 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     ):
         raise Issue("integrity")
     step(2)
+    sample = replay.result["demo"]
+    notices = [zh.SURVEY_EXAMPLE] if sample else []
+    if "exampleChecked" in record:
+        if record["exampleChecked"] is not True or record.get("demo") is not sample:
+            raise Issue("integrity")
+    else:
+        # Preserve bytes and download receipts for versions preceding the example marker.
+        replay.result["demo"] = False
+    if any(needs_escape(r["id"]) for r in replay.result["rows"] if r["role"] == "check"):
+        notices.append(zh.CSV_ID_ESCAPE)
     binary = survey_package(replay.result)
     return Reply(
-        notices=[zh.CSV_ID_ESCAPE]
-        if any(needs_escape(r["id"]) for r in replay.result["rows"] if r["role"] == "check")
-        else [],
+        notices=notices,
         outcome="unchanged",
         result={
             "version": n,

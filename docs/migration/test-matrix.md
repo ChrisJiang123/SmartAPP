@@ -72,11 +72,11 @@
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
 | test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py | 授权、同值修改、版本轮次与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py | 测量基准疑问与补充 |
-| test_survey_contract.py | 4 | test_survey_bundle.py、test_survey_review.py | 控制点拟合和独立检查 |
-| test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py | 源表顺序、角色样例、读入范围和行定位 |
+| test_survey_contract.py | 4 | test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py | 控制点拟合、参数及逐点残差方向 |
+| test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py | 高程基准和投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
-| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py | 点组分布和外推 |
+| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py | 点组分布、三维位置、参数符号和外推 |
 | test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py | 投影代码与点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py | 轴顺序和参考范围 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |

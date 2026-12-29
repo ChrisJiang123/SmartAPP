@@ -9,7 +9,7 @@ from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply
 
 from sa_data.csv_points import MAX_LINE, RowErrors, read_line
-from sa_data.survey import FIELDS, LEGACY, prepare, read_pairs, verify_pairs
+from sa_data.survey import FIELDS, LEGACY, prepare, read_pairs, survey_example, verify_pairs
 
 
 def pair_header(text: str) -> bool:
@@ -36,6 +36,8 @@ def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) 
         "checks": len(rows) - count,
         "issues": [],
     }
+    if survey_example(rows):
+        info.update(demo=True, notes=[zh.SURVEY_EXAMPLE])
     if examples:
         info["fields"] = read_line(io.StringIO(decoded[1], newline="").readline(MAX_LINE + 1))
         info["examples"] = [
@@ -93,6 +95,8 @@ def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], No
         notes.append(layer.get("detail", summary))
     else:
         summary = zh.PAIR_CHECKED.format(**layer, scope=scope)
+    if layer.get("demo"):
+        summary = zh.SURVEY_EXAMPLE + summary
     return Reply(
         outcome="unchanged",
         result={"layers": [layer], "issues": issues, "summary": summary},
