@@ -2,21 +2,9 @@
 
 import re
 
+from sa_spec.band_phrases import BAND, INDEX, NAMED_PAIR, PAIR, REVIEW
 from sa_spec.models import Issue, Json
 
-REVIEW = r"(?:我)?已(?:核对产品说明|核实波段用途)"
-ROLE = r"(?:红光|近红外)"
-INDEX = r"(?:[1-9][0-9]{0,4})"
-LEVEL = r"(?:波段|层)"
-BAND = rf"(?:{ROLE}(?:波段)?(?:为|是|用|:)?第?{INDEX}{LEVEL}?|第?{INDEX}{LEVEL}(?:为|是|的|:)?{ROLE})"
-CONNECTOR = r"(?:和|及|与|、|,)"
-PAIR = rf"{BAND}{CONNECTOR}{BAND}"
-RED_CODE = r"红光(?:为|是|:)?b04"
-NIR_CODE = r"近红外(?:为|是|:)?b08"
-NAMED_PAIR = (
-    rf"(?:{RED_CODE}{CONNECTOR}{NIR_CODE}|{NIR_CODE}{CONNECTOR}{RED_CODE}"
-    rf"|b04{CONNECTOR}b08|b08{CONNECTOR}b04)"
-)
 REQUEST = (
     r"(?:麻烦你)?(?:请)?(?:帮我|我想)?(?:用这幅(?:卫星|遥感)?影像)?"
     r"(?:计算一下|计算|算一下|算算|算|生成|求|做|重新计算)?"

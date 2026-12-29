@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field, ValidationError
 
 from sa_spec import zh
+from sa_spec.band_phrases import confirms_band
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
 from sa_spec.phrases import VECTOR_EPSG, confirms_number, confirms_parcel_code, fragments
@@ -106,6 +107,7 @@ def verify_origins(
                     and ("threshold" in params or "band" in params)
                     and not confirms_parcel_code(value, item.quote, raw)
                 )
+                or not confirms_band(name, value, item.quote, raw)
                 or not confirms_number(name, value, item.quote, raw)
                 or (
                     name == "epsg"

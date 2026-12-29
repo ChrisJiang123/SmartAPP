@@ -4,12 +4,10 @@ import re
 import unicodedata
 
 from sa_spec import zh
+from sa_spec.band_phrases import band_phrases
 from sa_spec.models import Json
 from sa_spec.phrases import BAND, LIMIT, PARCEL_CODE, fragments
 from sa_spec.provenance import verify_origins
-
-from sa_agent.vegetation import BAND as VEGETATION_BAND
-from sa_agent.vegetation import INDEX, NAMED_PAIR, REVIEW
 
 
 def request_origins(query: Json, words: list[str], turn: int, prior: Json, rename: bool) -> Json:
@@ -44,28 +42,9 @@ def request_origins(query: Json, words: list[str], turn: int, prior: Json, renam
 def band_origins(query: Json, words: list[str], prior: Json, entries: list[Json]) -> Json:
     records = {k: v for k, v in prior.items() if k in query and v["value"] == query[k]}
     for word in words:
-        normalized, offsets = fragments(word)
-        if query.get("reviewed_bands") and (confirmation := re.match(REVIEW, normalized)):
-            records["reviewed_bands"] = {
-                "source": "user",
-                "value": True,
-                "quote": word[offsets[0] : offsets[confirmation.end() - 1] + 1],
-                "turn": len(entries),
-            }
-        for match in re.finditer(rf"(?P<named>{NAMED_PAIR})|{VEGETATION_BAND}", normalized):
-            if match["named"]:
-                key = "named_pair"
-                value: int | bool = True
-            else:
-                key = "red_band" if "红光" in match[0] else "nir_band"
-                value = int(re.findall(INDEX, match[0])[0])
+        for key, value, quote in band_phrases(word):
             if query.get(key) == value:
-                records[key] = {
-                    "source": "user",
-                    "value": value,
-                    "quote": word[offsets[match.start()] : offsets[match.end() - 1] + 1],
-                    "turn": len(entries),
-                }
+                records[key] = {"source": "user", "value": value, "quote": quote, "turn": len(entries)}
     for key, value in query.items():
         if key not in records:
             records[key] = {"source": "unknown", "reason": zh.ORIGIN_LEGACY, "value": value}
