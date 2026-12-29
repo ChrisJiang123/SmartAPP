@@ -14,7 +14,7 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
-from sa_crs.plane import check_extent, to_geo
+from sa_crs.plane import check_extent, raster_parameters, to_geo
 from sa_spec import zh
 from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, NdviQuery, Reply
 
@@ -36,6 +36,30 @@ class Grid:
     dy: float
 
 
+# OGC GeoTIFF 1.1 §7.4. Projected CRS keys -> EPSG operation parameter codes.
+_PROJECTION_KEYS = {3080: "8802", 3081: "8801", 3082: "8806", 3083: "8807", 3092: "8805"}
+
+
+def _check_parameters(tags: tif.TiffTags, code: int, angular: int, offsets: dict[int, int]) -> None:
+    if not offsets:
+        return
+    if angular != 9102 and (3080 in offsets or 3081 in offsets):
+        raise DetailedIssue("grid", zh.RASTER_ANGLE.format(code=code))
+    if len(tags.getall(34736) or []) != 1 or tags[34736].dtype != tif.DATATYPE.DOUBLE:
+        raise DetailedIssue("grid", zh.RASTER_KEYS)
+    values = tags[34736].value
+    expected = raster_parameters(code)
+    for key, index in offsets.items():
+        if not isinstance(values, tuple) or index >= len(values) or not math.isfinite(values[index]):
+            raise DetailedIssue("grid", zh.RASTER_KEYS)
+        # All grids admitted here use metres. Do not silently prefer a conflicting header.
+        reference = 1.0 if key == 3077 else expected[_PROJECTION_KEYS[key]]
+        if values[index] != reference:
+            raise DetailedIssue(
+                "grid", zh.RASTER_PARAMETER_CONFLICT.format(field=zh.RASTER_PARAMETERS[key], code=code)
+            )
+
+
 def grid(page: tif.TiffPage) -> Grid:
     w, h = page.imagewidth, page.imagelength
     if min(w, h, page.samplesperpixel) < 1:
@@ -54,10 +78,15 @@ def grid(page: tif.TiffPage) -> Grid:
         or len(keys) != 4 + 4 * keys[3]
     ):
         raise DetailedIssue("grid", zh.RASTER_KEYS)
+    offsets: dict[int, int] = {}
     codes = {}
     for i in range(4, len(keys), 4):
         key, location, count, value = keys[i : i + 4]
-        if key in (1024, 1025, 2048, 3072, 3076):
+        if key in _PROJECTION_KEYS or key == 3077:
+            if key in offsets or location != 34736 or count != 1:
+                raise DetailedIssue("grid", zh.RASTER_KEYS)
+            offsets[key] = value
+        elif key in (1024, 1025, 2048, 2054, 3072, 3076):
             if key in codes or location or count != 1:
                 raise DetailedIssue("grid", zh.RASTER_KEYS)
             codes[key] = value
@@ -74,6 +103,7 @@ def grid(page: tif.TiffPage) -> Grid:
         raise DetailedIssue("grid", zh.RASTER_BASE.format(code=code, base=base, declared=codes[2048]))
     if codes.get(1024) != 1 or codes.get(1025, 1) != 1 or codes.get(3076, 9001) != 9001:
         raise DetailedIssue("grid", zh.RASTER_MODEL)
+    _check_parameters(tags, code, codes.get(2054, 9102), offsets)
     scale = tags[33550].value
     tie = tags[33922].value
     if len(scale) != 3 or len(tie) != 6 or not all(math.isfinite(v) for v in (*scale, *tie)):

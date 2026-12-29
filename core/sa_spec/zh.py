@@ -284,6 +284,16 @@ RASTER_ORIENTATION = (
 )
 RASTER_KEYS = "影像的坐标系标签不完整或有冲突，请核对原件的投影编号。"
 RASTER_PROJECTION = "请提供以米为单位的投影影像，当前无法按 EPSG:{code} 计算。"
+RASTER_PARAMETERS = {
+    3077: "米制单位长度",
+    3080: "中央经线",
+    3081: "投影原点纬度",
+    3082: "东偏移",
+    3083: "北偏移",
+    3092: "投影原点比例因子",
+}
+RASTER_PARAMETER_CONFLICT = "影像单独标注的{field}与 EPSG:{code} 的登记值不符，请核对原件的投影信息。"
+RASTER_ANGLE = "无法用影像声明的角度单位核对 EPSG:{code} 的投影原点，请核对后以度为单位重新导出。"
 RASTER_BASE = (
     "投影 EPSG:{code} 采用 EPSG:{base} 作为地理坐标系，"
     "影像中另有地理坐标系标记 {declared}，请核对两处的基准。"

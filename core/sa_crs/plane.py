@@ -168,6 +168,27 @@ def check_grid(
         raise GridZoneError(prefix)
 
 
+def raster_parameters(code: int) -> dict[str, float]:
+    """Read the EPSG operation used by the supported transverse Mercator grids."""
+    units = {"8801": "degree", "8802": "degree", "8805": "unity", "8806": "metre", "8807": "metre"}
+    try:
+        op = CRS.from_epsg(code).coordinate_operation
+        if op is None:
+            raise Issue("grid")
+        values: dict[str, float] = {}
+        for param in op.params:
+            if param.code not in units:
+                continue
+            if param.auth_name != "EPSG" or param.unit_name != units[param.code] or param.code in values:
+                raise Issue("grid")
+            values[param.code] = _registered_number(param.value)
+        if values.keys() != units.keys():
+            raise Issue("grid")
+        return values
+    except (Issue, ProjError) as exc:
+        raise DetailedIssue("grid", zh.RASTER_REGISTRY.format(code=code)) from exc
+
+
 def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     """Validate the projected raster extent against its registered origin."""
     if code in (4490, 4326):
