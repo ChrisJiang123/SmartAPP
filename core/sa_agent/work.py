@@ -329,7 +329,7 @@ class Service:
                 raise NeedsInput(reply.choice)
             if reply.error:
                 if len(reply.notices) == 1 and (
-                    reply.error in ("field_repeat", "crs", "web_extent")
+                    reply.error in ("field_repeat", "crs", "web_extent", "source_conflict")
                     or (name == "gis.buffer_archive" and reply.error == "integrity")
                 ):
                     raise DetailedIssue(reply.error, reply.notices[0])
@@ -962,12 +962,13 @@ class Service:
                     answer = report.result["summary"]
                 elif issues:
                     details = [l["detail"] for l in layers if "detail" in l]
-                    if details:
-                        entry["problems"] = details
                     if plan.query.get("source") and details and len(issues) == 1:
                         answer = zh.PROBLEMS.format(count=1) + details[0]
+                        details = details[1:]
                     else:
                         answer = zh.PROBLEMS.format(count=len(issues)) + zh.ERRORS[issues[0]]
+                    if details:
+                        entry["problems"] = details
                 else:
                     answer = zh.INSPECTED.format(layers=len(layers), count=count)
                     if any(l.get("assumed") for l in layers):

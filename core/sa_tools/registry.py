@@ -632,8 +632,14 @@ def execute(
         if isinstance(query, VectorCheckQuery) and query.source:
             if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
                 raise Issue("check_vector_only")
-            if any(f.source_epsg is not None and f.source_epsg != query.source for f in files):
-                raise Issue("source_conflict")
+            for file in files:
+                if file.source_epsg is not None and file.source_epsg != query.source:
+                    raise DetailedIssue(
+                        "source_conflict",
+                        zh.LAYER_SOURCE_CONFLICT.format(
+                            name=file.name, actual=file.source_epsg, source=query.source
+                        ),
+                    )
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":
                 return inspect_raster(files, step)

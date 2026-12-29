@@ -288,7 +288,10 @@ def source_layers(layers: list[Layer], source: int) -> None:
     vector_base(source)
     for layer in layers:
         if not layer.assumed and layer.code != source:
-            raise Issue("source_conflict")
+            raise DetailedIssue(
+                "source_conflict",
+                zh.LAYER_SOURCE_CONFLICT.format(name=layer.name, actual=layer.code, source=source),
+            )
         layer.code = source
         layer.assumed = False
 

@@ -115,8 +115,6 @@ def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
     issues: list[str] = report["issues"]
     try:
         layer = parse(file)
-        if query and query.source:
-            source_layers([layer], query.source)
         bounds = [float(x) for x in sh.total_bounds(layer.items)]
         report.update(
             count=len(layer.items),
@@ -125,6 +123,9 @@ def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
             kinds=sorted({g.geom_type for g in layer.items}),
             bounds=bounds,
         )
+        if query and query.source:
+            source_layers([layer], query.source)
+            report.update(crs=layer.code, assumed=layer.assumed)
         if layer.site_example:
             report["siteExample"] = True
         if layer.parcel_example:
@@ -240,7 +241,7 @@ def inspect(q: VectorCheckQuery, files: list[File], step: Callable[[int], None])
         notes.extend(
             zh.ERRORS[c]
             for c in layer["issues"]
-            if c not in ("crs", "web_extent") or "detail" not in layer
+            if c not in ("crs", "web_extent", "source_conflict") or "detail" not in layer
         )
     result: Json = {"issues": issues, "layers": layers}
     if q.source and not issues and any(f.name.lower().endswith(".gpkg") for f in files):

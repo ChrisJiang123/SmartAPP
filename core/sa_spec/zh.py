@@ -142,6 +142,9 @@ PROJECTED = "已将 {count} 个点转成 CGCS2000 三度带，中央经线 {meri
 WEB_SOURCE_AREA = "{name} 的东坐标超出 EPSG:{code} 的源投影适用区域。请核对原始坐标、单位和投影编号。"
 WEB_CALCULATION_AREA = "{name} 的东坐标超出 EPSG:{code} 的计算投影适用区域。请核对图层位置和坐标单位。"
 LAYER_AREA = "{name} 的范围与原数据坐标系 EPSG:{code} 的适用范围不符。请核对原始编号、带号和坐标顺序。"
+LAYER_SOURCE_CONFLICT = (
+    "{name} 的坐标系记录为 EPSG:{actual}，与指定的源 EPSG:{source} 不一致。请核对文件和原始编号。"
+)
 LAYER_TARGET_AREA = "{name} 从 EPSG:{code} 转换后的范围与计算投影 EPSG:{target} 的适用范围不符。请核对计算投影的带号和图层位置。"
 LAYER_ZONE = "{name} 声明为 EPSG:{code}，东坐标应以带号 {zone} 开头。请核对数据来源，未改动原件。"
 LAYER_NO_ZONE = "{name} 声明为 EPSG:{code}，东坐标应省略带号。请核对数据来源，未改动原件。"
