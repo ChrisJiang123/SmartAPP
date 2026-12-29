@@ -66,7 +66,7 @@ type PairExample = {id:string; line:number; role:'control'|'check'; source:PairC
 export type Entry = {user:string; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   bufferRequest?:{source?:number;epsg?:number;radius?:number}
   pairPending?:{needPairValues?:boolean;band?:number}; zonalPending?:object; checkedBand?:number
-  steps?:string[]; inspection?:{format?:string;fields?:string[];examples?:PairExample[]}[]; notices?:string[]; version?:number}
+  steps?:string[]; inspection?:{name?:string;crs?:number;bounds?:number[];calculationCrs?:number;calculationBounds?:number[];format?:string;fields?:string[];examples?:PairExample[]}[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; warning?:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]; total:number}|null}

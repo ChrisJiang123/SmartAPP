@@ -7,6 +7,7 @@ import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
+import VectorExtents from './VectorExtents.vue'
 import WindowTable from './WindowTable.vue'
 import QuantityText from './QuantityText.vue'
 import SurveyResults from './SurveyResults.vue'
@@ -626,6 +627,9 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
               <ol><li v-for="line in entry.steps" :key="line">{{line}}</li></ol>
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
               <template v-for="(layer,index) in entry.inspection" :key="index">
+                <VectorExtents v-if="layer.name && layer.crs && layer.calculationCrs && layer.bounds?.length===4 && layer.calculationBounds?.length===4"
+                  :name="layer.name" :source="layer.crs" :target="layer.calculationCrs"
+                  :original="layer.bounds" :projected="layer.calculationBounds"/>
                 <section v-if="layer.format==='survey' && layer.examples?.length" class="pairExamples" :aria-label="t.pairExamples">
                   <p v-if="layer.fields"><b>{{t.pairFields}}</b>　{{layer.fields.join(' · ')}}</p>
                   <p>{{t.pairAxes}}</p>

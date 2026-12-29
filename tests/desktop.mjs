@@ -2877,6 +2877,32 @@ try{
     await page.locator('.preview').waitFor()
     checks.push({layerFocus:true,activeLegend:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const surveyPoint={type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[114,30]}}
+    await drag([{name:'站址.geojson',content:JSON.stringify({type:'FeatureCollection',features:[surveyPoint]})}])
+    await say('检查数据，源 EPSG:4490，计算投影 EPSG:4547')
+    await page.locator('.response > p').filter({hasText:'计算投影 EPSG:4547'}).waitFor()
+    const inspection=page.locator('details.step')
+    await inspection.locator('summary').click()
+    const ranges=inspection.locator('.vectorExtents')
+    assert.equal(await ranges.count(),1)
+    assert.match(await ranges.innerText(),/站址.geojson/)
+    const grids=ranges.locator('dl')
+    assert.equal(await grids.count(),2)
+    assert.match(await grids.first().innerText(),/EPSG:4490.*经度.*114.*纬度.*30/s)
+    assert.match(await grids.last().innerText(),/EPSG:4547.*东坐标.*500000.*北坐标/s)
+    assert.equal(await page.locator('.preview').count(),0)
+    await shot('vector-extents')
+    await page.setViewportSize({width:720,height:640})
+    assert(await ranges.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await page.setViewportSize({width:1366,height:768})
+    await say('检查数据，源 EPSG:4490，计算投影 EPSG:4548')
+    await page.locator('.response > p').filter({hasText:'计算投影 EPSG:4548'}).waitFor()
+    assert.equal(await page.locator('.vectorExtents').count(),1)
+    checks.push({checkedVectorExtents:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
