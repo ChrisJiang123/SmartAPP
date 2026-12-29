@@ -14,6 +14,9 @@ SCENE = (
     r"(?:前后两期|两期|双时相)(?:同网格|单波段|多波段)?(?:遥感)?"
     r"(?:影像|栅格|geotiff|片子)?(?:的)?"
 )
+PLAIN_COMPARISON = re.compile(
+    r"^(?:请|帮我)?(?:看看|找出|看一下)?(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图)哪里变了(?=,|$)"
+)
 ANALYSIS = (
     rf"(?:请)?(?:对|比较|比一比|对比|计算)?{SCENE}"
     r"(?:(?:做)?(?:绝对差)?(?:变化检测|变化分析|变化|差值|差异(?:有多少)?))?"
@@ -73,11 +76,7 @@ def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
 def initial_scope(parts: list[str]) -> Json | None:
     # Accept a comparison without numbers only if the entire scope is understood.
     head, *tail = parts
-    if not (
-        re.fullmatch(ANALYSIS, head) and re.search("比较|对比|比一比|变化|差值|差异", head)
-    ) and not re.fullmatch(
-        r"(?:请|帮我)?(?:看看|找出|看一下)?(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图)哪里变了", head
-    ):
+    if not (re.fullmatch(ANALYSIS, head) and re.search("比较|对比|比一比|变化|差值|差异", head)):
         return None
     query: Json = {"needPairValues": True}
     if "单波段" in head:
@@ -183,6 +182,8 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         and not re.search("两期|双时相|双期", text)
     ):
         raise DetailedIssue("params", zh.PAIR_LIMIT)
+    # Only normalize a complete opening clause. Keep the original words for source quotes.
+    text = PLAIN_COMPARISON.sub("比较两期影像", text, count=1)
     if partial := partial_request(text, previous):
         return partial
     if "阈值" not in text:
