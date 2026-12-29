@@ -543,16 +543,21 @@ class Service:
                     out, plan.query, origins, current, [*state["entries"], entry]
                 )
                 out.update(notices=report.notices, losses=report.losses, demo=bool(out.get("demo")))
-                entry.update(
-                    answer=report.notices[0]
-                    + zh.CHANGE_SUMMARY.format(
-                        area_text=area_text(out["stats"]["area"]), **out["stats"]
-                    ),
-                    steps=job.steps,
-                    notices=report.notices[1:] + report.losses,
-                )
+                whole = area_text(out["stats"]["area"])
+                answer = zh.CHANGE_SUMMARY.format(area_text=whole, **out["stats"])
+                change_details = report.notices + report.losses
                 if "zonal" in out:
-                    entry["answer"] += zh.ZONAL_SUMMARY.format(**out["zonal"])
+                    zones = out["zonal"]
+                    inside = zones["inside"]
+                    # Whole-grid changes cannot stand in for missing observations in a parcel.
+                    answer = (
+                        zh.ZONAL_NO_VALID
+                        if inside["area"] is None
+                        else zh.ZONAL_CHANGE.format(area_text=area_text(inside["area"]), **inside)
+                    )
+                    answer += zh.ZONAL_ALL.format(area_text=whole, **zones)
+                    change_details.append(zh.ZONAL_SUMMARY.format(**zones))
+                entry.update(answer=answer, steps=job.steps, notices=change_details)
                 if out.get("sampleScenes"):
                     warning = (
                         zh.ZONAL_EXAMPLE_SHORT if out.get("parcelExample") else zh.SCENE_EXAMPLE_SHORT

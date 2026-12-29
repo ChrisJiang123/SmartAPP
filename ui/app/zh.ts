@@ -72,6 +72,9 @@ export const t={
   gridCovered:'面积覆盖率',validRatio:'有效像元占比',changeRatio:'有效像元变化率',
   gridRate:(rate?:number,extent?:string)=>rate==null?'—':extent==='partial'&&rate===100?'>99.999999%':extent==='partial'&&rate===0?'<0.000001%':rate+'%',
   zoneBalance:(total:number,inside:number,outside:number)=>'全图 '+total+' 个像元，地块内 '+inside+' 个，地块外 '+outside+' 个',
+  zoneCount:(inside:number,valid:number|undefined,whole:number)=>
+    valid===0?'地块内缺少有效观测':valid==null?'全图 '+whole.toLocaleString()+' 个变化像元':'地块内 '+inside.toLocaleString()+' 个变化像元',
+  fullRaster:(label:string)=>'全图'+label,
   zonalTitle:'按地块统计',zonalClass:'观测状态',changePixels:'变化像元',
   statuses:{observed:'有观测',no_valid:'无有效像元',shared_only:'仅共边',no_center:'无像元中心',outside_grid:'影像外'} as Record<string,string>,
   changeFields:{area:'变化面积（平方米）',valid:'共同有效',stable:'未变',increase:'增加',decrease:'减少',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期均无效'},

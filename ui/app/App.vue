@@ -608,7 +608,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='change'?t.changed(current.count):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='change'?current.zonal?t.zoneCount(current.zonal.changed,current.zonal.inside?.valid,current.count):t.changed(current.count):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
@@ -651,7 +651,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                       </tr></tbody>
                     </table>
                     <table><tbody>
-                      <tr v-for="field in rasterMetrics" :key="field"><td>{{rasterLabels[field]}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
+                      <tr v-for="field in rasterMetrics" :key="field"><td>{{current.analysis==='change' && current.zonal?t.fullRaster(rasterLabels[field]):rasterLabels[field]}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
                       <template v-if="current.analysis==='change' && current.rates">
                         <tr class="changeRate"><td>{{t.effectiveChange}}</td><td>{{t.wholeRate(current.stats.changed,current.stats.valid,current.rates.changedPercent)}}</td></tr>
                         <tr class="coverageRate"><td>{{t.effectiveCoverage}}</td><td>{{t.wholeRate(current.stats.valid,current.width*current.height,current.rates.validPercent)}}</td></tr>

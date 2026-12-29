@@ -1213,6 +1213,11 @@ try{
     return {start:el.getBoundingClientRect().left-frame.left,end:frame.right-el.getBoundingClientRect().right}
   })
   assert.ok(metricPosition.start>=-1 && metricPosition.end>=-1)
+  assert.match(await page.locator('.card small').last().innerText(),/地块内 .*个变化像元/)
+  assert.match(await page.locator('.zonal+table').innerText(),/全图变化面积/)
+  const scopeMessage=await page.locator('.response > p').last().innerText()
+  assert.match(scopeMessage,/^地块内变化面积为.+全图变化面积为/s)
+  assert(scopeMessage.split('。').length<=4)
   await shot('zonal-area')
   await scroller.evaluate(el=>{el.scrollLeft=0})
   const areaSum=await page.locator('table.zonal tbody tr td:last-child').allTextContents()

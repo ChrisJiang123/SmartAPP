@@ -262,7 +262,13 @@ def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
 CHANGE_AREA_LABEL = "变化面积"
 CHANGE_RATE_LABEL = "有效区变化率"
 CHANGE_COVER_LABEL = "有效覆盖率"
-CHANGE_SUMMARY = "变化面积 {area_text} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
+CHANGE_SUMMARY = (
+    "全图变化面积为 {area_text} 平方米。"
+    "增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个，排除 {invalid} 个无效像元。"
+)
+ZONAL_CHANGE = "地块内变化面积为 {area_text} 平方米，增加 {increase} 个像元，减少 {decrease} 个。"
+ZONAL_NO_VALID = "地块内没有两期都有效的像元，无法计算地块内变化面积。"
+ZONAL_ALL = "全图变化面积为 {area_text} 平方米，{unobserved} 个地块缺少有效观测。"
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
 RASTER_PERIOD = ("前期影像", "后期影像")
