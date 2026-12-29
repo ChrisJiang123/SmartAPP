@@ -136,7 +136,10 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
                 raise Issue("integrity")
         layer = base64.b64decode(positive.result["geopackage"], validate=True)
     step(2)
-    binary = buffer_package(record["rows"], layer, missing)
+    example = record.get("siteExample") is True
+    if example and (not replay.result.get("siteExample") or record.get("demo") is not True):
+        raise Issue("integrity")
+    binary = buffer_package(record["rows"], layer, missing, site_example=example)
     return Reply(
         notices=[zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else [],
         outcome="unchanged",

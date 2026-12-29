@@ -88,7 +88,9 @@ def survey_package(result: Json) -> bytes:
     return bundle(files)
 
 
-def buffer_package(rows: list[Json], coverage: bytes, missing: bytes | None) -> bytes:
+def buffer_package(
+    rows: list[Json], coverage: bytes, missing: bytes | None, *, site_example: bool = False
+) -> bytes:
     # Four decimals for areas and three for percent, as in archive B vector.
     metrics = checked_table(
         ["parcel_id", "area_m2", "covered_m2", "percent", "uncovered_m2"],
@@ -106,6 +108,8 @@ def buffer_package(rows: list[Json], coverage: bytes, missing: bytes | None) -> 
     files = {"coverage.gpkg": coverage, "parcels.csv": metrics}
     if missing is not None:
         files["uncovered.gpkg"] = missing
+    if site_example:
+        files["sample.txt"] = zh.SITE_EXAMPLE.encode("utf-8-sig")
     return bundle(files)
 
 

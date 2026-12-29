@@ -24,7 +24,7 @@ from sa_spec.models import (
 )
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
-from sa_data import parcel_ids
+from sa_data import parcel_ids, sample
 from sa_data.buffer_geometry import buffer_zone, partition
 from sa_data.formats import (
     IdentifierTypeError,
@@ -282,6 +282,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     step(0)
     layers = [parse(f) for f in files]
     parcels, sites = roles(layers)
+    site_example = sample.example_sites(sites.keys, sites.items)
     specified = q if isinstance(q, BufferQuery) else None
     if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
         raise Issue("sites_format")
@@ -389,6 +390,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         notices.append(zh.SIDE_NOTE)
     result: Json = {
         "analysis": "buffer" if split else "near",
+        **({"siteExample": True, "demo": True} if site_example else {}),
         "query": q.model_dump(exclude_none=True),
         "count": sum(1 for obj in objects if obj["hit"]),
         "area": area,
@@ -445,4 +447,6 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
                 result["outside"],
                 specified.area_unit if specified else None,
             )
+    if site_example:
+        notices.append(zh.SITE_EXAMPLE)
     return Reply(outcome="changed", result=result, notices=notices)

@@ -351,6 +351,7 @@ class ProjectRef:
                     **({"customWkt": result["customWkt"]} if "customWkt" in result else {}),
                     "sourceCrs": result.get("sourceCrs"),
                     "demo": result.get("demo", False),
+                    **({"siteExample": True} if result.get("siteExample") else {}),
                 }
             )
             n = row["parent"]

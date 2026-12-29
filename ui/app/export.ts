@@ -52,7 +52,7 @@ export async function download(data:MapData,key:string,uncovered=false){
      ...data.rows.map(r=>[r.id,r.east,r.north,'EPSG:'+data.sourceCrs,data.crs===null?t.localLabel(data.query):'EPSG:'+data.crs,String(data.roundtripMm),t.note,...(data.customWkt?[data.customWkt]:[])])]:
     [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.version(data.version),t.zone,split?t.bufferScope:t.scope],
     ...data.rows.map(r=>[r.id,String(r.distance),String(r.area),...(split?[String(r.covered),String(r.remaining)]:[]),
-      data.demo?t.demo:t.note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]
+      data.siteExample?t.siteExample:data.demo?t.demo:t.note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]
   const csv=table.map(row=>row.map(cell).join(',')).join('\r\n')
   save(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),(data.analysis==='projection'?t.pointCsv:t.csv)+'-v'+data.version+'.csv')
 }

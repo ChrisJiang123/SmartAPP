@@ -1,9 +1,22 @@
 """Synthetic fields centred on the 114° meridian. No external basemap."""
 
+import hashlib
 import json
 from math import cos, sin
+from typing import Any
 
 from sa_spec.models import File
+
+# Archive B vector.SAMPLE_SITES, sorted by text ID and normalised before projection.
+SITE_DIGEST = "483313009976c7b6a21644b4d4fae4e4fe71a2d17a07252b7781764fb53c8bd5"
+
+
+def example_sites(keys: list[str], items: list[Any]) -> bool:
+    if len(keys) != 2 or len(items) != 2 or any(p.geom_type != "Point" for p in items):
+        return False
+    positions = sorted((key, float(p.x), float(p.y)) for key, p in zip(keys, items, strict=True))
+    raw = json.dumps(positions, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest() == SITE_DIGEST
 
 
 def example() -> list[File]:

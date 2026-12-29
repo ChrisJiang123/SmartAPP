@@ -1112,7 +1112,11 @@ class Service:
                         notices.append(zh.BUFFER_PRESET)
                     elif plan.defaulted:
                         notices.insert(0, zh.DEFAULT_DISTANCE)
-                    out.update(notices=notices, losses=response.losses, demo=demo)
+                    out.update(
+                        notices=notices,
+                        losses=response.losses,
+                        demo=demo or bool(out.get("siteExample")),
+                    )
                     mu = (
                         f"{out['mu']:,.2f}" if out["mu"] >= 0.01 or not out["mu"] else f"{out['mu']:.6g}"
                     )
@@ -1184,6 +1188,8 @@ class Service:
                         answer = zh.SAME_DISPLAY_UNIT.format(unit=out["displayUnit"]) + answer
                     if preset:
                         answer = zh.PRESET_PREFIX + answer
+                    if out.get("siteExample"):
+                        answer = zh.SITE_EXAMPLE_SHORT + answer
                     entry["answer"] = answer
                 step(3)
                 entry.update(steps=job.steps, notices=out["notices"])

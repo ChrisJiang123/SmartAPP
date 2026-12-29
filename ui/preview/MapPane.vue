@@ -240,7 +240,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
       <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
-      <small>{{data.demo?t.demo:t.explore}} · {{t.note}}</small>
+      <small>{{data.siteExample?t.siteExample:data.demo?t.demo:t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
     <div v-if="before" class="compare">

@@ -51,7 +51,7 @@ function parameters(node:HistoryNode) {
         </div>
       </details>
       <details v-if="rows[i-1]?.dataset!==row.dataset" @toggle="$emit('resize')">
-        <summary data-control="step_toggle">{{row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
+        <summary data-control="step_toggle">{{row.siteExample?t.siteExample:row.demo?t.demo:t.sources}} · {{row.sources.length}}</summary>
         <div v-for="file in row.sources" :key="file.name" class="file">
           <strong>{{file.name}}</strong> · {{file.bytes.toLocaleString()}} {{t.bytes}}
           <template v-if="file.shapeReading">
