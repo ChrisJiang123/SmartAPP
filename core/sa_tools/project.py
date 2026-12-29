@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from sa_data.csv_points import convert
 from sa_data.encoded import binary
+from sa_data.result_archive import canonical
 from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
@@ -81,6 +82,54 @@ def fingerprint(files: list[File]) -> list[Json]:
     return sources
 
 
+class ChatReadError(Issue):
+    """A saved transcript or result cannot be read unambiguously."""
+
+
+def saved_object(raw: str) -> object:
+    try:
+        return json.loads(raw, object_pairs_hook=unique_object)
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise ChatReadError("integrity") from exc
+
+
+def saved_turns(raw: str) -> list[Json]:
+    turns = saved_object(raw)
+    if not isinstance(turns, list) or any(not isinstance(turn, dict) for turn in turns):
+        raise ChatReadError("integrity")
+    return turns
+
+
+def saved_result(raw: str) -> Json:
+    result = saved_object(raw)
+    if not isinstance(result, dict):
+        raise ChatReadError("integrity")
+    return result
+
+
+def stored_files(raw: str) -> list[File]:
+    # SQLite and ordinary JSON decoders can disagree about repeated keys.
+    # Validate each record including nested ZIP references before using it.
+    try:
+        values = json.loads(raw, object_pairs_hook=unique_object)
+        if not isinstance(values, list) or not values:
+            raise Issue("integrity")
+        return [File.model_validate(value) for value in values]
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise Issue("integrity") from exc
+
+
+def match_sources(files: list[File], raw: str) -> list[Json]:
+    try:
+        saved = json.loads(raw, object_pairs_hook=unique_object)
+        sources = fingerprint(files)
+        if canonical(sources) != canonical(saved):
+            raise Issue("integrity")
+        return sources
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise Issue("integrity") from exc
+
+
 def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     data = db.execute(
         """SELECT i.files,s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
@@ -89,11 +138,7 @@ def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     ).fetchone()
     if data is None:
         raise Issue("integrity")
-    inputs = [File.model_validate(f) for f in json.loads(data["files"])]
-    sources = fingerprint(inputs)
-    if not sources or sources != json.loads(data["sources"]):
-        raise Issue("integrity")
-    return sources
+    return match_sources(stored_files(data["files"]), data["sources"])
 
 
 def shape_sources(
@@ -300,7 +345,7 @@ class ProjectRef:
                 return (
                     n,
                     result,
-                    [File.model_validate(f) for f in json.loads(row["files"])],
+                    stored_files(row["files"]),
                 )
         except Issue:
             raise
@@ -427,7 +472,7 @@ class Project:
                 temp = Path(scratch) / "project.db"
                 try:
                     previous_project(legacy, temp)
-                    self._initialize(temp)
+                    self._initialize(temp, imported=True)
                 except (sqlite3.DatabaseError, TypeError, ValueError, KeyError) as exc:
                     raise Issue("integrity") from exc
                 temp.rename(self.path)
@@ -435,16 +480,31 @@ class Project:
             self._initialize(self.path)
 
     @staticmethod
-    def _initialize(path: Path) -> None:
+    def _initialize(path: Path, *, imported: bool = False) -> None:
         with closing(sqlite3.connect(path, timeout=10)) as db, db:
             db.row_factory = sqlite3.Row
+            # Before 0.0.3 these three tables made up the entire project. Later
+            # versions write every input and its reference in one transaction.
+            existing = {
+                row[0]
+                for row in db.execute(
+                    "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                )
+            }
             Project.schema(db)
-            Project._fill_sources(db)
+            if existing == {"chats", "inputs", "versions"}:
+                Project._fill_sources(db)
+            elif imported:
+                # Check the isolated copy before publishing it. On ordinary
+                # opens keep intact chats accessible and check each batch on use.
+                for row in db.execute("SELECT id FROM inputs"):
+                    checked_sources(db, row["id"])
 
     @staticmethod
     def schema(db: sqlite3.Connection) -> None:
         db.executescript("""
             PRAGMA journal_mode=WAL;
+            BEGIN;
             CREATE TABLE IF NOT EXISTS chats(
                 id TEXT PRIMARY KEY, label TEXT, touched INTEGER, head INTEGER DEFAULT 0,
                 pending TEXT, entries TEXT DEFAULT '[]');
@@ -464,7 +524,7 @@ class Project:
         for row in db.execute(
             "SELECT id,files FROM inputs WHERE id NOT IN (SELECT id FROM source_hashes)"
         ):
-            data = [File.model_validate(f) for f in json.loads(row["files"])]
+            data = stored_files(row["files"])
             db.execute(
                 "INSERT OR IGNORE INTO source_hashes VALUES(?,?)",
                 (row["id"], encode(fingerprint(data))),
@@ -490,7 +550,9 @@ class Project:
                 )
             ]
 
-    def read(self, key: str, num: int | None = None, *, review: bool = False) -> Json:
+    def read(
+        self, key: str, num: int | None = None, *, review: bool = False, strict_result: bool = False
+    ) -> Json:
         with closing(self.connect()) as db:
             # Keep both previews and their checks on the same snapshot. Ordinary
             # progress polling does not reread source and layer files each time.
@@ -508,7 +570,13 @@ class Project:
                     None
                     if v is None
                     else {
-                        **json.loads(v["result"]),
+                        # Local history operations can still move away from a
+                        # damaged revision. Never send ambiguous fields to a client.
+                        **(
+                            saved_result(v["result"])
+                            if strict_result or review
+                            else json.loads(v["result"])
+                        ),
                         "version": n,
                         "parent": v["parent"],
                         "dataset": v["dataset"],
@@ -522,6 +590,8 @@ class Project:
                 try:
                     parent = result(current["parent"])
                     warning = review and parent is None
+                except ChatReadError:
+                    warning = True
                 except Issue:
                     if not review:
                         raise
@@ -529,7 +599,7 @@ class Project:
             return {
                 "id": key,
                 **({"warning": zh.PREVIEW_COMPARE} if warning else {}),
-                "entries": json.loads(row["entries"]),
+                "entries": saved_turns(row["entries"]),
                 "pending": row["pending"],
                 "current": current,
                 "before": parent
@@ -546,10 +616,11 @@ class Project:
             row = db.execute("SELECT * FROM inputs WHERE id=?", (dataset,)).fetchone()
             if row is None:
                 raise Issue("integrity")
-            files = [File.model_validate(f) for f in json.loads(row["files"])]
+            files = stored_files(row["files"])
             expected = db.execute("SELECT sources FROM source_hashes WHERE id=?", (dataset,)).fetchone()
-            if not expected or fingerprint(files) != json.loads(expected["sources"]):
+            if not expected:
                 raise Issue("integrity")
+            match_sources(files, expected["sources"])
             return files, bool(row["demo"])
 
     def lineage(self, key: str, number: int) -> list[Json]:
@@ -619,7 +690,7 @@ class Project:
             row = db.execute("SELECT * FROM chats WHERE id=?", (key,)).fetchone()
             if row is None:
                 raise Issue("chat_changed")
-            entries = json.loads(row["entries"])
+            entries = saved_turns(row["entries"])
             head = row["head"]
             dataset = row["pending"]
             if expected != ChatPosition(len(entries), head, dataset):

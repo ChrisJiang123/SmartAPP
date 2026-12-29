@@ -2319,6 +2319,87 @@ try{
     assert.equal((await attached.first().innerText()).trim(),files[0].name)
     checks.push({dropsDuringNavigation:3,draftDuringNavigation:true})
   }
+  {
+    const box=page.locator('textarea')
+    await box.fill('保留前一条草稿')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    const note='复核文件来源'
+    const warning=page.getByRole('alert').filter({hasText:'核对项目备份'})
+    const back=page.locator('.navigation button').nth(1)
+    await box.fill(note)
+    await drag([files[1]])
+    const unchanged=async()=>{
+      assert.equal(await box.inputValue(),note)
+      const attached=page.locator('.attachments button')
+      assert.equal(await attached.count(),1)
+      assert.equal((await attached.first().innerText()).trim(),files[1].name)
+    }
+    const unavailable=async submit=>page.evaluate(submit=>{
+      const original=window.fetch
+      window.declined=false
+      window.fetch=async(path,opts)=>{
+        if(!String(path).startsWith('/api/chats/')||String(path).endsWith('/say')!==submit)
+          return original(path,opts)
+        window.fetch=original
+        window.declined=true
+        return Response.json({},{status:409})
+      }
+    },submit)
+    await unavailable(false)
+    await back.click()
+    await page.waitForFunction(()=>window.declined)
+    await warning.waitFor()
+    await unchanged()
+    await unavailable(true)
+    await box.press('Enter')
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='复核文件来源')
+    await page.waitForFunction(()=>window.declined)
+    await warning.waitFor()
+    await unchanged()
+    await back.click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='保留前一条草稿')
+    await page.locator('.navigation button').nth(2).click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='复核文件来源')
+    await unchanged()
+    checks.push({unreadableChat:true})
+  }
+  {
+    const compose=page.locator('textarea')
+    await compose.fill('新建地图比较')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    await say('用示例数据试试')
+    await ready(1)
+    await say('改成800米')
+    await ready(2)
+    const slider=page.locator('.compare input')
+    await slider.press('End')
+    assert.equal(await slider.inputValue(),'100')
+    const layers=page.locator('button[data-control=layers]')
+    const boxes=page.locator('.layers input')
+    await layers.click()
+    await boxes.first().uncheck()
+    await say('改成900米')
+    await ready(3)
+    await page.locator('.mapname').filter({hasText:'900 米'}).waitFor()
+    assert.equal(await slider.inputValue(),'50')
+    assert(!(await boxes.first().isChecked()))
+    await drag(files)
+    await say('离水源500米以内的地块有哪些')
+    await ready(4)
+    await page.locator('.mapname').filter({hasText:'第 4 版'}).waitFor()
+    assert.equal(await slider.count(),0)
+    assert.equal(await layers.getAttribute('aria-expanded'),'false')
+    await layers.click()
+    assert.equal(await boxes.count(),3)
+    for(const box of await boxes.all())assert(await box.isChecked())
+    await layers.click()
+    await say('改成800米')
+    await ready(5)
+    assert.equal(await slider.inputValue(),'50')
+    checks.push({newMapLayers:true,revisionSplit:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -30,7 +30,7 @@ from sa_spec.models import (
     is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
-from sa_tools.project import ChatPosition, Project, ProjectRef, record_identity
+from sa_tools.project import ChatPosition, ChatReadError, Project, ProjectRef, record_identity
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.gis_origins import gis_origins
@@ -187,10 +187,10 @@ class Service:
                 result["ticket"] = token
             return result
 
-    def state(self, key: str) -> Json:
+    def state(self, key: str, *, strict_result: bool = False) -> Json:
         with self.lock:
             job = self.jobs.get(key)
-            result = self.db.read(key)
+            result = self.db.read(key, strict_result=strict_result)
             if key in self.conflicts:
                 result["warning"] = zh.ERRORS["chat_changed"]
             result["busy"] = (
@@ -213,9 +213,10 @@ class Service:
         *,
         seen: int | None = None,
         after: str | None = None,
+        strict_result: bool = False,
     ) -> tuple[str, int] | None:
         with self.lock:
-            state = self.db.read(key)
+            state = self.db.read(key, strict_result=strict_result)
             # Only a receipt for this exact save can bridge one unseen turn.
             turns = len(state["entries"])
             if (
@@ -1465,6 +1466,9 @@ class Service:
             self.db.save(key, entry, expected=job.expected, **opts)
             if job.receipt and not job.stopped.is_set():
                 self._completed[key] = (job.expected.turns, job.receipt)
+        except ChatReadError:
+            # A retry cannot append safely to the same unreadable transcript.
+            self.conflicts.add(key)
         except Issue as exc:
             if str(exc) != "chat_changed":
                 # Persist a failed result only if the same turn still owns the context.
@@ -1475,6 +1479,9 @@ class Service:
                         expected=job.expected,
                         pending=bool(job.expected.pending),
                     )
+                    return
+                except ChatReadError:
+                    self.conflicts.add(key)
                     return
                 except Issue as error:
                     if str(error) != "chat_changed":

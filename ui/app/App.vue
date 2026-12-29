@@ -257,17 +257,25 @@ function schedulePoll(delay=130){
       const latest=await api<State>('chats/'+id)
       if(latest.id!==id)throw new Error()
       if(ticket===generation)accept(latest,{follow:atBottom()})
-    }catch{
+    }catch(e){
       if(ticket!==generation)return
+      if(unreadable(e)){
+        reconnecting.value=false
+        if(state.value)state.value={...state.value,busy:null}
+        error.value=t.chatIntegrity
+        return
+      }
       // Only repeat a read. Replaying say or stop could create a second change.
       reconnecting.value=true
       schedulePoll(Math.min(4000,delay*2))
     }
   },delay)
 }
-function failedAction(ticket:number){
+function unreadable(reason:unknown){return reason instanceof Error&&reason.message==='409'}
+function chatError(reason:unknown){return unreadable(reason)?t.chatIntegrity:t.fail}
+function failedAction(ticket:number,reason:unknown){
   if(ticket!==generation)return
-  error.value=t.fail
+  error.value=chatError(reason)
   schedulePoll()
 }
 function accept(value:State,{initial=false,follow=true}={}){
@@ -302,9 +310,9 @@ async function select(id?:string,index?:number){
     accept(s,{initial:true})
     for(const read of target.reads)queueUpload(s.id,read)
     if(target.interrupted)error.value=t.dropInterrupted
-  }catch{
-    failedAction(ticket)
-    if(ticket===generation&&(target.interrupted||target.reads.length))error.value=t.fail+t.dropInterrupted
+  }catch(e){
+    failedAction(ticket,e)
+    if(ticket===generation&&(target.interrupted||target.reads.length))error.value=chatError(e)+t.dropInterrupted
   }finally{
     if(opening.value===target)opening.value=undefined
   }
@@ -382,8 +390,8 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
         accept(result)
       }
       if(result.warning&&scope===session)recoverDraft(id,sentence,uploads,result.warning)
-    }catch{
-      if(scope===session)recoverDraft(id,sentence,uploads,t.fail)
+    }catch(e){
+      if(scope===session)recoverDraft(id,sentence,uploads,chatError(e))
       if(ticket===generation)schedulePoll()
     }finally{sending.value=''}
   })
@@ -393,7 +401,7 @@ async function stop(){
   try{
     const s=await api<State>('chats/'+state.value?.id+'/stop',{})
     if(ticket===generation)accept(s)
-  }catch{failedAction(ticket)}
+  }catch(e){failedAction(ticket,e)}
 }
 function keydown(e:KeyboardEvent){
   if(opening.value)return
@@ -726,7 +734,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       </div>
     </div>
   </section>
-  <MapPane v-if="preview" v-model:parcel-id="parcelId" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
+  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
   <div v-if="drag" class="drop">{{t.drop}}</div>
 </main>
 </template>

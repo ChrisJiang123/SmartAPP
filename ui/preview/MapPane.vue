@@ -208,7 +208,11 @@ function mount(){
   update()
 }
 onMounted(()=>{mount();dark.addEventListener('change',mount)})
-watch(()=>p.data,()=>mount(),{flush:'post'})
+watch(()=>p.data,(next,previous)=>{
+  // A previous comparison can be parked all the way across the new result.
+  if(next.version!==previous.version)split.value=50
+  mount()
+},{flush:'post'})
 watch(visible,()=>{parcelId.value=undefined;updateLayers()},{deep:true})
 watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='parcels')layer.changed()})
 onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})

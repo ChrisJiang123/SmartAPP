@@ -16,7 +16,7 @@ from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
 from sa_spec.settings import read_settings
 from sa_tools.open_project import open_existing, retention_file
-from sa_tools.project import Project, ProjectRef
+from sa_tools.project import ChatReadError, Project, ProjectRef
 from sa_tools.registry import execute
 from sa_tools.retention import Retention, RetentionChoice
 
@@ -117,6 +117,10 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(422) from exc
 
+    @app.exception_handler(ChatReadError)
+    async def cannot_read(_: Request, exc: ChatReadError) -> JSONResponse:
+        return JSONResponse({}, status_code=409)
+
     @app.exception_handler(KeyError)
     async def missing(_: Request, exc: KeyError) -> JSONResponse:
         return JSONResponse({}, status_code=404)
@@ -165,7 +169,7 @@ def create_app(
 
     @app.get("/api/chats/{key}")
     def read(key: str) -> Json:
-        return service.state(key)
+        return service.state(key, strict_result=True)
 
     @app.get("/api/chats/{key}/version/{num}")
     def version(key: str, num: int) -> Json:
@@ -247,8 +251,10 @@ def create_app(
     def say(key: str, turn: Turn) -> Json:
         if not turn.text.strip():
             raise HTTPException(422)
-        receipt = service.submit(key, turn.text.strip(), turn.files, seen=turn.seen, after=turn.after)
-        result = service.state(key)
+        receipt = service.submit(
+            key, turn.text.strip(), turn.files, seen=turn.seen, after=turn.after, strict_result=True
+        )
+        result = service.state(key, strict_result=True)
         if receipt is not None:
             result["receipt"], result["acceptedAt"] = receipt
         return result
@@ -256,7 +262,7 @@ def create_app(
     @app.post("/api/chats/{key}/stop")
     def stop(key: str) -> Json:
         service.stop(key)
-        return service.state(key)
+        return service.state(key, strict_result=True)
 
     if static:
         mimetypes.add_type("text/javascript", ".js")
