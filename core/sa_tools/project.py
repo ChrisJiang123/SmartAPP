@@ -22,6 +22,7 @@ from sa_spec.settings import unique_object
 from sa_tools.layer_links import (
     check_download,
     check_layer,
+    check_payload,
     layer_receipts,
     result_stamp,
     review_exports,
@@ -318,7 +319,27 @@ class ProjectRef:
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
             raise Issue("integrity") from exc
 
-    def _trace(self, db: sqlite3.Connection, number: int | None) -> list[Json]:
+    def check_restore(self, db: sqlite3.Connection, number: int, *, parent: int | None) -> None:
+        # Check the destination within the transaction that moves the head. A broken
+        # later version must not prevent returning to an intact earlier one.
+        try:
+            if type(number) is not int or number <= 0:
+                raise Issue("integrity")
+            target = self._trace(db, number, single=True)[0]
+            if parent is not None and target["parent"] != parent:
+                raise Issue("integrity")
+        except (
+            sqlite3.Error,
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            OverflowError,
+            RecursionError,
+        ) as exc:
+            raise Issue("integrity") from exc
+
+    def _trace(self, db: sqlite3.Connection, number: int | None, *, single: bool = False) -> list[Json]:
         chat = db.execute("SELECT head,entries FROM chats WHERE id=?", (self.chat,)).fetchone()
         if chat is None:
             raise Issue("version_missing")
@@ -373,6 +394,8 @@ class ProjectRef:
                     **({"sampleScenes": result["sampleScenes"]} if result.get("sampleScenes") else {}),
                 }
             )
+            if single:
+                break
             n = row["parent"]
         return chain[::-1]
 
@@ -467,8 +490,11 @@ class Project:
                 )
             ]
 
-    def read(self, key: str, num: int | None = None) -> Json:
+    def read(self, key: str, num: int | None = None, *, review: bool = False) -> Json:
         with closing(self.connect()) as db:
+            # Keep both previews and their checks on the same snapshot. Ordinary
+            # progress polling does not reread source and layer files each time.
+            db.execute("BEGIN")
             row = db.execute("SELECT * FROM chats WHERE id=?", (key,)).fetchone()
             if row is None:
                 raise KeyError(key)
@@ -476,21 +502,33 @@ class Project:
 
             def result(n: int) -> Json | None:
                 v = db.execute("SELECT * FROM versions WHERE chat=? AND num=?", (key, n)).fetchone()
+                if review and v is not None:
+                    ProjectRef(self.path, key).check_restore(db, n, parent=None)
                 return (
                     None
                     if v is None
                     else {
+                        **json.loads(v["result"]),
                         "version": n,
                         "parent": v["parent"],
                         "dataset": v["dataset"],
-                        **json.loads(v["result"]),
                     }
                 )
 
             current = result(head)
-            parent = result(current["parent"]) if current and current["parent"] else None
+            parent = None
+            warning = False
+            if current and current["parent"]:
+                try:
+                    parent = result(current["parent"])
+                    warning = review and parent is None
+                except Issue:
+                    if not review:
+                        raise
+                    warning = True
             return {
                 "id": key,
+                **({"warning": zh.PREVIEW_COMPARE} if warning else {}),
                 "entries": json.loads(row["entries"]),
                 "pending": row["pending"],
                 "current": current,
@@ -602,15 +640,26 @@ class Project:
                 ).fetchone()
                 if not target:
                     raise Issue("redo")
+                ProjectRef(self.path, key).check_restore(db, target["num"], parent=head)
                 head = target["num"]
                 entry["version"] = head
             if undo:
                 db.execute("INSERT INTO redo(chat,num) VALUES(?,?)", (key, head))
-                head = db.execute(
+                previous = db.execute(
                     "SELECT parent FROM versions WHERE chat=? AND num=?", (key, head)
-                ).fetchone()[0]
+                ).fetchone()
+                if (
+                    previous is None
+                    or type(previous["parent"]) is not int
+                    or not 0 <= previous["parent"] < head
+                ):
+                    raise Issue("integrity")
+                head = previous["parent"]
+                if head:
+                    ProjectRef(self.path, key).check_restore(db, head, parent=None)
                 entry["version"] = head
             if output:
+                check_payload(output)
                 if "geopackage" in output:
                     output = dict(output)
                     vector = base64.b64decode(output.pop("geopackage"), validate=True)

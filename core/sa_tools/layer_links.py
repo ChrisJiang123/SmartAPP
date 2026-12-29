@@ -123,7 +123,14 @@ def version_stamp(number: int, dataset: str, result: Json) -> str | None:
     )
 
 
+def check_payload(result: Json) -> None:
+    # These belong to the revision row even for older records without a receipt.
+    if result.keys() & {"version", "parent", "dataset"}:
+        raise Issue("integrity")
+
+
 def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result: Json) -> None:
+    check_payload(result)
     receipt = receipts.get(number)
     if receipt is None:
         return

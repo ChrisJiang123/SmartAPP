@@ -2017,6 +2017,91 @@ try{
     }finally{await page.evaluate(()=>window.restoreOrigin())}
     checks.push({exampleCsvRows:10})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const draft=page.locator('textarea')
+    const note='再单独检查这个附件'
+    await draft.fill(note)
+    await drag([files[0]])
+    await page.evaluate(()=>{
+      const send=window.fetch
+      window.sentFiles=[]
+      window.fetch=async(path,options)=>{
+        if(String(path).endsWith('/say'))window.sentFiles.push(JSON.parse(options.body).files.length)
+        return send(path,options)
+      }
+      window.restoreSend=()=>{window.fetch=send}
+    })
+    const retained=async()=>{
+      assert.equal(await draft.inputValue(),note)
+      const item=page.locator('.attachments button')
+      assert.equal(await item.count(),1)
+      assert.equal((await item.innerText()).trim(),files[0].name)
+    }
+    try{
+      await page.locator('.drawer [data-control=suggestion]').click()
+      await page.waitForFunction(()=>window.sentFiles.length===1)
+      assert.deepEqual(await page.evaluate(()=>window.sentFiles),[0])
+      await ready(1)
+      await retained()
+      await page.locator('.me').last().hover()
+      await page.locator('[data-control=edit_message]').click()
+      assert.equal(await draft.inputValue(),'用示例数据试试')
+      assert.equal(await page.locator('.attachments button').count(),0)
+      await draft.fill('')
+      await draft.press('Alt+ArrowUp')
+      await retained()
+      await page.locator('.attachments button').click()
+      await say('改成 500 米')
+      await ready(2)
+      await draft.fill(note)
+      await drag([files[0]])
+      await page.locator('[data-control=undo]').click()
+      await page.locator('.mapname').filter({hasText:'第 1 版'}).waitFor()
+      await retained()
+      assert.deepEqual(await page.evaluate(()=>window.sentFiles),[0,0,0])
+    }finally{await page.evaluate(()=>window.restoreSend())}
+    checks.push({separateDraft:true})
+  }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    const batch=Array.from({length:10},(_,i)=>({
+      name:'区域'+(i+1)+'-分期调查-地块范围与水系资料-'.repeat(5)+'.geojson',
+      content:files[i%2].content
+    }))
+    await drag(batch)
+    const input=page.locator('textarea')
+    const note=Array.from({length:10},(_,i)=>'只检查第 '+(i+1)+' 组地块').join('\n')
+    await input.fill(note)
+    const buttons=page.locator('.attachments button')
+    for(const [width,height] of [[1366,768],[980,580],[760,540]]){
+      await page.setViewportSize({width,height})
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+      const boxes=await page.evaluate(()=>['.preview','.log','.attachments','textarea','[data-control=send_stop]'].map(selector=>{
+        const {top,bottom,left,right,height}=document.querySelector(selector).getBoundingClientRect()
+        return {selector,top,bottom,left,right,height}
+      }))
+      for(const box of boxes){
+        assert(box.top>=0&&box.left>=0&&box.bottom<=height+1&&box.right<=width+1,JSON.stringify(box))
+        assert(box.height>0,JSON.stringify(box))
+      }
+      assert(boxes[1].height>=40,JSON.stringify(boxes))
+      assert(boxes[0].height>=150,JSON.stringify(boxes))
+    }
+    await buttons.last().scrollIntoViewIfNeeded()
+    assert.equal((await buttons.last().innerText()).trim(),batch[9].name)
+    await shot('compact-attachments')
+    await buttons.last().click()
+    assert.equal(await buttons.count(),9)
+    assert.equal(await input.inputValue(),note)
+    await page.setViewportSize({width:1366,height:768})
+    await page.locator('.drawer').waitFor()
+    checks.push({compactAttachments:10})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -151,8 +151,10 @@ const header=computed(()=>busy.value?.steps.at(-1))
 let timer:number, generation=0
 // Selecting a different version, closing the pane, or accepting a new result supersedes any pending preview.
 let previewTicket=0
-function close(){previewTicket++;parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
+const previewWarning=ref('')
+function close(){previewWarning.value='';previewTicket++;parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
 function display(value:State){
+  previewWarning.value=''
   previewTicket++
   parcelId.value=undefined
   preview.value=value.current
@@ -328,11 +330,16 @@ async function menu(){
 }
 let requests=Promise.resolve()
 let lastSent:{id:string;seen:number;acceptedAt:number;receipt:string}|undefined
-function say(sentence=text.value){
+function say(sentence=text.value,source:'composer'|'action'='composer'){
   if(!sentence.trim()||!state.value||reading.value)return
-  const id=state.value.id,uploads=files.value,seen=state.value.entries.length,scope=session
-  text.value=''
-  files.value=[]
+  // An action in the conversation uses that turn's data. An unrelated composer
+  // attachment must never be silently submitted or removed by that action.
+  const id=state.value.id,seen=state.value.entries.length,scope=session
+  const uploads=source==='composer'?files.value:[]
+  if(source==='composer'){
+    text.value=''
+    files.value=[]
+  }
   nextTick(()=>{resize();input.value?.focus()})
   // Serialize submissions while leaving the composer available for an immediate correction.
   requests=requests.then(async()=>{
@@ -412,7 +419,20 @@ async function open(v:number){
     if(ticket!==previewTicket||state.value?.id!==id)return
     if(item.id!==id||item.current?.version!==v)throw new Error()
     display(item)
-  }catch{if(ticket===previewTicket && state.value?.id===id)error.value=t.fail}
+    previewWarning.value=item.warning??''
+  }catch(e){
+    if(ticket===previewTicket&&state.value?.id===id)previewWarning.value=e instanceof Error&&e.message==='409'?t.previewIntegrity:t.fail
+  }
+}
+function editMessage(value:string){
+  const id=state.value?.id
+  if(!id||reading.value)return
+  if(files.value.length||text.value&&text.value!==value){
+    pendingDrafts.set(id,[{text:text.value,files:files.value,error:error.value},...(pendingDrafts.get(id)??[])])
+    files.value=[]
+    error.value=''
+  }
+  edit(value)
 }
 function edit(value:string){
   text.value=value
@@ -472,7 +492,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" :placeholder="t.search" :aria-label="t.search"
         role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
         :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @keydown="searchKeys"/></label>
-      <button data-control="suggestion" @click="say(t.suggestions[0])"><Icon name="spark"/>{{t.suggestions[0]}}</button>
+      <button data-control="suggestion" @click="say(t.suggestions[0],'action')"><Icon name="spark"/>{{t.suggestions[0]}}</button>
       <div class="sectionHeading">{{t.project}}</div>
       <button class="folder" data-control="chat_item" :aria-expanded="expanded" @click="expanded=!expanded">
         <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
@@ -496,7 +516,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       <div class="conversation">
         <article v-for="(entry,i) in entries" :key="state!.id+'-'+i">
           <div class="me">
-            <button v-if="entry===last" data-control="edit_message" class="icon edit" :aria-label="t.edit" @click="edit(entry.user)"><Icon name="edit"/></button>
+            <button v-if="entry===last" data-control="edit_message" class="icon edit" :aria-label="t.edit" @click="editMessage(entry.user)"><Icon name="edit"/></button>
             <div><small v-if="entry.files?.length">{{entry.files.join(' · ')}}</small>{{entry.user}}</div>
           </div>
           <section class="response">
@@ -528,7 +548,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
               <li v-for="problem in entry.problems" :key="problem">{{problem}}</li>
             </ul>
             <div v-if="entry.options && entry===last && !busy" class="options">
-              <button v-for="(option,i) in entry.options" data-control="option" :key="option" @click="say(entry.optionLabels?.[i]??option)">{{entry.optionLabels?.[i]??option}}</button>
+              <button v-for="(option,i) in entry.options" data-control="option" :key="option" @click="say(entry.optionLabels?.[i]??option,'action')">{{entry.optionLabels?.[i]??option}}</button>
             </div>
             <template v-if="entry.version">
               <div class="result" v-if="current && entry.version===current.version && entries.findLastIndex(e=>e.version===entry.version)===i">
@@ -541,7 +561,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>
                       <button v-if="current.analysis==='buffer'&&current.gpkgId" data-control="result_export" @click="saveResult(current,true)">{{current.coverageCount!=null?t.exportCoverage:t.exportUncovered}}</button>
-                      <button v-if="current.parent" data-control="undo" @click="say(t.undo)">{{t.undo}}</button>
+                      <button v-if="current.parent" data-control="undo" @click="say(t.undo,'action')">{{t.undo}}</button>
                     </div>
                   </div>
                 </div>
@@ -633,14 +653,14 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error || state?.warning || reconnecting || pendingCount" class="error" role="alert">
-        {{error || state?.warning || (reconnecting?t.reconnecting:'')}}
+      <div v-if="error || previewWarning || state?.warning || reconnecting || pendingCount" class="error" role="alert">
+        {{error || previewWarning || state?.warning || (reconnecting?t.reconnecting:'')}}
         <span v-if="pendingCount">{{t.otherDrafts(pendingCount)}}</span>
       </div>
       <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">
-          <button v-for="(file,i) in files" :key="i" data-control="attach" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/>{{file.name}}<Icon name="close"/></button>
+          <button v-for="(file,i) in files" :key="i" data-control="attach" :title="file.name" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/><span>{{file.name}}</span><Icon name="close"/></button>
           <small v-if="reading">{{t.loading}}</small>
         </div>
         <div v-if="files.length" class="overview" role="status" aria-live="polite">

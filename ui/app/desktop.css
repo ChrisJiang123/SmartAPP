@@ -35,6 +35,13 @@ h1{font-size:26px;letter-spacing:-.55px;font-weight:550;line-height:38px;margin-
 .composer:focus-within{border-color:color-mix(in srgb,var(--ink) 23%,var(--bg))}
 textarea{display:block;resize:none;width:100%;font-size:15px;min-height:42px;line-height:23px;padding:2px 5px 8px}
 textarea::placeholder{color:var(--mute)}
+.attachments{overflow-y:auto;max-height:72px;scrollbar-width:thin}
+.attachments button{max-width:min(100%,304px)}
+.attachments button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:680px){
+  .composer:has(.attachments) textarea{max-height:100px}
+  .composer .overview{max-height:3.1em}
+}
 .line{align-items:center;gap:10px;padding-top:6px}
 .line .icon{height:30px;width:30px}
 .line .plus svg{width:19px;height:19px}
@@ -108,6 +115,11 @@ textarea::placeholder{color:var(--mute)}
   .split .dock{padding:7px 0}
   .split textarea{min-height:30px;padding-bottom:2px}
   .split .context{display:none}
+  .split .chat:has(.attachments),main.split:not(.rail) .chat:has(.attachments){flex:0 0 clamp(276px,52%,420px)}
+  .split .attachments{max-height:33px;margin:0 4px 5px}
+  .split .composer:has(.attachments) textarea{max-height:clamp(50px,10vh,92px)}
+  .split .composer .overview{max-height:3.1em;margin-bottom:4px}
+  .split .error{margin:3px 0;max-height:3.2em;overflow:auto}
   .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:8px}
   .compare{bottom:10px}
 }

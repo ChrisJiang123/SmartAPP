@@ -169,7 +169,12 @@ def create_app(
 
     @app.get("/api/chats/{key}/version/{num}")
     def version(key: str, num: int) -> Json:
-        result = service.db.read(key, num)
+        if not 0 < num < 2**63:
+            raise HTTPException(404)
+        try:
+            result = service.db.read(key, num, review=True)
+        except Issue as exc:
+            raise HTTPException(409) from exc
         if result["current"] is None:
             raise HTTPException(404)
         return result
