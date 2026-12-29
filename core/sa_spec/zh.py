@@ -75,6 +75,9 @@ ID_CONFLICT = "{name} 第 {first} 个要素和第 {second} 个要素的编号相
 ID_POSITION = "第 {position} 个要素使用了顺序编号。"
 ZONAL_ID = "{name} 第 {position} 个要素缺少地块编号，请在原始图层中指定唯一编号。"
 ID_STRIPPED = "{name} 有 {count} 个编号去除了首尾空白，原文件未改动。"
+CHECK_SOURCE = "本次按源 EPSG:{source} 检查。"
+CHECK_CALCULATION = "本次按源 EPSG:{source} 和计算投影 EPSG:{epsg} 检查。"
+CHECK_VECTOR_ONLY = "带源投影声明的预检支持 GeoJSON 和 SHP。请核对附件类型。"
 INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常见的坐标、属性或边界问题。"
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
 LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
@@ -534,6 +537,8 @@ PARAMETER_LABELS: dict[str, str] = {
 }
 
 PARAMETER_ROLES = {
+    ("data.check", "epsg"): "矢量预检的计算投影 EPSG 编号，须同时声明源坐标系",
+    ("data.parcel_check", "epsg"): "地块预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("survey.helmert", "epsg"): "源点投影的 EPSG 编号",
     ("survey.fit", "epsg"): "源点和参考点共用的投影 EPSG 编号",
     ("rs.zonal", "source"): "地块源 EPSG 编号，可由同名投影文件或图层登记提供",
@@ -690,6 +695,7 @@ ERRORS = {
     "metric_required": "缓冲分析需要以米为单位的计算投影，请核对目标 EPSG 编号。",
     "grid_roles": "坐标系声明不完整或存在多个候选。请分别写明源 EPSG 编号和计算投影 EPSG 编号。",
     "transform_missing": "本机无法建立指定的坐标转换，请核对源坐标系和计算投影。",
+    "check_vector_only": CHECK_VECTOR_ONLY,
     "source_conflict": "输入图层的坐标系与指定的源 EPSG 不一致，请核对原始文件和编号。",
     "site_conflict": "缓冲对象与文件名不符，请核实选择的图层。",
     "crs": "没法可靠地对齐这两份数据。请核对坐标系、投影带和坐标顺序。",

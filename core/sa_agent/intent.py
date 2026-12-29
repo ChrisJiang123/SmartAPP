@@ -2,6 +2,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from sa_crs.plane import vector_base
 from sa_crs.roles import split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json
@@ -138,6 +139,37 @@ def summary_request(text: str) -> Intent | None:
     return None
 
 
+def vector_preflight(raw: str) -> Intent | None:
+    if "epsg" not in raw:
+        return None
+    parts = raw.split(",")
+    checks = [
+        p
+        for p in parts
+        if re.fullmatch(
+            r"(?:请|帮我)?(?:检查|核对|预检)(?:一下)?(?:这份|这批|这些)?(?:数据|图层|地块|地块边界)?", p
+        )
+    ]
+    if not checks:
+        return None
+    if len(checks) != 1:
+        raise Issue("scope")
+    parts.remove(checks[0])
+    fields: Json = {}
+    for part in parts:
+        result = split_vector(part)
+        if not result or result[0].strip() or len(result[1]) != 1:
+            raise Issue("grid_roles")
+        item = result[1][0]
+        if item.role not in ("source", "epsg") or item.role in fields:
+            raise Issue("grid_roles")
+        vector_base(item.code)
+        fields[item.role] = item.code
+    if "source" not in fields:
+        raise Issue("grid_roles")
+    return Intent("parcel_check" if "地块" in checks[0] else "check", fields)
+
+
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
@@ -153,6 +185,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
     check_number_spacing(clean, raw)
+    if preflight := vector_preflight(raw):
+        return preflight
     if re.fullmatch(
         r"(?:请|帮我)?(?:识别|检查|查看|核对|看看)(?:一下)?(?:这份|这张|这景)?(?:影像的?)?(?:波段|红光和近红外)(?:层号)?",
         raw,

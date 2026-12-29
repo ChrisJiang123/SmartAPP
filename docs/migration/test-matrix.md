@@ -35,7 +35,7 @@
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py、test_change_direction.py、test_change_band_export.py、test_change_answer.py | 有效像元分类、临界值、两个掩膜的窗口边缘、两期定标来源和导出标签 |
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py、test_change_example.py | 计算、定标、分类、示例影像与归档回读 |
-| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py、test_web_vector_extent.py、test_vector_mercator.py、test_mercator_inputs.py、test_extent_recheck.py | 东坐标边界、跨日界线、原图层和计算投影。对已保存的地块，打包前按当前规则复算。旧系统的缓存键及下载方式未沿用 |
+| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py、test_web_vector_extent.py、test_vector_mercator.py、test_mercator_inputs.py、test_extent_recheck.py、test_vector_preflight_roles.py | 单层和多层检查时分别声明源坐标系与计算投影，核实东坐标边界、跨日界线、原图层和计算投影。对已保存的地块，打包前按当前规则复算。旧系统的缓存键及下载方式未沿用 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
 | test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py、test_collection_roles.py | 数据结构、重复字段与编号往返 |
 | test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py、test_grid_origins.py | 投影、位置和东坐标边界检查 |

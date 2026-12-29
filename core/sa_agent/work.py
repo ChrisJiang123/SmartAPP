@@ -948,7 +948,9 @@ class Service:
                 if any(f.name.lower().endswith((".tif", ".tiff")) for f in inputs):
                     job.plan = Intent("raster_check", {})
                 report = command(
-                    "data.parcel_check" if plan.action == "parcel_check" else "data.check", {}, inputs
+                    "data.parcel_check" if plan.action == "parcel_check" else "data.check",
+                    plan.query,
+                    inputs,
                 )
                 issues = report.result["issues"]
                 layers = report.result["layers"]
@@ -962,11 +964,17 @@ class Service:
                     details = [l["detail"] for l in layers if "detail" in l]
                     if details:
                         entry["problems"] = details
-                    answer = zh.PROBLEMS.format(count=len(issues)) + zh.ERRORS[issues[0]]
+                    if plan.query.get("source") and details and len(issues) == 1:
+                        answer = zh.PROBLEMS.format(count=1) + details[0]
+                    else:
+                        answer = zh.PROBLEMS.format(count=len(issues)) + zh.ERRORS[issues[0]]
                 else:
                     answer = zh.INSPECTED.format(layers=len(layers), count=count)
                     if any(l.get("assumed") for l in layers):
                         answer += zh.ASSUMPTION
+                if plan.query.get("source") and not issues:
+                    template = zh.CHECK_CALCULATION if plan.query.get("epsg") else zh.CHECK_SOURCE
+                    answer += template.format(**plan.query)
                 entry.update(answer=answer, steps=job.steps, notices=report.notices, inspection=layers)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "ask_grid":

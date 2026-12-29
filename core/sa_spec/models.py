@@ -51,6 +51,17 @@ class BandQuery(Strict):
     nir_band: int | None = Field(default=None, gt=0)
 
 
+class VectorCheckQuery(Strict):
+    source: int | None = Field(default=None, gt=0, le=99999)
+    epsg: int | None = Field(default=None, gt=0, le=99999)
+
+    @model_validator(mode="after")
+    def explicit_source(self) -> "VectorCheckQuery":
+        if self.epsg is not None and self.source is None:
+            raise ValueError
+        return self
+
+
 class GpkgQuery(Strict):
     source: int | None = Field(default=None, gt=0, le=99999)
 

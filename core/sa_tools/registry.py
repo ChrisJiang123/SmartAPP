@@ -53,6 +53,7 @@ from sa_spec.models import (
     SurveyQuery,
     UnpackQuery,
     UtmQuery,
+    VectorCheckQuery,
     VersionQuery,
     WebQuery,
     ZonalQuery,
@@ -435,7 +436,7 @@ COMMANDS: dict[str, Command[Any]] = {
         zh.PARCEL_CHECK_NAME,
         zh.PARCEL_CHECK_DESCRIPTION,
         parcel_check,
-        Strict,
+        VectorCheckQuery,
         False,
         ("parcel",),
         (1,),
@@ -462,7 +463,7 @@ COMMANDS: dict[str, Command[Any]] = {
         "数据检查",
         "检查图层坐标、字段、几何、同名点分布或单景 TIFF 网格与像元。",
         inspect,
-        Strict,
+        VectorCheckQuery,
         False,
         ("vector", "raster"),
         (1, 2),
@@ -628,6 +629,11 @@ def execute(
             "survey.helmert",
         }:
             return item_spec.handler(query, files, step)
+        if isinstance(query, VectorCheckQuery) and query.source:
+            if any(f.name.lower().endswith((".csv", ".tif", ".tiff", ".gpkg")) for f in files):
+                raise Issue("check_vector_only")
+            if any(f.source_epsg is not None and f.source_epsg != query.source for f in files):
+                raise Issue("source_conflict")
         if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
             if command == "data.check":
                 return inspect_raster(files, step)

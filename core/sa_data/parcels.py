@@ -1,7 +1,7 @@
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import shapely as sh  # type: ignore[import-untyped]
@@ -235,6 +235,19 @@ def check_layer(code: int, items: list[Any]) -> None:
         check_locations(code, coordinates[:, 0].tolist(), coordinates[:, 1].tolist(), vector=True)
     else:
         check_extent(code, tuple(sh.total_bounds(items)))
+
+
+def check_vector_layer(layer: Layer, calculation: int | None) -> Json:
+    """Return projected bounds separately. Leave the source geometries in their own CRS."""
+    check_source(layer, calculation=calculation)
+    if calculation is None:
+        return {}
+    projected = replace(layer)
+    _project_checked([projected], calculation)
+    return {
+        "calculationCrs": calculation,
+        "calculationBounds": [float(n) for n in sh.total_bounds(projected.items)],
+    }
 
 
 def project(layers: list[Layer], requested: int | None = None) -> int:

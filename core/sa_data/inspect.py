@@ -7,14 +7,23 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
 from sa_crs.plane import vector_base
 from sa_spec import zh
-from sa_spec.models import BandQuery, CoordinateIssue, DetailedIssue, File, Issue, Json, Reply, Strict
+from sa_spec.models import (
+    BandQuery,
+    CoordinateIssue,
+    DetailedIssue,
+    File,
+    Issue,
+    Json,
+    Reply,
+    VectorCheckQuery,
+)
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
 from sa_data.bands import band_report, open_scene, overview_notices
 from sa_data.geopackage import overview
 from sa_data.ndvi import grid
 from sa_data.parcel_geometry import overlap
-from sa_data.parcels import check_source, parse
+from sa_data.parcels import check_vector_layer, parse, source_layers
 
 
 def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -98,13 +107,15 @@ def attribute_report(fields: list[Json | None]) -> Json:
     }
 
 
-def examine(file: File) -> Json:
+def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
     if file.name.lower().endswith(".gpkg"):
         return overview(file)
     report: Json = {"name": file.name, "issues": []}
     issues: list[str] = report["issues"]
     try:
         layer = parse(file)
+        if query and query.source:
+            source_layers([layer], query.source)
         bounds = [float(x) for x in sh.total_bounds(layer.items)]
         report.update(
             count=len(layer.items),
@@ -137,7 +148,7 @@ def examine(file: File) -> Json:
         ):
             issues.append("overlap")
             report["detail"] = report.get("detail", "") + message
-        check_source(layer)
+        report.update(check_vector_layer(layer, query.epsg if query else None))
     except CoordinateIssue as exc:
         issues.append(str(exc))
         if all(item.geom_type in ("Point", "MultiPoint") for item in layer.items):
@@ -155,7 +166,7 @@ def examine(file: File) -> Json:
     return report
 
 
-def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+def parcel_check(q: VectorCheckQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     if len(files) != 1 or not files[0].name.lower().endswith((".json", ".geojson", ".gpkg", ".shp")):
         raise Issue("parcel_input")
     step(0)
@@ -165,12 +176,15 @@ def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> R
     step(1)
     if detail := layer.conflict():
         raise DetailedIssue("duplicate", detail)
-    check_source(layer)
+    if q.source:
+        source_layers([layer], q.source)
+    projected = check_vector_layer(layer, q.epsg)
     if detail := overlap(layer.items, layer.name):
         raise DetailedIssue("overlap", detail)
     bounds = [float(v) for v in sh.total_bounds(layer.items)]
     count = len(layer.items)
     info = {
+        **projected,
         "name": layer.name,
         "count": count,
         "bounds": bounds,
@@ -194,11 +208,11 @@ def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> R
     )
 
 
-def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+def inspect(q: VectorCheckQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     if not files:
         raise Issue("missing")
     step(0)
-    layers = [examine(f) for f in files]
+    layers = [examine(f, q) for f in files]
     step(1)
     issues = list(dict.fromkeys(code for layer in layers for code in layer["issues"]))
     if len({vector_base(l["crs"]) for l in layers if "crs" in l}) > 1 and "crs" not in issues:
