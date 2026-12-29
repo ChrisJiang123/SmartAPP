@@ -8,6 +8,8 @@
 
 单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_buffer_contract.py、test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py、test_band_labels.py 和 test_projection_contract.py。工具从固定提交读取这十二个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
 
+运行 `python tools/replay_parameters.py --archive <仓库目录>` 可按固定摘要读取归档 B 中 test_distance.py、test_radius_declarations.py、test_area_units.py 和 test_pair_parameters.py 的部分参数组。只读取文字和预期数值，不导入归档代码。首次发起带附件的请求共 262 句。其中 44 句的操作和列入核对的数值相符，215 句拒绝，3 句追问。原测试要求不直接计算的句子单独统计拒绝和追问。三句追问包括两种距离并列以及两种范围下的第 33 波段，实际图层存在性须在附件预检时另查。该项没有重跑旧版的参数表单、回填、项目保存或交付断言。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
