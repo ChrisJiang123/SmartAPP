@@ -1890,6 +1890,46 @@ try{
     assert(Math.abs(await gap())<=1)
     checks.push({readingHistory:true,followOwnMessage:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    // Hold the first acknowledgement until all three edits have been composed.
+    // Deliver each original response only after its save has actually finished.
+    await page.evaluate(()=>{
+      const original=window.fetch
+      const held=new Promise(resolve=>{window.releaseFirst=resolve})
+      window.submitted=[]
+      window.fetch=async(input,options)=>{
+        const path=String(input)
+        if(!path.endsWith('/say'))return original(input,options)
+        window.submitted.push(JSON.parse(options.body).seen)
+        const reply=await original(input,options)
+        if(window.submitted.length===1)await held
+        const until=performance.now()+6000
+        while(performance.now()<until){
+          const state=await (await original(path.slice(0,-4))).json()
+          if(!state.busy)break
+          await new Promise(resolve=>requestAnimationFrame(resolve))
+        }
+        if(window.submitted.length===3)window.fetch=original
+        return reply
+      }
+    })
+    try{
+      await say('改成 500 米')
+      await say('只算东边那片')
+      await say('把标题改成东岸')
+    }finally{await page.evaluate(()=>window.releaseFirst())}
+    await ready(4)
+    assert.deepEqual(await page.evaluate(()=>window.submitted),[1,1,2])
+    assert.match(await page.locator('.mapname').innerText(),/东岸/)
+    assert.equal(await page.locator('.dock [role=alert]').count(),0)
+    assert.equal(await page.locator('textarea').inputValue(),'')
+    await shot('queued-edits')
+    checks.push({queuedEdits:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

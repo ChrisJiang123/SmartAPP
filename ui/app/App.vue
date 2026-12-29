@@ -306,7 +306,7 @@ async function menu(){
   try{await list()}catch{error.value=t.fail}
 }
 let requests=Promise.resolve()
-let lastSent:{id:string;seen:number;receipt:string}|undefined
+let lastSent:{id:string;seen:number;acceptedAt:number;receipt:string}|undefined
 function say(sentence=text.value){
   if(!sentence.trim()||!state.value||reading.value)return
   const id=state.value.id,uploads=files.value,seen=state.value.entries.length,scope=session
@@ -323,10 +323,16 @@ function say(sentence=text.value){
     const ticket=++generation
     sending.value=id
     try{
-      const after=lastSent?.id===id&&lastSent.seen===seen?lastSent.receipt:undefined
+      // Several corrections may have been typed against the same visible turn.
+      // Advance only through this editor's acknowledgements, never a later state snapshot.
+      const prior=lastSent?.id===id&&lastSent.seen<=seen&&seen<=lastSent.acceptedAt?lastSent:undefined
       lastSent=undefined
-      const result=await api<State&{receipt?:string}>('chats/'+id+'/say',{text:sentence.trim(),files:uploads,seen,after})
-      if(scope===session&&result.receipt&&!result.warning)lastSent={id,seen,receipt:result.receipt}
+      const result=await api<State&{receipt?:string;acceptedAt?:number}>('chats/'+id+'/say',{
+        text:sentence.trim(),files:uploads,seen:prior?.acceptedAt??seen,after:prior?.receipt,
+      })
+      if(scope===session&&result.receipt&&result.acceptedAt!==undefined&&!result.warning){
+        lastSent={id,seen,acceptedAt:result.acceptedAt,receipt:result.receipt}
+      }
       if(generation===ticket){
         error.value=''
         accept(result)

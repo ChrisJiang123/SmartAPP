@@ -245,7 +245,7 @@ def create_app(
         receipt = service.submit(key, turn.text.strip(), turn.files, seen=turn.seen, after=turn.after)
         result = service.state(key)
         if receipt is not None:
-            result["receipt"] = receipt
+            result["receipt"], result["acceptedAt"] = receipt
         return result
 
     @app.post("/api/chats/{key}/stop")

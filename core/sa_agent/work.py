@@ -213,7 +213,7 @@ class Service:
         *,
         seen: int | None = None,
         after: str | None = None,
-    ) -> str | None:
+    ) -> tuple[str, int] | None:
         with self.lock:
             state = self.db.read(key)
             # Only a receipt for this exact save can bridge one unseen turn.
@@ -243,7 +243,8 @@ class Service:
                 job.receipt = secrets.token_hex(16)
             self.jobs[key] = job
             threading.Thread(target=self._run, args=(key, job, state), daemon=True).start()
-            return job.receipt
+            # The next read could already include a save from another window.
+            return (job.receipt, turns) if job.receipt else None
 
     def _run(self, key: str, job: Job, state: Json) -> None:
         def step(i: int) -> None:
