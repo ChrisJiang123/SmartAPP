@@ -309,6 +309,10 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "height": h,
                 "stats": stats,
                 "count": stats["changed"],
+                "rates": {
+                    "changedPercent": round(stats["changed"] / stats["valid"] * 100, 2),
+                    "validPercent": round(stats["valid"] / (w * h) * 100, 2),
+                },
                 "preview": preview,
                 "validity": validity,
                 "archive": payload,

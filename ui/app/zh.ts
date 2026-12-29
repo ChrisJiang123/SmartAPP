@@ -59,6 +59,8 @@ export const t={
   layerName:'图层',idField:'编号字段',
   originSource:{user:'用户指定',inferred:'数据推断',default:'默认值',unknown:'未记录'},
   turnNumber:(n:number)=>'第 '+n+' 条消息',
+  effectiveChange:'有效区变化率',effectiveCoverage:'有效覆盖率',
+  wholeRate:(n:number,total:number,rate:number)=>n>0&&rate===0?'<0.01%':n<total&&rate===100?'>99.99%':rate+'%',
   gridCovered:'面积覆盖率',validRatio:'有效像元占比',changeRatio:'有效像元变化率',
   gridRate:(rate?:number,extent?:string)=>rate==null?'—':extent==='partial'&&rate===100?'>99.999999%':extent==='partial'&&rate===0?'<0.000001%':rate+'%',
   zoneBalance:(total:number,inside:number,outside:number)=>'全图 '+total+' 个像元，地块内 '+inside+' 个，地块外 '+outside+' 个',

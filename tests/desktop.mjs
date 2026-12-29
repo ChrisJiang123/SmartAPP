@@ -648,6 +648,11 @@ try{
   const changedArea=()=>page.locator('tbody tr').first().locator('td').last().innerText()
   const area1=Number(await changedArea())
   assert(area1>0)
+  const checkRates=async rate=>{
+    assert.equal(await page.locator('tr.changeRate td:last-child').innerText(),rate)
+    assert.equal(await page.locator('tr.coverageRate td:last-child').innerText(),'94.96%')
+  }
+  await checkRates('7.97%')
   await shot('change')
   await say('阈值改成 5')
   await ready(2)
@@ -656,6 +661,7 @@ try{
   if(!await page.locator('tbody tr').first().isVisible())await page.locator('.table summary').click()
   const area2=Number(await changedArea())
   assert(area2>area1)
+  await checkRates('26.05%')
   await shot('change-compare')
   assert.equal(await gridRows.count(),4)
   assert.match(await page.locator('.readback').innerText(),/2 份 GeoTIFF.*215040 个像元/)

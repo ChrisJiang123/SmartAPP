@@ -381,6 +381,10 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </table>
                     <table><tbody>
                       <tr v-for="field in rasterMetrics" :key="field"><td>{{rasterLabels[field]}}</td><td>{{Number(current.stats[field].toPrecision(9))}}</td></tr>
+                      <template v-if="current.analysis==='change' && current.rates">
+                        <tr class="changeRate"><td>{{t.effectiveChange}}</td><td>{{t.wholeRate(current.stats.changed,current.stats.valid,current.rates.changedPercent)}}</td></tr>
+                        <tr class="coverageRate"><td>{{t.effectiveCoverage}}</td><td>{{t.wholeRate(current.stats.valid,current.width*current.height,current.rates.validPercent)}}</td></tr>
+                      </template>
                     </tbody></table>
                     <table v-if="current.validity" class="validity">
                       <caption>{{t.gridTotal(current.validity.total,current.validity.nodata)}}<div v-if="current.readback" class="readback">{{t.checkedGrids(current.readback.grids,current.readback.pixels)}}</div></caption>

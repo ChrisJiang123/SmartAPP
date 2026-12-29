@@ -7,11 +7,11 @@ from sa_spec.models import Issue, Json
 ROLE = r"(?:红光|近红外)"
 INDEX = r"(?:[1-9][0-9]{0,4})"
 LEVEL = r"(?:波段|层)"
-BAND = rf"(?:{ROLE}(?:波段)?(?:为|是|用|:)?第?{INDEX}{LEVEL}?|第?{INDEX}{LEVEL}(?:为|是){ROLE})"
+BAND = rf"(?:{ROLE}(?:波段)?(?:为|是|用|:)?第?{INDEX}{LEVEL}?|第?{INDEX}{LEVEL}(?:为|是|的)?{ROLE})"
 PAIR = rf"{BAND}(?:和|及|与|、|,){BAND}"
 REQUEST = (
-    r"(?:麻烦你)?(?:请)?(?:帮我|我想)?(?:用这幅影像)?"
-    r"(?:计算|算一下|算算|算|生成|求|做|重新计算)?"
+    r"(?:麻烦你)?(?:请)?(?:帮我|我想)?(?:用这幅(?:卫星|遥感)?影像)?"
+    r"(?:计算一下|计算|算一下|算算|算|生成|求|做|重新计算)?"
     r"(?:(?:单景|这景|这张|这幅|一景)(?:(?:遥感|卫星)?影像的?)?)?"
     r"(?:ndvi|归一化植被指数|归一化差值植被指数|植被指数)"
 )
@@ -25,7 +25,9 @@ def vegetation(raw: str) -> tuple[str, Json] | None:
     match = re.fullmatch(rf"{REQUEST},(?P<after>{PAIR}|{BAND})", raw)
     if match:
         phrase = match["after"]
-    elif match := re.fullmatch(rf"用?(?P<before>{PAIR}),?{REQUEST}", raw):
+    elif match := re.fullmatch(
+        rf"(?:我想用|请用|用单景(?:遥感|卫星)?影像,|用)?(?P<before>{PAIR}),?{REQUEST}", raw
+    ):
         phrase = match["before"]
     elif re.fullmatch(rf"{PAIR}|{BAND}", raw):
         phrase = raw
