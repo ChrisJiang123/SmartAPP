@@ -6,6 +6,8 @@
 
 可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。该检查不执行归档代码。
 
+单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这四个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。其他文件仍按表中入口逐项核查。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |

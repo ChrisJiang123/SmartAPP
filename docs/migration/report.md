@@ -162,6 +162,7 @@
 | 预设半径的原话与来源 | 0.0.134 | test_delegation_evidence.py 对照归档 B 的 test_source_records.py，核对完整授权、后续选项、投影追问、重开与同值修改。保存前及项目审计时复查原话、轮次及预设，不为旧项目补造授权。桌面测试 delegated-radius 核对来源展示。 |
 | 切换对话时保留草稿和附件 | 0.0.134 | tests/desktop.mjs 在同一个项目中往返两段对话，检查未发送的文字、文件、返回的地图、延迟的发送失败和重发后的清空。截图 return-draft。 |
 | 用键盘查找和打开历史对话 | 0.0.134 | tests/desktop.mjs 创建两条带全角数字的查询，用半角数字筛选并在候选间移动，确认输入法选词不会跳转、回车打开对应地图、无匹配时按 Esc 返回原草稿。桌面截图 search-keyboard。 |
+| 直接复跑归档后端测试 | 0.0.135 首批 | tools/replay_migrated.py 对照归档 B 固定提交，保留 test_core_zones、test_crs_declarations、test_json_fields 和 test_band_labels 的全部断言。仅改模块导入，14 个测试及 70 个子用例通过。test_migrated_suites.py 检查文件不匹配、模块替换和失败状态。其余 74 份文件未由该工具执行。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

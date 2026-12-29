@@ -31,6 +31,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 <details>
 <summary>各版本功能和用法</summary>
 
+## 0.0.135 新增
+
+在开发环境中运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以用本机归档复跑分带边界、坐标系声明、JSON 字段与波段标签的原测试。四份文件先按固定版本校验，再在临时目录载入本仓库的实现。详见[测试对照清单](docs/migration/test-matrix.md)。
+
 ## 0.0.134 新增
 
 ### 预设半径的原话与来源
