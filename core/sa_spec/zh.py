@@ -217,17 +217,21 @@ PAIR_EXTENT = "{role}范围 ({}, {}) 至 ({}, {})。"
 PAIR_CODING = "同名点 CSV，编码 {encoding}。"
 PAIR_SOURCE = "源点"
 PAIR_REFERENCE = "参考点"
-SURVEY_ZONE = (
-    "点 {name} 的{role}东坐标与 EPSG:{code} 不符，应含第 {zone} 带带号。请核对坐标列和投影声明。"
-)
+SURVEY_ZONE = "{role}东坐标与 EPSG:{code} 不符，应含第 {zone} 带带号。请核对坐标列和投影声明。"
+SURVEY_POINT_KIND = {"control": "控制点", "check": "检查点"}
+SURVEY_EXTENT_LOCATION = "第 {line} 行{point}「{name}」，请核对 {columns}。"
 SURVEY_EXTENT_COUNT = "{role}有 {count} 个点需核对。"
 SURVEY_SOURCE_ROLE = "源坐标"
 SURVEY_REFERENCE_ROLE = "参考坐标"
-SURVEY_BAD_UNIT = "点 {name} 的{role}疑似经纬度，这里需要米制投影坐标。"
-SURVEY_SWAPPED = "点 {name} 的{role}东西和南北方向疑似颠倒，请按原始资料核对。"
-SURVEY_OUT_OF_BOUNDS = "点 {name} 的{role}不在投影适用范围内，请复核坐标系和投影带。"
+SURVEY_BAD_UNIT = "{role}疑似经纬度，这里需要米制投影坐标。"
+SURVEY_SWAPPED = "{role}东西和南北方向疑似颠倒，请按原始资料核对。"
+SURVEY_OUT_OF_BOUNDS = "{role}不在投影适用范围内，请复核坐标系和投影带。"
 SURVEY_HEIGHT = "{name} 的源点与参考点采用哪个共同高程基准？"
 SURVEY_DATUMS = {v: v for v in ("1985 国家高程基准", "椭球高", "同一项目独立高程")}
+SURVEY_UNVERIFIED = {
+    "epsg": "请先核实测量记录，填写 {name} 源点与参考点共同使用的米制投影 EPSG 编号。",
+    "datum": "请先核实测量记录，填写 {name} 源点与参考点共同使用的高程基准。",
+}
 SURVEY_EPSG = "请提供 {name} 源点与参考点共同使用的米制投影 EPSG 编号。"
 SURVEY_LOAD = "{name}，编码 {encoding}。源点和参考点采用 EPSG:{epsg}，高程为{datum}。"
 SURVEY_STEPS = ["读取点对", "核对坐标与点位分布", "拟合并独立检查", "保存检核结果"]
@@ -285,6 +289,20 @@ BUNDLE_STEPS = ["核对版本来源", "复算平面四参数", "核对检查点�
 SURVEY_REVIEWED = (
     "已逐点核对平面位置，控制点凸包内部 {inside} 个检查点，边界 {boundary} 个，外推 {outside} 个。"
 )
+
+
+def survey_distribution(inside: int, boundary: int, outside: list[str], distance: float) -> str:
+    total = inside + boundary + len(outside)
+    summary = (
+        f"按源点的平面坐标核对，控制点凸包内部 {inside} 个、边界 {boundary} 个、外部 {len(outside)} 个。"
+    )
+    if outside:
+        examples = "、".join(outside[:5])
+        label = "前 5 个外部点" if len(outside) > 5 else "外部点"
+        summary += f"{label}为 {examples}，最大外推距离 {distance:.6g} 米。"
+    return summary + f"全部 {total} 个独立检查点均计入误差统计。"
+
+
 SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大外推距离 {distance:.3f} 米。"
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 CSV_PUBLIC_FIELDS = frozenset(

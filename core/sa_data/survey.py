@@ -1,7 +1,8 @@
 """Planar and geocentric least-squares fits on common points, with independent check residuals."""
 
+import csv
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -24,7 +25,15 @@ from sa_spec.models import (
 )
 
 from sa_data import memory
-from sa_data.csv_points import CsvChoice, RowErrors, coordinate, decode_table, read_line, row_detail
+from sa_data.csv_points import (
+    MAX_LINE,
+    CsvChoice,
+    RowErrors,
+    coordinate,
+    decode_table,
+    read_line,
+    row_detail,
+)
 from sa_data.survey_review import review_positions, review_residuals
 
 FIELDS = ("id", "role", "e", "n", "h", "ref_e", "ref_n", "ref_h")
@@ -42,6 +51,30 @@ class PointPair:
     ref_east: float
     ref_north: float
     ref_height: float
+    line: int
+    source_columns: str
+    reference_columns: str
+
+
+def survey_record(first: str, lines: Iterator[tuple[int, str]]) -> list[str]:
+    # csv.reader may request several physical lines for one quoted record. Bound the
+    # entire record, retain its starting line and keep embedded line breaks invalid.
+    def limited() -> Iterator[str]:
+        remaining = MAX_LINE - len(first)
+        if remaining < 0:
+            raise Issue("length")
+        yield first
+        for _, part in lines:
+            remaining -= len(part)
+            if remaining < 0:
+                raise Issue("length")
+            yield part
+
+    try:
+        fields = next(csv.reader(limited(), strict=True))
+    except (csv.Error, StopIteration) as exc:
+        raise Issue("quote") from exc
+    return [s if "\n" in s or "\r" in s else s.strip() for s in fields]
 
 
 def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str]:
@@ -72,15 +105,24 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
         raise Issue("survey_header")
     order = [names.index(col) for col in columns]
     rows = []
-    labels = [header[j] for j in order]
+
+    def label(indices: list[int]) -> str:
+        fields = zh.PAIR_FIELDS.join(header[j] for j in indices)
+        positions = zh.PAIR_FIELDS.join(str(j + 1) for j in indices)
+        return zh.CSV_FIELD_POSITION.format(field=fields, columns=positions)
+
+    labels = [label([j]) for j in order]
+    source_label = label(order[2:4])
+    target_label = label(order[5:7])
     ids: dict[str, int] = {}
     source: dict[tuple[float, float], int] = {}
     target: dict[tuple[float, float], int] = {}
     errors: list[str] = []
     failures = 0
-    for i, line in enumerate(reader, 2):
+    lines = enumerate(reader, 2)
+    for i, line in lines:
         try:
-            fields = read_line(line)
+            fields = survey_record(line, lines)
             if len(fields) != len(columns):
                 raise DetailedIssue(
                     "survey_rows", zh.CSV_WIDTH.format(actual=len(fields), expected=len(columns))
@@ -94,19 +136,19 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
                 coordinate(value, field) for field, value in zip(labels[2:], raw, strict=True)
             )
             for first, fields_used in (
-                (ids.get(name), labels[:1]),
-                (source.get((e, n)), labels[2:4]),
-                (target.get((re, rn)), labels[5:7]),
+                (ids.get(name), labels[0]),
+                (source.get((e, n)), source_label),
+                (target.get((re, rn)), target_label),
             ):
                 if first is not None:
                     raise DetailedIssue(
                         "survey_rows",
-                        zh.CSV_DUPLICATE.format(first=first, fields=zh.PAIR_FIELDS.join(fields_used)),
+                        zh.CSV_DUPLICATE.format(first=first, fields=fields_used),
                     )
             ids[name] = i
             source[e, n] = i
             target[re, rn] = i
-            rows.append(PointPair(name, role, e, n, h, re, rn, rh))
+            rows.append(PointPair(name, role, e, n, h, re, rn, rh, i, source_label, target_label))
         except Issue as exc:
             failures += 1
             if len(errors) < 8:
@@ -266,16 +308,23 @@ def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
         problem = zh.SURVEY_ZONE
     elif abs(east[i]) <= 180 and abs(north[i]) <= 90:
         problem = zh.SURVEY_BAD_UNIT
-    else:
+    if zone is None or north[i] // 1_000_000 == zone:
         try:
             check_locations(code, [north[i]], [east[i]])
         except (Issue, ProjError):
             pass
         else:
             problem = zh.SURVEY_SWAPPED
-    prefix = zh.SURVEY_EXTENT_COUNT.format(role=role, count=len(bad)) if len(bad) > 1 else ""
+    prefix = zh.SURVEY_EXTENT_COUNT.format(role=role, count=len(bad))
+    row = rows[i]
+    location = zh.SURVEY_EXTENT_LOCATION.format(
+        line=row.line,
+        point=zh.SURVEY_POINT_KIND[row.role],
+        name=row.name,
+        columns=row.reference_columns if reference else row.source_columns,
+    )
     raise CoordinateIssue(
-        "survey_extent", prefix + problem.format(name=rows[i].name, role=role, code=code, zone=zone)
+        "survey_extent", prefix + location + problem.format(role=role, code=code, zone=zone)
     )
 
 

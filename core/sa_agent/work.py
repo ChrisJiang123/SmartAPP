@@ -40,7 +40,7 @@ from sa_agent.radius_request import labels as radius_labels
 from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_origins import survey_origins
-from sa_agent.survey_request import survey_request
+from sa_agent.survey_request import survey_request, uncertain_basis
 
 
 def area_text(area: float) -> str:
@@ -73,6 +73,8 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     if supplied is not None and kind in ("source_epsg", "height_datum"):
         follow = survey_request(raw)
         if follow is not None:
+            if uncertain_basis(raw)[1]:
+                raise Issue("survey_references")
             if len(inputs) != 1 or inputs[0].name != last["pickFile"]:
                 raise Issue("files")
             f = inputs[0]
@@ -278,6 +280,7 @@ class Service:
         last = state["entries"][-1] if state["entries"] else {}
         origins: Json = {}
         retrying = False
+        uncertain: set[str] = set()
         try:
             if any(f.name.lower().endswith(".zip") for f in job.files):
                 batch = execute("data.unpack", {}, job.files)
@@ -932,6 +935,20 @@ class Service:
                         )
                     entry["answer"] = zh.RENAMED.format(title=out["query"]["title"])
                 elif plan.action == "survey":
+                    if "variant" not in plan.query:
+                        for word in words:
+                            uncertain.update(uncertain_basis(word)[1])
+                        if uncertain.intersection(plan.query):
+                            raise Issue("survey_references")
+                        if uncertain and not retrying:
+                            # Invalidate only the disputed declarations in the new working copy.
+                            # Subsequent explicit answers are stored with the pending input.
+                            reset = {
+                                attr: None
+                                for key, attr in (("epsg", "source_epsg"), ("datum", "height_datum"))
+                                if key in uncertain
+                            }
+                            job.files = source = files = [f.model_copy(update=reset) for f in files]
                     origins = survey_origins(
                         plan.query,
                         files,
@@ -957,6 +974,11 @@ class Service:
                     stats = out["stats"]
                     if "spaceOutside" in stats:
                         entry["answer"] += zh.spatial_scope(stats["outside"], stats["spaceOutside"])
+                    elif any("凸包" in word for word in words):
+                        outside = [r["id"] for r in out["rows"] if r["position"] == "outside"]
+                        entry["answer"] = zh.survey_distribution(
+                            stats["inside"], stats["boundary"], outside, stats["maxOutside"]
+                        )
                     elif stats["outside"]:
                         entry["answer"] += zh.SURVEY_OUTSIDE.format(
                             count=stats["outside"], distance=stats["maxOutside"]
@@ -1132,6 +1154,10 @@ class Service:
                 retry=words,
                 pendingBuffer=bool(job.plan and job.plan.action == "buffer"),
             )
+            field = {"source_epsg": "epsg", "height_datum": "datum"}.get(entry["choiceKind"])
+            if field is not None and field in uncertain:
+                entry["answer"] = zh.SURVEY_UNVERIFIED[field].format(name=choice["name"])
+                entry["options"] = []
             opts.update(files=job.files, pending=True)
         except Cancelled:
             return
