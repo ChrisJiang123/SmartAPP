@@ -189,6 +189,12 @@ def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int],
     if hashlib.sha256(layer).hexdigest() != record["rasterId"]:
         raise Issue("integrity")
     step(2)
+    if "sampleScenes" in record:
+        if record["sampleScenes"] != replay.result.get("sampleScenes") or record.get("demo") is not True:
+            raise Issue("integrity")
+    else:
+        # Recreate earlier packages with their original file list.
+        replay.result.pop("sampleScenes", None)
     binary = ndvi_package(replay.result, layer)
     return Reply(
         outcome="unchanged",

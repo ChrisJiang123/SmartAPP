@@ -143,6 +143,8 @@ def ndvi_package(result: Json, geotiff: bytes) -> bytes:
         "unstable_denominator": stats["unstable"],
     }
     files = {"ndvi.tif": geotiff, "ndvi.csv": checked_table(list(row), [list(row.values())])}
+    if result.get("sampleScenes"):
+        files["sample.txt"] = zh.NDVI_EXAMPLE.encode("utf-8-sig")
     if labelled := result.get("labelledBands"):
         files["band_review.txt"] = zh.NDVI_REVIEWED.format(
             **labelled, red=q["red_band"], nir=q["nir_band"]

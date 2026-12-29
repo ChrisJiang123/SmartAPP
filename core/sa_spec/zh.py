@@ -39,6 +39,7 @@ PARCEL_CHECK_NAME = "地块检查"
 PARCEL_CHECK_DESCRIPTION = "读取选定图层，检查编号、边界、坐标和地块间重叠，不创建成果版本。"
 PARCEL_CHECKED = "已核对 {count} 个地块的边界和编号，未发现内部重叠。坐标系为 EPSG:{code}。"
 PARCEL_EXAMPLE = "地块的编号和边界与归档示例一致，本次结果仅供演示。"
+NDVI_EXAMPLE = "四个波段与归档植被指数示例一致，红光为第 3 层，近红外为第 4 层。本次结果仅供演示。"
 SCENE_EXAMPLE_SHORT = "含示例影像，仅供演示。"
 ZONAL_EXAMPLE_SHORT = "含示例影像和地块，仅供演示。"
 
@@ -496,6 +497,7 @@ DEFAULT_REASONS: dict[str, str] = {
 
 ERRORS = {
     "raster_review": "影像计算或导出回读的结果未通过核对，已停止保存。原件和上个版本都保留。",
+    "ndvi_example_bands": "影像与归档示例一致，请按示例说明指定红光第 3 层、近红外第 4 层。",
     "pixel_table": "像元分项与原图网格不一致，已停止生成结果。",
     "custom_precision": "加常数过大或反算丢失精度，本次没有输出坐标。请核对东、北加常数和单位。",
     "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",

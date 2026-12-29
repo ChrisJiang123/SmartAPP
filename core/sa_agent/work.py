@@ -611,13 +611,15 @@ class Service:
                     out["origins"] = complete_origins(
                         out, params, origins, current, [*state["entries"], entry]
                     )
-                    out.update(notices=report.notices, losses=report.losses, demo=False)
+                    out.update(notices=report.notices, losses=report.losses, demo=bool(out.get("demo")))
                     stats = out["stats"]
                     answer = (
                         zh.NDVI_SUMMARY if stats["total"] != stats["valid"] else zh.NDVI_COMPLETE
                     ).format(
                         valid=stats["valid"], mean=stats["mean"], invalid=stats["total"] - stats["valid"]
                     )
+                    if out.get("sampleScenes"):
+                        answer = zh.SCENE_EXAMPLE_SHORT + answer
                     if out.get("labelledBands"):
                         answer += zh.NDVI_REVIEWED_SHORT
                     elif len(report.notices) > 1:

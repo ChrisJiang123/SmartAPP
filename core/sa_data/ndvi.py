@@ -18,6 +18,7 @@ from sa_crs.plane import check_extent, to_geo
 from sa_spec import zh
 from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, NdviQuery, Reply
 
+from sa_data import sample_raster
 from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
 from sa_data.ndvi_review import verify_index
 from sa_data.pixel_table import NDVI as COUNTS
@@ -299,11 +300,22 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         notices.extend(overview_notices(page))
         step(2)
         check_layers(page.imagewidth, page.imagelength, change=False)
-        layers = {i: np.full((page.imagelength, page.imagewidth), np.nan) for i in (red, nir)}
+        shape = (page.imagelength, page.imagewidth)
+        # Only the small four-plane example grid needs two extra planes.
+        reference = sample_raster.INDEX.get(shape) if page.samplesperpixel == 4 else None
+        chosen_layers = (1, 2, 3, 4) if reference else (red, nir)
+        layers = {i: np.full(shape, np.nan) for i in chosen_layers}
         for index, y, x, block in samples(page, mask):
             if index + 1 in layers:
                 h, w = block.shape
                 layers[index + 1][y : y + h, x : x + w] = block
+        example = reference is not None and all(
+            sample_raster.plane_digest(layers[i]) == expected for i, expected in enumerate(reference, 1)
+        )
+        if example:
+            if (red, nir) != (3, 4):
+                raise Issue("ndvi_example_bands")
+            notices.append(zh.NDVI_EXAMPLE)
         layers[red].setflags(write=False)
         layers[nir].setflags(write=False)
         pixels, stats = calculate(layers[red], layers[nir], a.copy(), b.copy(), step)
@@ -317,6 +329,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             outcome="changed",
             result={
                 "analysis": "ndvi",
+                **({"sampleScenes": {"image": "ndvi"}, "demo": True} if example else {}),
                 **({"labelledBands": labelled} if labelled else {}),
                 "query": {
                     "title": query.title,

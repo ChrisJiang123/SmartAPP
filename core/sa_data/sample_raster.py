@@ -14,6 +14,17 @@ PAIR = {
 }
 
 
+# Archive B ndvi.sample(), in native band order, including invalid cells.
+INDEX: dict[tuple[int, int], tuple[str, ...]] = {
+    (160, 288): (
+        "bdd5ec8470b2bc7816868b72f83cbafebeda8be30dec4c1db85c4e362ad48894",
+        "4ab7097ad7a08cd7f046dff053b4bffa90902e6b8d9febc687d93353c75255dc",
+        "0ae7d03bcbae2793b0726f77c9985f90a76c83afd91fbc0b27052a10bf2087a1",
+        "1f462174691bb0e8762243c025924709dd95fe0b9a8ccd3ff508d01f44f10736",
+    )
+}
+
+
 def plane_digest(plane: NDArray[np.float64]) -> str:
     pixels = np.array(plane, dtype="<f8", order="C", copy=True)
     pixels[~np.isfinite(pixels)] = np.nan
