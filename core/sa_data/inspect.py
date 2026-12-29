@@ -17,6 +17,26 @@ from sa_data.parcel_geometry import overlap
 from sa_data.parcels import check_source, parse
 
 
+def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
+    step(0)
+    with open_scene(files) as (raw, page, mask):
+        report = band_report(q, page, step, mask)
+        notes = overview_notices(page)
+        # Band identification remains useful without a valid map. Report the
+        # same location error as data.check and rs.ndvi before the user picks.
+        try:
+            grid(page)
+        except DetailedIssue as exc:
+            report.update(issues=[str(exc)], detail=exc.notice)
+            notes.append(exc.notice)
+    report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
+    return Reply(
+        result=report,
+        outcome="unchanged",
+        notices=notes + ([] if report["selected"] else [zh.BAND_STATS]),
+    )
+
+
 def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
     step(0)
     issues: list[str] = []

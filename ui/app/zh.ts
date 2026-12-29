@@ -102,6 +102,7 @@ export const t={
   sceneOrder:'文件夹里无法核对影像时相。请按前期、后期顺序分别添加两幅 TIFF。',
   splitShape:'同一组 SHP 文件分散在不同目录。请把同名文件放在一起再拖入。',
   readOverview:'正在本机识别数据…',summaryFail:'未能读取附件摘要，可以继续输入或重试。',
+  dropInterrupted:'切换时添加的文件未加入对话，请重新添加。',
   drop:'拖入文件或文件夹，支持 ZIP、TIFF、CSV、GeoJSON、GeoPackage 和 SHP 文件组',fileError:'请添加 TIFF、CSV、GeoPackage、UTF-8 的 GeoJSON、同名 SHP 文件组或包含上述数据的 ZIP。',clear:'移除',
   fail:'连接中断了，请稍后再试。',status:'正在理解你的要求…',inspection:'检查记录',pairFields:'原表列顺序',pairExamples:'同名点样例',pairAxes:'东坐标 E、北坐标 N、高程 H',pairSource:'源点',pairReference:'参考点',pairLine:(line:number)=>'第 '+line+' 行',check:'查看计算过程',steps:'正在',
   viewing:(shown:number,current:number)=>'正在查看第 '+shown+' 版，继续修改将基于第 '+current+' 版。',

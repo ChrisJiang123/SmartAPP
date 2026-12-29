@@ -1,6 +1,5 @@
 """Identify red and NIR from an in-memory, single-image multisample TIFF."""
 
-import hashlib
 import html
 import math
 from collections.abc import Callable, Iterator
@@ -13,7 +12,7 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, Reply
+from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json
 
 from sa_data import band_labels, memory, tiff_lzw
 from sa_data.band_preview import BandPreview
@@ -322,16 +321,3 @@ def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.Tif
         AttributeError,
     ) as exc:
         raise Issue("raster") from exc
-
-
-def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
-    step(0)
-    with open_scene(files) as (raw, page, mask):
-        report = band_report(q, page, step, mask)
-        notes = overview_notices(page)
-    report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
-    return Reply(
-        result=report,
-        outcome="unchanged",
-        notices=notes + ([] if report["selected"] else [zh.BAND_STATS]),
-    )

@@ -6,13 +6,12 @@ from typing import Any
 
 from pydantic import ValidationError
 from sa_data.archive import unordered, unpack
-from sa_data.bands import inspect_bands
 from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.encoded import check_batch
 from sa_data.formats import needs_escape
 from sa_data.geopackage import GpkgChoice, catalog
-from sa_data.inspect import inspect, inspect_raster, parcel_check
+from sa_data.inspect import inspect, inspect_bands, inspect_raster, parcel_check
 from sa_data.ndvi import ndvi
 from sa_data.pair_check import inspect_pairs, pair_header
 from sa_data.parcels import buffer, buffer_projection, nearby

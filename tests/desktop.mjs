@@ -2228,6 +2228,97 @@ try{
     assert.equal((await attached.first().innerText()).trim(),'样区.DBF')
     checks.push({folderAcrossDrops:true})
   }
+  {
+    const input=page.locator('textarea')
+    const attached=page.locator('.attachments button')
+    const add=async file=>page.locator('main').evaluate((root,file)=>{
+      const transfer=new DataTransfer()
+      transfer.items.add(new File([file.content],file.name))
+      root.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}))
+    },file)
+    await input.fill('切换前的草稿')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    await input.fill('留在原对话')
+    await drag([files[0]])
+    for(const outcome of ['failed','superseded','opened']){
+      await page.evaluate(outcome=>{
+        const fetch=window.fetch
+        window.creating=false
+        window.finishedOpening=false
+        const hold=new Promise(resolve=>{window.finishOpening=resolve})
+        window.fetch=async(path,opts)=>{
+          if(!String(path).endsWith('/api/chats')||opts?.method!=='POST')return fetch(path,opts)
+          window.fetch=fetch
+          window.creating=true
+          try{
+            await hold
+            return outcome==='failed'?new Response('',{status:503}):await fetch(path,opts)
+          }finally{window.finishedOpening=true}
+        }
+      },outcome)
+      await page.locator('[data-control=new_chat]').click()
+      await page.waitForFunction(()=>window.creating)
+      try{
+        await add(files[1])
+        assert(await input.evaluate(n=>n.readOnly))
+        assert(await page.locator('[data-control=send_stop]').isDisabled())
+        if(outcome==='superseded')await page.locator('[data-control=new_chat]').click()
+      }finally{await page.evaluate(()=>window.finishOpening())}
+      await page.waitForFunction(()=>window.finishedOpening)
+      await page.waitForFunction(()=>!document.querySelector('textarea').readOnly)
+      if(outcome!=='opened')await page.getByRole('alert').filter({hasText:'请重新添加'}).waitFor()
+      if(outcome==='opened'){
+        await attached.first().waitFor()
+        assert.equal(await attached.count(),1)
+        assert.equal((await attached.first().innerText()).trim(),files[1].name)
+        assert.equal(await input.inputValue(),'')
+      }
+      if(outcome==='superseded')assert.equal(await attached.count(),0)
+      if(outcome!=='failed'){
+        await page.locator('.navigation button').nth(1).click()
+        await page.waitForFunction(()=>document.querySelector('textarea').value==='留在原对话')
+      }
+      assert.equal(await input.inputValue(),'留在原对话')
+      assert.equal(await attached.count(),1)
+      assert.equal((await attached.first().innerText()).trim(),files[0].name)
+    }
+    await page.evaluate(()=>{
+      const original=window.fetch
+      window.sendingDraft=false
+      window.creating=false
+      const waitSubmit=new Promise(resolve=>{window.rejectDraft=resolve})
+      const waitChat=new Promise(resolve=>{window.finishOpening=resolve})
+      window.fetch=async(path,opts)=>{
+        if(String(path).endsWith('/say')){
+          window.sendingDraft=true
+          await waitSubmit
+          throw new Error('offline')
+        }
+        if(String(path).endsWith('/api/chats')&&opts?.method==='POST'){
+          window.creating=true
+          await waitChat
+          window.fetch=original
+        }
+        return original(path,opts)
+      }
+    })
+    await input.press('Enter')
+    await page.waitForFunction(()=>window.sendingDraft)
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>window.creating)
+    try{
+      await page.evaluate(()=>window.rejectDraft())
+      await attached.first().waitFor()
+      assert.equal(await input.inputValue(),'留在原对话')
+    }finally{await page.evaluate(()=>window.finishOpening())}
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    await page.locator('.navigation button').nth(1).click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='留在原对话')
+    assert.equal(await attached.count(),1)
+    assert.equal((await attached.first().innerText()).trim(),files[0].name)
+    checks.push({dropsDuringNavigation:3,draftDuringNavigation:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -36,6 +36,9 @@ function adapt(){
 }
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
+type BatchReader=ReturnType<typeof prepareAttachments>
+type Opening={reads:BatchReader[];interrupted:boolean}
+const opening=shallowRef<Opening>()
 const readQueues=shallowReactive(new Map<string,Promise<void>>())
 const reading=computed(()=>readQueues.has(state.value?.id??''))
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
@@ -278,6 +281,11 @@ function accept(value:State,{initial=false,follow=true}={}){
 }
 async function select(id?:string,index?:number){
   const ticket=++generation
+  // A drop made after navigation starts belongs to that destination. Never
+  // let a second selection redirect those files into an unrelated draft.
+  const previous=opening.value
+  const target:Opening={reads:[],interrupted:!!previous&&(previous.interrupted||previous.reads.length>0)}
+  opening.value=target
   try{
     const s=await api<State>(id?'chats/'+id:'chats',id?undefined:{})
     if(ticket!==generation)return
@@ -292,7 +300,14 @@ async function select(id?:string,index?:number){
     resumeDraft(s.id)
     full.value=false
     accept(s,{initial:true})
-  }catch{failedAction(ticket)}
+    for(const read of target.reads)queueUpload(s.id,read)
+    if(target.interrupted)error.value=t.dropInterrupted
+  }catch{
+    failedAction(ticket)
+    if(ticket===generation&&(target.interrupted||target.reads.length))error.value=t.fail+t.dropInterrupted
+  }finally{
+    if(opening.value===target)opening.value=undefined
+  }
 }
 function discardHistory(){
   // The desktop shell blocks navigation, including reload. Reset the entire session here.
@@ -303,6 +318,7 @@ function discardHistory(){
   listTicket++
   drafts.clear()
   pendingDrafts.clear()
+  opening.value=undefined
   readQueues.clear()
   state.value=undefined
   chats.value=[]
@@ -331,7 +347,7 @@ async function menu(){
 let requests=Promise.resolve()
 let lastSent:{id:string;seen:number;acceptedAt:number;receipt:string}|undefined
 function say(sentence=text.value,source:'composer'|'action'='composer'){
-  if(!sentence.trim()||!state.value||reading.value)return
+  if(opening.value||!sentence.trim()||!state.value||reading.value)return
   // An action in the conversation uses that turn's data. An unrelated composer
   // attachment must never be silently submitted or removed by that action.
   const id=state.value.id,seen=state.value.entries.length,scope=session
@@ -344,7 +360,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
   // Serialize submissions while leaving the composer available for an immediate correction.
   requests=requests.then(async()=>{
     if(scope!==session)return
-    if(id!==state.value?.id){
+    if(opening.value||id!==state.value?.id){
       recoverDraft(id,sentence,uploads,t.unsentDraft)
       return
     }
@@ -380,6 +396,7 @@ async function stop(){
   }catch{failedAction(ticket)}
 }
 function keydown(e:KeyboardEvent){
+  if(opening.value)return
   if(e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.isComposing&&e.key==='ArrowUp'&&pendingCount.value){
     e.preventDefault()
     cycleDraft()
@@ -393,11 +410,15 @@ function keydown(e:KeyboardEvent){
 function upload(source:FileList|DataTransfer|null){
   drag.value=false
   if(!source)return
-  const id=state.value?.id,scope=session
-  if(!id){error.value=t.fileError;return}
   const read=prepareAttachments(source)
   if(picker.value)picker.value.value=''
-  if(!reading.value)error.value=''
+  if(opening.value){opening.value.reads.push(read);return}
+  if(!state.value){error.value=t.fileError;return}
+  queueUpload(state.value.id,read)
+}
+function queueUpload(id:string,read:BatchReader){
+  const scope=session
+  if(!readQueues.has(id))error.value=''
   // Each conversation owns its queue, including drops still in progress when
   // switching views. Clearing the session invalidates every outstanding read.
   const previous=readQueues.get(id)??Promise.resolve()
@@ -440,6 +461,7 @@ async function open(v:number){
   }
 }
 function editMessage(value:string){
+  if(opening.value)return
   const id=state.value?.id
   if(!id||reading.value)return
   if(files.value.length||text.value&&text.value!==value){
@@ -454,7 +476,7 @@ function edit(value:string){
   nextTick(()=>{resize();input.value?.focus()})
 }
 function escape(event:KeyboardEvent){
-  if(event.isComposing||event.keyCode===229)return
+  if(opening.value||event.isComposing||event.keyCode===229)return
   if(full.value)full.value=false
   else if(settings.value)settings.value=false
   else if(search.value)leaveSearch()
@@ -675,7 +697,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">
-          <button v-for="(file,i) in files" :key="i" data-control="attach" :title="file.name" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/><span>{{file.name}}</span><Icon name="close"/></button>
+          <button v-for="(file,i) in files" :key="i" data-control="attach" :disabled="!!opening" :title="file.name" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/><span>{{file.name}}</span><Icon name="close"/></button>
           <small v-if="reading">{{t.loading}}</small>
         </div>
         <div v-if="files.length" class="overview" role="status" aria-live="polite">
@@ -686,12 +708,12 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
           </template>
           <p v-else :class="{issue:overview?.issues.length}">{{overview?.summary??t.readOverview}}</p>
         </div>
-        <textarea data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
+        <textarea :readonly="!!opening" :aria-busy="!!opening" data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
           <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.gpkg,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
-          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&(!text.trim()||reading)" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
+          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!!opening||(!busy&&(!text.trim()||reading))" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
         </div>
       </div>
       <div class="context">
