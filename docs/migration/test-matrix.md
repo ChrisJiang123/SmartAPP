@@ -32,6 +32,8 @@
 
 在安装了 Rasterio 的独立开发环境运行 `python tests/replay_index.py --archive <只读仓库目录>`。将项目根目录和 core 加入 PYTHONPATH。先核对归档 B 的 test_ndvi.py、test_ndvi_contract.py 两份文件的固定摘要，再将计算入口转接 rs.ndvi。保留原合成数据、读出器、参考值、容差及报错断言。完成前者八个函数的 17 项和后者三个函数的 5 项，并核对后者另一个函数的 8 组跨窗口像元、均值和越界数。该函数涉及旧 Store 的部分没有复跑，旧清单、缓存和报告不能据此判为等价。test_ndvi_roundtrip.py 沿用相同的四组位置和两种波段顺序，以当前接口独立核对八份项目重开、撤销重做、统计表和 GeoTIFF 的下载结果。
 
+在安装了 Rasterio 的独立开发环境运行 `python tests/replay_change.py --archive <只读仓库目录>`，将项目根目录和 core 加入 PYTHONPATH。核对 test_change_contract.py 和合成影像生成函数所在的 raster.py 两份固定摘要。复跑前者五个原函数的 12 个用例，保留原输入、参数和断言。11 项经 rs.change 执行，直接读出当前结果、像元表和两份影像，或核对实际报错。另 1 项直接检查有效性分区函数对负数的拒绝。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -43,7 +45,7 @@
 | test_buffer_balance.py | 5 | test_buffer_balance.py、test_partition.py、test_balance_replay.py、test_buffer_input_order.py | 缓冲并集和逐地块切分、内环、顺序及完整明细 |
 | test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py、test_buffer_parts.py | 交切、相切、带孔和多部件图层，边界与汇总回读，工艺合同待办 |
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
-| test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py、test_change_direction.py、test_change_band_export.py、test_change_answer.py | 有效像元分类、临界值、两个掩膜的窗口边缘、两期定标来源和导出标签 |
+| test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py、test_change_direction.py、test_change_band_export.py、test_change_answer.py、test_change_replay.py | 有效像元分类、临界值、两个掩膜的窗口边缘、两期定标来源和导出标签 |
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py、test_change_example.py | 计算、定标、分类、示例影像与归档回读 |
 | test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py、test_web_vector_extent.py、test_vector_mercator.py、test_mercator_inputs.py、test_extent_recheck.py、test_vector_preflight_roles.py | 单层和多层检查时分别声明源坐标系与计算投影，核实东坐标边界、跨日界线、原图层和计算投影。对已保存的地块，打包前按当前规则复算。旧系统的缓存键及下载方式未沿用 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |

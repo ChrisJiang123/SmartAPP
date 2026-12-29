@@ -97,14 +97,21 @@ def ndvi_table(stats: Json, total: int, pixel_area: float) -> Json:
     return _table(stats, total, NDVI, pixel_area, 4)
 
 
+def change_partition(counts: Sequence[int], total: int, valid: int, pixel_area: float) -> Json:
+    if len(counts) != len(PAIR) or counts[0] != _count(valid):
+        raise Issue("pixel_table")
+    return _table(dict(zip(PAIR, counts, strict=True)), total, PAIR, pixel_area, 6)
+
+
 def change_table(stats: Json, total: int) -> Json:
-    data = _table(stats, total, PAIR, stats.get("pixelArea", 0.0), 6)
     stable, increase, decrease, changed, invalid = (
         _count(stats.get(k)) for k in ("stable", "increase", "decrease", "changed", "invalid")
     )
+    data = change_partition(
+        [_count(stats.get(k)) for k in PAIR], total, stable + changed, stats.get("pixelArea", 0.0)
+    )
     if (
         increase + decrease != changed
-        or stable + changed != stats["valid"]
         or invalid != data["nodata"]
         or stats.get("area") != changed * stats["pixelArea"]
     ):
