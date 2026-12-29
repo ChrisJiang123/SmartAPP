@@ -11,7 +11,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from sa_crs.plane import to_geo
+from sa_crs.plane import vector_base
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, Issue, Json
 
@@ -51,7 +51,7 @@ def code(value: str) -> int:
     if not match:
         raise Issue("csv_source")
     result = int(match[1])
-    to_geo(result)
+    vector_base(result)
     return result
 
 
@@ -306,7 +306,7 @@ def convert(
     columns = _columns(header, file, allow_site=allow_site)
     epsg = file.source_epsg
     if epsg is not None:
-        to_geo(epsg)
+        vector_base(epsg)
     labels = [field_label(name, i) for i, name in enumerate(header)]
     features: list[Json] = []
     seen: dict[str, int] = {}

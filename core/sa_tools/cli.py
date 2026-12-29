@@ -10,7 +10,7 @@ from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 
-from sa_crs.plane import to_geo
+from sa_crs.plane import vector_base
 from sa_data.formats import unique_object
 from sa_data.shp import SUFFIXES
 from sa_spec.models import File, Issue, Json
@@ -68,7 +68,7 @@ def run(args: argparse.Namespace) -> Json:
     gpkg_count = sum(p.suffix.lower() == ".gpkg" for p in args.input or [])
     has_shp = any(p.suffix.lower() == ".shp" for p in args.input or [])
     if args.source_epsg is not None:
-        to_geo(args.source_epsg)
+        vector_base(args.source_epsg)
     if not (csv_count or archives) and (
         args.source_epsg is not None or args.xy_order or (args.encoding and not has_shp)
     ):

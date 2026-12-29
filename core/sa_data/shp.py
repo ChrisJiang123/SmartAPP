@@ -9,7 +9,7 @@ from struct import error as StructError
 import shapefile as sf  # type: ignore[import-untyped]
 from pyproj import CRS
 from pyproj.exceptions import CRSError
-from sa_crs.plane import to_geo
+from sa_crs.plane import vector_base
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json
 
@@ -91,7 +91,7 @@ def decode(group: dict[str, File], *, readings: list[Json] | None = None) -> tup
         code = CRS.from_wkt(parts[".prj"].decode("utf-8-sig")).to_epsg()
         if code is None:
             raise Issue("crs")
-        to_geo(code)
+        vector_base(code)
         cpg = parts.get(".cpg", b"").decode("utf-8-sig").strip().lower()
         declared = source.codec or CODECS.get(cpg)
         if cpg and not declared:
