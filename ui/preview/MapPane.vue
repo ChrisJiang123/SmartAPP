@@ -26,6 +26,13 @@ defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const split=ref(50),showLayers=ref(false),scale=ref(''),bar=ref(0)
 const visible=ref({parcels:true,zone:true,water:true})
+const layerButton=ref<HTMLButtonElement>()
+function dismissLayers(event:KeyboardEvent){
+  if(!showLayers.value||event.isComposing||event.keyCode===229)return
+  event.stopPropagation()
+  showLayers.value=false
+  layerButton.value?.focus()
+}
 const parcelId=defineModel<string>('parcelId')
 const layerKeys=computed(():(keyof typeof visible.value)[]=>{
   if(p.data.analysis==='change')return p.data.zonal?.parcels?.length?['parcels']:[]
@@ -229,10 +236,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
-    <div class="maphead">
+    <div class="maphead" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='survey'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.datum}}</small><small v-else-if="data.analysis==='change'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{t.threshold(data.query.band,data.query.threshold)}}</small><small v-else-if="data.analysis==='ndvi'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.width}} × {{data.height}}</small><small v-else-if="data.analysis==='projection'&&data.crs===null">{{t.version(data.version)}} · {{t.localLabel(data.query)}}</small><small v-else-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.crs===3857?t.webLabel:data.unit==='degree'?t.geoLabel:t.utmZone(data.crs)||data.query.meridian+'°'}}</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
       <div class="toolbar">
-        <button v-if="layerKeys.length" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
+        <button v-if="layerKeys.length" ref="layerButton" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
         <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>
         <button data-control="close_preview" :aria-label="t.close" @click="$emit('close')"><Icon name="close"/></button>
       </div>
@@ -250,7 +257,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
         <span><i class="stable"></i>{{t.changeFields.stable}}</span>
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
-      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
+      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
       <small v-if="(data.analysis==='ndvi'||data.analysis==='change')&&data.previewGrid">{{data.previewWarning?t.previewMiss[data.previewWarning]:t.sampledGrid(data.previewGrid.width,data.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>

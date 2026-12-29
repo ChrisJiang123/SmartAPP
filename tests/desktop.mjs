@@ -2841,6 +2841,42 @@ try{
       await page.unroute('**'+path+'/say',handleSend)
     }
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    const layerButton=page.locator('button[data-control=layers]')
+    const toggles=page.locator('.layers input')
+    const legend=page.locator('.legend')
+    const expand=page.locator('[data-control=expand]')
+    for(const full of [false,true]){
+      if(full)await expand.click()
+      await layerButton.click()
+      await toggles.first().focus()
+      await page.keyboard.press('Escape')
+      assert.equal(await page.locator('.preview').count(),1)
+      assert.equal(await page.locator('main.full').count(),Number(full))
+      assert.equal(await layerButton.getAttribute('aria-expanded'),'false')
+      assert(await layerButton.evaluate(el=>document.activeElement===el))
+      await layerButton.press('Enter')
+      await toggles.first().uncheck()
+      assert.equal(await legend.locator('.orange').count(),0)
+      assert.equal(await legend.locator('.blue').count(),1)
+      await toggles.last().uncheck()
+      assert.equal(await legend.locator('.blue').count(),0)
+      assert.equal(await legend.locator('small').count(),1)
+      await toggles.first().check()
+      await toggles.last().check()
+      assert.equal(await legend.locator('.orange,.blue').count(),2)
+      await layerButton.press('Escape')
+      assert.equal(await toggles.count(),0)
+    }
+    await layerButton.press('Escape')
+    assert.equal(await page.locator('main.full').count(),0)
+    await page.locator('.preview').waitFor()
+    checks.push({layerFocus:true,activeLegend:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
