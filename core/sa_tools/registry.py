@@ -77,6 +77,17 @@ class Command[T: Strict]:
     project_handler: Callable[[T, ProjectRef, Callable[[int], None]], Reply] | None = None
 
 
+def _buffer_replay(request: Json, files: list[File]) -> Reply:
+    replay = execute("gis.buffer", request, files)
+    if replay.error in ("crs", "web_extent", "prefix") and len(replay.notices) == 1:
+        # A stricter coordinate check may reject a layer from an earlier version.
+        # Preserve the integrity failure and show which input needs review.
+        raise DetailedIssue("integrity", zh.BUFFER_RECHECK_CRS + replay.notices[0])
+    if replay.error or "geopackage" not in replay.result:
+        raise Issue("integrity")
+    return replay
+
+
 def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     step(0)
     n, record, files = project.checked_version(query.version)
@@ -101,9 +112,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     extra = bool(q.get("export_uncovered"))
     with_layer = extra or bool(q.get("export_coverage"))
     request = q if with_layer else {**q, "export_coverage": True}
-    replay = execute("gis.buffer", request, files)
-    if replay.error or "geopackage" not in replay.result:
-        raise Issue("integrity")
+    replay = _buffer_replay(request, files)
     for field in (
         "rows",
         "area",
@@ -125,11 +134,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     missing = None
     if extra:
         missing = layer
-        positive = execute(
-            "gis.buffer", {**q, "export_uncovered": False, "export_coverage": True}, files
-        )
-        if positive.error or "geopackage" not in positive.result:
-            raise Issue("integrity")
+        positive = _buffer_replay({**q, "export_uncovered": False, "export_coverage": True}, files)
         for field in ("parcels", "covered", "count", "crs"):
             if canonical(record[field]) != canonical(positive.result[field]):
                 raise Issue("integrity")

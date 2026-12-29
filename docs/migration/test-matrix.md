@@ -35,7 +35,7 @@
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py、test_change_direction.py、test_change_band_export.py、test_change_answer.py | 有效像元分类、临界值、两个掩膜的窗口边缘、两期定标来源和导出标签 |
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py、test_change_example.py | 计算、定标、分类、示例影像与归档回读 |
-| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py | 投影坐标量级、跨日界线和登记范围 |
+| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py、test_web_vector_extent.py、test_vector_mercator.py、test_mercator_inputs.py、test_extent_recheck.py | 东坐标边界、跨日界线、原图层和计算投影。对已保存的地块，打包前按当前规则复算。旧系统的缓存键及下载方式未沿用 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
 | test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py、test_collection_roles.py | 数据结构、重复字段与编号往返 |
 | test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py、test_grid_origins.py | 投影、位置和东坐标边界检查 |
@@ -84,14 +84,14 @@
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py、test_layer_record.py、test_lineage_files.py、test_rename_layer.py、test_version_identity.py、test_source_upgrade.py、test_saved_chat.py | 回滚、复用、并发、改标题、原件登记升级、对话记录及图层复核 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py、test_site_example.py | 编号和坐标列选择及示例标注 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
-| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py | 授权、同值修改、版本轮次、半径原文与改名依据 |
+| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py、test_buffer_role_evidence.py | 授权、同值修改、版本轮次、投影角色、半径原文与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py、test_basis_parts.py | 测量基准疑问、原话顺序与补充 |
 | test_survey_contract.py | 4 | test_survey_closed_form.py、test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py | 倒序列、全表两组高程、直角旋转解析解与逐点有符号残差，保留归档浮点间距检查 |
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py、test_survey_attribution.py | 高程基准、转换方法和源点与参考点投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
 | test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py | 点组分布、三维位置、参数符号和微小外推距离 |
-| test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py、test_survey_reentry.py | 投影代码、单独重填及点组 |
+| test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py、test_survey_reentry.py、test_planar_code_evidence.py | 投影代码、单独重填、基准年份与点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py、test_pair_columns.py、test_survey_closed_form.py | 轴顺序、参考范围和两组原表列映射，保存后重新核对 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
 | test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py | 差集回读和面积 |
@@ -101,4 +101,4 @@
 | test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py | 像元中心与边界所有权 |
 | test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py、test_zonal_six_classes.py、test_window_order.py | 窗口和地块覆盖率，复核原 6 列 2 行分区的六类像元和边界归属。另核对顺序读入与 24 种顺序下的窗口去重 |
 | test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |
-| test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py、test_zonal_projection.py | 分区语句、米制投影和地块来源 |
+| test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py、test_zonal_projection.py、test_parcel_code_evidence.py | 分区语句、米制投影和地块投影原话，核对与阈值相同的编号 |

@@ -405,6 +405,7 @@ HELMERT_NOTE = "{method}。仅用控制点在地心直角坐标中拟合，残�
 HELMERT_CRS = "源点 EPSG:{source} 转入地心 EPSG:{a}，参考点 EPSG:{target} 转入地心 EPSG:{b}。两侧均使用各自的椭球高，单位为米。"
 SURVEY_EXAMPLE = "点号、角色和坐标均与归档示例一致，结果仅供演示。"
 SURVEY_METHOD = "只用控制点拟合。残差为预测值减参考值，旋转从东向北为正，高程仅做常数平移。"
+BUFFER_RECHECK_CRS = "坐标复核未通过，未打包。"
 BUFFER_ZIP_TITLE = "地块覆盖包"
 BUFFER_ZIP_DESCRIPTION = "重新核对指定版本，将覆盖面、已要求的未覆盖面和逐地块统计打包。"
 BUFFER_ZIP_STEPS = ["核对原始图层", "复算地块覆盖面积", "核对打包文件"]

@@ -328,7 +328,10 @@ class Service:
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
-                if reply.error in ("field_repeat", "crs", "web_extent") and len(reply.notices) == 1:
+                if len(reply.notices) == 1 and (
+                    reply.error in ("field_repeat", "crs", "web_extent")
+                    or (name == "gis.buffer_archive" and reply.error == "integrity")
+                ):
                     raise DetailedIssue(reply.error, reply.notices[0])
                 if reply.notices:
                     entry["problems"] = reply.notices
@@ -1255,6 +1258,8 @@ class Service:
                             workspace=ProjectRef(self.db.path, key, buffer_draft=out),
                         )
                         if packed.error:
+                            if packed.error == "integrity" and len(packed.notices) == 1:
+                                raise DetailedIssue(packed.error, packed.notices[0])
                             raise Issue(packed.error)
                         packed.result.pop("archive")
                         entry["bufferBundle"] = packed.result
