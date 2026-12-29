@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch} from 'vue'
+import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
@@ -183,6 +183,21 @@ function resize(){
 type Draft={text:string;files:Upload[];error:string}
 // Unsent files stay in this window only. Never serialize them into chat history.
 const drafts=new Map<string,Draft>()
+const pendingDrafts=shallowReactive(new Map<string,Draft[]>())
+const pendingCount=computed(()=>pendingDrafts.get(state.value?.id??'')?.length??0)
+function cycleDraft(){
+  const id=state.value?.id
+  if(!id||reading.value)return
+  const queue=pendingDrafts.get(id)
+  if(!queue?.length)return
+  const [draft,...rest]=queue
+  if(text.value||files.value.length)rest.push({text:text.value,files:files.value,error:error.value})
+  if(rest.length)pendingDrafts.set(id,rest)
+  else pendingDrafts.delete(id)
+  files.value=draft.files
+  error.value=draft.error
+  edit(draft.text)
+}
 let session=0,listTicket=0
 function rememberDraft(){
   const id=state.value?.id
@@ -202,13 +217,17 @@ function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string)
   // A delayed failure belongs to the conversation that submitted it, even after navigation.
   if(id===state.value?.id){
     error.value=message
-    if(!text.value&&!files.value.length){
+    if(!text.value&&!files.value.length&&!reading.value){
       edit(sentence)
       files.value=uploads
+      return
     }
   }else if(!drafts.has(id)){
     drafts.set(id,{text:sentence,files:uploads,error:message})
+    return
   }
+  // Keep each submission and its exact attachments together. Retries require Enter.
+  pendingDrafts.set(id,[...(pendingDrafts.get(id)??[]),{text:sentence,files:uploads,error:message}])
 }
 let readTicket=0
 function reset(){
@@ -282,6 +301,7 @@ function discardHistory(){
   reconnecting.value=false
   listTicket++
   drafts.clear()
+  pendingDrafts.clear()
   state.value=undefined
   chats.value=[]
   history.value=[]
@@ -297,6 +317,7 @@ async function list(){
   chats.value=rows
   const live=new Set(rows.map(c=>c.id))
   for(const id of drafts.keys())if(!live.has(id))drafts.delete(id)
+  for(const id of pendingDrafts.keys())if(!live.has(id))pendingDrafts.delete(id)
 }
 async function menu(){
   if(drawer.value&&!full.value){dismissDrawer();return}
@@ -352,6 +373,11 @@ async function stop(){
   }catch{failedAction(ticket)}
 }
 function keydown(e:KeyboardEvent){
+  if(e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.isComposing&&e.key==='ArrowUp'&&pendingCount.value){
+    e.preventDefault()
+    cycleDraft()
+    return
+  }
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
     e.preventDefault()
     void say()
@@ -607,7 +633,10 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error || state?.warning || reconnecting" class="error" role="alert">{{error || state?.warning || t.reconnecting}}</div>
+      <div v-if="error || state?.warning || reconnecting || pendingCount" class="error" role="alert">
+        {{error || state?.warning || (reconnecting?t.reconnecting:'')}}
+        <span v-if="pendingCount">{{t.otherDrafts(pendingCount)}}</span>
+      </div>
       <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">

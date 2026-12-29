@@ -1930,6 +1930,58 @@ try{
     await shot('queued-edits')
     checks.push({queuedEdits:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const input=page.locator('textarea')
+    const pending=page.locator('.dock [role=alert]').filter({hasText:'Alt+↑'})
+    const back=page.locator('.navigation button').nth(1)
+    const forward=page.locator('.navigation button').nth(2)
+    await page.evaluate(()=>{
+      const original=window.fetch
+      const held=new Promise(resolve=>{window.releaseUnsent=resolve})
+      window.fetch=async(path,options)=>{
+        if(!String(path).endsWith('/say'))return original(path,options)
+        window.fetch=original
+        await held
+        throw new Error('offline')
+      }
+    })
+    try{
+      await drag([files[0]])
+      await say('第一次提交')
+      await drag([files[1]])
+      await say('第二次提交')
+      await input.fill('继续编辑')
+      await back.click()
+      await ready(1)
+    }finally{await page.evaluate(()=>window.releaseUnsent())}
+    await page.waitForFunction(()=>!document.querySelector('.dock [role=alert]'))
+    await forward.click()
+    await page.locator('main.blank').waitFor()
+    await pending.waitFor()
+    assert.equal(await input.inputValue(),'继续编辑')
+    assert.equal(await page.locator('.attachments button').count(),0)
+    for(const [text,file] of [['第一次提交',files[0]],['第二次提交',files[1]]]){
+      await input.press('Alt+ArrowUp')
+      assert.equal(await input.inputValue(),text)
+      const item=page.locator('.attachments button')
+      assert.equal(await item.count(),1)
+      assert.equal((await item.innerText()).trim(),file.name)
+      await item.click()
+      await input.fill('')
+    }
+    await input.press('Alt+ArrowUp')
+    assert.equal(await input.inputValue(),'继续编辑')
+    assert.equal(await page.locator('.attachments button').count(),0)
+    assert.equal(await pending.count(),0)
+    assert.equal(await page.locator('main.blank').count(),1)
+    checks.push({unsentDrafts:3})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
