@@ -3,6 +3,7 @@
 import hashlib
 import json
 import sqlite3
+from collections.abc import Callable
 from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
@@ -20,6 +21,40 @@ def verify_blob(db: sqlite3.Connection, table: Literal["vector_exports", "raster
             digest.update(block)
     if digest.hexdigest() != key:
         raise Issue("integrity")
+
+
+type BlobTable = Literal["vector_exports", "rasters"]
+
+
+def review_exports(
+    db: sqlite3.Connection,
+    result: Json,
+    rasters: set[str],
+    vectors: set[str],
+    check: Callable[[sqlite3.Connection, BlobTable, str], None] = verify_blob,
+) -> None:
+    """Verify each payload once within this read transaction, even across renames."""
+    is_raster = result.get("analysis") in ("ndvi", "change")
+    if is_raster != ("rasterId" in result):
+        raise Issue("integrity")
+    if is_raster:
+        digest = result["rasterId"]
+        if not isinstance(digest, str):
+            raise Issue("integrity")
+        if digest not in rasters:
+            check(db, "rasters", digest)
+            rasters.add(digest)
+    if (
+        "gpkgId" in result
+        or result["query"].get("export_uncovered")
+        or result["query"].get("export_coverage")
+    ):
+        digest = result.get("gpkgId")
+        if not isinstance(digest, str):
+            raise Issue("integrity")
+        if digest not in vectors:
+            check(db, "vector_exports", digest)
+            vectors.add(digest)
 
 
 def store_blob(

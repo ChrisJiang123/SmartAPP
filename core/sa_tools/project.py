@@ -24,6 +24,7 @@ from sa_tools.layer_links import (
     check_layer,
     layer_receipts,
     result_stamp,
+    review_exports,
     store_blob,
     version_stamp,
 )
@@ -278,20 +279,6 @@ class ProjectRef:
                 if row is None:
                     raise Issue("integrity")
                 result = json.loads(row["result"], object_pairs_hook=unique_object)
-                if result.get("analysis") == "buffer" and result.get("gpkgId"):
-                    vector_key = result["gpkgId"]
-                    vector = db.execute(
-                        "SELECT content FROM vector_exports WHERE sha256=?", (vector_key,)
-                    ).fetchone()
-                    if vector is None or hashlib.sha256(vector[0]).hexdigest() != vector_key:
-                        raise Issue("integrity")
-                if result.get("analysis") == "ndvi":
-                    digest = result.get("rasterId")
-                    raster = db.execute(
-                        "SELECT content FROM rasters WHERE sha256=?", (digest,)
-                    ).fetchone()
-                    if raster is None or hashlib.sha256(raster[0]).hexdigest() != digest:
-                        raise Issue("integrity")
                 return (
                     n,
                     result,
@@ -327,6 +314,8 @@ class ProjectRef:
         verified: dict[str, list[Json]] = {}
         readings: dict[str, list[Json]] = {}
         chain: list[Json] = []
+        rasters: set[str] = set()
+        vectors: set[str] = set()
         while n:
             row = db.execute(
                 """SELECT v.parent,v.dataset,v.result,a.command
@@ -344,6 +333,7 @@ class ProjectRef:
             result = json.loads(row["result"], object_pairs_hook=unique_object)
             verify_action(db, self.chat, row, result)
             check_layer(receipts, n, dataset, result)
+            review_exports(db, result, rasters, vectors)
             if "origins" in result:
                 verify_origins(
                     result["origins"], resolved_params(result), entries, through=turns.get(n, 0)

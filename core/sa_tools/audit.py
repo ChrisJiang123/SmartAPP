@@ -11,7 +11,7 @@ from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 from sa_spec.settings import unique_object
 
-from sa_tools.layer_links import check_layer, layer_receipts, verify_blob
+from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
 from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
 
 
@@ -144,23 +144,7 @@ def _check(
             verify_origins(result["origins"], resolved_params(result), entries, through=turns.get(n, 0))
         if "origins" not in result or not row["command"]:
             legacy += 1
-        is_raster = result.get("analysis") in ("ndvi", "change")
-        if is_raster != ("rasterId" in result):
-            raise Issue("integrity")
-        if is_raster:
-            digest = result["rasterId"]
-            if digest not in rasters:
-                _blob(db, "rasters", digest)
-                rasters.add(digest)
-        if (
-            "gpkgId" in result
-            or result["query"].get("export_uncovered")
-            or result["query"].get("export_coverage")
-        ):
-            digest = result["gpkgId"]
-            if digest not in vectors:
-                _blob(db, "vector_exports", digest)
-                vectors.add(digest)
+        review_exports(db, result, rasters, vectors, _blob)
     step(2)
     if db.execute(
         "SELECT 1 FROM actions WHERE chat=? AND (num IS NULL OR num<1 OR num>?) LIMIT 1",
