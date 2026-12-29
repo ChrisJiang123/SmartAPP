@@ -50,22 +50,25 @@ function render(){
     function line(coords:unknown[]){
       if(typeof coords[0]==='number'){
         const [east,north]=coords as number[]
-        if(draw)c.lineTo(east,north)
+        if(draw)c.lineTo(east-originE,north-originN)
         else { w=Math.min(w,east);e=Math.max(e,east);n=Math.max(n,north);s=Math.min(s,north) }
       }else{
         if(draw && typeof (coords[0] as unknown[])?.[0]==='number'){
           const [a,b]=coords[0] as number[]
-          c.moveTo(a,b)
+          c.moveTo(a-originE,b-originN)
         }
         coords.forEach(v=>line(v as unknown[]))
       }
     }
     if('coordinates' in g)line(g.coordinates)
   }
+  // Shift before passing coordinates to the canvas. Large northings can erase centimetre offsets.
+  let originE=0,originN=0
   shapes.forEach(g=>visit(g))
+  originE=(e+w)/2;originN=(n+s)/2
   const ratio=Math.min(202/(e-w),142/(n-s))
   c.resetTransform();c.fillStyle='#f7f8f4';c.fillRect(0,0,224,164)
-  c.translate(112,82);c.scale(ratio,-ratio);c.translate(-(e+w)/2,-(n+s)/2)
+  c.translate(112,82);c.scale(ratio,-ratio)
   for(const p of d.parcels){
     c.fillStyle=p.hit&&!p.coverage?'#ef704e':'#dfe5d9';c.strokeStyle='#c6cdbf';c.lineWidth=.8/ratio
     c.beginPath();visit(p.geometry,true);c.fill('evenodd');c.stroke()
@@ -83,7 +86,7 @@ function render(){
       const points=g.type==='Point'?[g.coordinates]:g.coordinates
       for(const [east,north] of points){
         c.beginPath()
-        c.arc(east,north,4/ratio,0,2*Math.PI)
+        c.arc(east-originE,north-originN,4/ratio,0,2*Math.PI)
         c.fill()
       }
       continue

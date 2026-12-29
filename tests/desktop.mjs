@@ -2670,6 +2670,44 @@ try{
     await shot('neighbour-points')
     checks.push({nearbyPoints:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const layer=(name,type,coordinates)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},
+      features:[{id:'1',type:'Feature',properties:{},geometry:{type,coordinates}}]
+    })})
+    await drag([
+      layer('水源','Point',[500000,3300000]),
+      layer('地块','Polygon',[[[500000,3300000],[500000.08,3300000],[500000.08,3300000.04],
+        [500000,3300000.04],[500000,3300000]]])
+    ])
+    await say('离水源 0.01 米以内的地块有哪些')
+    await ready(1)
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector('.preview .canvas canvas')
+      if(!canvas)return false
+      const {width,height}=canvas
+      const data=canvas.getContext('2d').getImageData(0,0,width,height).data
+      let hit=0
+      for(let i=0;i<data.length;i+=4){
+        if(data[i]===239&&data[i+1]===112&&data[i+2]===78&&data[i+3]===255)hit++
+      }
+      return hit>Math.min(width,height)**2/8
+    },null,{timeout:4800})
+    const thumbnailHits=await page.locator('canvas.thumb').evaluate(canvas=>{
+      const {width,height}=canvas
+      const data=canvas.getContext('2d').getImageData(0,0,width,height).data
+      let total=0
+      for(let i=0;i<data.length;i+=4){
+        if(data[i]===239&&data[i+1]===112&&data[i+2]===78&&data[i+3]===255)total++
+      }
+      return total
+    })
+    assert(thumbnailHits>10000,String(thumbnailHits))
+    await shot('fine-buffer')
+    checks.push({fineBuffer:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

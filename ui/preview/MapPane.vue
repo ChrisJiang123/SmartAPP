@@ -54,20 +54,14 @@ function fitFrame(){
     const side=Math.min(40,width*0.08)
     const top=Math.min(82,height*0.23)
     const bottom=Math.min(p.before?94:72,height*0.22)
-    const raster=p.data.analysis==='ndvi'||p.data.analysis==='change'
-    const points=p.data.analysis==='projection'||p.data.analysis==='survey'
-    let limit=19
-    if(raster||points){
-      // Tiny grids and nearby points can fall on a single screen pixel at the default zoom.
-      // Keep a bounded context for a lone point or coincident points.
-      const target=view.getResolutionForExtent(frame,[width-2*side,height-top-bottom])
-      if(target>0){
-        const zoom=Math.ceil(view.getZoomForResolution(target)??view.getMaxZoom())
-        if(Number.isFinite(zoom)&&zoom>view.getMaxZoom())view.setMaxZoom(zoom)
-        limit=view.getMaxZoom()
-      }
+    // A centimetre buffer can otherwise disappear at the same zoom as a tiny raster.
+    // Keep a bounded context for a lone point or coincident points.
+    const target=view.getResolutionForExtent(frame,[width-2*side,height-top-bottom])
+    if(target>0){
+      const zoom=Math.ceil(view.getZoomForResolution(target)??view.getMaxZoom())
+      if(Number.isFinite(zoom)&&zoom>view.getMaxZoom())view.setMaxZoom(zoom)
     }
-    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:limit})
+    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:target>0?view.getMaxZoom():19})
   }finally{fitting=false}
 }
 function style(fill:string,stroke:string,width=1,dash?:number[]){
