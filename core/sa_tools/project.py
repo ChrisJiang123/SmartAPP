@@ -175,10 +175,14 @@ def with_readings(
 ) -> list[Json]:
     sources = shape_sources(db, dataset, result, sources, cache)
     if "pointReadings" not in result:
+        if "pointDigests" in result:
+            raise Issue("integrity")
         return sources
     source = result["query"].get("source") if result.get("analysis") == "buffer" else None
     cache_key = encode([dataset, source])
+    digest_key = encode([dataset, source, "digests"])
     if cache_key not in cache:
+        digests: list[Json] = []
         records: list[Json] = []
         rows = db.execute(
             """SELECT j.value FROM inputs AS i,json_each(i.files) AS j
@@ -191,15 +195,25 @@ def with_readings(
             if source and file.source_epsg is None:
                 file = file.model_copy(update={"source_epsg": source})
             try:
-                convert(file, allow_site=True, readings=records)
+                convert(file, allow_site=True, readings=records, digests=digests)
             except Issue as exc:
                 raise Issue("integrity") from exc
         cache[cache_key] = records
+        cache[digest_key] = digests
     records = cache[cache_key]
     if not records or json.dumps(records, sort_keys=True) != json.dumps(
         result["pointReadings"], sort_keys=True
     ):
         raise Issue("integrity")
+    # Older versions have a source hash and column selection only.
+    if "pointDigests" in result:
+        digests = cache[digest_key]
+        if json.dumps(digests, sort_keys=True) != json.dumps(result["pointDigests"], sort_keys=True):
+            raise Issue("integrity")
+        verified = {item["name"]: item for item in digests}
+        sources = [
+            s | {"pointDigest": verified[s["name"]]} if s["name"] in verified else s for s in sources
+        ]
     by_name = {item["name"]: item for item in records}
     return [s | {"reading": by_name[s["name"]]} if s["name"] in by_name else s for s in sources]
 

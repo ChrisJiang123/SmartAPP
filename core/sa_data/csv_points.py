@@ -290,12 +290,42 @@ def field_label(name: str, position: int) -> str:
     return zh.CSV_FIELD_POSITION.format(field=name, columns=position + 1)
 
 
+class PointDigest:
+    """Hash the archive's three text columns with no BOM or final newline."""
+
+    def __init__(self) -> None:
+        self._digest = hashlib.sha256(b"id,x,y")
+        self._length = len(b"id,x,y")
+        self._line = io.StringIO(newline="")
+        self._writer = csv.writer(self._line, lineterminator="\n")
+
+    def add(self, key: str, east: str, north: str) -> None:
+        self._line.seek(0)
+        self._line.truncate()
+        self._writer.writerow((key, east, north))
+        data = self._line.getvalue().removesuffix("\n").encode()
+        self._digest.update(b"\n")
+        self._digest.update(data)
+        self._length += len(data) + 1
+
+    def record(self, name: str, text: str) -> Json:
+        utf8 = text.encode()
+        return {
+            "name": name,
+            "utf8Bytes": len(utf8),
+            "utf8Sha256": hashlib.sha256(utf8).hexdigest(),
+            "normalizedBytes": self._length,
+            "normalizedSha256": self._digest.hexdigest(),
+        }
+
+
 def convert(
     file: File,
     decoded: tuple[str, str] | None = None,
     *,
     allow_site: bool = False,
     readings: list[Json] | None = None,
+    digests: list[Json] | None = None,
 ) -> tuple[File, str]:
     encoding, text = decoded or decode_table(file)
     stream = io.StringIO(text, newline="")
@@ -312,6 +342,7 @@ def convert(
     seen: dict[str, int] = {}
     problems: list[str] = []
     failures = 0
+    digest = PointDigest() if digests is not None else None
     for line_no, line in enumerate(stream, 2):
         try:
             row = read_line(line)
@@ -338,6 +369,8 @@ def convert(
                     )
                 epsg = current
             seen[key] = line_no
+            if digest is not None:
+                digest.add(key, row[columns.east], row[columns.north])
             features.append(
                 {
                     "type": "Feature",
@@ -379,6 +412,8 @@ def convert(
     unused = len(header) - 3 - int(columns.crs is not None)
     if unused:
         note += zh.CSV_IGNORED.format(count=unused)
+    if digest is not None and digests is not None:
+        digests.append(digest.record(file.name, text))
     if readings is not None:
         readings.append(
             {

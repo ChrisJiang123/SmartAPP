@@ -3,7 +3,9 @@
 | 大任务 | 最近检查及状态 | 本地试用包 | 报告 |
 |---|---|---|---|
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
-| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.269-win-x64.exe` | [迁移对账](migration/report.md) |
+| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.270-win-x64.exe` | [迁移对账](migration/report.md) |
+
+0.0.270 点表摘要在投影、缓冲和预检入口共用。按归档 site_columns 的文本规则逐行生成三列摘要，UTF-8 文本去文件头标记，保留原换行，原文件摘要另存。验证 4 种编码、3 种换行、坐标轴互换、历史重开、5 处记录被改及新旧版本混合。4571 项测试及 26 个子用例通过。
 
 0.0.269 `python -m pytest -q tests/test_inventory_dialogues.py` 按模块核实三种说法。另用 `python tools/check_inventory_calls.py` 复查 47 条清单和各自的代表用例。首次开发版桌面测试在保留记录场景后等待退出，已结束该测试的 Electron 进程。首次退出不计通过。在相同源码的隔离目录完整重跑通过，另在安装后验证通过。4552 项测试及 26 个子用例通过。
 

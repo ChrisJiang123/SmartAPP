@@ -686,6 +686,7 @@ def execute(
         if len(set(tables)) != len(tables):
             raise Issue("duplicate_file")
         readings: list[Json] = []
+        digests: list[Json] = []
         for index, item in enumerate(inputs):
             if item.name.lower().endswith(".csv"):
                 if (
@@ -694,11 +695,14 @@ def execute(
                     and item.source_epsg is None
                 ):
                     item = item.model_copy(update={"source_epsg": query.source})
-                inputs[index], notice = convert(item, decoded, allow_site=site_job, readings=readings)
+                inputs[index], notice = convert(
+                    item, decoded, allow_site=site_job, readings=readings, digests=digests
+                )
                 notes.append(notice)
         reply = item_spec.handler(query, inputs, step)
         if readings and reply.result and not reply.error:
             reply.result["pointReadings"] = readings
+            reply.result["pointDigests"] = digests
         if shape_readings and reply.result and not reply.error and item_spec.modifies:
             reply.result["shapeReadings"] = shape_readings
         reply.notices.extend(notes)
