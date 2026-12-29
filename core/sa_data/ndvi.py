@@ -132,7 +132,7 @@ def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
             key = item.get("role", item.get("name", "")).lower()
             if key in ("scale", "offset", "unittype") or (pair and key == "description"):
                 value = item.text or ""
-                if not pair or key in ("scale", "offset"):
+                if key in ("scale", "offset"):
                     value = value.strip()
                 else:
                     # GDAL's XML reader ignores leading XML whitespace, not trailing unit text.
