@@ -54,7 +54,14 @@ function fitFrame(){
     const side=Math.min(40,width*0.08)
     const top=Math.min(82,height*0.23)
     const bottom=Math.min(p.before?94:72,height*0.22)
-    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:p.data.analysis==='ndvi'||p.data.analysis==='change'?27:19})
+    const raster=p.data.analysis==='ndvi'||p.data.analysis==='change'
+    if(raster){
+      // A small metric footprint can occupy less than one screen pixel at the default zoom limit.
+      const target=view.getResolutionForExtent(frame,[width-2*side,height-top-bottom])
+      const zoom=Math.ceil(view.getZoomForResolution(target)??view.getMaxZoom())
+      if(Number.isFinite(zoom)&&zoom>view.getMaxZoom())view.setMaxZoom(zoom)
+    }
+    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:raster?view.getMaxZoom():19})
   }finally{fitting=false}
 }
 function style(fill:string,stroke:string,width=1,dash?:number[]){

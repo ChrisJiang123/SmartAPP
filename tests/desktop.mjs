@@ -2608,6 +2608,24 @@ try{
     assert.deepEqual(areas,['<0.000001','0','0','0','0','0'])
     await page.locator('details.step summary').last().click()
     await page.getByText(/六位小数.*像元数/).waitFor()
+    const fineSpan=await page.locator('.scale').evaluate(el=>{
+      const [label,unit]=el.querySelector('span').innerText.split(' ')
+      const pixels=el.querySelector('div').getBoundingClientRect().width
+      const frame=document.querySelector('.preview .canvas')
+      return {size:0.0002*pixels/Number(label),unit,short:Math.min(frame.clientHeight,frame.clientWidth)}
+    })
+    assert.equal(fineSpan.unit,'米')
+    assert(fineSpan.size>fineSpan.short/2&&fineSpan.size<=fineSpan.short,JSON.stringify(fineSpan))
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector('.preview .canvas canvas')
+      const {width,height}=canvas
+      const bytes=canvas.getContext('2d').getImageData(0,0,width,height).data
+      let drawn=0
+      for(let alpha=3;alpha<bytes.length;alpha+=4)if(bytes[alpha])drawn++
+      return drawn>Math.min(width,height)**2/4
+    })
+    await shot('fine-raster')
+    checks.push({fineGridFit:true})
     checks.push({fineGridArea:true})
   }
   {
