@@ -3,7 +3,7 @@
 import re
 
 from sa_crs.plane import require_transform, to_geo
-from sa_crs.roles import VECTOR_EPSG, split_vector
+from sa_crs.roles import VECTOR_EPSG, has_alternative, split_vector
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
 from sa_spec.models import Issue, Json
@@ -81,6 +81,8 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         revised["export_uncovered" if export["which"] == "未覆盖" else "export_coverage"] = True
         return "buffer", revised
     if re.search("缓冲|半径|覆盖面积", text) or "bufferRequest" in old or "export_uncovered" in old:
+        if has_alternative(text):
+            raise Issue("grid_roles")
         radius_request.check_declaration(text)
     previous = old.get("bufferRequest")
     if previous:

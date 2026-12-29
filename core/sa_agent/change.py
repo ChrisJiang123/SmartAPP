@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 
 from sa_crs.plane import require_zonal_projection
+from sa_crs.roles import has_alternative
 from sa_spec import zh
 from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
 from sa_spec.phrases import BAND, LIMIT
@@ -205,6 +206,8 @@ def change_request(text: str, previous: Json | None) -> Json | None:
     if re.search(r"按(?:地块|宗地)(?:统计|汇总)", rest):
         if not re.search("变化|差值|面积|像元|绝对差", text):
             raise Issue("zonal_metric")
+        if has_alternative(rest):
+            raise DetailedIssue("scope", zh.PARCEL_PROJECTION_CHOICE)
         codes = re.findall(PARCEL_CRS, rest)
         residual = re.sub(PARCEL_CRS, "", rest)
         if (

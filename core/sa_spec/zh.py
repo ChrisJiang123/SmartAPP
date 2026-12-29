@@ -808,6 +808,10 @@ GRID_QUESTIONS = {
     "epsg": "用哪个投影计算距离和面积？请填写计算投影的 EPSG 编号。",
 }
 GRID_SHARED = "源坐标和计算投影按指令共用同一编号。"
+SHARED_PROJECTION_CHOICE = (
+    "测量点表的共同投影有多个候选。请核实源点和参考点的坐标系，给出一个共同使用的 EPSG 编号。"
+)
+PARCEL_PROJECTION_CHOICE = "地块源 EPSG 有多个候选。请按地块文件的原始坐标系给出一个投影编号。"
 GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
 DISTANCE_AMBIGUOUS = "距离有歧义，请写明一个数值和长度单位。"
 DISTANCE_AREA = "这里需要长度，不能用面积或体积。"

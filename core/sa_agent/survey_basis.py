@@ -4,7 +4,8 @@ import re
 import unicodedata
 
 from sa_crs.roles import has_alternative, has_competing_code
-from sa_spec.models import Issue, Json
+from sa_spec import zh
+from sa_spec.models import DetailedIssue, Issue, Json
 from sa_spec.phrases import fragments
 from sa_spec.survey_phrases import DATUM
 
@@ -65,10 +66,11 @@ def projection(text: str) -> tuple[str, dict[str, int]]:
     raw = fragments(aligned)[0]
     stripped = re.sub(DATUM, "", raw)
     codes = re.findall(CODE, raw)
+    if has_alternative(stripped):
+        raise DetailedIssue("survey_references", zh.SHARED_PROJECTION_CHOICE)
     if (
         len(codes) > 1
         or "epsg" in re.sub(CODE, "", raw)
-        or has_alternative(stripped)
         or has_competing_code(stripped)
         or "地方坐标系" in raw
     ):
