@@ -3042,6 +3042,30 @@ try{
     await shot('parcel-headings')
     checks.push({compactParcelColumns:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const prompt=()=>page.locator('textarea').getAttribute('placeholder')
+    await drag(desktopInputs.regions)
+    await say('先看看这两张图和地块能不能一起算，第1层')
+    await page.locator('.response > p').filter({hasText:'地块的源坐标系是什么'}).waitFor()
+    assert.match(await prompt(),/地块.*EPSG/)
+    await say('EPSG:4547')
+    await page.locator('.response > p').filter({hasText:'3 个地块'}).waitFor()
+    assert.match(await page.locator('.response > p').last().innerText(),/未读取像元/)
+    assert.equal(await page.locator('.card').count(),0)
+    assert.match(await prompt(),/阈值/)
+    await shot('parcel-preflight')
+    await say('阈值5')
+    await ready(1)
+    await page.locator('.legend .increase').waitFor()
+    assert.match(await page.locator('.response > p').last().innerText(),/^地块内变化面积为.+全图变化面积为/s)
+    await page.locator('.table summary').last().click()
+    await page.locator('table.zonal').last().waitFor()
+    assert.equal(await page.locator('table.zonal tbody tr').count(),3)
+    await shot('parcel-after-preflight')
+    checks.push({parcelPreflight:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

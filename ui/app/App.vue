@@ -113,7 +113,7 @@ const hint=computed(()=>{
       const request=entry?.pairPending
       if(request?.needPairValues)return t.pairValues
       if(request)return request.band==null?t.pairBand:t.pairLimit
-      if(entry?.zonalPending)return t.parcelSource
+      if(entry?.zonalPending||entry?.parcelInspection)return t.parcelSource
       const buffer=entry?.bufferRequest
       if(buffer){
         if(buffer.source==null&&buffer.epsg!=null)return t.bufferSource
