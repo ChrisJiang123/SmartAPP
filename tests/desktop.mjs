@@ -2975,6 +2975,73 @@ try{
     assert.equal(await pair.count(),0)
     checks.push({bandFactors:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    const box=(id,x)=>({id,type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [x,3300000],[x+1,3300000],[x+1,3300001],[x,3300001],[x,3300000]
+    ]]}})
+    const longId='地块-'+('0123456789'.repeat(7))
+    await drag([
+      data('水源',[{type:'Feature',id:'S',properties:{},geometry:{type:'Point',coordinates:[500000,3300000]}}]),
+      data('地块',Array.from({length:300},(_,i)=>box(i===299?longId:'P-'+String(i+1).padStart(10,'0'),500000+i*2)))
+    ])
+    await say('半径800米缓冲区')
+    await ready(1)
+    const ledger=page.locator('details.table').last()
+    await ledger.locator('summary').click()
+    const panel=ledger.locator('.scroll')
+    await panel.locator('table.windowed').waitFor()
+    await panel.evaluate(el=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    const pin=await panel.evaluate(el=>{
+      el.scrollLeft=el.scrollWidth
+      const left=el.getBoundingClientRect().left
+      const title=el.querySelector('th').getBoundingClientRect()
+      const first=el.querySelector('td').getBoundingClientRect()
+      return {distance:el.scrollLeft,row:first.left-left,heading:title.left-left}
+    })
+    assert.ok(pin.distance>0&&Math.abs(pin.row)<1&&Math.abs(pin.heading)<1,JSON.stringify(pin))
+    await shot('parcel-columns')
+    await panel.evaluate(el=>{el.scrollTop=el.scrollHeight})
+    const longCell=panel.getByText(longId,{exact:true})
+    await longCell.waitFor({state:'attached'})
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('table.windowed tbody tr:last-child td')).position!=='sticky')
+    const shifted=await panel.evaluate(el=>{
+      el.scrollLeft=el.scrollWidth
+      const cell=el.querySelector('tbody tr:last-child td')
+      return cell.getBoundingClientRect().left<el.getBoundingClientRect().left && cell.clientWidth>=cell.scrollWidth-1
+    })
+    assert.ok(shifted)
+    checks.push({pinnedParcelId:true,wideIdScrollable:true})
+  }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    const box=(id,x)=>({id,type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [x,3300000],[x+1,3300000],[x+1,3300001],[x,3300001],[x,3300000]
+    ]]}})
+    await drag([
+      data('水源',[{type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[500000,3300000]}}]),
+      data('地块',[box('地块A',500000.5),box('相接',499999)])
+    ])
+    await say('半径1米缓冲区')
+    await ready(1)
+    const ledger=page.locator('details.table').last()
+    await ledger.locator('summary').click()
+    const frame=ledger.locator('.scroll')
+    await frame.waitFor()
+    const sizes=await frame.evaluate(el=>({width:el.clientWidth,full:el.scrollWidth}))
+    assert.ok(sizes.full<=sizes.width+1,JSON.stringify(sizes))
+    assert.match(await frame.innerText(),/覆盖面积（平方米）/)
+    await shot('parcel-headings')
+    checks.push({compactParcelColumns:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

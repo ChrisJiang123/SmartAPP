@@ -73,6 +73,10 @@ const areaDisplay=computed(()=>{
   return data?.analysis==='buffer'&&data.displayFactor&&data.displayUnit?
     {factor:data.displayFactor,unit:data.displayUnit}:{factor:1,unit:t.m2}
 })
+const parcelHeaders=computed(()=>{
+  const fields=current.value?.analysis==='buffer'?[t.distance,t.area,t.covered,t.remaining]:[t.distance,t.area]
+  return fields.map(label=>t.columnParts(label.replace(t.m2,areaDisplay.value.unit)))
+})
 function metricValue(value:number){
   return !value||value>=0.01?value.toFixed(2):String(Number(value.toPrecision(8)))
 }
@@ -740,8 +744,11 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                     </div>
                   </dl>
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
-                  <WindowTable :rows="current.rows">
-                    <template #heading><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></template>
+                  <WindowTable class="parcelTable" :rows="current.rows">
+                    <template #heading>
+                      <th>{{t.id}}</th>
+                      <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
+                    </template>
                     <template #default="{row}"><td>{{row.id}}</td><td>{{metricValue(row.distance)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>

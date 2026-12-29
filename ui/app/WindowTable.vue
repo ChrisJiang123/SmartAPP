@@ -1,8 +1,23 @@
 <script setup lang="ts" generic="Row extends { id: string }">
-import {computed,ref,watch} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 const props=defineProps<{rows: Row[]}>()
 const scroll=ref<HTMLDivElement>()
 const offset=ref(0)
+const pinId=ref(false)
+let observer:ResizeObserver|undefined
+onMounted(()=>{
+  const panel=scroll.value
+  const id=panel?.querySelector('th')
+  if(!panel||!id)return
+  // A long identifier can be wider than the viewport when the visible rows change.
+  // Let it scroll away if pinning it would hide most of the data.
+  observer=new ResizeObserver(()=>{
+    pinId.value=panel.scrollWidth>panel.clientWidth&&id.offsetWidth*2<=panel.clientWidth
+  })
+  observer.observe(panel)
+  observer.observe(id)
+})
+onBeforeUnmount(()=>observer?.disconnect())
 const rowHeight=34
 // Retain a screen of rows on both sides of the 250px viewport.
 const windowSize=32
@@ -19,12 +34,12 @@ const space=computed(()=>({
 }))
 watch(()=>props.rows,()=>{
   offset.value=0
-  if(scroll.value)scroll.value.scrollTop=0
+  scroll.value?.scrollTo(0,0)
 })
 </script>
 <template>
   <div class="scroll" ref="scroll" @scroll="offset=scroll?.scrollTop??0">
-    <table :class="{windowed}" :style="space" :aria-rowcount="rows.length+1">
+    <table :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
       <thead><tr><slot name="heading"/></tr></thead>
       <tbody>
         <tr v-for="(row,i) in visible" :key="row.id" :aria-rowindex="first+i+2">
@@ -36,6 +51,9 @@ watch(()=>props.rows,()=>{
   </div>
 </template>
 <style scoped>
+.pinId :deep(th){z-index:2}
+.pinId :deep(:is(th,td):first-child){position:sticky;left:0;background:var(--bg);box-shadow:1px 0 var(--line);z-index:1}
+.pinId :deep(th:first-child){z-index:3}
 .windowed :deep(td){white-space:nowrap;box-sizing:border-box;height:var(--row-height);line-height:18px}
 .windowed tbody::before,.windowed tbody::after{content:'';display:table-row}
 .windowed tbody::before{height:var(--leading)}
