@@ -38,7 +38,11 @@ def main() -> None:
         )
 
         def parent() -> None:
-            sys.stdin.read()
+            # Closing a Windows pipe can lag behind the shell's quit event.
+            # Also honor EOF if the parent disappears without sending a final line.
+            for line in sys.stdin:
+                if line.rstrip("\r\n") == "shutdown":
+                    break
             server.should_exit = True
 
         threading.Thread(target=parent, daemon=True).start()

@@ -23,6 +23,8 @@ MAX_LINE = 1024
 MAX_COLUMNS = 64
 MAX_NAME = 80
 MAX_EXAMPLES = 8
+# Archive B site_columns.read_points. Unlike survey pairs, the point reader includes the endpoints.
+SITE_COORDINATE_LIMIT = 100_000_000
 NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
@@ -275,6 +277,13 @@ def coordinate(value: str, field: str) -> float:
     return parsed
 
 
+def site_coordinate(value: str, field: str) -> float:
+    number = coordinate(value, field)
+    if abs(number) > SITE_COORDINATE_LIMIT:
+        raise DetailedIssue("coordinate", zh.SITE_RANGE.format(field=field, limit=SITE_COORDINATE_LIMIT))
+    return number
+
+
 def row_detail(line: int, exc: Issue) -> str:
     reason = exc.notice if isinstance(exc, DetailedIssue) else zh.CSV_ISSUES[str(exc)]
     return zh.CSV_DETAIL.format(line=line, reason=reason)
@@ -355,7 +364,7 @@ def convert(
                 raise DetailedIssue(
                     "duplicate", zh.CSV_DUPLICATE.format(fields=labels[columns.key], first=seen[key])
                 )
-            coords = [coordinate(row[j], labels[j]) for j in (columns.east, columns.north)]
+            coords = [site_coordinate(row[j], labels[j]) for j in (columns.east, columns.north)]
             if columns.crs is not None:
                 try:
                     current = code(row[columns.crs])

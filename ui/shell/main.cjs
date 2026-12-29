@@ -77,7 +77,10 @@ async function launch(){
   win.once('ready-to-show',()=>win.show())
   await win.loadURL(url)
 }
-app.on('before-quit',()=>backend?.stdin.end())
+app.once('before-quit',()=>{
+  // Signal through the existing private parent pipe before releasing its handle.
+  if(backend?.stdin.writable&&backend.exitCode===null)backend.stdin.end('shutdown\n')
+})
 app.on('window-all-closed',()=>app.quit())
 app.on('second-instance',(_,args)=>{
   if(args.some(a=>a.startsWith('--project')||/\.smartapp[\\/]?$/i.test(a))){
