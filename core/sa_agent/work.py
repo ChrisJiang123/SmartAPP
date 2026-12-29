@@ -689,7 +689,8 @@ class Service:
                         if inside["area"] is None
                         else zh.ZONAL_CHANGE.format(area_text=area_text(inside["area"]), **inside)
                     )
-                    answer += zh.ZONAL_ALL.format(area_text=whole, **zones)
+                    missing = {r["status"] for r in zones["rows"] if r["status"] != "observed"}
+                    answer += zh.zonal_all(whole, zones["unobserved"], missing)
                     change_details.append(zh.ZONAL_SUMMARY.format(**zones))
                 elif plan.validity:
                     counts = {r["class"]: r["pixels"] for r in out["validity"]["rows"]}

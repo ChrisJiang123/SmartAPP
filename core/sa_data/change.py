@@ -444,6 +444,10 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 notes.append(zh.ZONAL_PARTIAL.format(count=partition["partial"]))
             if partition["unobserved"]:
                 notes.append(zh.ZONAL_UNOBSERVED)
+                for status, detail in zh.ZONAL_CAUSES.items():
+                    count = sum(row["status"] == status for row in partition["rows"])
+                    if count:
+                        notes.append(zh.ZONAL_CAUSE_COUNT.format(count=count, detail=detail))
         small, display, losses = display_sample(classes)
         losses.extend(
             rounding_losses(

@@ -3,7 +3,9 @@
 | 大任务 | 最近检查及状态 | 本地试用包 | 报告 |
 |---|---|---|---|
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
-| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.265-win-x64.exe` | [迁移对账](migration/report.md) |
+| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.266-win-x64.exe` | [迁移对账](migration/report.md) |
+
+0.0.266 在安装后的程序里复查影像外、无中心和仅有无效像元的地块，核对回答中的建议。4499 项测试及 26 个子用例通过。
 
 0.0.265 使用单独安装 Rasterio 的开发环境运行 `python tests/replay_pair.py --archive <只读仓库目录>`。4494 项测试及 26 个子用例通过。
 

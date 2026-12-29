@@ -232,8 +232,19 @@ ZONAL_GPKG = "地块坐标系来自 GeoPackage 所选图层的空间参考记录
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_NO_CRS = "{name} 未标注坐标系，本次按指定的地块源 EPSG:{code} 读取。请核对原始资料。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
-ZONAL_PARTIAL = "有 {count} 个地块只有部分面积落在影像内，覆盖率按投影面积统计。"
-ZONAL_UNOBSERVED = "没有有效观测的地块，变化面积和变化率留空。有效且未变化的地块记为零。"
+ZONAL_PARTIAL = (
+    "影像仅覆盖 {count} 个地块的部分面积，覆盖率按投影面积统计。请勿将观测结果外推到未覆盖的区域。"
+)
+ZONAL_UNOBSERVED = (
+    "没有有效观测的地块，变化面积和变化率留空，请勿按零变化处理。有效且未变化的地块记为零。"
+)
+ZONAL_CAUSES = {
+    "outside_grid": "地块在影像外，请核对数据范围和投影",
+    "no_center": "地块内没有像元中心，请核对影像分辨率",
+    "no_valid": "地块内没有两期都有效的像元，请核对空值和掩膜",
+    "shared_only": "地块内的像元中心都在共用边界上，已按编号归入相邻地块",
+}
+ZONAL_CAUSE_COUNT = "{count} 个{detail}。"
 ZONAL_RULE = "按像元中心归属，边界共享 {shared} 个，按编号排序归入首个地块。面积按像元计，不做边缘加权。图中仅描绘影像范围内的地块。"
 ZONAL_SUMMARY = (
     "地块内共有 {changed} 个变化像元，{unobserved} 个地块缺少有效观测。分地块明细已收入导出包。"
@@ -310,7 +321,20 @@ CHANGE_SUMMARY = (
 )
 ZONAL_CHANGE = "地块内变化面积为 {area_text} 平方米，增加 {increase} 个像元，减少 {decrease} 个。"
 ZONAL_NO_VALID = "地块内没有两期都有效的像元，无法计算地块内变化面积。"
-ZONAL_ALL = "全图变化面积为 {area_text} 平方米，{unobserved} 个地块缺少有效观测。"
+
+
+def zonal_all(area_text: str, unobserved: int, statuses: set[str]) -> str:
+    start = f"全图变化面积为 {area_text} 平方米，"
+    if unobserved and len(statuses) == 1:
+        cause = ZONAL_CAUSES[next(iter(statuses))]
+        if "no_valid" in statuses:
+            return start + f"{unobserved} 个地块缺少有效观测，请核对空值和掩膜。"
+        return start + ZONAL_CAUSE_COUNT.format(count=unobserved, detail=cause)
+    if unobserved:
+        return start + f"{unobserved} 个地块缺少有效观测，具体原因见计算过程。"
+    return start + "所有地块都有有效观测。"
+
+
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
 RASTER_PERIOD = ("前期影像", "后期影像")
