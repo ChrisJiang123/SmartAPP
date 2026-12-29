@@ -9,7 +9,14 @@ ROLE = r"(?:红光|近红外)"
 INDEX = r"(?:[1-9][0-9]{0,4})"
 LEVEL = r"(?:波段|层)"
 BAND = rf"(?:{ROLE}(?:波段)?(?:为|是|用|:)?第?{INDEX}{LEVEL}?|第?{INDEX}{LEVEL}(?:为|是|的|:)?{ROLE})"
-PAIR = rf"{BAND}(?:和|及|与|、|,){BAND}"
+CONNECTOR = r"(?:和|及|与|、|,)"
+PAIR = rf"{BAND}{CONNECTOR}{BAND}"
+RED_CODE = r"红光(?:为|是|:)?b04"
+NIR_CODE = r"近红外(?:为|是|:)?b08"
+NAMED_PAIR = (
+    rf"(?:{RED_CODE}{CONNECTOR}{NIR_CODE}|{NIR_CODE}{CONNECTOR}{RED_CODE}"
+    rf"|b04{CONNECTOR}b08|b08{CONNECTOR}b04)"
+)
 REQUEST = (
     r"(?:麻烦你)?(?:请)?(?:帮我|我想)?(?:用这幅(?:卫星|遥感)?影像)?"
     r"(?:计算一下|计算|算一下|算算|算|生成|求|做|重新计算)?"
@@ -43,7 +50,7 @@ def vegetation(raw: str) -> tuple[str, Json] | None:
             raise Issue("params")
     if re.fullmatch(rf"{REQUEST}(?:,红光和近红外)?(?:,?(?:出|画)(?:一?张)?图)?", raw):
         return "ndvi", {}
-    if re.fullmatch(rf"用b04(?:和|与|、)b08{REQUEST}", raw):
+    if re.fullmatch(rf"(?:(?:请|帮我)?用{NAMED_PAIR},?{REQUEST}|{REQUEST},{NAMED_PAIR})", raw):
         return "ndvi", {"named_pair": True}
     match = re.fullmatch(rf"{REQUEST},(?P<after>{PAIR}|{BAND})", raw)
     if match:

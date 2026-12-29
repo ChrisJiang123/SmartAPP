@@ -9,7 +9,7 @@ from sa_spec.phrases import BAND, LIMIT, fragments
 from sa_spec.provenance import verify_origins
 
 from sa_agent.vegetation import BAND as VEGETATION_BAND
-from sa_agent.vegetation import INDEX, REVIEW
+from sa_agent.vegetation import INDEX, NAMED_PAIR, REVIEW
 
 
 def request_origins(query: Json, words: list[str], turn: int, prior: Json, rename: bool) -> Json:
@@ -52,8 +52,8 @@ def band_origins(query: Json, words: list[str], prior: Json, entries: list[Json]
                 "quote": word[offsets[0] : offsets[confirmation.end() - 1] + 1],
                 "turn": len(entries),
             }
-        for match in re.finditer(rf"{VEGETATION_BAND}|b04(?:和|与|、)b08", normalized):
-            if match[0].startswith("b04"):
+        for match in re.finditer(rf"(?P<named>{NAMED_PAIR})|{VEGETATION_BAND}", normalized):
+            if match["named"]:
                 key = "named_pair"
                 value: int | bool = True
             else:
