@@ -1,10 +1,10 @@
 # 后端测试对照清单
 
-[盘点清单](inventory.md) 中需要迁移的条目提供了 58 个测试文件线索。另从坐标、数据读写、测量、影像和交付检查中选取 20 个相关文件。归档 B 共计 78 个文件、533 个测试函数。逐个核对 A 中同名文件里的函数名，未发现仅存在于 A 的测试名。按名称统计不会展开参数组，也无法识别同名测试的内容变化。
+[盘点清单](inventory.md) 中需要迁移的条目提供了 58 个测试文件线索。另从坐标、数据读写、测量、影像和交付检查中选取 20 个相关文件。归档 B 共计 78 个文件、533 个测试函数。按文件、类和测试名逐个核对。A 中 269 项在 B 中均能找到，其中 86 项语法树有变动，另有 264 项是 B 新增的测试。统计不展开参数组。
 
 左列是归档 B 的文件名，右列指向本仓库 tests 目录下可运行的相关测试。此表用于定位测试。实际复算结果与未核实的差异见[迁移报告](report.md)。没有把同名文件、函数总数或相关测试通过当作原版全部断言已通过。
 
-可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。该检查不执行归档代码。
+可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。再加 `--changes` 可逐项查看变动与新增。检查会比较测试函数体、装饰器、默认参数和同步或异步声明，忽略排版、注释及测试签名上的类型标注。外部辅助函数、夹具和类级配置的变动不在比较范围内。该检查不执行归档代码，语法树相同也不能证明结果一致。
 
 单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这十个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
 
@@ -76,7 +76,7 @@
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py | 高程基准和投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
-| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py | 点组分布、三维位置、参数符号和外推 |
+| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py | 点组分布、三维位置、参数符号和微小外推距离 |
 | test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py | 投影代码与点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py | 轴顺序和参考范围 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |

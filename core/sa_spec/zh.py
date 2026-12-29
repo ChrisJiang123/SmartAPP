@@ -346,7 +346,13 @@ def survey_distribution(inside: int, boundary: int, outside: list[str], distance
     return summary + f"全部 {total} 个独立检查点均计入误差统计。"
 
 
-SURVEY_OUTSIDE = "{count} 个检查点位于平面控制点凸包之外，最大外推距离 {distance:.3f} 米。"
+def survey_outside(count: int, distance: float) -> str:
+    shown = f"{distance:.3f}"
+    if distance and float(shown) == 0:
+        shown = f"{distance:.8g}"
+    return f"{count} 个检查点位于平面控制点凸包之外，最大外推距离 {shown} 米。"
+
+
 SURVEY_SUMMARY = "用 {controls} 个控制点拟合，另用 {checks} 个检查点核对。检查点平面均方根误差为 {checkRmse:.6g} 米，高程均方根误差为 {checkHeight:.6g} 米。"
 CSV_PUBLIC_FIELDS = frozenset(
     ("测站编码", "横距", "纵距", "epsg", "crs", "坐标系", "目标坐标系", "epsg编号", "源坐标系")

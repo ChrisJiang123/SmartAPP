@@ -1048,7 +1048,7 @@ class Service:
                             stats["inside"], stats["boundary"], outside, stats["maxOutside"]
                         )
                     elif stats["outside"]:
-                        entry["answer"] += zh.SURVEY_OUTSIDE.format(
+                        entry["answer"] += zh.survey_outside(
                             count=stats["outside"], distance=stats["maxOutside"]
                         )
                 elif plan.action in ("project", "geographic", "web", "utm", "custom"):

@@ -5,6 +5,10 @@ import {t} from './zh'
 import {fitLabels,fitStats} from './surveyFields'
 defineProps<{data:SurveyMap}>()
 defineEmits<{resize:[]}>()
+function metres(input:number){
+  const rounded=input.toFixed(6)
+  return input!==0&&Number(rounded)===0?input.toPrecision(6):rounded
+}
 function value(input:number|number[]){return Number(Number(input).toPrecision(12))}
 </script>
 <template>
@@ -14,7 +18,7 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
       <tr v-if="data.query.variant"><td>{{t.spatialMethod}}</td><td>{{t.spatialModels[data.query.variant]}}</td></tr>
       <tr v-if="data.query.variant"><td>{{t.pointTarget}}</td><td>EPSG:{{data.query.target_epsg}}</td></tr>
       <tr v-for="(label,k) in fitLabels(data)" :key="k"><td>{{label}}</td><td>{{value(data.fit[k])}}</td></tr>
-      <tr v-for="(label,k) in fitStats(data)" :key="k"><td>{{label}}</td><td>{{data.stats[k]?.toFixed(6)}}</td></tr>
+      <tr v-for="(label,k) in fitStats(data)" :key="k"><td>{{label}}</td><td>{{data.stats[k]==null?'':metres(data.stats[k])}}</td></tr>
     </tbody></table>
   </details>
   <details class="table residuals" @toggle="$emit('resize')">
@@ -27,7 +31,7 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
       <template #heading><th>{{t.pointId}}</th><th>{{data.query.variant?t.planeLabel:t.locationLabel}}</th><th v-if="data.stats.spaceOutside!==undefined">{{t.spaceLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{data.query.variant?t.planeDistance:t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></template>
       <template #default="{row:r}">
         <td>{{r.id}}</td><td>{{t.locations[r.position]}}</td><td v-if="r.spacePosition">{{t.locations[r.spacePosition]}}</td>
-        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field">{{Number(r[field].toFixed(6))}}</td>
+        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field">{{Number(metres(r[field]))}}</td>
         <td v-if="r.spatial!=null">{{Number(r.spatial.toPrecision(6))}}</td>
       </template>
     </WindowTable>

@@ -1830,6 +1830,28 @@ try{
     await shot('draft-resize')
     checks.push({fullMapSearch:true,sidebarFilterCleared:true,draftReflow:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const tiny=execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+      "import sys,base64;sys.path.insert(0,'tests');from test_survey_distribution import synthetic;sys.stdout.buffer.write(base64.b64decode(synthetic(checks=[(10,20),(30,60),(100.0000001,40)],offsets={2:(0,0,1e-7)}).content))"],{env,encoding:'utf8'})
+    await drag([{name:'微小外推.csv',content:tiny}])
+    await say('求四参数，EPSG:4547，椭球高')
+    await ready(1)
+    await page.locator('.response > p:visible').filter({hasText:/最大外推距离 1\.\d+e-07 米/}).waitFor()
+    await page.locator('.fit summary').click()
+    const heightRow=page.locator('.fit tr').filter({hasText:'检查点高程 RMSE'})
+    const height=Number(await heightRow.locator('td').last().innerText())
+    assert(height>0&&height<1e-7)
+    await page.locator('.residuals summary').click()
+    const cells=page.locator('.residuals tbody tr').last().locator('td')
+    assert.equal(await cells.nth(1).innerText(),'外推')
+    const distance=Number(await cells.last().innerText())
+    assert(distance>0&&distance<5e-7)
+    assert(Number(await cells.nth(4).innerText())<0)
+    await shot('survey-tiny')
+    checks.push({tinyOutside:distance,tinyCheckHeight:height})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

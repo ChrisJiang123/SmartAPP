@@ -428,7 +428,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         notes.append(zh.SURVEY_PLANE_VERIFIED)
     notes.append(zh.SURVEY_REVIEWED.format(**stats))
     if stats["outside"]:
-        notes.append(zh.SURVEY_OUTSIDE.format(count=stats["outside"], distance=stats["maxOutside"]))
+        notes.append(zh.survey_outside(count=stats["outside"], distance=stats["maxOutside"]))
     demo = survey_example(rows)
     if demo:
         notes.insert(0, zh.SURVEY_EXAMPLE)
