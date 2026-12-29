@@ -266,6 +266,8 @@ class Service:
                 steps = (
                     zh.SURVEY_STEPS
                     if job.plan and job.plan.action == "survey"
+                    else zh.PAIR_COUNT_STEPS
+                    if job.plan and job.plan.action == "ask_change" and "band" not in job.plan.query
                     else zh.PAIR_INSPECT_STEPS
                     if job.plan and job.plan.action in ("inspect_pair", "ask_change", "ask_zonal")
                     else zh.CHANGE_STEPS
@@ -515,9 +517,8 @@ class Service:
                     job.files,
                     retrying=retrying,
                 )
-            if plan.action in ("ask_change", "ask_zonal") and (
-                "band" in plan.query or plan.query.get("needPairValues")
-            ):
+            layer_counts = ""
+            if plan.action in ("ask_change", "ask_zonal"):
                 # Only ask for the next parameter if both images have the requested band.
                 attached = job.files
                 if not attached and state["pending"]:
@@ -535,11 +536,15 @@ class Service:
                     images = attached
                 if "band" in plan.query:
                     checked_pair = command("rs.check_pair", {"band": plan.query["band"]}, images)
-                    entry.update(steps=job.steps, notices=checked_pair.notices)
-                elif len(images) != 2 or not all(
-                    f.name.lower().endswith((".tif", ".tiff")) for f in images
-                ):
-                    raise Issue("zonal_input" if zonal else "pair")
+                else:
+                    if len(images) != 2 or not all(
+                        f.name.lower().endswith((".tif", ".tiff")) for f in images
+                    ):
+                        raise Issue("zonal_input" if zonal else "pair")
+                    checked_pair = command("rs.check_pair", {"grid_only": True}, images)
+                    before, after = checked_pair.result["counts"]
+                    layer_counts = zh.PAIR_COUNTS.format(before=before, after=after)
+                entry.update(steps=job.steps, notices=checked_pair.notices)
             if plan.action == "ask_helmert":
                 if not job.files and not state["pending"]:
                     raise Issue("survey_header")
@@ -560,7 +565,9 @@ class Service:
                     if "band" in plan.query
                     else zh.PAIR_ASK_BAND.format(**plan.query)
                 )
-                entry.update(answer=question, pairPending=plan.query, pendingOrigins=origins)
+                entry.update(
+                    answer=layer_counts + question, pairPending=plan.query, pendingOrigins=origins
+                )
                 opts.update(files=job.files, pending=True)
             elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:

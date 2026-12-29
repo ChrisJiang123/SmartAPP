@@ -227,7 +227,12 @@ CHANGE_STEPS = [
 ]
 CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算后期减前期。第 {band} 层，绝对差达到 {threshold} 计入变化。"
 PAIR_INSPECT_TITLE = "两期影像预检"
-PAIR_INSPECT_DESCRIPTION = "只核对两期影像的网格和指定波段的定标信息，不读取像元或计算变化。"
+PAIR_INSPECT_DESCRIPTION = (
+    "核对两期影像的网格和指定波段的定标信息，也可仅核对网格与层数。不读取像元或计算变化。"
+)
+PAIR_COUNT_STEPS = ["核对两期网格", "查看波段层数"]
+PAIR_COUNTS = "前期有 {before} 层，后期有 {after} 层。"
+PAIR_GRID_SUMMARY = "两期影像网格一致，尚未核对具体波段的定标参数。"
 PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
 PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
 PAIR_INSPECT_DEFAULT = "两期网格一致，第 {band} 层有缺失的定标参数，按默认值补齐后相符。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
@@ -506,6 +511,7 @@ PARAMETER_LABELS: dict[str, str] = {
     "summary_only": "是否仅查看压缩包中的文件，不指定影像时相",
     "named_pair": "是否按 B04 和 B08 名称查找波段",
     "band": "用于比较的影像层号，从 1 起",
+    "grid_only": "只核对网格和波段数，不能同时指定层号",
     "red_band": "红光层号，从 1 起",
     "nir_band": "近红外层号，从 1 起",
     "threshold": "定标后差值的绝对变化阈值，沿用影像数值单位",
@@ -526,6 +532,8 @@ PARAMETER_ROLES = {
 }
 
 DEFAULT_REASONS: dict[str, str] = {
+    "band": "缺少层号时须明确选择仅核对网格，不会自动选层。",
+    "grid_only": "通常检查指定波段，选层前可明确要求只查网格。",
     "gaussian_height": "未指定时不做抵偿面改正。",
     "gaussian_latitude": "不推断代表纬度。",
     "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",

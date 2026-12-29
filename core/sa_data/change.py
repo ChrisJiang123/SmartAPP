@@ -213,12 +213,17 @@ def pair_metadata(ca: Json, cb: Json) -> Json:
     }
 
 
-def selected_pair(
-    a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
-) -> tuple[Grid, Json, Json, list[str]]:
+def common_grid(a: tif.TiffPage, b: tif.TiffPage, step: Callable[[int], None]) -> Grid:
     left, right = scene_grid(a, 0), scene_grid(b, 1)
     check_pair_grid(left, right, a, b)
     step(1)
+    return left
+
+
+def selected_pair(
+    a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
+) -> tuple[Grid, Json, Json, list[str]]:
+    left = common_grid(a, b, step)
     if band > min(a.samplesperpixel, b.samplesperpixel):
         raise Issue("band_range")
     for page in (a, b):
@@ -252,6 +257,34 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, _), open_scene([files[1]]) as (raw_b, b, _):
+        inputs = [
+            {"name": file.name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+            for file, raw in zip(files, (raw_a, raw_b), strict=True)
+        ]
+        if q.band is None:
+            shared = common_grid(a, b, step)
+            for page in (a, b):
+                check_storage(page)
+                metadata(page, False)
+            counts = [a.samplesperpixel, b.samplesperpixel]
+            notices = overview_notices(a) or overview_notices(b)
+            if raw_a == raw_b:
+                notices.append(zh.CHANGE_SAME)
+            return Reply(
+                outcome="unchanged",
+                result={
+                    "inputs": inputs,
+                    "counts": counts,
+                    "width": a.imagewidth,
+                    "height": a.imagelength,
+                    "crs": shared.code,
+                    "cellSize": [shared.dx, shared.dy],
+                    "bounds": shared.extent,
+                    "summary": zh.PAIR_GRID_SUMMARY
+                    + zh.PAIR_COUNTS.format(before=counts[0], after=counts[1]),
+                },
+                notices=notices,
+            )
         grid_a, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
         result: Json = {
             "band": q.band,
@@ -262,10 +295,7 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
             "cellSize": [grid_a.dx, grid_a.dy],
             "pixelArea": grid_a.dx * grid_a.dy,
             "bounds": grid_a.extent,
-            "inputs": [
-                {"name": file.name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
-                for file, raw in zip(files, (raw_a, raw_b), strict=True)
-            ],
+            "inputs": inputs,
             "scale": ca["scale"],
             "offset": ca["offset"],
             "unit": (ca["unit"] or "").strip() or None,

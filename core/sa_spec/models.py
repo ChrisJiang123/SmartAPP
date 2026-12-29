@@ -96,7 +96,28 @@ class SurveyQuery(Titled):
 
 
 class PairInspection(Strict):
-    band: int = Field(gt=0)
+    model_config = ConfigDict(
+        json_schema_extra={
+            "oneOf": [
+                {
+                    "required": ["band"],
+                    "properties": {"band": {"type": "integer"}, "grid_only": {"const": False}},
+                },
+                {
+                    "required": ["grid_only"],
+                    "properties": {"grid_only": {"const": True}, "band": {"type": "null"}},
+                },
+            ]
+        }
+    )
+    band: int | None = Field(default=None, gt=0)
+    grid_only: bool = False
+
+    @model_validator(mode="after")
+    def mode(self) -> "PairInspection":
+        if self.grid_only != (self.band is None):
+            raise ValueError
+        return self
 
 
 # Domain limits are those of archived plan_templates.PAIR_THRESHOLD.
