@@ -23,7 +23,7 @@ import 'ol/ol.css'
 const p=defineProps<{data:MapData;before:MapData|null;full:boolean}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
-const split=ref(39),showLayers=ref(false),scale=ref(''),bar=ref(0)
+const split=ref(50),showLayers=ref(false),scale=ref(''),bar=ref(0)
 const visible=ref({parcels:true,zone:true,water:true})
 const parcelId=defineModel<string>('parcelId')
 const layerKeys=computed(():(keyof typeof visible.value)[]=>{
@@ -40,6 +40,22 @@ function read(g:Geometry){
   return new Feature(fmt.readGeometry(g,{dataProjection:view.getProjection(),featureProjection:view.getProjection()})!)
 }
 let view: View
+let frame=createEmpty(),autoFit=true,fitting=false
+let observer:ResizeObserver|undefined
+function fitFrame(){
+  const el=host.value
+  if(!el||!autoFit||!frame.every(Number.isFinite))return
+  const width=el.clientWidth,height=el.clientHeight
+  if(!width||!height)return
+  fitting=true
+  try{
+    for(const layerMap of maps)layerMap.updateSize()
+    const side=Math.min(40,width*0.08)
+    const top=Math.min(82,height*0.23)
+    const bottom=Math.min(p.before?94:72,height*0.22)
+    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:p.data.analysis==='ndvi'||p.data.analysis==='change'?27:19})
+  }finally{fitting=false}
+}
 function style(fill:string,stroke:string,width=1,dash?:number[]){
   return new Style({fill:new Fill({color:fill}),stroke:new Stroke({color:stroke,width,lineDash:dash})})
 }
@@ -84,10 +100,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
     if(d.analysis==='change' && d.zonal?.parcels?.length)addParcels(map,d.zonal.parcels,compare)
     maps.push(map)
-    if(!compare){
-      map.updateSize()
-      view.fit(d.extent,{padding:[102,38,96,38]})
-    }
+    extend(frame,d.extent)
     return
   }
   if(d.analysis==='projection'||d.analysis==='survey'){
@@ -108,10 +121,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     const map=new Map({target:el,view,controls:[],layers:[...outline,layer],
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
     maps.push(map)
-    if(!compare){
-      map.updateSize()
-      view.fit(source.getExtent()!,{padding:[105,48,100,48],maxZoom:19})
-    }
+    extend(frame,source.getExtent()!)
     return
   }
   const old=new Set(p.before && p.before.analysis!=='projection' && p.before.analysis!=='ndvi' && p.before.analysis!=='change' && p.before.analysis!=='survey'?p.before.parcels.filter(o=>o.hit).map(o=>o.id):[])
@@ -140,11 +150,9 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   const map=new Map({target:el,view,controls:[],layers:[parcels,coverage,zone,water],
     interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
   maps.push(map)
+  // Both halves share the same view, including buffers wider than the original features.
+  for(const layer of [parcels,water,zone])extend(frame,layer.getSource()!.getExtent()!)
   if(!compare){
-    const extent=createEmpty()
-    for(const layer of [parcels,water])extend(extent,layer.getSource()!.getExtent()!)
-    map.updateSize()
-    view.fit(extent,{padding:[96,40,100,40],maxZoom:19})
     const change=new VectorLayer({source:new VectorSource({features:changed}),style:style('#ffbe6228','#f7b457',2.5)})
     if(changed.length){
       change.set('group','parcels')
@@ -158,12 +166,15 @@ function updateLayers(){
   for(const layer of groups.value)layer.setVisible(visible.value[layer.get('group') as keyof typeof visible.value])
 }
 function destroy(){
+  observer?.disconnect()
   window.clearTimeout(timer)
   maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
   groups.value=[]
 }
 function mount(){
   destroy()
+  autoFit=true
+  frame=createEmpty()
   const degrees=p.data.analysis==='projection'&&p.data.unit==='degree'
   const proj=new Projection({code:p.data.crs===null?'LOCAL:'+p.data.version:'EPSG:'+p.data.crs,units:degrees?'degrees':'m',
     extent:degrees?[-180,-90,180,90]:undefined})
@@ -180,6 +191,11 @@ function mount(){
   makeMap(host.value!,p.data,false)
   if(p.before && left.value)makeMap(left.value,p.before,true)
   updateLayers()
+  fitFrame()
+  view.on('change:resolution',()=>{if(!fitting)autoFit=false})
+  maps[0].on('pointerdrag',()=>{autoFit=false})
+  observer=new ResizeObserver(fitFrame)
+  observer.observe(host.value!)
   update()
 }
 onMounted(()=>{mount();dark.addEventListener('change',mount)})

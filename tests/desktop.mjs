@@ -135,7 +135,28 @@ try{
   assert(second>first)
   assert.equal(await page.locator('input[type=range]').count(),1)
   await shot('revision')
-  checks.push({first,second})
+  const water=files.map(f=>JSON.parse(f.content).features[0].geometry).find(g=>g.type==='LineString')
+  const ys=water.coordinates.map(p=>p[1])
+  const required=Math.max(...ys)-Math.min(...ys)+1600
+  async function fitted(){
+    await page.waitForFunction(height=>{
+      const span=document.querySelector('.scale span')
+      const pixels=document.querySelector('.scale div')?.getBoundingClientRect().width
+      const h=document.querySelector('.preview .canvas')?.clientHeight
+      const distance=parseFloat(span?.textContent||'')*(span?.textContent?.includes('千米')?1000:1)
+      return h && pixels && (h-2)*distance/pixels>=height
+    },required)
+  }
+  await fitted()
+  await page.setViewportSize({width:840,height:620})
+  await page.locator('.drawer').waitFor({state:'hidden'})
+  await fitted()
+  assert.equal(await page.locator('.compare input').inputValue(),'50')
+  await shot('revision-narrow')
+  await page.setViewportSize({width:1366,height:768})
+  await page.locator('.drawer').waitFor()
+  await fitted()
+  checks.push({first,second,zoneFits:true})
   await say('改成 500 米')
   await say('等等，只算东边那片')
   await page.locator('.mapname').filter({hasText:'东侧'}).waitFor()
