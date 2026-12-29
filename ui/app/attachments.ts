@@ -44,15 +44,21 @@ async function collect(source:FileList|DataTransfer,limit:number):Promise<Item[]
   return items
 }
 
+// Retain folder membership while this upload is in a draft. No directory path
+// or entry is stored in the upload or sent to the local service.
+const fromFolder=new WeakSet<Upload>()
 function checkFolder(items:Item[],attached:Upload[]){
-  if(!items.some(i=>i.folder))return
+  if(!items.some(i=>i.folder)&&!attached.some(file=>fromFolder.has(file)))return
   // Enumeration order in a directory conveys no information about acquisition time.
   if(items.some(i=>i.folder&&scene.test(i.file.name)) &&
     items.filter(i=>scene.test(i.file.name)).length+attached.filter(f=>scene.test(f.name)).length>1)
     throw new AttachmentError(t.sceneOrder)
   const names=new Set<string>()
   const groups=new Map<string,string>()
-  for(const {file,folder} of [...items,...attached.map(file=>({file,folder:undefined}))]){
+  // Each newly dropped directory has its own scope. An earlier directory can
+  // never be inferred to be the parent of a freshly dropped sidecar.
+  const existing=attached.map(file=>({file,folder:fromFolder.has(file)?'previous':undefined}))
+  for(const {file,folder} of [...items,...existing]){
     const key=file.name.normalize('NFC').toLowerCase()
     if(names.has(key))throw new AttachmentError(t.nameCollision(file.name))
     names.add(key)
@@ -64,8 +70,18 @@ function checkFolder(items:Item[],attached:Upload[]){
   }
 }
 
-export async function readAttachments(source:FileList|DataTransfer,attached:Upload[]):Promise<Upload[]>{
-  const items=await collect(source,maxFiles-attached.length)
+export function prepareAttachments(source:FileList|DataTransfer){
+  // Capture handles during the drop. A folder may fail while a previous drop
+  // is still being read, so keep the error with its own batch until its turn.
+  const captured=collect(source,maxFiles).then(items=>({items}),(error:unknown)=>({error}))
+  return async (attached:Upload[])=>{
+    const batch=await captured
+    if('error' in batch)throw batch.error
+    return readAttachments(batch.items,attached)
+  }
+}
+
+async function readAttachments(items:Item[],attached:Upload[]):Promise<Upload[]>{
   if(items.length+attached.length>maxFiles)throw new AttachmentError(t.tooManyFiles)
   checkFolder(items,attached)
   for(const {file} of items){
@@ -73,7 +89,7 @@ export async function readAttachments(source:FileList|DataTransfer,attached:Uplo
     if(!file.size)throw new AttachmentError(t.emptyFile(file.name))
   }
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
-  return Promise.all(items.map(async({file})=>{
+  const uploads=await Promise.all(items.map(async({file})=>{
     const name=file.name
     if(/\.(geojson|json)$/i.test(name))return {name,content:decoder.decode(await file.arrayBuffer())}
     const content=await new Promise<string>((resolve,reject)=>{
@@ -84,4 +100,6 @@ export async function readAttachments(source:FileList|DataTransfer,attached:Uplo
     })
     return {name,content}
   }))
+  uploads.forEach((upload,i)=>{if(items[i].folder)fromFolder.add(upload)})
+  return uploads
 }

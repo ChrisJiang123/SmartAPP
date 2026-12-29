@@ -4,7 +4,7 @@ import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
-import {AttachmentError,readAttachments} from './attachments'
+import {AttachmentError,prepareAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
 import WindowTable from './WindowTable.vue'
@@ -35,7 +35,9 @@ function adapt(){
   drawer.value=wide.matches
 }
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
-const query=ref(''), text=ref(''), error=ref(''), sending=ref(''), reading=ref(false)
+const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
+const readQueues=shallowReactive(new Map<string,Promise<void>>())
+const reading=computed(()=>readQueues.has(state.value?.id??''))
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
 type AttachmentOverview={summary:string;issues:string[];layers:{name:string;summary:string;issues:string[]}[]}
 const overview=shallowRef<AttachmentOverview>()
@@ -224,17 +226,14 @@ function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string)
       files.value=uploads
       return
     }
-  }else if(!drafts.has(id)){
+  }else if(!drafts.has(id)&&!readQueues.has(id)){
     drafts.set(id,{text:sentence,files:uploads,error:message})
     return
   }
   // Keep each submission and its exact attachments together. Retries require Enter.
   pendingDrafts.set(id,[...(pendingDrafts.get(id)??[]),{text:sentence,files:uploads,error:message}])
 }
-let readTicket=0
 function reset(){
-  ++readTicket
-  reading.value=false
   if(window.innerWidth<=1080)drawer.value=false
   search.value=false
   settings.value=false
@@ -304,6 +303,7 @@ function discardHistory(){
   listTicket++
   drafts.clear()
   pendingDrafts.clear()
+  readQueues.clear()
   state.value=undefined
   chats.value=[]
   history.value=[]
@@ -390,25 +390,40 @@ function keydown(e:KeyboardEvent){
     void say()
   }
 }
-async function upload(source:FileList|DataTransfer|null){
+function upload(source:FileList|DataTransfer|null){
   drag.value=false
-  if(!source||reading.value)return
-  const ticket=++readTicket
-  error.value=''
-  reading.value=true
-  try{
-    const data=await readAttachments(source,files.value)
-    if(ticket!==readTicket)return
-    files.value=[...files.value,...data]
-    input.value?.focus()
-  }catch(e){
-    if(ticket===readTicket)error.value=e instanceof AttachmentError?e.message:t.fileError
-  }finally{
-    if(ticket===readTicket){
-      if(picker.value)picker.value.value=''
-      reading.value=false
+  if(!source)return
+  const id=state.value?.id,scope=session
+  if(!id){error.value=t.fileError;return}
+  const read=prepareAttachments(source)
+  if(picker.value)picker.value.value=''
+  if(!reading.value)error.value=''
+  // Each conversation owns its queue, including drops still in progress when
+  // switching views. Clearing the session invalidates every outstanding read.
+  const previous=readQueues.get(id)??Promise.resolve()
+  const pending:Promise<void>=previous.then(async()=>{
+    if(scope!==session)return
+    const draft=()=>drafts.get(id)??{text:'',files:[],error:''}
+    try{
+      const data=await read(state.value?.id===id?files.value:draft().files)
+      if(scope!==session)return
+      if(state.value?.id===id){
+        files.value=[...files.value,...data]
+        input.value?.focus()
+      }else{
+        const saved=draft()
+        drafts.set(id,{...saved,files:[...saved.files,...data]})
+      }
+    }catch(e){
+      if(scope!==session)return
+      const message=e instanceof AttachmentError?e.message:t.fileError
+      if(state.value?.id===id)error.value=message
+      else drafts.set(id,{...draft(),error:message})
+    }finally{
+      if(readQueues.get(id)===pending)readQueues.delete(id)
     }
-  }
+  })
+  readQueues.set(id,pending)
 }
 async function open(v:number){
   const id=state.value?.id
@@ -676,7 +691,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
           <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.gpkg,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
-          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&!text.trim()" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
+          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!busy&&(!text.trim()||reading)" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
         </div>
       </div>
       <div class="context">

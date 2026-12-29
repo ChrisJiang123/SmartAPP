@@ -1,0 +1,45 @@
+"""The desktop workflow must keep every synthetic input and its original role."""
+
+from pathlib import Path
+
+
+def test_K18_03_desktop_inputs_build_in_one_pass():
+    from desktop_inputs import inputs
+
+    data = inputs()
+    assert set(data) == {
+        "files",
+        "longShape",
+        "unicodeShape",
+        "shapeFiles",
+        "transferPoints",
+        "scenes",
+        "raster",
+        "unlabelled",
+        "misaligned",
+        "pair",
+        "survey",
+        "commonPoints",
+        "gpkgFixture",
+        "staleParcel",
+        "gpkgBatch",
+        "badFields",
+        "siteBatch",
+        "idSet",
+        "crossingSet",
+        "guideInput",
+        "regions",
+        "shapePair",
+        "zonesPackage",
+        "zippedInput",
+        "tiny",
+    }
+    assert [row["name"] for row in data["files"]] == ["地块.geojson", "水源.geojson"]
+    assert len(data["pair"]) == len(data["scenes"]) == len(data["misaligned"]) == 2
+    assert all(isinstance(data[k], str) and data[k] for k in ("survey", "commonPoints", "tiny"))
+    assert "x,y,z" in data["survey"] and "0.0000001" in data["tiny"]
+
+
+def test_K18_03_single_fixture_process():
+    script = (Path(__file__).parent / "desktop.mjs").read_text("utf-8")
+    assert script.count("tests/desktop_inputs.py") == 1

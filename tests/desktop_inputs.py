@@ -1,0 +1,82 @@
+"""Build the desktop's generated inputs once, before launching its first window."""
+
+import base64
+import json
+import os
+import sys
+
+import test_archive
+import test_bands
+import test_buffer_guide
+import test_change
+import test_encoding_context
+import test_geopackage
+import test_gis
+import test_gpkg_extents
+import test_gpkg_parcels
+import test_helmert
+import test_ndvi
+import test_pair_grid
+import test_parcel_geometry
+import test_parcel_ids
+import test_shp
+import test_site_columns
+import test_six_degree
+import test_survey
+import test_survey_distribution
+import test_zonal
+import test_zonal_gpkg
+import test_zonal_shp
+from sa_spec.models import File, Json
+from sa_tools.registry import sample_files
+
+
+def records(batch: list[File]) -> list[Json]:
+    return [f.model_dump() for f in batch]
+
+
+def inputs() -> Json:
+    tiny = test_survey_distribution.synthetic(
+        checks=[(10, 20), (30, 60), (100.0000001, 40)], offsets={2: (0, 0, 1e-7)}
+    )
+    # The two plain text tables previously used Python's native stdout newlines.
+    survey = test_survey.survey_points(legacy=True, check_shift=0.03)
+    points = test_helmert.points(check_shift=0.2)
+    return {
+        "files": records(sample_files()),
+        "longShape": records(test_encoding_context.long_group("A" * 188) + [test_gis.files()[1]]),
+        "unicodeShape": records(test_shp.point("gb18030", "测区𠀀地块", "GB18030")),
+        "shapeFiles": records(test_shp.point() + [test_gis.files()[1]]),
+        "transferPoints": records(test_six_degree.points(4547)),
+        "scenes": records(
+            [
+                test_bands.image(["B02", "B08", "B04", "B03"]),
+                test_bands.image([None] * 4, tile=True, missing=True),
+            ]
+        ),
+        "raster": test_ndvi.desktop_scene().model_dump(),
+        "unlabelled": test_ndvi.scene(labels=("", "")).model_dump(),
+        "misaligned": records(test_pair_grid.misaligned()),
+        "pair": records(test_change.demo()),
+        "survey": survey.replace("\n", os.linesep),
+        "commonPoints": points.replace("\n", os.linesep),
+        "gpkgFixture": test_geopackage.package().model_dump(),
+        "staleParcel": test_gpkg_extents.altered(
+            sql="UPDATE gpkg_contents SET max_x=500270"
+        ).model_dump(),
+        "gpkgBatch": records([test_gpkg_parcels.school()[0], test_gpkg_parcels.multiple()]),
+        "badFields": test_gpkg_parcels.invalid_fields().model_dump(),
+        "siteBatch": records([test_site_columns.sites(), test_site_columns.school()[1]]),
+        "idSet": records(test_parcel_ids.numbered()),
+        "crossingSet": records(test_parcel_geometry.crossing()),
+        "guideInput": records(test_buffer_guide.layers()),
+        "regions": records(test_zonal.example()),
+        "shapePair": records(test_zonal_shp.sample()),
+        "zonesPackage": test_zonal_gpkg.sample().model_dump(),
+        "zippedInput": test_archive.sample_zip().model_dump(),
+        "tiny": base64.b64decode(tiny.content).decode("utf-8"),
+    }
+
+
+if __name__ == "__main__":
+    json.dump(inputs(), sys.stdout, allow_nan=False)
