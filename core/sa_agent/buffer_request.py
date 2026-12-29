@@ -2,7 +2,7 @@
 
 import re
 
-from sa_crs.plane import require_transform, to_geo
+from sa_crs.plane import VECTOR_MERCATOR, require_transform, vector_base
 from sa_crs.roles import VECTOR_EPSG, has_alternative, split_vector
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
@@ -25,11 +25,11 @@ WORDS = (
 
 def _validate(q: Json) -> tuple[str, Json]:
     if "source" in q:
-        to_geo(q["source"])
+        vector_base(q["source"])
     if "epsg" in q:
-        if to_geo(q["epsg"]) == q["epsg"]:
+        if vector_base(q["epsg"]) == q["epsg"]:
             raise Issue("metric_required")
-        if "source" in q and to_geo(q["source"]) != to_geo(q["epsg"]):
+        if "source" in q and vector_base(q["source"]) != vector_base(q["epsg"]):
             raise Issue("datum")
         if "source" in q:
             require_transform(q["source"], q["epsg"])
@@ -155,13 +155,18 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         if not items:
             raise Issue("grid_roles")
         datum = 4490 if declared[0] == "cgcs2000" else 4326
-        if any(to_geo(item.code) != datum for item in items):
+        if any(vector_base(item.code) != datum for item in items):
             raise Issue("datum")
     if len(items) > 1 and any(item.role in (None, "shared") for item in items):
         raise Issue("grid_roles")
     for item in items:
         code = item.code
-        shared = item.role == "shared" or (item.role is None and code != 3857 and to_geo(code) != code)
+        shared = item.role == "shared" or (
+            item.role is None
+            and code != 3857
+            and code not in VECTOR_MERCATOR
+            and vector_base(code) != code
+        )
         keys = ("source", "epsg") if shared else ("epsg",) if item.role == "epsg" else ("source",)
         if len(keys) == 2:
             q["shared_crs"] = True

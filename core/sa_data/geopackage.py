@@ -12,7 +12,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj import CRS
 from pyproj.exceptions import CRSError
-from sa_crs.plane import to_geo
+from sa_crs.plane import vector_base
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, GpkgQuery, Issue, Json, Reply
 from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untyped]
@@ -113,7 +113,7 @@ def _crs(db: sqlite3.Connection, srs_id: int, has_wkt2: bool) -> tuple[int | Non
     except CRSError:
         return code, zh.GPKG_UNKNOWN_CRS
     try:
-        to_geo(code)
+        vector_base(code)
     except Issue:
         return code, zh.GPKG_UNSUPPORTED
     return code, None

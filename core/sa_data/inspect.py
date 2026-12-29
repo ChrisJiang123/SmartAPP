@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj.exceptions import ProjError
-from sa_crs.plane import to_geo
+from sa_crs.plane import vector_base
 from sa_spec import zh
 from sa_spec.models import BandQuery, CoordinateIssue, DetailedIssue, File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
@@ -201,7 +201,7 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     layers = [examine(f) for f in files]
     step(1)
     issues = list(dict.fromkeys(code for layer in layers for code in layer["issues"]))
-    if len({to_geo(l["crs"]) for l in layers if "crs" in l}) > 1 and "crs" not in issues:
+    if len({vector_base(l["crs"]) for l in layers if "crs" in l}) > 1 and "crs" not in issues:
         issues.append("crs")
     notes = []
     for layer in layers:

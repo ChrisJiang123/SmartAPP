@@ -15,6 +15,16 @@ def to_geo(code: int) -> int:
     raise Issue("crs")
 
 
+# Additional Mercator grids in the vector archive. Do not expand raster or survey inputs.
+VECTOR_MERCATOR = frozenset({3395, 3832})
+
+
+def vector_base(code: int) -> int:
+    if code in VECTOR_MERCATOR:
+        return 4326
+    return to_geo(code)
+
+
 def require_zonal_projection(code: int) -> None:
     if to_geo(code) == code:
         raise Issue("zonal_projection")
@@ -89,18 +99,20 @@ def inside_area(bounds: Bounds, lon: float, lat: float) -> bool:
 
 
 def _locations(
-    code: int, east: list[float], north: list[float], *, strict: bool
+    code: int, east: list[float], north: list[float], *, strict: bool, vector: bool = False
 ) -> tuple[list[float], list[float], Bounds]:
     # Corners of a projected bounding box may lie outside the strip even when all points are inside it.
     if not east or len(east) != len(north):
         raise Issue("crs")
-    geo = to_geo(code)
+    geo = vector_base(code) if vector else to_geo(code)
     crs = CRS.from_epsg(code)
-    if code == 3857:
+    if code == 3857 or code in VECTOR_MERCATOR:
         if crs.ellipsoid is None:
             raise Issue("crs")
         limit = crs.ellipsoid.semi_major_metre * pi
         if any(abs(x) > limit for x in east):
+            if code in VECTOR_MERCATOR:
+                raise OutsideArea()
             raise Issue("web_extent")
     area = crs.area_of_use
     if area is None:
@@ -119,8 +131,10 @@ def invalid_locations(code: int, east: list[float], north: list[float]) -> set[i
     }
 
 
-def check_locations(code: int, east: list[float], north: list[float]) -> tuple[list[float], list[float]]:
-    east, north, bounds = _locations(code, east, north, strict=True)
+def check_locations(
+    code: int, east: list[float], north: list[float], *, vector: bool = False
+) -> tuple[list[float], list[float]]:
+    east, north, bounds = _locations(code, east, north, strict=True, vector=vector)
     for index, (lon, lat) in enumerate(zip(east, north, strict=True)):
         if not inside_area(bounds, lon, lat):
             raise OutOfExtent(index)

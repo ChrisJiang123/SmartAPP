@@ -8,7 +8,15 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj import Transformer
 from pyproj.exceptions import ProjError
 from sa_crs.guide import common, comparison, parameters
-from sa_crs.plane import OutsideArea, check_extent, check_locations, expected_prefix, target, to_geo
+from sa_crs.plane import (
+    VECTOR_MERCATOR,
+    OutsideArea,
+    check_extent,
+    check_locations,
+    expected_prefix,
+    target,
+    vector_base,
+)
 from sa_spec import area as areas
 from sa_spec import zh
 from sa_spec.models import (
@@ -144,7 +152,7 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
             if not match:
                 raise Issue("crs")
             code = int(match[1])
-        to_geo(code)
+        vector_base(code)
         layer = Layer(file.name, code, "crs" not in obj, [], [])
         for i, row in enumerate(obj["features"], 1):
             item = read_geometry(row, file.name, i)
@@ -222,9 +230,9 @@ def check_source(layer: Layer, *, calculation: int | None = None) -> None:
 
 
 def check_layer(code: int, items: list[Any]) -> None:
-    if all(item.geom_type in ("Point", "MultiPoint") for item in items):
+    if code in VECTOR_MERCATOR or all(item.geom_type in ("Point", "MultiPoint") for item in items):
         coordinates = sh.get_coordinates(items)
-        check_locations(code, coordinates[:, 0].tolist(), coordinates[:, 1].tolist())
+        check_locations(code, coordinates[:, 0].tolist(), coordinates[:, 1].tolist(), vector=True)
     else:
         check_extent(code, tuple(sh.total_bounds(items)))
 
@@ -240,9 +248,9 @@ def _project_checked(layers: list[Layer], requested: int | None) -> int:
     if requested is None:
         plane = target([layer.code for layer in layers], first.x, first.y)
     else:
-        if to_geo(requested) == requested:
+        if vector_base(requested) == requested:
             raise Issue("metric_required")
-        if any(to_geo(layer.code) != to_geo(requested) for layer in layers):
+        if any(vector_base(layer.code) != vector_base(requested) for layer in layers):
             raise Issue("datum")
         plane = requested
     for layer in layers:
@@ -264,7 +272,7 @@ def convert(area_m2: float) -> float:
 
 
 def source_layers(layers: list[Layer], source: int) -> None:
-    to_geo(source)
+    vector_base(source)
     for layer in layers:
         if not layer.assumed and layer.code != source:
             raise Issue("source_conflict")
@@ -411,6 +419,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             notices.append(zh.GRID_SHARED)
         if plane == 3857:
             notices.append(zh.GRID_WEB)
+        elif plane in VECTOR_MERCATOR:
+            notices.append(zh.GRID_MERCATOR)
     if any(v.assumed for v in layers):
         notices.insert(0, zh.ASSUMPTION)
     for layer in layers:
