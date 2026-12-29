@@ -32,7 +32,7 @@ from sa_tools.project import Project, ProjectRef, record_identity
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.gis_origins import gis_origins
-from sa_agent.intent import Intent, lineage_request, parse
+from sa_agent.intent import Intent, direction_options, lineage_request, parse, summary_request
 from sa_agent.origins import complete_origins
 from sa_agent.projection_origins import projection_origins, projection_proof
 from sa_agent.radius_request import excluded as excluded_radius
@@ -226,6 +226,8 @@ class Service:
                     if job.plan and job.plan.action == "parcel_check"
                     else zh.GPKG_STEPS
                     if job.plan and job.plan.action == "catalog"
+                    else zh.SUMMARY_STEPS
+                    if job.plan and job.plan.action == "summary"
                     else zh.INSPECT_STEPS
                     if job.plan and job.plan.action == "check"
                     else zh.RASTER_STEPS
@@ -283,7 +285,8 @@ class Service:
         uncertain: set[str] = set()
         try:
             if any(f.name.lower().endswith(".zip") for f in job.files):
-                batch = execute("data.unpack", {}, job.files)
+                unpack_params = {"summary_only": True} if summary_request(job.words[0]) else {}
+                batch = execute("data.unpack", unpack_params, job.files)
                 if batch.error:
                     raise Issue(batch.error)
                 job.files = [File.model_validate(item) for item in batch.result["files"]]
@@ -781,6 +784,27 @@ class Service:
                 report = command("data.gpkg_catalog", plan.query, inputs)
                 entry.update(answer=report.result["summary"], notices=report.notices, steps=job.steps)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            elif plan.action == "summary":
+                inputs = job.files
+                if not inputs:
+                    dataset = state["pending"] or (current and current["dataset"])
+                    if not dataset:
+                        raise Issue("missing")
+                    inputs, _ = self.db.files(dataset)
+                if plan.query.get("archiveOnly") and any(not item.archive for item in inputs):
+                    raise Issue("zip_scope")
+                report = command("data.summary", {}, inputs)
+                layers = report.result["layers"]
+                problems = sum(bool(item["issues"]) for item in layers)
+                answer = zh.SUMMARY_COUNT.format(count=len(layers))
+                if problems:
+                    answer += zh.SUMMARY_PROBLEMS.format(count=problems)
+                answer += zh.SUMMARY_DETAILS
+                descriptions = [
+                    zh.SUMMARY_ITEM.format(name=item["name"], summary=item["summary"]) for item in layers
+                ]
+                entry.update(answer=answer, steps=job.steps, notices=descriptions, inspection=layers)
+                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action in ("check", "parcel_check"):
                 inputs = job.files
                 if not inputs:
@@ -1039,7 +1063,10 @@ class Service:
                         resolved_params(out), [], origins, [*state["entries"], entry]
                     )
                     notices = response.notices
-                    if plan.defaulted:
+                    preset = out["origins"]["radius"].get("reason") == zh.BUFFER_PRESET
+                    if preset:
+                        notices.append(zh.BUFFER_PRESET)
+                    elif plan.defaulted:
                         notices.insert(0, zh.DEFAULT_DISTANCE)
                     out.update(notices=notices, losses=response.losses, demo=demo)
                     mu = (
@@ -1102,6 +1129,8 @@ class Service:
                             answer += zh.ASSUMPTION
                         elif plan.query.get("source"):
                             answer += notices[0]
+                    if preset:
+                        answer = zh.PRESET_PREFIX + answer
                     entry["answer"] = answer
                 step(3)
                 entry.update(steps=job.steps, notices=out["notices"])
@@ -1165,6 +1194,14 @@ class Service:
             return
         except Issue as exc:
             entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            if (
+                str(exc) == "grid_roles"
+                and len(job.words) == 1
+                and (job.files or state["pending"])
+                and not retrying
+                and (options := direction_options(job.text))
+            ):
+                entry.update(answer=zh.DIRECTION_QUESTION, options=options)
             if (
                 last.get("checkedBand")
                 and not job.files
@@ -1294,6 +1331,9 @@ class Service:
             if str(exc) in {
                 "number",
                 "radius_range",
+                "radius_dimension",
+                "radius_unclear",
+                "radius_conflict",
                 "custom_params",
                 "custom_height",
                 "custom_precision",

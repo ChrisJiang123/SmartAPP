@@ -36,6 +36,10 @@ class File(Strict):
     height_datum: HeightDatum | None = None
 
 
+class UnpackQuery(Strict):
+    summary_only: bool = False
+
+
 class BandQuery(Strict):
     named_pair: bool = False
     red_band: int | None = Field(default=None, gt=0)

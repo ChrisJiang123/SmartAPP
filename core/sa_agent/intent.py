@@ -2,6 +2,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from sa_crs.roles import split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
@@ -9,6 +10,7 @@ from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
+from sa_agent.origins import fragments
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation
@@ -22,6 +24,40 @@ class Intent:
     defaulted: bool = False
     options: tuple[str, ...] = ()
     buffer_zip: bool = False
+
+
+def direction_options(text: str) -> list[str]:
+    """Complete missing EPSG roles without changing other words or choosing a direction."""
+    raw, offsets = fragments(text)
+    pair = split_vector(raw)
+    if not pair or len(pair[1]) != 2:
+        return []
+    a, b = pair[1]
+    if a.code == b.code or (a.role and b.role) or raw[a.end : b.start] not in {",", "、", "与", "和"}:
+        return []
+    choices = []
+    for source, target in ((a, b), (b, a)):
+        if source.role not in (None, "source") or target.role not in (None, "epsg"):
+            continue
+        candidate = text
+        for item in (b, a):
+            if item.role is None:
+                label = zh.SOURCE_ROLE if item is source else zh.PLANE_ROLE
+                i = offsets[item.start]
+                candidate = candidate[:i] + label + candidate[i:]
+        if len(candidate) > 2000:
+            continue
+        try:
+            intent = parse(candidate, None, True)
+        except Issue:
+            continue
+        if (
+            intent.action in {"buffer", "ask_grid"}
+            and intent.query.get("source") == source.code
+            and intent.query.get("epsg") == target.code
+        ):
+            choices.append(candidate)
+    return choices
 
 
 def lineage_request(text: str) -> Intent | None:
@@ -90,6 +126,18 @@ def check_number_spacing(clean: str, raw: str) -> None:
     raise Issue("split_number")
 
 
+def summary_request(text: str) -> Intent | None:
+    raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).lower().strip("。！？!?")
+    if re.fullmatch(
+        r"(?:帮我|请)?(?:看看(?:这个)?(?:压缩包|zip)里有什么|列出(?:压缩包|zip)里的数据|(?:压缩包|zip)里有哪些文件)",
+        raw,
+    ):
+        return Intent("summary", {"archiveOnly": True})
+    if re.fullmatch(r"(?:帮我|请)?(?:概括(?:一下)?这批文件|数据摘要|这些文件里有什么)", raw):
+        return Intent("summary", {})
+    return None
+
+
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
@@ -130,6 +178,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if re.search(r"\d\s+\d", clean):
             raise Issue("number")
         return Intent("catalog", {"source": int(catalog[1])} if catalog[1] else {})
+    if report := summary_request(clean):
+        return report
     if request := inspection_request(clean):
         return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
@@ -172,7 +222,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if explicit := declared_buffer(raw, old):
         action, params = explicit
         options = tuple(params.pop("radiusChoices", []))
-        return Intent(action, params, options=options)
+        delegated = "radius" in params and bool(re.search(r"你(?:来)?定", raw))
+        return Intent(action, params, defaulted=delegated, options=options)
     if old.get("bufferRequest"):
         raise Issue("number")
     command = coordinate_request(raw, old)
@@ -198,6 +249,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     except ValueError as exc:
         raise Issue("number") from exc
     numbers = re.findall(r"\d+(?:\.\d+)?米", normalized)
+    if numbers and "你定" in raw:
+        raise Issue("radius_conflict")
     if len(numbers) > 1 or re.search(r"[\d.]", re.sub(r"\d+(?:\.\d+)?米", "", normalized)):
         raise Issue("number")
     sides = [

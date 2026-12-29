@@ -298,6 +298,23 @@ try{
   await page.locator('[data-control=close_preview]').click()
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
+  const longShape=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
+    "import sys,json;sys.path.insert(0,'tests');from test_encoding_context import long_group;from test_gis import files;print(json.dumps([f.model_dump() for f in long_group('A'*188)+[files()[1]]]))"],{env,encoding:'utf8'}))
+  await drag(longShape)
+  await say('500米')
+  await page.locator('.options button').filter({hasText:'水源'}).waitFor()
+  await page.setViewportSize({width:840,height:620})
+  await page.locator('.options button').filter({hasText:'ˮԴ'}).waitFor()
+  const choicesFit=await page.locator('.options button').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>
+    n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().right<=window.innerWidth+1))
+  assert.ok(choicesFit)
+  await shot('encoding-long')
+  await page.locator('.options button').filter({hasText:'水源'}).click()
+  await ready(1)
+  await page.setViewportSize({width:1366,height:768})
+  checks.push({longEncoding:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
   const unicodeShape=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['-c',
     "import sys,json;sys.path.insert(0,'tests');from test_shp import point;print(json.dumps([f.model_dump() for f in point('gb18030','测区𠀀地块','GB18030')]))"],{env,encoding:'utf8'}))
   await drag(unicodeShape)

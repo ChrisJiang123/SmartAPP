@@ -55,12 +55,29 @@ def read_group(parts: dict[str, bytes], codec: str) -> Json:
         return result
 
 
+def encoding_sample(text: str, width: int) -> str:
+    """Keep the first non-ASCII characters in view even in a wide field."""
+    text = text.strip()
+    if len(text) <= width:
+        return text
+    first = next((i for i, c in enumerate(text) if not c.isascii()), 0)
+    start = max(0, first - 12)
+    prefix = "…" if start else ""
+    end = start + width - len(prefix)
+    if end < len(text):
+        return prefix + text[start : end - 1] + "…"
+    return prefix + text[start:]
+
+
 def sample(data: Json) -> str:
     for feature in data["features"]:
         for key, value in feature["properties"].items():
             display = f"{key} = {value}"
             if not display.isascii():
-                return display[:64]
+                prefix = f"{key} = "
+                if prefix.isascii() and len(prefix) < 32:
+                    return prefix + encoding_sample(str(value), 64 - len(prefix))
+                return encoding_sample(display, 64)
     return ""
 
 

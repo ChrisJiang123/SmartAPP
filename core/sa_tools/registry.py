@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
-from sa_data.archive import unpack
+from sa_data.archive import unordered, unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
@@ -52,6 +52,7 @@ from sa_spec.models import (
     Strict,
     StripAdvice,
     SurveyQuery,
+    UnpackQuery,
     UtmQuery,
     VersionQuery,
     WebQuery,
@@ -390,7 +391,7 @@ COMMANDS: dict[str, Command[Any]] = {
         "读取压缩包",
         "在内存中检查 ZIP 内的数据文件，保留成员路径与压缩包摘要。",
         unpack,
-        Strict,
+        UnpackQuery,
         False,
         ("zip", "file"),
         tuple(range(1, MAX_FILES + 1)),
@@ -569,8 +570,10 @@ def execute(
         check_batch(files)
         if command == "data.unpack":
             return item_spec.handler(query, files, step)
+        if command != "data.summary" and unordered(files):
+            raise Issue("zip_order")
         if any(f.name.lower().endswith(".zip") for f in files):
-            batch = execute("data.unpack", {}, files)
+            batch = execute("data.unpack", {"summary_only": command == "data.summary"}, files)
             if batch.error:
                 return batch
             members = [File.model_validate(item) for item in batch.result["files"]]

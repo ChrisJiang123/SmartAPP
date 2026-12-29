@@ -16,7 +16,7 @@ from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, Issue, Json
 
 from sa_data.encoded import binary
-from sa_data.shp import EncodingChoice
+from sa_data.shp import EncodingChoice, encoding_sample
 
 # Limits follow the archived point-table reader (site_columns and csv_reading).
 MAX_LINE = 1024
@@ -219,9 +219,8 @@ def decode_table(file: File) -> tuple[str, str]:
         variants = plausible or candidates
         examples = {}
         for codec, text in variants.items():
-            examples[codec] = next(
-                (s[:60] for s in io.StringIO(text) if not s.isascii()), text[:60]
-            ).strip()
+            line = next((s for s in io.StringIO(text) if not s.isascii()), text[:60])
+            examples[codec] = encoding_sample(line, 60)
         raise EncodingChoice(file.name, examples)
     return next(iter(candidates.items()))
 

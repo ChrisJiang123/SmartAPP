@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, LargeZipFile, ZipFile, ZipInfo
 
 from sa_spec import zh
-from sa_spec.models import MAX_FILES, ArchiveRef, File, Issue, Json, Reply, Strict
+from sa_spec.models import MAX_FILES, ArchiveRef, File, Issue, Json, Reply, UnpackQuery
 
 from sa_data.bands import MAX_BLOCK
 from sa_data.encoded import binary
@@ -85,28 +85,28 @@ def members(item: File, remaining: int, limit: int) -> tuple[list[File], int]:
     return files, remaining
 
 
+def unordered(files: list[File]) -> bool:
+    rasters = [f for f in files if PurePosixPath(f.name.lower()).suffix in RASTERS]
+    return len(rasters) > 1 and any(f.archive for f in rasters)
+
+
 def check_groups(files: list[File]) -> None:
     names = set()
     groups: dict[str, tuple[str, str]] = {}
-    rasters = []
     for item in files:
         key = unicodedata.normalize("NFC", item.name).casefold()
         if key in names:
             raise Issue("duplicate_file")
         names.add(key)
         path = PurePosixPath(key)
-        if path.suffix in RASTERS:
-            rasters.append(item)
         if path.suffix in SUFFIXES:
             ref = item.archive
             folder = (ref.sha256, str(PurePosixPath(ref.member).parent)) if ref else ("", "")
             if groups.setdefault(path.stem, folder) != folder:
                 raise Issue("zip_group")
-    if len(rasters) > 1 and any(f.archive for f in rasters):
-        raise Issue("zip_order")
 
 
-def unpack(query: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
+def unpack(query: UnpackQuery, files: list[File], step: Callable[[int], None]) -> Reply:
     step(0)
     expanded: list[File] = []
     remaining = BUDGET
@@ -139,6 +139,10 @@ def unpack(query: Strict, files: list[File], step: Callable[[int], None]) -> Rep
         raise Issue("zip_limit")
     step(1)
     check_groups(expanded)
+    if unordered(expanded):
+        if not query.summary_only:
+            raise Issue("zip_order")
+        notices.append(zh.ZIP_UNORDERED)
     step(2)
     result: Json = {"files": [file.model_dump(exclude_none=True) for file in expanded]}
     return Reply(outcome="unchanged", result=result, notices=notices)

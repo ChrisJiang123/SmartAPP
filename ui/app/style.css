@@ -39,7 +39,7 @@ textarea{min-width:0;resize:none;flex:1;max-height:162px;outline:none;line-heigh
 .suggestions{justify-content:center;margin-top:20px;min-height:38px}
 .suggestions button,.options button{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:6px 16px;color:var(--mute);font-size:14px}
 .suggestions button:hover,.options button:hover{color:var(--ink)}
-.options button{font-size:15px;border-radius:12px;padding:11px 19px;color:var(--ink)}
+.options button{max-width:100%;overflow-wrap:anywhere;font-size:15px;border-radius:12px;padding:11px 19px;color:var(--ink)}
 .attachments{margin:3px 4px 9px;gap:6px}
 .attachments button{font-size:13px;line-height:1.5;padding:6px 9px;overflow-wrap:anywhere;background:var(--soft);border-radius:10px}
 .attachments svg{width:16px;height:16px}

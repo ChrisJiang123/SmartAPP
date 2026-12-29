@@ -160,7 +160,11 @@ def run(args: argparse.Namespace) -> Json:
         or args.source_epsg is not None
         or args.encoding
     ):
-        expanded = execute("data.unpack", {}, files)
+        summary_only = args.command == "data.summary" or (
+            args.command == "data.unpack" and any(item["summary_only"] for item in params)
+        )
+        original = files
+        expanded = execute("data.unpack", {"summary_only": summary_only}, original)
         if expanded.error:
             return {"command": args.command, "results": [expanded.model_dump() for _ in params]}
         files = [File.model_validate(member) for member in expanded.result["files"]]
@@ -171,7 +175,16 @@ def run(args: argparse.Namespace) -> Json:
         ):
             raise Issue("params")
         if args.command == "data.unpack":
-            return {"command": args.command, "results": [expanded.model_dump() for _ in params]}
+            # Validate the options once, but keep each job's ordering policy.
+            reports = {summary_only: expanded}
+            for item in params:
+                mode = item["summary_only"]
+                if mode not in reports:
+                    reports[mode] = execute("data.unpack", item, original)
+            return {
+                "command": args.command,
+                "results": [reports[item["summary_only"]].model_dump() for item in params],
+            }
         notices = expanded.notices
     if args.site_columns:
         key, east, north = args.site_columns

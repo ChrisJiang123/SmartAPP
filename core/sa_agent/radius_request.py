@@ -3,6 +3,7 @@
 import re
 from decimal import Decimal
 
+from sa_spec import zh
 from sa_spec.models import BUFFER_MAX, BUFFER_MIN, Issue
 
 from sa_agent.distance import NUMBER, RAW_DISTANCE, normalize
@@ -12,6 +13,56 @@ LENGTH = rf"(?:\d+(?:\.\d+)?万米|{RAW_DISTANCE})"
 PAIR = re.compile(rf"(?<![\d.])({LENGTH})(?:或者|还是|或|/|、|和)({LENGTH})")
 TERM = r"(?:缓冲(?:区的?)?)?(?:半径|距离)(?:为|是|取|设为|:)?"
 BARE = re.compile(rf"(?:{TERM}|周边|周围|附近|缓冲区?)({NUMBER})(?=$|[,。;、]|的?缓冲|做|范围内|与|并)")
+
+
+# Archived buffer template, in metres. Only used when a radius is delegated.
+BUFFER_PRESET = 300.0
+_DELEGATE = r"(?:由|请)?你(?:来)?定"
+_RADIUS = r"(?:缓冲(?:区的?)?)?(?:半径|距离)"
+REQUEST_PRESET = re.compile(rf"(?:{_RADIUS}:?{_DELEGATE}|{_DELEGATE}{_RADIUS})")
+
+
+def delegation(rest: str) -> tuple[str, bool]:
+    """Remove only a complete, standalone clause. Keep other conditions for validation."""
+    parts = rest.split(",")
+    choices = [p for p in parts if REQUEST_PRESET.fullmatch(p) or p == "你定"]
+    if len(choices) != 1:
+        raise Issue("radius_conflict")
+    parts.remove(choices[0])
+    remainder = ",".join(parts)
+    if re.search(r"半径|距离|你定|你来定", remainder) or re.search(
+        rf"{NUMBER}|{RAW_DISTANCE}", remainder
+    ):
+        raise Issue("radius_conflict")
+    return remainder, choices[0] != "你定"
+
+
+def check_declaration(text: str) -> None:
+    """Refuse other dimensions and unresolved statements before extracting a value."""
+    for clause in text.split(","):
+        if (
+            re.search("坐标系|投影|epsg", clause)
+            and re.search("你(?:来)?定|你决定|缺失|未知|不清楚|不知道", clause)
+            and not re.search("半径|距离", clause)
+        ):
+            raise Issue("grid_roles")
+    if re.search(r"直[径徑]|周长|宽|diameter|[φ⌀]", text):
+        raise Issue("radius_dimension")
+    if text.count("半径") > 1 and "待定" in text:
+        raise Issue("radius_conflict")
+    if re.search(
+        r"未知|待定|待确认|核实|没确定|未确定|不清楚|不知道|可能|左右|未填|另定|随便"
+        r"|不能用|并非|别用|约|应该|上下",
+        text,
+    ):
+        raise Issue("radius_unclear")
+
+
+def residual_reason(rest: str) -> str:
+    """Describe a rejected remainder without accepting incomplete alternatives."""
+    if re.search(r"单位|按(?:公里|千米|米)算|改为|改用|另一|另用|备选|或|还是|到|至|~", rest):
+        return "radius_conflict"
+    return "scope"
 
 
 def _raw_metres(token: str) -> str:
@@ -67,6 +118,8 @@ def missing_unit(number: str) -> list[str]:
 
 def labels(raw: str, options: list[str]) -> list[str]:
     text, indices = fragments(raw)
+    if options == [zh.PRESET_REPLY]:
+        return [zh.PRESET_OPTION]
     if pair := PAIR.search(text):
         supplied = [raw[indices[pair.start(i)] : indices[pair.end(i) - 1] + 1] for i in (1, 2)]
     elif missing := BARE.search(text):

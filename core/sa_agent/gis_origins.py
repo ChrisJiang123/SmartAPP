@@ -11,6 +11,7 @@ from sa_agent.area_units import UNIT_PATTERN, canonical_unit
 from sa_agent.buffer_request import EXPORT, SITE
 from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.origins import fragments
+from sa_agent.radius_request import BUFFER_PRESET
 
 
 def gis_origins(
@@ -78,7 +79,7 @@ def gis_origins(
         records["radius"] = {
             "value": params["radius"],
             "source": "default",
-            "reason": zh.DEFAULT_DISTANCE,
+            "reason": zh.BUFFER_PRESET if params["radius"] == BUFFER_PRESET else zh.DEFAULT_DISTANCE,
         }
     for key, value in params.items():
         if key in records:

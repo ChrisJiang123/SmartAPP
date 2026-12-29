@@ -9,6 +9,7 @@ from sa_spec.models import Issue, Json
 
 from sa_agent import area_units, radius_request
 from sa_agent.distance import RAW_DISTANCE, normalize
+from sa_agent.origins import fragments
 
 DISTANCE = r"\d+(?:\.\d+)?米"
 RADIUS_REVISION = re.compile(
@@ -86,9 +87,16 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         revised = {k: v for k, v in old.items() if k not in ("export_uncovered", "export_coverage")}
         revised["export_uncovered" if export["which"] == "未覆盖" else "export_coverage"] = True
         return "buffer", revised
+    if re.search("缓冲|半径|覆盖面积", text) or "bufferRequest" in old or "export_uncovered" in old:
+        radius_request.check_declaration(text)
     previous = old.get("bufferRequest")
     if previous:
         q = dict(previous)
+        if radius_request.REQUEST_PRESET.fullmatch(text) or text == fragments(zh.PRESET_OPTION)[0]:
+            if "radius" in q:
+                raise Issue("radius_conflict")
+            q["radius"] = radius_request.BUFFER_PRESET
+            return _validate(q)
         role = VECTOR_EPSG.fullmatch(text)
         if role:
             if role["source"]:
@@ -120,7 +128,8 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         and not (
             re.search("缓冲|覆盖面积", text)
             and (
-                radius_request.PAIR.search(text)
+                re.search(r"你(?:来)?定", text)
+                or radius_request.PAIR.search(text)
                 or radius_request.BARE.search(text)
                 or re.search(r"csv点(?:表|位|坐标)", text)
                 or re.search("学校|车站|消防站|村道|公园|小区|商店", text)
@@ -180,6 +189,12 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
         q["area_unit"] = requested_unit
     # Work on complete spans before removing grammatical words. Stripping 和 or
     # punctuation first can silently join two numbers or swallow an extra condition.
+    if re.search(r"你(?:来)?定", rest):
+        rest, authorized = radius_request.delegation(rest)
+        if authorized:
+            q["radius"] = radius_request.BUFFER_PRESET
+        else:
+            q["radiusChoices"] = [zh.PRESET_REPLY]
     pair = radius_request.PAIR.search(rest)
     bare = radius_request.BARE.search(rest)
     if pair:
@@ -198,5 +213,5 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             raise Issue("number")
     rest = re.sub(radius_request.TERM, "", rest)
     if re.sub(WORDS, "", rest):
-        raise Issue("scope")
+        raise Issue(radius_request.residual_reason(rest))
     return _validate(q)

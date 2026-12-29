@@ -140,6 +140,12 @@ NDVI_DEFAULT = "影像缺少部分定标信息，已按缺省缩放 1、偏移 0
 NDVI_UNIT = "影像未声明单位，需核对两个波段是否为可比反射率。"
 NDVI_OUTSIDE = "有 {count} 个指数值超出 −1 到 1，未修改原值，请复核定标。"
 NDVI_PREVIEW = "预览色带仅显示 −1 至 1 的范围，较大影像缩略显示。导出的浮点影像保留原网格及有效数值。"
+ZIP_UNORDERED = "仅列出各幅影像，未指定前后期。"
+SUMMARY_STEPS = ["按文件类型归组", "核对图层、范围和需补充的信息"]
+SUMMARY_COUNT = "读到 {count} 组数据。"
+SUMMARY_PROBLEMS = "其中 {count} 组需要核对。"
+SUMMARY_DETAILS = "展开检查过程可查看每组的文件名和摘要。"
+SUMMARY_ITEM = "{name} · {summary}"
 INSPECT_STEPS = ["读取图层和空间参考", "检查坐标、几何与属性"]
 ORIGIN_METRIC = "根据输入图层的坐标系和范围选取米制计算投影。"
 ORIGIN_UNIT = "距离统一换算为米，原始单位见半径引文。"
@@ -369,6 +375,7 @@ PARAMETER_LABELS: dict[str, str] = {
     "false_east": "东加常数，以米计",
     "false_north": "北加常数，以米计",
     "reviewed_bands": "是否已按产品说明核对本次手填的红光和近红外层号",
+    "summary_only": "是否仅查看压缩包中的文件，不指定影像时相",
     "named_pair": "是否按 B04 和 B08 名称查找波段",
     "band": "用于比较的影像层号，从 1 起",
     "red_band": "红光层号，从 1 起",
@@ -400,6 +407,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "epsg": "未声明时先核对输入和坐标要求。",
     "datum": "未声明时核对资料或追问，不代选高程基准。",
     "reviewed_bands": "默认按影像标注核对，未声明复核时拒绝相反的层号。",
+    "summary_only": "默认不接受压缩包中顺序不明的两幅影像。",
     "named_pair": "默认根据影像中的波段信息识别，不指定产品编号。",
     "red_band": "核对影像证据，无法唯一识别时追问。",
     "nir_band": "核对影像证据，无法唯一识别时追问。",
@@ -421,11 +429,15 @@ ERRORS = {
     "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",
     "custom_height": "抵偿面计算需要项目明确的椭球高与方法。采用高斯平均曲率半径时请同时写明代表纬度，不能另给比例因子。",
     "custom_extent": "有点超出了指定中央经线的三度带或 CGCS2000 登记范围。请核对点位和中央经线。",
+    "radius_dimension": "缓冲区需要半径。请核对直径、周长或宽度的含义，再用半径和单位重新说明范围。",
+    "radius_unclear": "半径还没有确定。请核实后告诉我缓冲对象、半径和单位。",
+    "radius_conflict": "我没法确定用哪个半径。请把数值和单位写在一起，给出一个完整的半径或两个明确的备选距离。",
     "radius_target": "这个距离用在哪里？如果要改缓冲范围，请在距离前写“半径改为”。",
     "area_length": "这里给的是长度。要调整半径，请说“半径改为 100 米”。要换面积单位，可以说“面积改用亩”。",
     "area_context": "请先说明要统计哪一处缓冲区的覆盖面积和半径。",
     "format_unknown": "未识别文件类型，请核对扩展名和格式。",
     "encoding_choice": "有多种可用编码，发送后请按样例选择。",
+    "zip_scope": "请只添加要查看的 ZIP 压缩包。要一起查看散文件，请说“数据摘要”。",
     "zip_member": "压缩包含有不支持的文件、空文件、加密项或无法核对的路径。请只打包数据文件，中文文件名用 UTF-8。",
     "zip_invalid": "压缩包无法完整读取，请检查 ZIP 文件是否完好，GeoJSON 请使用 UTF-8。",
     "zip_limit": "每批最多 10 份文件，单个 ZIP 和本批解压内容各限 64 MiB。请分批添加。",
@@ -545,7 +557,7 @@ ERRORS = {
     "need": "要查离水源多远的地块？",
     "radius_range": "当前缓冲区分析支持 0.01 至 50,000 米。请核对半径和单位。",
     "number": "这句话里的距离不明确。请只写一个距离，例如 800 米。",
-    "scope": "这版只能查离水源多远的地块、改范围或改图名。请换个说法。",
+    "scope": "有些条件没能识别。请保留要用的数据和筛选条件，先说明一项要做的操作。",
 }
 SAMPLE = "用示例数据试试"
 COVERAGE_EXPORT = "已核对 {count} 个地块的覆盖面，可导出为 GeoPackage。"
@@ -620,6 +632,9 @@ GPKG_NOTE = (
     "导出图层保留地块编号和该部分的面积（平方米）。文件内部的修改时间统一为 1970-01-01，便于重复校验。"
 )
 GRID_TITLE = "缓冲区分析"
+SOURCE_ROLE = "源 "
+PLANE_ROLE = "计算投影 "
+DIRECTION_QUESTION = "哪一个编号表示原数据的坐标系，哪一个用来计算距离？请核对后选择完整的说法，或直接写明两个编号的用途。"
 ADVICE_STEPS = ["读取并核对原始坐标范围", "换算经纬度", "查找符合登记范围的投影带"]
 ADVICE_NAME = "点表投影建议"
 ADVICE_DESCRIPTION = "按点表原始坐标系、全体点位与本机 EPSG 登记范围核对投影带，不转换原文件。"
@@ -666,6 +681,10 @@ RENAMED = "图名已改成“{title}”。"
 RESTORED = "已回到第 {version} 版。"
 ASK_OPTIONS = ["500 米", "800 米", "你定"]
 DEFAULT_DISTANCE = "按示例距离 500 米计算。"
+BUFFER_PRESET = "按你的要求采用缓冲区分析预设半径 300 米，仅供探索。"
+PRESET_PREFIX = "按预设半径计算，"
+PRESET_REPLY = "半径你定"
+PRESET_OPTION = "半径你定（预设 300 米）"
 WAVELENGTH_INVALID = "第 {layer} 层的中心波长无效，请核对 eo:bands 中以微米表示的数值。"
 WAVELENGTH_CONFLICT = "第 {layer} 层的中心波长与波段标注或 Sentinel-2A 波段表不符。"
 BAND_ROLES = {"red_band": "红光", "nir_band": "近红外"}
