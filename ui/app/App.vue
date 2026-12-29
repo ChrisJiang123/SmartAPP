@@ -86,6 +86,13 @@ const filtered=computed(()=>{
   return chats.value.filter(c=>c.label&&searchKey(c.label).includes(key))
 })
 const parcelId=ref<string>()
+// The expanded statistics table always describes the active result, even while previewing history.
+const tableParcelId=computed({
+  get:()=>preview.value?.version===current.value?.version?parcelId.value:undefined,
+  set:(id:string|undefined)=>{
+    if(preview.value?.version===current.value?.version)parcelId.value=id
+  }
+})
 const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length===2)
 const hint=computed(()=>busy.value?t.steer:paired.value?(files.value.length===2?t.pairHint:t.zonalHint):current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===null?t.customHint:current.value.crs===3857?t.webHint:t.utmZone(current.value.crs)?t.utmHint:current.value.crs===4326?(t.utmZone(current.value.sourceCrs)?t.utmGeoHint:t.webGeoHint):current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
 const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|gpkg|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
@@ -620,8 +627,8 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                       <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th>
                         <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>
                         <th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
-                      <tbody @mouseleave="parcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
-                        :class="{focused:row.id===parcelId}" @mouseenter="parcelId=row.id">
+                      <tbody @mouseleave="tableParcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
+                        :class="{focused:row.id===tableParcelId}" @mouseenter="tableParcelId=row.id">
                         <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
                         <template v-if="current.zonal.inside">
                           <td>{{t.gridRate(row.gridPercent,row.extent)}}</td>
