@@ -1852,6 +1852,44 @@ try{
     await shot('survey-tiny')
     checks.push({tinyOutside:distance,tinyCheckHeight:height})
   }
+  {
+    const create=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const {id}=await (await create).json()
+    await say('用示例数据试试')
+    await ready(1)
+    for(let version=2;version<=5;version++){
+      await say('改成 '+(700+version)+' 米')
+      await ready(version)
+    }
+    const scroll=page.locator('.log')
+    const gap=()=>scroll.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)
+    let resume,entered
+    const held=new Promise(resolve=>{resume=resolve})
+    const requestStarted=new Promise(resolve=>{entered=resolve})
+    await page.route('**/api/chats/'+id,async route=>{
+      entered()
+      await held
+      await route.continue()
+    },{times:1})
+    await say('改成 706 米')
+    await page.locator('details.processing').waitFor()
+    await requestStarted
+    try{
+      await page.locator('textarea').fill('我还在对照第一版')
+      await scroll.evaluate(el=>{el.scrollTop=0})
+      assert(await gap()>100)
+    }finally{resume()}
+    await ready(6)
+    assert.equal(await scroll.evaluate(el=>el.scrollTop),0)
+    assert.equal(await page.locator('textarea').inputValue(),'我还在对照第一版')
+    await shot('reading-history')
+    await say('改成 707 米')
+    await ready(7)
+    assert(Math.abs(await gap())<=1)
+    checks.push({readingHistory:true,followOwnMessage:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

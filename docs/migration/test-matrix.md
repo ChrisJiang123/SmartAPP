@@ -70,7 +70,7 @@
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py | 编号和坐标列选择 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
-| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py | 授权、同值修改、版本轮次与改名依据 |
+| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py | 授权、同值修改、版本轮次、半径原文与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py、test_basis_parts.py | 测量基准疑问、原话顺序与补充 |
 | test_survey_contract.py | 4 | test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py | 控制点拟合、参数及逐点残差方向 |
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |

@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from sa_spec.distance import confirms_radius
+
 # A bare band number must start a clause. Never take a suffix of a code or threshold.
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
 LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"
@@ -20,6 +22,15 @@ def fragments(text: str) -> tuple[str, list[int]]:
 
 
 def confirms_number(name: str, value: object, quote: str, raw: str) -> bool:
+    if name == "radius":
+        text, offsets = fragments(raw)
+        # A projection answer can end a turn just before the separate distance answer.
+        for code in re.finditer(r"epsg:?([1-9]\d{3,5})", text):
+            for end in range(code.end(), code.start(1) + 3, -1):
+                if end < len(text) and "\n" in raw[offsets[end - 1] + 1 : offsets[end]]:
+                    text = text[: end - 1] + "," + text[end:]
+                    break
+        return confirms_radius(text, offsets, raw, quote, value)
     if name not in ("band", "threshold"):
         return True
     pattern = BAND if name == "band" else LIMIT

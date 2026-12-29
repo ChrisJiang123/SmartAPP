@@ -166,6 +166,11 @@ async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
   try{await download(data,state.value.id,uncovered)}catch{error.value=t.fail}
 }
+function atBottom(){
+  const el=log.value
+  // scrollTop can be fractional on a scaled Windows display.
+  return !el||el.scrollHeight-el.clientHeight-el.scrollTop<=1
+}
 function bottom(){
   nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight})
 }
@@ -228,7 +233,7 @@ function schedulePoll(delay=130){
     try{
       const latest=await api<State>('chats/'+id)
       if(latest.id!==id)throw new Error()
-      if(ticket===generation)accept(latest)
+      if(ticket===generation)accept(latest,{follow:atBottom()})
     }catch{
       if(ticket!==generation)return
       // Only repeat a read. Replaying say or stop could create a second change.
@@ -242,13 +247,13 @@ function failedAction(ticket:number){
   error.value=t.fail
   schedulePoll()
 }
-function accept(value:State,initial=false){
+function accept(value:State,{initial=false,follow=true}={}){
   reconnecting.value=false
   const changed=value.current?.version!==current.value?.version
   state.value=value
   if(initial || changed)display(value)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
-  bottom()
+  if(follow)bottom()
   schedulePoll()
 }
 async function select(id?:string,index?:number){
@@ -266,7 +271,7 @@ async function select(id?:string,index?:number){
     reset()
     resumeDraft(s.id)
     full.value=false
-    accept(s,true)
+    accept(s,{initial:true})
   }catch{failedAction(ticket)}
 }
 function discardHistory(){
