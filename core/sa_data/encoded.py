@@ -60,6 +60,13 @@ def check_batch(files: list[File]) -> None:
         raise Issue("batch_memory") from exc
 
 
+def _decode_exact(text: str, expected: int) -> bytes:
+    raw = base64.b64decode(text, validate=True)
+    if len(raw) != expected:
+        raise ValueError("base64")
+    return raw
+
+
 def decode_blocks(text: str) -> bytearray:
     """Keep only a small slice of ASCII input alongside the decoded payload."""
     result = bytearray(decoded_size(text))
@@ -67,12 +74,12 @@ def decode_blocks(text: str) -> bytearray:
     offset = 0
     width = 4 * DEFAULT_BUFFER_SIZE
     for start in range(0, len(text), width):
-        block = base64.b64decode(text[start : start + width], validate=True)
+        expected = min(width // 4 * 3, len(result) - offset)
+        block = _decode_exact(text[start : start + width], expected)
         view[offset : offset + len(block)] = block
         offset += len(block)
     return result
 
 
 def binary(text: str) -> bytes:
-    decoded_size(text)
-    return base64.b64decode(text, validate=True)
+    return _decode_exact(text, decoded_size(text))
