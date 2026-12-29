@@ -292,6 +292,11 @@ def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
 CHANGE_AREA_LABEL = "变化面积"
 CHANGE_RATE_LABEL = "有效区变化率"
 CHANGE_COVER_LABEL = "有效覆盖率"
+PAIR_VALIDITY_SUMMARY = (
+    "全图 {total} 个像元里，两期都有效 {valid} 个，仅前期无效 {beforeInvalid} 个，"
+    "仅后期无效 {afterInvalid} 个，两期都无效 {bothInvalid} 个。"
+    "按两期都有效的像元计算，变化面积为 {area_text} 平方米。"
+)
 CHANGE_SUMMARY = (
     "全图变化面积为 {area_text} 平方米。"
     "增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个，排除 {invalid} 个无效像元。"

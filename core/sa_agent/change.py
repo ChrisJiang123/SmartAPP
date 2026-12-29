@@ -73,6 +73,15 @@ def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
     return rest.strip(",")
 
 
+def validity_focus(text: str, previous: Json | None) -> bool:
+    """A new comparison chooses its own summary. A parameter reply keeps the request."""
+    if "有效性" in text:
+        return True
+    return bool(previous and previous.get("validityPending")) and all(
+        re.fullmatch(BAND, part) or re.fullmatch(LIMIT, part) for part in text.split(",")
+    )
+
+
 def whole_grid_terms(text: str) -> str:
     """Validity groups already cover the full grid. Never turn a parcel request into one."""
     if "有效性" not in text:

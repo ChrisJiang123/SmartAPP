@@ -9,7 +9,7 @@ from sa_spec.models import Issue, Json
 from sa_spec.phrases import fragments
 
 from sa_agent.buffer_request import declared_buffer, export_revision
-from sa_agent.change import change_request, inspection_request
+from sa_agent.change import change_request, inspection_request, validity_focus
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
 from sa_agent.spatial_request import spatial_request
@@ -25,6 +25,7 @@ class Intent:
     defaulted: bool = False
     options: tuple[str, ...] = ()
     buffer_zip: bool = False
+    validity: bool = False
 
 
 def direction_options(text: str) -> list[str]:
@@ -245,11 +246,12 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if request := inspection_request(clean):
         return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
+        focus = validity_focus(raw, None if has_files else previous)
         if "band" not in change or "threshold" not in change:
-            return Intent("ask_change", change)
+            return Intent("ask_change", change, validity=focus)
         if change.pop("needParcelSource", False):
             return Intent("ask_zonal", change)
-        return Intent("change", change)
+        return Intent("change", change, validity=focus)
     if trace_request := lineage_request(clean):
         return trace_request
     if vegetation_request := vegetation(raw):

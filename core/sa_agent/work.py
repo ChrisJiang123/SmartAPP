@@ -375,7 +375,10 @@ class Service:
             if not job.files and state["pending"] and last.get("bufferRequest"):
                 previous = {"bufferRequest": last["bufferRequest"]}
             if not job.files and state["pending"] and last.get("pairPending"):
-                previous = {"pairPending": last["pairPending"]}
+                previous = {
+                    "pairPending": last["pairPending"],
+                    "validityPending": last.get("validityPending", False),
+                }
             if not job.files and state["pending"] and last.get("zonalPending"):
                 previous = {"zonalPending": last["zonalPending"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
@@ -401,7 +404,7 @@ class Service:
                 plan = self.planner(replacement or words[0], previous, bool(job.files))
             for extra in [] if retrying and last.get("gisRetry") else words[1:]:
                 context = (
-                    {"pairPending": plan.query}
+                    {"pairPending": plan.query, "validityPending": plan.validity}
                     if plan.action == "ask_change"
                     else {"zonalPending": plan.query}
                     if plan.action == "ask_zonal"
@@ -419,6 +422,7 @@ class Service:
                     updated.defaulted,
                     updated.options,
                     plan.buffer_zip or updated.buffer_zip,
+                    updated.validity,
                 )
             resume_buffer = (
                 last.get("pendingBuffer")
@@ -585,6 +589,8 @@ class Service:
                 entry.update(
                     answer=layer_counts + question, pairPending=plan.query, pendingOrigins=origins
                 )
+                if plan.validity:
+                    entry["validityPending"] = True
                 opts.update(files=job.files, pending=True)
             elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
@@ -609,7 +615,12 @@ class Service:
                     entry.update(checkedBand=plan.query["band"], pendingOrigins=band_source)
                 elif pending:
                     if not job.files and (last.get("pairPending") or last.get("checkedBand")):
-                        for saved_key in ("pairPending", "checkedBand", "pendingOrigins"):
+                        for saved_key in (
+                            "pairPending",
+                            "checkedBand",
+                            "pendingOrigins",
+                            "validityPending",
+                        ):
                             if saved_key in last:
                                 entry[saved_key] = last[saved_key]
                     else:
@@ -643,6 +654,11 @@ class Service:
                     )
                     answer += zh.ZONAL_ALL.format(area_text=whole, **zones)
                     change_details.append(zh.ZONAL_SUMMARY.format(**zones))
+                elif plan.validity:
+                    counts = {r["class"]: r["pixels"] for r in out["validity"]["rows"]}
+                    answer = zh.PAIR_VALIDITY_SUMMARY.format(
+                        area_text=whole, total=out["validity"]["total"], **counts
+                    )
                 entry.update(answer=answer, steps=job.steps, notices=change_details)
                 if out.get("sampleScenes"):
                     warning = (
@@ -769,6 +785,7 @@ class Service:
                         "optionLabels",
                         "spatialPending",
                         "pairPending",
+                        "validityPending",
                         "zonalPending",
                         "checkedVector",
                         "pendingOrigins",
@@ -1419,6 +1436,8 @@ class Service:
                 opts.update(pending=True)
             if state["pending"] and last.get("pairPending") and not job.files:
                 entry["pairPending"] = last["pairPending"]
+                if last.get("validityPending"):
+                    entry["validityPending"] = True
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 opts.update(pending=True)
             if state["pending"] and last.get("zonalPending") and not job.files:
