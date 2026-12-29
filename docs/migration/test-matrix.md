@@ -70,7 +70,7 @@
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py、test_input_lengths.py | 逐块核实长度，复测 256 种原件长度、8 种非法编码及三件套 512 组大小。批次按可用内存复核，未沿用旧固定上限。旧版角色和样例选择机制不同，未计作逐项一致 |
 | test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py、test_cross_sample.py | 文件角色、声明顺序及跨任务使用示例波段 |
 | test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
-| test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py、test_raster_preview_grid.py、test_partial_band_requests.py、test_ndvi_replay.py、test_ndvi_refusal.py | 单景指数、角色补答、掩膜、分母、中心抽样与原网格导出核对 |
+| test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py、test_raster_preview_grid.py、test_partial_band_requests.py、test_ndvi_replay.py、test_ndvi_refusal.py、test_ndvi_inspection.py | 单景指数、角色补答、掩膜、分母、中心抽样与原网格导出核对 |
 | test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py、test_ndvi_example.py、test_ndvi_replay.py、test_ndvi_roundtrip.py | 逐像元对账、示例的波段顺序及统计包 |
 | test_ndvi_delivery.py | 3 | test_ndvi_source_check.py、test_raster_review.py | 写出前后独立核对 |
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py、test_pixel_report.py | 有效性分区与百分比、六项中文对账 |

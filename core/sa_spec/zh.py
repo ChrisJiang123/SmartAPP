@@ -344,6 +344,7 @@ RASTER_AREA = "影像范围无法与 EPSG:{code} 的适用范围对应，请核�
 RASTER_GRID = "EPSG:{crs}，像元大小 {dx:g} × {dy:g} 米。"
 RASTER_BOUNDS = "投影范围（西、南、东、北）为 {bounds} 米。"
 RASTER_MISSING = "各层合计排除 {n} 个无效样本，已计入掩膜、空值及非有限值。"
+EMPTY_AND_CALIBRATION = "第 {layers} 层无有效像元，红光和近红外的定标信息也需要核对。"
 RASTER_EMPTY = "第 {layers} 层无有效像元。"
 BAND_STEPS = ["读取影像", "核对波段标签", "整理波段信息"]
 BAND_REVIEW = "{reason}请复核产品说明及波段标签后重新拖入影像。"

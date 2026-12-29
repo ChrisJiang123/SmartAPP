@@ -165,6 +165,13 @@ def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
     }
 
 
+def index_calibration(page: tif.TiffPage, red: int, nir: int) -> tuple[Json, Json]:
+    a, b = calibration(page, red), calibration(page, nir)
+    if a["unit"] != b["unit"]:
+        raise Issue("calibration")
+    return a, b
+
+
 def _window(red: Values, nir: Values, a: Json, b: Json) -> tuple[Values, NDArray[np.int64]]:
     # The six disjoint classes and signal-relative tolerance are from the archived NDVI algorithm.
     flags = (~np.isfinite(red)).astype(np.uint8)
@@ -332,9 +339,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 notices=[zh.BAND_STATS, *overview_notices(page)],
             )
         red, nir = chosen["red_band"], chosen["nir_band"]
-        a, b = calibration(page, red), calibration(page, nir)
-        if a["unit"] != b["unit"]:
-            raise Issue("calibration")
+        a, b = index_calibration(page, red, nir)
         bases = details["bandSources"]
         red_source, nir_source = (zh.BAND_ORIGINS[bases[key]] for key in ("red_band", "nir_band"))
         notices = [

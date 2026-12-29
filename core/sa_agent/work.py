@@ -753,6 +753,8 @@ class Service:
                         reason=details["reason"]
                     )
                 )
+                if "calibration" in details.get("issues", []):
+                    answer += zh.ERRORS["calibration"]
                 entry.update(answer=answer, bands=details, steps=job.steps, notices=report.notices)
                 if details["origin"] == "user":
                     entry["pendingOrigins"] = band_origins(

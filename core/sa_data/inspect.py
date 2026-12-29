@@ -4,6 +4,7 @@ import hashlib
 from collections.abc import Callable
 
 import shapely as sh  # type: ignore[import-untyped]
+import tifffile as tif
 from pyproj.exceptions import ProjError
 from sa_crs.plane import vector_base
 from sa_spec import zh
@@ -21,9 +22,24 @@ from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
 from sa_data.bands import band_report, open_scene, overview_notices
 from sa_data.geopackage import overview
-from sa_data.ndvi import grid
+from sa_data.ndvi import grid, index_calibration
 from sa_data.parcel_geometry import overlap
 from sa_data.parcels import check_vector_layer, parse, source_layers
+
+
+def check_index_calibration(page: tif.TiffPage, report: Json, notes: list[str]) -> None:
+    # Unselected layers may be unrelated measurements with different units.
+    if not (chosen := report["selected"]):
+        return
+    try:
+        red, nir = index_calibration(page, chosen["red_band"], chosen["nir_band"])
+    except Issue as exc:
+        if str(exc) != "calibration":
+            raise
+        report.setdefault("issues", []).append("calibration")
+        notes.append(zh.ERRORS["calibration"])
+    else:
+        report["calibration"] = {"red": red, "nir": nir}
 
 
 def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -38,6 +54,7 @@ def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) 
         except DetailedIssue as exc:
             report.update(issues=[str(exc)], detail=exc.notice)
             notes.append(exc.notice)
+        check_index_calibration(page, report, notes)
     report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
     return Reply(
         result=report,
@@ -74,10 +91,18 @@ def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
         info["invalidSamples"] = missing
         if missing:
             notes.append(zh.RASTER_MISSING.format(n=missing))
+        check_index_calibration(page, report, notes)
+        invalid_calibration = "calibration" in report.get("issues", [])
+        if invalid_calibration:
+            issues.append("calibration")
         if 0 in valid:
             issues.append("raster_empty")
             empty = "、".join(str(i) for i, n in enumerate(valid, 1) if n == 0)
-            summary += zh.RASTER_EMPTY.format(layers=empty)
+            summary += (zh.EMPTY_AND_CALIBRATION if invalid_calibration else zh.RASTER_EMPTY).format(
+                layers=empty
+            )
+        elif invalid_calibration:
+            summary += zh.ERRORS["calibration"]
     return Reply(
         outcome="unchanged",
         result={"layers": [info], "issues": issues, "bands": report, "summary": summary},
