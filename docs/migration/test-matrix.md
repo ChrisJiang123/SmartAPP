@@ -40,6 +40,8 @@
 
 运行 `python tests/replay_plane.py --archive <只读仓库目录>` 核对 68 组平面控制网。只读取归档 B 中经摘要校验的数值和点组函数。使用本地生成的米制坐标，核对两组原点、旋转和尺度、高程平移、凸包、逐点有符号残差、外推距离、最大值及均方根误差，并核对当前导出包。未运行旧版坐标检查、存储或写出函数。
 
+运行 `python tests/replay_pair.py --archive <只读仓库目录>`，需开发环境独立安装 Rasterio。用归档 B 的 image 生成双波段影像，读取其网格及定标函数作为参照。46 组包含选错波段、单位、比例、偏移、原点、前后期描述和是否附地块。只核对固定投影的两个位置，不执行旧版投影规划、存储和确认流程。预检只记录描述是否存在和是否一致，不保存用户自定义的描述原文。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -72,7 +74,7 @@
 | test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py、test_archive_csv_header.py | 编号、动态表头、字段作用域、来源计数与默认位置 |
 | test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
 | test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
-| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
+| test_grid_metadata.py | 2 | test_grid_metadata.py、test_pair_replay.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py、test_zone_rasters.py | 分带与登记范围，影像预检及输出投影和像元 |
 | test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py、test_coverage_reimport.py | 文本编号、表格转义、第 101 行错误拦截、覆盖面下载后按原号重导与完整表格比对 |
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py、test_input_lengths.py | 逐块核实长度，复测 256 种原件长度、8 种非法编码及三件套 512 组大小。批次按可用内存复核，未沿用旧固定上限。旧版角色和样例选择机制不同，未计作逐项一致 |
