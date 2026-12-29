@@ -1263,7 +1263,13 @@ class Service:
                         answer += zh.COVERAGE_EXPORT.format(count=count) if count else zh.COVERAGE_EMPTY
                     if "uncoveredCount" in out:
                         count = out["uncoveredCount"]
-                        answer += zh.UNCOVERED.format(count=count) if count else zh.UNCOVERED_EMPTY
+                        answer += (
+                            zh.UNCOVERED.format(count=count)
+                            if count
+                            else zh.UNCOVERED_EMPTY
+                            if out["rows"]
+                            else zh.UNCOVERED_NONE
+                        )
                     if zh.ASSUMPTION in notices:
                         answer += zh.ASSUMPTION
                     if plan.query["side"] != "all":

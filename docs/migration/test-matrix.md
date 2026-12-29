@@ -26,6 +26,10 @@
 
 第五个函数原本还检查旧计划、复用、清单和报告格式。这里只取原问法、样例与面积断言，单列为一项改写的重开和下载测试。共七项原测试加一项改写，未复跑旧存储协议。首次核对发现填充内环时顺序不同，0.0.235 已恢复输入顺序，保留以前 SmartApp 版本的距离顺序。
 
+在有 Pyogrio 的独立开发环境运行 `python tests/replay_difference.py --archive <只读仓库目录>`。将项目根目录和 core 加入 PYTHONPATH。程序核实归档 B 的 test_uncovered.py 和合成数据生成文件的固定摘要。从中复跑三个原函数的 17 个用例，包括 11 种不支持的请求、5 种地块形状及一次从经纬度点表计算米制差集。计划入口转接当前解析器，执行入口转接 gis.buffer，明确原点表的 x 为经度、y 为纬度，使用原读取器断言回读当前 GeoPackage。
+
+本次没有复跑另外三个依赖旧项目存储、交付清单或计划复用的函数。三种图层请求和只要求面积的说法，另在 tests/test_uncovered_requests.py 中按现有项目接口核对。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -98,7 +102,7 @@
 | test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py、test_survey_reentry.py、test_planar_code_evidence.py | 投影代码、单独重填、基准年份与点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py、test_pair_columns.py、test_survey_closed_form.py | 轴顺序、参考范围和两组原表列映射，保存后重新核对 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
-| test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py | 差集回读和面积 |
+| test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py、test_uncovered_requests.py、test_difference_replay.py | 差集回读、面积、图层请求及空图层 |
 | test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py、test_balance_report.py | 非距离量、距离和面积单位、五项面积核对 |
 | test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
 | test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |

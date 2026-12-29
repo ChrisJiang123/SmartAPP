@@ -476,7 +476,11 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         if specified and specified.export_uncovered:
             result.update(geopackage=uncovered_layer(plane, uncovered), uncoveredCount=len(uncovered))
             notices.append(
-                zh.UNCOVERED.format(count=len(uncovered)) if uncovered else zh.UNCOVERED_EMPTY
+                zh.UNCOVERED.format(count=len(uncovered))
+                if uncovered
+                else zh.UNCOVERED_EMPTY
+                if rows
+                else zh.UNCOVERED_NONE
             )
             notices.append(zh.GPKG_NOTE)
         if specified and specified.export_coverage:
