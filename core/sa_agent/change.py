@@ -73,6 +73,26 @@ def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
     return rest.strip(",")
 
 
+def whole_grid_terms(text: str) -> str:
+    """Validity groups already cover the full grid. Never turn a parcel request into one."""
+    if "有效性" not in text:
+        return text
+    head, *clauses = text.split(",")
+    if not re.fullmatch(ANALYSIS, head):
+        return text
+    metrics = [
+        clause
+        for clause in clauses
+        if re.fullmatch(r"(?:做|按)?(?:全图)?有效性分区统计|统计全图像元有效性", clause)
+    ]
+    if not metrics:
+        return text
+    if len(metrics) != 1 or any("地块" in part or "宗地" in part for part in clauses):
+        raise Issue("scope")
+    clauses.remove(metrics[0])
+    return ",".join([head, *clauses])
+
+
 def initial_scope(parts: list[str]) -> Json | None:
     # Accept a comparison without numbers only if the entire scope is understood.
     head, *tail = parts
@@ -180,6 +200,7 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         raise DetailedIssue("params", zh.PAIR_LIMIT)
     # Only normalize a complete opening clause. Keep the original words for source quotes.
     text = PLAIN_COMPARISON.sub("比较两期影像", text, count=1)
+    text = whole_grid_terms(text)
     if partial := partial_request(text, previous):
         return partial
     if "阈值" not in text:

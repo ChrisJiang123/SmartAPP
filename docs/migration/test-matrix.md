@@ -106,7 +106,7 @@
 | test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py、test_balance_report.py | 非距离量、距离和面积单位、五项面积核对 |
 | test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
 | test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |
-| test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py | 像元中心与边界所有权 |
+| test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py、test_global_validity_request.py | 像元中心与边界所有权，全图有效性分区与地块变化统计分开处理 |
 | test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py、test_zonal_six_classes.py、test_window_order.py | 窗口和地块覆盖率，复核原 6 列 2 行分区的六类像元和边界归属。另核对顺序读入与 24 种顺序下的窗口去重 |
 | test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |
 | test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py、test_zonal_projection.py、test_parcel_code_evidence.py | 分区语句、米制投影和地块投影原话，核对与阈值相同的编号 |

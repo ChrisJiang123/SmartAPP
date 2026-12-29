@@ -4,13 +4,15 @@
 
 ## 复核范围与限制
 
-下表列出 0.0.200 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 仍在进行。
+下表列出截至 0.0.240 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 仍在进行。
 
 | 检查对象 | 已经核对的内容 | 如何复查 |
 |---|---|---|
 | [迁移清单](coverage.md) | 47 项各有代表测试。同一用例内观察到对应模块运行及注册命令成功返回，模板项检查命令说明。 | `python tools/check_inventory_calls.py` |
 | 三种说法 | 23 组附件操作、5 组已有项目操作。每组用三句话分别执行。比较相同附件的参数、回答和命令返回内容，单独核对显式版本。 | `python -m pytest -q tests/test_command_equivalence.py` |
 | [归档测试](test-matrix.md) | B 版的 78 份文件含 533 个测试函数。12 份可只改导入路径后复跑。其他文件按当前接口逐项核实。 | `tools/check_backend_tests.py` 和 `tools/replay_migrated.py` |
+| 缓冲区 | 保留内环、相切和多部件。7 项原面积案例及 1 项改写，另有 17 项差集及语句复跑。新版本按地块原顺序，旧项目已存结果按距离。 | `tests/replay_balance.py` 和 `tests/replay_difference.py` |
+| 独立读回 | 补充核对归档 test_professional.py，9 个函数展开 27 项，使用独立环境的 Rasterio 和 Pyogrio。 | `tests/replay_professional.py` |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
 
 需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
@@ -308,6 +310,7 @@
 | 区分未覆盖面积和未覆盖面图层 | 0.0.237 首批 | tests/test_uncovered_requests.py 复核 test_uncovered.py 的三种问法、普通统计和 11 种不支持的要求，另测三组额外限制，重开后逐份核对压缩包和面积。 |
 | 说明未覆盖面为空的原因 | 0.0.238 首批 | tests/replay_difference.py 按固定摘要保留 test_uncovered.py 的三个原函数，17 项通过。核对米制差集、覆盖与差集拼合、字段和格式拒绝。另测筛选为空，避免误报全部覆盖。 |
 | 重导覆盖面时核对编号 | 0.0.239 首批 | tests/test_coverage_reimport.py 复核 test_identifier_delivery.py 的覆盖面重导场景。四组编号、两种距离顺序，比较 GeoPackage 原号、CSV 转义及重开后两次下载的明细。 |
+| 按有效性分区统计两期影像 | 0.0.240 首批 | tests/test_global_validity_request.py 复现 test_zonal.py 的全图有效性请求，按三种说法和两种参数位置核对四类像元。改阈值后分类不变。另测六种多余条件。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
