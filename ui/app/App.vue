@@ -289,7 +289,10 @@ function reset(){
   nextTick(()=>{resize();input.value?.focus()})
 }
 const reconnecting=ref(false)
-function schedulePoll(delay=130){
+// Most parameter questions finish before a second status read. Only accelerate the
+// first read of a new submission, keeping long jobs and retries at their normal pace.
+const firstReadDelay=32, pollDelay=130
+function schedulePoll(delay=pollDelay){
   window.clearTimeout(timer)
   const id=state.value?.id,ticket=generation
   if(!id||!busy.value)return
@@ -309,7 +312,7 @@ function schedulePoll(delay=130){
       }
       // Only repeat a read. Replaying say or stop could create a second change.
       reconnecting.value=true
-      schedulePoll(Math.min(4000,delay*2))
+      schedulePoll(Math.min(4000,Math.max(pollDelay,delay)*2))
     }
   },delay)
 }
@@ -320,14 +323,14 @@ function failedAction(ticket:number,reason:unknown){
   error.value=chatError(reason)
   schedulePoll()
 }
-function accept(value:State,{initial=false,follow=true}={}){
+function accept(value:State,{initial=false,follow=true,submitted=false}={}){
   reconnecting.value=false
   const changed=value.current?.version!==current.value?.version
   state.value=value
   if(initial || changed)display(value)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
-  schedulePoll()
+  schedulePoll(submitted?firstReadDelay:pollDelay)
 }
 async function select(id?:string,index?:number){
   const ticket=++generation
@@ -429,7 +432,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
       }
       if(generation===ticket){
         error.value=''
-        accept(result)
+        accept(result,{submitted:true})
       }
       if(result.warning&&scope===session)recoverDraft(id,sentence,uploads,result.warning)
     }catch(e){

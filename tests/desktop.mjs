@@ -2793,6 +2793,54 @@ try{
     await checkHint(/计算投影.*EPSG/)
     checks.push({bufferHints:true})
   }
+  {
+    const created=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const empty=await (await created).json()
+    const path='/api/chats/'+empty.id
+    const pending={...empty,busy:{words:['用示例数据试试'],steps:[],total:1}}
+    let submissions=0
+    const handleSend=async route=>{
+      submissions++
+      await route.continue()
+    }
+    await page.route('**'+path+'/say',handleSend)
+    // Observe chosen delays instead of comparing noisy elapsed time on CI.
+    await page.evaluate(({path,pending})=>{
+      const timer=window.setTimeout,request=window.fetch
+      let active
+      window.readDelays=[]
+      window.setTimeout=(fn,ms,...args)=>timer((...params)=>{
+        active=ms
+        try{return fn(...params)}finally{active=undefined}
+      },ms,...args)
+      window.fetch=(url,...args)=>{
+        if(url===path){
+          window.readDelays.push(active)
+          if(window.readDelays.length===1)return Promise.resolve(Response.json(pending))
+          if(window.readDelays.length===2)return Promise.resolve(new Response('',{status:503}))
+        }
+        const response=request.call(window,url,...args)
+        if(url===path+'/say')return response.then(r=>r.ok?Response.json(pending):r)
+        return response
+      }
+      window.restoreTiming=()=>{window.fetch=request;window.setTimeout=timer}
+    },{path,pending})
+    try{
+      await say('用示例数据试试')
+      await ready(1)
+      const times=await page.evaluate(()=>window.readDelays.slice(0,3))
+      assert.equal(submissions,1)
+      assert.equal(times.length,3)
+      assert(times[0]>0&&times[0]<times[1],JSON.stringify(times))
+      assert(times[2]>=2*times[1],JSON.stringify(times))
+      checks.push({firstRead:times[0],laterRead:times[1],retryRead:times[2]})
+    }finally{
+      await page.evaluate(()=>window.restoreTiming())
+      await page.unroute('**'+path+'/say',handleSend)
+    }
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
