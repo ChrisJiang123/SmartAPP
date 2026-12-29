@@ -7,6 +7,8 @@ import math
 from collections.abc import Iterable
 from typing import Any, Never, overload
 
+from sa_spec import zh
+from sa_spec.models import DetailedIssue
 from sa_spec.settings import DuplicateField, unique_object
 
 __all__ = [
@@ -22,6 +24,7 @@ __all__ = [
     "csv_cell",
     "decode_geojson",
     "needs_escape",
+    "read_geojson",
     "unique_object",
 ]
 
@@ -104,6 +107,15 @@ def _finite(token: str) -> float:
     if not math.isfinite(value):
         raise InvalidGeoJSON
     return value
+
+
+def read_geojson(raw: bytes | str, *, parcel: bool | None, name: str = "") -> dict[str, Any]:
+    """Use a role only when it is known before geometry parsing."""
+    try:
+        return decode_geojson(raw)
+    except DuplicateField:
+        label = zh.JSON_ROLES[parcel]
+        raise DetailedIssue("field_repeat", zh.JSON_REPEAT.format(role=label, name=name)) from None
 
 
 def decode_geojson(raw: bytes | str) -> dict[str, Any]:

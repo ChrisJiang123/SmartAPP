@@ -1,9 +1,23 @@
 """缓冲工艺的面积显示单位。首句与连续修改共用单位词表。"""
 
 import re
-from typing import Final, Literal
+from typing import Final
 
-AreaUnit = Literal["平方米", "亩", "公顷", "平方公里"]
+from sa_spec.area import AreaBalance, AreaUnit, balance_lines, convert
+
+__all__ = [
+    "CHOICES",
+    "DEFAULT",
+    "UNIT_PATTERN",
+    "AreaBalance",
+    "AreaUnit",
+    "balance_lines",
+    "canonical_unit",
+    "convert",
+    "extract",
+    "revision",
+]
+
 DEFAULT: Final[AreaUnit] = "平方米"
 CHOICES: list[AreaUnit] = [DEFAULT, "亩", "公顷", "平方公里"]
 _UNITS: dict[str, AreaUnit] = {name: name for name in CHOICES}
@@ -30,7 +44,7 @@ def canonical_unit(token: str) -> AreaUnit:
     return _UNITS[token.replace("^", "")]
 
 
-def extract(text: str) -> tuple[str, AreaUnit | None]:
+def extract(text: str, *, whole_clause: bool = False) -> tuple[str, AreaUnit | None]:
     """仅处理已规范化的中文缓冲需求。失败时原句交由通用单位与距离校验。"""
     matches = list(UNIT_PATTERN.finditer(text))
     if len(matches) != 1:
@@ -49,7 +63,9 @@ def extract(text: str) -> tuple[str, AreaUnit | None]:
     if _UNSUPPORTED_CONTEXT.search(text) or (unit != DEFAULT and _FILE_CONTEXT.search(text)):
         return text, None
     # 留分隔符，避免前后数字在删去单位后被拼接。
-    return text[: prefix.start()] + "," + text[end + suffix.end() :], unit
+    if whole_clause:
+        return text[: prefix.start()] + "," + text[end + suffix.end() :], unit
+    return text[:start] + "," + text[end:], unit
 
 
 _START = r"(?:请)?(?:帮我)?(?:再)?"

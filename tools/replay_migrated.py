@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,10 +17,38 @@ class Suite(NamedTuple):
     digest: str
     old: str
     new: str
+    additional: tuple[tuple[str, str], ...] = ()
 
 
 # These tests have matching public contracts. No adapters for arguments, answers or limits.
 SUITES = {
+    "test_core_revision.py": Suite(
+        "4e72499c7ed5eb0f32f1bd70d4d853d5b85e7dd65670767a34fb5010dfda5d27",
+        "from smartgis import distance as legacy",
+        "from sa_agent import distance as legacy",
+        (
+            ("from core.sg_agent import ", "from sa_agent import "),
+            ("from smartgis import area_units as former", "from sa_agent import area_units as former"),
+            ("from core.sg_agent.revision import ", "from sa_agent.revision import "),
+        ),
+    ),
+    "test_core_formats.py": Suite(
+        "3a2b27dba2f4f37e4a651bd0a390a244aeca17d4c0b8610bfbf914f08bc6532c",
+        "from smartgis import formats as legacy",
+        "from core.sa_data import formats as legacy",
+        (
+            ("from core.sg_data import formats", "from core.sa_data import formats"),
+            (
+                "from core.sg_spec.plan_contract import DuplicateField",
+                "from sa_spec.settings import DuplicateField",
+            ),
+        ),
+    ),
+    "test_unit_parsing.py": Suite(
+        "aac73b92524b434147bac54733310acd0eaf647821990419cfda58651493a37c",
+        "from smartgis import area_units, distance",
+        "from sa_agent import area_units, distance",
+    ),
     "test_core_projection.py": Suite(
         "09939babb7f5ac32158bd3c086fc4f4759ae14d9573443d08a594af830b877f6",
         "from core.sg_crs.projected import ",
@@ -65,28 +94,42 @@ def read_blob(archive: Path, name: str) -> bytes:
 def redirect(suite: Suite, raw: bytes) -> bytes:
     if hashlib.sha256(raw).hexdigest() != suite.digest:
         raise ValueError("归档测试与盘点版本不符。")
-    before = suite.old.encode()
-    if before not in raw:
-        raise ValueError("未找到预期的导入语句。")
-    return raw.replace(before, suite.new.encode())
+    for before, after in ((suite.old, suite.new), *suite.additional):
+        if before.encode() not in raw:
+            raise ValueError("未找到预期的导入语句。")
+        raw = raw.replace(before.encode(), after.encode())
+    return raw
 
 
 def run(archive: Path) -> int:
     prepared = {name: redirect(suite, read_blob(archive, name)) for name, suite in SUITES.items()}
     core = Path(__file__).resolve().parents[1] / "core"
     with tempfile.TemporaryDirectory(prefix="smartapp-tests-") as tmp:
+        root = Path(tmp)
+        tests = root / "tests"
+        tests.mkdir()
+        if "test_core_formats.py" in prepared:
+            # Its isolated interpreter ignores PYTHONPATH and inserts tests/.. itself.
+            # Use the checked-out sources for that child, without importing the application.
+            for package, target, names in (
+                ("sa_data", root / "core" / "sa_data", ("__init__", "formats")),
+                ("sa_spec", root / "sa_spec", ("__init__", "settings", "models", "zh")),
+            ):
+                target.mkdir(parents=True)
+                for stem in names:
+                    shutil.copyfile(core / package / (stem + ".py"), target / (stem + ".py"))
         for name, body in prepared.items():
-            (Path(tmp) / name).write_bytes(body)
+            (tests / name).write_bytes(body)
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
         env.update(
-            PYTHONPATH=str(core),
+            PYTHONPATH=os.pathsep.join([str(core), tmp]),
             PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
             PYTHONDONTWRITEBYTECODE="1",
             PYTHONUTF8="1",
         )
         return subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "--noconftest", "-p", "no:cacheprovider", *prepared],
-            cwd=tmp,
+            cwd=tests,
             env=env,
             check=False,
         ).returncode

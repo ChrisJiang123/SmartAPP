@@ -57,7 +57,7 @@ def _areas(total: float, covered: float, extent: str) -> Json:
 
 class Zonal:
     def __init__(self, file: File, source: int | None, grid: Grid, width: int, height: int):
-        layer = parse(file)
+        layer = parse(file, parcel=True)
         self.gpkg = file.name.lower().endswith(".gpkg")
         if source is None:
             if not file.name.lower().endswith((".shp", ".gpkg")) or layer.assumed:

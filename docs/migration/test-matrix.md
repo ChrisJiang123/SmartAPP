@@ -6,7 +6,7 @@
 
 可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。该检查不执行归档代码。
 
-单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这五个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。其他文件仍按表中入口逐项核查。
+单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这八个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
 
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
@@ -23,9 +23,9 @@
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py | 计算、定标、分类和归档回读 |
 | test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py | 投影坐标量级、跨日界线和登记范围 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
-| test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py | 数据结构和编号往返 |
+| test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py、test_collection_roles.py | 数据结构、重复字段与编号往返 |
 | test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py、test_grid_origins.py | 投影、位置和东坐标边界检查 |
-| test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py、test_revised_units.py | 65 条距离与面积单位修改或拒绝 |
+| test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py、test_revised_units.py、test_single_revision.py | 65 条距离与面积单位修改或拒绝，另测修改后直接导出 |
 | test_core_zones.py | 4 | test_six_degree.py、test_projection.py | 三度带与六度带 |
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
 | test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py | 常见说法和推荐条件 |
@@ -81,7 +81,7 @@
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py | 轴顺序和参考范围 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
 | test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py | 差集回读和面积 |
-| test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py | 非距离量、距离和面积单位 |
+| test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py、test_balance_report.py | 非距离量、距离和面积单位、五项面积核对 |
 | test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
 | test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |
 | test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py | 像元中心与边界所有权 |

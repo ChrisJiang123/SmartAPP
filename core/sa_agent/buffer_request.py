@@ -12,15 +12,9 @@ from sa_spec.phrases import fragments
 from sa_agent import area_units, radius_request
 from sa_agent.analysis_conditions import buffer_terms
 from sa_agent.distance import RAW_DISTANCE, normalize
+from sa_agent.revision import PACKAGE, RADIUS_REVISION, RadiusChange, parse_change, parse_radius_change
 
 DISTANCE = r"\d+(?:\.\d+)?米"
-RADIUS_REVISION = re.compile(
-    r"(?:请)?(?:帮我)?(?:再)?(?:(?:把|将)?(?:(?:刚才|当前|上次)的)?(?:缓冲(?:区)?的?)?半径)?"
-    r"(?:修改为|调整为|调整到|改成|改为|改到|设为|设置为|换成)"
-    rf"(?P<value>{RAW_DISTANCE}|\d+(?:\.\d+)?万米)"
-    r"(?:,?(?:其他|其它|其余)(?:条件|参数)?(?:不变|保持不变))?"
-    r"(?:,?(?:重新统计|重新计算|重算|再算一次|重新运行))?"
-)
 EXPORT = r"(?:导出|输出)(?:地块)?(?P<which>未覆盖|已?覆盖)(?:面|区域)(?:图层)?"
 SITE = r"消防站|道路|水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
 WORDS = (
@@ -55,16 +49,13 @@ def export_revision(text: str, old: Json) -> Json | None:
     """Only an explicit revision of the active buffer may prepare a ZIP in the same turn."""
     if "export_uncovered" not in old:
         return None
-    request = re.fullmatch(r"(.+?)(?:,?(?:并|再)|,)导出(?:缓冲区成果包|成果包|zip)?", text)
-    if not request:
+    export = PACKAGE.search(text)
+    if not export or not export.start():
         return None
-    instructions = request[1]
-    if radius := RADIUS_REVISION.fullmatch(instructions):
-        metres = radius_request.metres(radius["value"])
-        return old | {"radius": float(metres[:-1])}
-    if unit := area_units.revision(instructions):
-        return old | {"area_unit": unit}
-    raise Issue("scope")
+    change = parse_change(text)
+    if isinstance(change, RadiusChange):
+        return old | {"radius": change.radius_m}
+    return old | {"area_unit": change.unit}
 
 
 def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
@@ -78,10 +69,9 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     if "export_uncovered" in old and re.fullmatch(RAW_DISTANCE, text):
         raise Issue("radius_target")
     if ("export_uncovered" in old or "area_unit" in old or "sites_format" in old) and (
-        match := RADIUS_REVISION.fullmatch(text)
+        RADIUS_REVISION.fullmatch(text)
     ):
-        radius = radius_request.metres(match["value"])
-        return "buffer", old | {"radius": float(radius[:-1])}
+        return "buffer", old | {"radius": parse_radius_change(text).radius_m}
     if unit := area_units.revision(text):
         if "export_uncovered" not in old and "area_unit" not in old and "sites_format" not in old:
             raise Issue("area_context")
@@ -123,7 +113,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             return _validate(q)
     if not re.search("缓冲|相交|周边|周围|覆盖面积", text):
         return None
-    stripped, requested_unit = area_units.extract(text)
+    stripped, requested_unit = area_units.extract(text, whole_clause=True)
     if (
         "epsg" not in text
         and not requested_unit

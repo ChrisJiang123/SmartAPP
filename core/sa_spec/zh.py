@@ -4,6 +4,8 @@ CHANGE_DIRECTION_ONLY = "当前按绝对差同时统计增加和减少，不能�
 CHANGE_INVALID_INCLUDED = "变化面积只统计两期共同有效的像元，“{term}”单独列出。"
 BUFFER_SURFACE = "当前缓冲区计算使用投影平面面积，无法按“{term}”量算。"
 BUFFER_REQUIRE_AREAS = "当前结果同时列出覆盖面积和未覆盖面积，不能按“{term}”省去其中一项。"
+JSON_ROLES = {True: "地块", False: "点位", None: "图层"}
+JSON_REPEAT = "{role}文件 {name} 的同一对象内有重复字段，无法确定该使用哪个值。请核对原文件后重新导入。"
 FEATURE_ERROR = "{name} 第 {position} 个要素。{reason}"
 FACE_EMPTY = "面为空或缺少坐标，请检查原始图层。"
 FACE_PART = "第 {part} 部分的"
@@ -696,6 +698,18 @@ GRID_QUESTIONS = {
 }
 GRID_SHARED = "源坐标和计算投影按指令共用同一编号。"
 GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
+DISTANCE_AMBIGUOUS = "距离有歧义，请写明一个数值和长度单位。"
+DISTANCE_AREA = "这里需要长度，不能用面积或体积。"
+AREA_HEADING = "缓冲叠加面积核对（全部输入地块）"
+AREA_FIELDS = {
+    "parcel_area": "地块总面积",
+    "union": "缓冲并集面积",
+    "area": "共同覆盖面积",
+    "uncovered": "地块未覆盖面积",
+    "outside_parcels": "地块外缓冲面积",
+}
+AREA_LINE = "{label}　{number} m²"
+AREA_APPROX = "　≈ {value} {unit}"
 AREA_DISPLAY_NOTE = "表格按{unit}显示，CSV 与空间文件保留原始平方米数值。"
 SAME_DISPLAY_UNIT = "面积单位仍为{unit}，"
 GRID_AREA = "{radius:g} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"

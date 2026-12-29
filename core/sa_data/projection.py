@@ -32,7 +32,7 @@ def _input(
     if len(files) != 1:
         raise Issue("points")
     step(0)
-    layer = parse(files[0])
+    layer = parse(files[0], parcel=False)
     if layer.assumed:
         raise Issue(missing)
     if any(g.geom_type != "Point" for g in layer.items):

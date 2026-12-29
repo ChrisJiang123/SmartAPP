@@ -9,6 +9,7 @@ from pyproj import Transformer
 from pyproj.exceptions import ProjError
 from sa_crs.guide import common
 from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
+from sa_spec import area as areas
 from sa_spec import zh
 from sa_spec.models import (
     BufferGuideQuery,
@@ -24,12 +25,11 @@ from sa_spec.models import (
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
 from sa_data.formats import (
-    DuplicateField,
     IdentifierTypeError,
     InvalidIdentifier,
     InvalidProperties,
     check_id,
-    decode_geojson,
+    read_geojson,
 )
 from sa_data.geopackage import read_parcels
 from sa_data.parcel_geometry import overlap, polygon
@@ -113,12 +113,12 @@ def read_geometry(row: object, name: str, position: int) -> Any:
         ) from None
 
 
-def parse(file: File) -> Layer:
+def parse(file: File, *, parcel: bool | None = None) -> Layer:
     if file.name.lower().endswith(".gpkg"):
         code, keys, polygons, notes, warning = read_parcels(file)
         return Layer(file.name, code, False, keys, polygons, package_notes=notes, extent_warning=warning)
     try:
-        obj = decode_geojson(file.content)
+        obj = read_geojson(file.content, parcel=parcel, name=file.name)
         if not obj["features"]:
             raise Issue("empty")
         code = 4326
@@ -153,8 +153,6 @@ def parse(file: File) -> Layer:
             layer.keys.append(identifier)
             layer.items.append(item)
         return layer
-    except DuplicateField as exc:
-        raise Issue("field_repeat") from exc
     except InvalidProperties as exc:
         raise DetailedIssue(
             "properties",
@@ -237,9 +235,7 @@ def _project_checked(layers: list[Layer], requested: int | None) -> int:
 
 
 def convert(area_m2: float) -> float:
-    # Use the original square metres, never a rounded intermediate display value.
-    mu = area_m2 * 15 / 10000
-    return float(f"{mu:.6g}") if abs(mu) < 0.1 else round(mu, 6)
+    return areas.convert(area_m2, "亩")
 
 
 def source_layers(layers: list[Layer], source: int) -> None:
@@ -437,8 +433,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             )
             notices.append(zh.GPKG_NOTE)
         if specified and specified.area_unit:
-            factors = {"平方米": 1.0, "公顷": 1e-4, "平方公里": 1e-6, "亩": 15 / 10000}
-            factor = factors[specified.area_unit]
+            factor = areas.factor(specified.area_unit)
             result.update(
                 displayArea=covered * factor, displayUnit=specified.area_unit, displayFactor=factor
             )
@@ -451,4 +446,13 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             outside=_remainder(zone.area, covered),
             mu=convert(covered),
         )
+        if q.side == "all":
+            result["areaSummary"] = areas.summary(
+                area,
+                zone.area,
+                covered,
+                remaining,
+                result["outside"],
+                specified.area_unit if specified else None,
+            )
     return Reply(outcome="changed", result=result, notices=notices)

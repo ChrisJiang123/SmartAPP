@@ -3,6 +3,8 @@
 import re
 from decimal import Decimal
 
+from sa_spec import zh
+
 _DIGITS = "零一二三四五六七八九"
 _PLACES = {"万": 10000, "千": 1000, "百": 100, "十": 10, "": 1}
 _CN = _DIGITS + "〇两十百千万"
@@ -29,13 +31,13 @@ def integer(text: str) -> int:
     while text:
         match = re.match(r"(零?)([一二三四五六七八九])([万千百十]?)", text)
         if not match:
-            raise ValueError
+            raise ValueError(zh.DISTANCE_AMBIGUOUS)
         place = _PLACES[match[3]]
         # “一百二”既可能指 102 又可能指 120。跳位必须用一个零。
         if previous is not None and place >= previous:
-            raise ValueError
+            raise ValueError(zh.DISTANCE_AMBIGUOUS)
         if bool(match[1]) != (previous is not None and previous > 10 * place):
-            raise ValueError
+            raise ValueError(zh.DISTANCE_AMBIGUOUS)
         value += _DIGITS.index(match[2]) * place
         previous = place
         text = text[match.end() :]
@@ -44,7 +46,7 @@ def integer(text: str) -> int:
 
 def _amount(text: str) -> Decimal:
     if len(text) > 18:
-        raise ValueError
+        raise ValueError(zh.DISTANCE_AMBIGUOUS)
     if text == "半":
         return Decimal("0.5")
     if re.fullmatch(r"\d+(?:\.\d+)?", text):
@@ -54,7 +56,7 @@ def _amount(text: str) -> Decimal:
     text = text.replace("〇", "零").replace("两", "二")
     whole, point, part = text.partition("点")
     if not whole or (point and not part) or any(ch not in _DIGITS for ch in part):
-        raise ValueError
+        raise ValueError(zh.DISTANCE_AMBIGUOUS)
     fraction = "".join(str(_DIGITS.index(ch)) for ch in part)
     return Decimal(str(integer(whole)) + ("." + fraction if point else ""))
 
@@ -67,7 +69,7 @@ def _metres(match: re.Match[str]) -> str:
     value = _amount(number)
     if half:
         if value <= 0 or value % 1 or "." in number or "点" in number:
-            raise ValueError
+            raise ValueError(zh.DISTANCE_AMBIGUOUS)
         value += Decimal("0.5")
     if unit in {"千米", "公里", "km"}:
         value *= 1000
@@ -76,7 +78,7 @@ def _metres(match: re.Match[str]) -> str:
 
 def normalize(text: str) -> str:
     if _AREA.search(text):
-        raise AreaAsDistance
+        raise AreaAsDistance(zh.DISTANCE_AREA)
     if re.search(
         rf"[\d{_CN}半][+/×*÷分之]+[\d{_CN}半]|(?:半径|周边|周围|附近)(?:为|是|取)?点[{_CN}\d]"
         rf"|[\d{_CN}半](?:公裏|公裡|里|码|尺|丈|英寸|分米|公里每|米每)"
@@ -85,7 +87,7 @@ def normalize(text: str) -> str:
         r"|(?:半径|周边|周围|附近)(?:为|取|是)?(?:米|公里|千米)|每(?:小时|秒|分钟)",
         text,
     ):
-        raise ValueError
+        raise ValueError(zh.DISTANCE_AMBIGUOUS)
     result = _TOKEN.sub(_metres, text)
     if re.search(
         rf"[{_CN}半](?:个)?(?:毫米|厘米|英里|公尺)|(?:半|多|几|数)(?:公里|千米|米)"
@@ -93,7 +95,7 @@ def normalize(text: str) -> str:
         rf"|[{_CN}半](?:个)?(?:公里|千米|米|km|m)(?![a-z])",
         result,
     ):
-        raise ValueError
+        raise ValueError(zh.DISTANCE_AMBIGUOUS)
     return result
 
 

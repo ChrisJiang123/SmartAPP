@@ -308,6 +308,8 @@ class Service:
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
+                if reply.error == "field_repeat" and len(reply.notices) == 1:
+                    raise DetailedIssue(reply.error, reply.notices[0])
                 if reply.notices:
                     entry["problems"] = reply.notices
                 raise Issue(reply.error)

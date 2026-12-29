@@ -134,7 +134,7 @@ def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> R
     if len(files) != 1 or not files[0].name.lower().endswith((".json", ".geojson", ".gpkg", ".shp")):
         raise Issue("parcel_input")
     step(0)
-    layer = parse(files[0])
+    layer = parse(files[0], parcel=True)
     if any("Polygon" not in geom.geom_type for geom in layer.items):
         raise Issue("parcel_input")
     step(1)
