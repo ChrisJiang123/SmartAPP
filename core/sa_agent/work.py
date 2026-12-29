@@ -26,6 +26,7 @@ from sa_spec.models import (
     UtmQuery,
     WebQuery,
     ZonalQuery,
+    bind_files,
     is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
@@ -193,7 +194,7 @@ class Service:
             if key in self.conflicts:
                 result["warning"] = zh.ERRORS["chat_changed"]
             result["busy"] = (
-                {"words": job.words, "steps": list(job.steps), "total": job.total} if job else None
+                {"words": list(job.words), "steps": list(job.steps), "total": job.total} if job else None
             )
             return result
 
@@ -227,7 +228,7 @@ class Service:
             self._completed.pop(key, None)
             prior = self.jobs.get(key)
             self.conflicts.discard(key)
-            job = Job(text, files, [text], ChatPosition.from_state(state))
+            job = Job(text, bind_files(files), [text], ChatPosition.from_state(state))
             if prior:
                 prior.stopped.set()
                 if prior.expected != job.expected:
@@ -236,7 +237,7 @@ class Service:
                     return None
                 job.words = [*prior.words, text]
                 if not files:
-                    job.files = prior.files
+                    job.files = bind_files(prior.files)
                     job.text = "，".join(job.words)
             if seen is not None:
                 job.receipt = secrets.token_hex(16)

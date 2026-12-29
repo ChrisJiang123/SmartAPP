@@ -36,6 +36,11 @@ class File(Strict):
     height_datum: HeightDatum | None = None
 
 
+def bind_files(files: list[File]) -> list[File]:
+    """Each job owns its ordered metadata. Immutable content strings stay shared."""
+    return [file.model_copy(deep=True) for file in files]
+
+
 class UnpackQuery(Strict):
     summary_only: bool = False
 

@@ -57,6 +57,7 @@ from sa_spec.models import (
     VersionQuery,
     WebQuery,
     ZonalQuery,
+    bind_files,
 )
 
 from sa_tools.audit import audit
@@ -576,6 +577,7 @@ def execute(
             for f in files
         ):
             raise Issue("site_column")
+        files = bind_files(files)
         check_batch(files)
         if command == "data.unpack":
             return item_spec.handler(query, files, step)
