@@ -109,6 +109,11 @@ def pair_coordinate(text: str, field: str) -> float:
 
 
 def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str]:
+    rows, encoding, _ = pair_table(file, decoded)
+    return rows, encoding
+
+
+def pair_table(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str, Json]:
     encoding, text = decoded or decode_table(file)
     # Physical records use CR, LF or CRLF. Include the header in the memory estimate.
     records = 1 + text.count("\n") + text.count("\r") - text.count("\r\n")
@@ -186,7 +191,13 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
                 errors.append(row_detail(i, exc))
     if failures:
         raise RowErrors(failures, errors)
-    return rows, encoding
+    # Keep original spelling after resolving roles, independent of physical CSV column order.
+    axes = ("east", "north", "height")
+    mapping = {
+        role: {axis: header[order[start + i]] for i, axis in enumerate(axes)}
+        for role, start in (("source", 2), ("reference", 5))
+    }
+    return rows, encoding, mapping
 
 
 def positions(source: Matrix, controls: int) -> tuple[list[str], list[float], list[list[float]]]:
@@ -364,7 +375,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         raise Issue("survey_header")
     step(0)
     f = files[0]
-    rows, encoding = read_pairs(f)
+    rows, encoding, mapping = pair_table(f)
     code = q.epsg or f.source_epsg
     if code is None:
         raise CsvChoice("source_epsg", f.name, {})
@@ -426,6 +437,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         notes.append(zh.SURVEY_SPACE_VERIFIED)
     else:
         notes.append(zh.SURVEY_PLANE_VERIFIED)
+    notes.append(zh.PAIR_COLUMNS.format(**mapping))
     notes.append(zh.SURVEY_REVIEWED.format(**stats))
     if stats["outside"]:
         notes.append(zh.survey_outside(count=stats["outside"], distance=stats["maxOutside"]))
@@ -438,6 +450,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         result={
             "analysis": "survey",
             "exampleChecked": True,
+            "inputColumns": mapping,
             "demo": demo,
             "crs": code,
             "mode": "explore",

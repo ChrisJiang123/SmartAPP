@@ -10,7 +10,7 @@ from sa_data.bands import open_scene, overview_notices
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.inspect import examine
 from sa_data.ndvi import grid
-from sa_data.pair_check import pair_header, pair_layer
+from sa_data.pair_check import pair_extents, pair_header, pair_layer
 from sa_data.shp import SUFFIXES, EncodingChoice, normalize
 
 
@@ -124,7 +124,9 @@ def describe(layer: Json) -> str:
         parts.append(zh.ATTACHMENT_ASSUMED)
     elif "crs" in layer:
         parts.append("EPSG:" + str(layer["crs"]))
-    if "bounds" in layer:
+    if layer["format"] == "survey":
+        parts.extend(pair_extents(layer))
+    elif "bounds" in layer:
         parts.append(zh.ATTACHMENT_BOUNDS.format(*[format(c, ".10g") for c in layer["bounds"]]))
     parts.extend(layer.get("notes", []))
     if layer.get("detail") or layer["issues"]:

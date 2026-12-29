@@ -297,8 +297,13 @@ PAIR_CHECKED = (
     "读到 {controls} 个控制点和 {checks} 个检查点，已核对编号、角色、坐标与点位分布，未拟合参数。{scope}"
 )
 PAIR_UNKNOWN = "两组投影和高程基准尚未核对。"
+PAIR_COLUMNS = (
+    "同名点表内未标注投影和高程基准，本次按声明计算。"
+    "按东、北、高的顺序读取源点 {source[east]}、{source[north]}、{source[height]}，"
+    "参考点 {reference[east]}、{reference[north]}、{reference[height]}。"
+)
 PAIR_SOURCE_ONLY = "仅核对了源点投影，参考点投影与高程基准仍需确认。"
-PAIR_EXTENT = "{role}范围 ({}, {}) 至 ({}, {})。"
+PAIR_EXTENT = "{role}范围（东 E，北 N）({}, {}) 至 ({}, {})，高程 H {} 至 {}。"
 PAIR_CODING = "同名点 CSV，编码 {encoding}。"
 PAIR_SOURCE = "源点"
 PAIR_REFERENCE = "参考点"

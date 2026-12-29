@@ -72,6 +72,8 @@ def survey_package(result: Json) -> bytes:
         "epsg": result["crs"],
         "datum": result["query"]["datum"],
     }
+    if "inputColumns" in result:
+        parameters["input_columns"] = result["inputColumns"]
     if result.get("demo"):
         parameters["sample_only"] = True
     files = {

@@ -9,7 +9,7 @@ from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply
 
 from sa_data.csv_points import MAX_LINE, RowErrors, read_line
-from sa_data.survey import FIELDS, LEGACY, prepare, read_pairs, survey_example, verify_pairs
+from sa_data.survey import FIELDS, LEGACY, pair_table, prepare, survey_example, verify_pairs
 
 
 def pair_header(text: str) -> bool:
@@ -25,11 +25,12 @@ def pair_header(text: str) -> bool:
 
 
 def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) -> Json:
-    rows, encoding = read_pairs(file, decoded)
+    rows, encoding, mapping = pair_table(file, decoded)
     count = sum(r.role == "control" for r in rows)
     info: Json = {
         "name": file.name,
         "format": "survey",
+        "inputColumns": mapping,
         "count": len(rows),
         "encoding": encoding.upper(),
         "controls": count,
@@ -52,12 +53,17 @@ def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) 
             for r in islice((p for p in rows if p.role == role), 2)
         ]
     if rows:
-        for key, values in (
-            ("bounds", [(r.east, r.north) for r in rows]),
-            ("referenceBounds", [(r.ref_east, r.ref_north) for r in rows]),
+        for key, vertical, values in (
+            ("bounds", "heightRange", ((r.east, r.north, r.height) for r in rows)),
+            (
+                "referenceBounds",
+                "referenceHeightRange",
+                ((r.ref_east, r.ref_north, r.ref_height) for r in rows),
+            ),
         ):
-            east, north = zip(*values, strict=True)
+            east, north, height = zip(*values, strict=True)
             info[key] = [min(east), min(north), max(east), max(north)]
+            info[vertical] = [min(height), max(height)]
     try:
         if file.source_epsg:
             if file.source_epsg in (4326, 4490, 3857):
@@ -76,6 +82,18 @@ def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) 
     return info
 
 
+def pair_extents(layer: Json) -> list[str]:
+    lines = []
+    for key, vertical, role in (
+        ("bounds", "heightRange", zh.PAIR_SOURCE),
+        ("referenceBounds", "referenceHeightRange", zh.PAIR_REFERENCE),
+    ):
+        if key in layer:
+            values = [*layer[key], *layer[vertical]]
+            lines.append(zh.PAIR_EXTENT.format(*(format(v, ".12g") for v in values), role=role))
+    return lines
+
+
 def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], None]) -> Reply:
     step(0)
     try:
@@ -85,9 +103,7 @@ def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], No
     step(1)
     issues = layer["issues"]
     notes = [zh.PAIR_CODING.format(**layer)]
-    for key, role in (("bounds", zh.PAIR_SOURCE), ("referenceBounds", zh.PAIR_REFERENCE)):
-        if key in layer:
-            notes.append(zh.PAIR_EXTENT.format(*[format(v, ".12g") for v in layer[key]], role=role))
+    notes.extend(pair_extents(layer))
     scope = zh.PAIR_SOURCE_ONLY if layer.get("crs") else zh.PAIR_UNKNOWN
     notes.append(scope)
     if issues:

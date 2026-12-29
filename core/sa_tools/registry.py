@@ -241,6 +241,13 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     else:
         # Preserve bytes and download receipts for versions preceding the example marker.
         replay.result["demo"] = False
+    if "inputColumns" in record:
+        if canonical(record["inputColumns"]) != canonical(replay.result["inputColumns"]):
+            raise Issue("integrity")
+        notices.append(zh.PAIR_COLUMNS.format(**replay.result["inputColumns"]))
+    else:
+        # Earlier transform.json downloads predate the exact source/reference column mapping.
+        replay.result.pop("inputColumns")
     if any(needs_escape(r["id"]) for r in replay.result["rows"] if r["role"] == "check"):
         notices.append(zh.CSV_ID_ESCAPE)
     binary = survey_package(replay.result)
