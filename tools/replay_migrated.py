@@ -1,4 +1,4 @@
-"""Read four fixed backend test files and run them against current SmartApp modules."""
+"""Read fixed backend test files and run them against current SmartApp modules."""
 
 import argparse
 import hashlib
@@ -20,6 +20,11 @@ class Suite(NamedTuple):
 
 # These tests have matching public contracts. No adapters for arguments, answers or limits.
 SUITES = {
+    "test_core_projection.py": Suite(
+        "09939babb7f5ac32158bd3c086fc4f4759ae14d9573443d08a594af830b877f6",
+        "from core.sg_crs.projected import ",
+        "from sa_crs.plane import ",
+    ),
     "test_core_zones.py": Suite(
         "244208e1a47e7eecbc71845067de23499ef76b0816ef4c8070023fb860de5553",
         "from core.sg_crs.zones import ",

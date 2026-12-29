@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
@@ -123,6 +124,50 @@ def _registered_number(value: object) -> float:
     return value
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GridOrigin:
+    central_meridian_deg: float
+    false_easting_m: float
+
+
+class GridRangeError(ValueError):
+    """Eastings are non-finite or unordered."""
+
+
+class GridDefinitionError(ValueError):
+    """Missing origin or wrong registered parameters for the declared code."""
+
+
+class GridZoneError(ValueError):
+    def __init__(self, prefix: int):
+        super().__init__(prefix)
+        self.prefix = prefix
+
+
+def check_grid(
+    epsg: int,
+    *,
+    west_e: float,
+    east_e: float,
+    origin: GridOrigin | None,
+    include_six_degree: bool = False,
+) -> None:
+    """N3 covers three-degree grids. Raster preflight also checks six-degree grids."""
+    if not (isfinite(west_e) and isfinite(east_e) and west_e < east_e):
+        raise GridRangeError
+    prefix = expected_prefix(epsg)
+    if prefix is None or (epsg < 4513 and not include_six_degree):
+        return
+    width = 6 if epsg < 4513 else 3
+    first = 4491 if epsg <= 4501 else 4502 if epsg <= 4512 else 4513 if epsg <= 4533 else 4534
+    if origin != GridOrigin(
+        central_meridian_deg=75 + (epsg - first) * width, false_easting_m=prefix * 1_000_000 + 500_000
+    ):
+        raise GridDefinitionError
+    if not prefix * 1_000_000 <= west_e < east_e < (prefix + 1) * 1_000_000:
+        raise GridZoneError(prefix)
+
+
 def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     """Validate the projected raster extent against its registered origin."""
     if code in (4490, 4326):
@@ -144,25 +189,28 @@ def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
         if getattr(p, "auth_name", None) != "EPSG" or getattr(p, "unit_name", None) != units[p.code]:
             raise Issue("grid")
         entries.append((p.code, _registered_number(p.value)))
-    width = 6 if code < 4513 else 3
-    first = 4491 if code <= 4501 else 4502 if code <= 4512 else 4513 if code <= 4533 else 4534
-    expected = {"8802": 75 + (code - first) * width, "8806": prefix * 1_000_000 + 500_000}
-    if len(entries) != 2 or dict(entries) != expected:
+    values = dict(entries)
+    if len(entries) != 2 or values.keys() != units.keys():
         raise Issue("grid")
-    if not prefix * 1_000_000 <= west < east < (prefix + 1) * 1_000_000:
-        template = zh.RASTER_PREFIX if prefix else zh.RASTER_NO_PREFIX
-        raise DetailedIssue("grid", template.format(code=code, prefix=prefix))
+    origin = GridOrigin(central_meridian_deg=values["8802"], false_easting_m=values["8806"])
+    try:
+        check_grid(code, west_e=west, east_e=east, origin=origin, include_six_degree=True)
+    except GridDefinitionError as exc:
+        raise Issue("grid") from exc
+    except GridZoneError as exc:
+        template = zh.RASTER_PREFIX if exc.prefix else zh.RASTER_NO_PREFIX
+        raise DetailedIssue("grid", template.format(code=code, prefix=exc.prefix)) from exc
 
 
 def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) -> None:
-    if code == 3857:
-        check_locations(code, list(bounds[::2]), list(bounds[1::2]))
-        return
     crs = CRS.from_epsg(code)
     if raster:
         check_grid_range(crs, code, bounds[0], bounds[2])
         if not (isfinite(bounds[1]) and isfinite(bounds[3]) and bounds[1] < bounds[3]):
             raise DetailedIssue("grid", zh.RASTER_NORTH)
+    if code == 3857:
+        check_locations(code, list(bounds[::2]), list(bounds[1::2]))
+        return
     area = crs.area_of_use
     if area is None or not all(isfinite(v) for v in bounds):
         raise Issue("crs")

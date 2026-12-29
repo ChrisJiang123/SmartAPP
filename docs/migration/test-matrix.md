@@ -6,7 +6,7 @@
 
 可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。该检查不执行归档代码。
 
-单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这四个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。其他文件仍按表中入口逐项核查。
+单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这五个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。其他文件仍按表中入口逐项核查。
 
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
@@ -24,7 +24,7 @@
 | test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py | 投影坐标量级、跨日界线和登记范围 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
 | test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py | 数据结构和编号往返 |
-| test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py | 投影和位置检查 |
+| test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py、test_grid_origins.py | 投影、位置和东坐标边界检查 |
 | test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py、test_revised_units.py | 65 条距离与面积单位修改或拒绝 |
 | test_core_zones.py | 4 | test_six_degree.py、test_projection.py | 三度带与六度带 |
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
@@ -64,7 +64,7 @@
 | test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py | 模型建议与输入边界 |
 | test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
-| test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py | 单位和半径委托 |
+| test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
 | test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py | 双期有效区和异常值 |
 | test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py | 用对话版本替代旧检查点 |
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |

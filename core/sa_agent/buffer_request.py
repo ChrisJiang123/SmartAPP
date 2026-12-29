@@ -178,10 +178,12 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
             q[key] = code
     if "source" not in q and "epsg" not in q and "epsg" in text:
         raise Issue("crs")
-    rest = remainder.replace(" ", "")
+    # split_vector marks deleted declarations with spaces. Boundaries must survive all
+    # three substitutions, or an unrelated request can splice digits into a radius.
+    rest = remainder.replace(" ", ",")
     export = re.search(EXPORT, rest)
-    rest, exports = re.subn(EXPORT, "", rest)
-    rest, csv = re.subn(r"csv点(?:表|位|坐标)", "", rest)
+    rest, exports = re.subn(EXPORT, ",", rest)
+    rest, csv = re.subn(r"csv点(?:表|位|坐标)", ",", rest)
     if exports > 1 or csv > 1:
         raise Issue("scope")
     if export:
