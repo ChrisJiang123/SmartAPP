@@ -38,7 +38,7 @@ def vegetation(raw: str) -> tuple[str, Json] | None:
             raise Issue("params")
     if re.fullmatch(rf"{REQUEST}(?:,红光和近红外)?(?:,?(?:出|画)(?:一?张)?图)?", raw):
         return "ndvi", {}
-    if re.fullmatch(rf"(?:(?:请|帮我)?用{NAMED_PAIR},?{REQUEST}|{REQUEST},{NAMED_PAIR})", raw):
+    if re.fullmatch(rf"(?:请?(?:帮我)?用{NAMED_PAIR},?{REQUEST}|{REQUEST},{NAMED_PAIR})", raw):
         return "ndvi", {"named_pair": True}
     match = re.fullmatch(rf"{REQUEST},(?P<after>{PAIR}|{BAND})", raw)
     if match:

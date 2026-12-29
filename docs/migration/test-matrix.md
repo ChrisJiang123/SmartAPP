@@ -34,7 +34,7 @@
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
 | test_band_binding.py | 5 | test_reviewed_bands.py、test_band_recovery.py、test_band_evidence.py | 核对层号、产品编号与复核原话，复核标签冲突及互换，手动覆盖条件见迁移报告 |
-| test_band_guide.py | 15 | test_bands.py、test_band_preview.py | 波段顺序、统计与手动选择 |
+| test_band_guide.py | 15 | test_bands.py、test_band_preview.py、test_product_band_words.py | 波段顺序、统计与手动选择，区分产品代码与文件层号 |
 | test_band_labels.py | 4 | test_band_labels.py、test_band_sources.py | 元数据和光谱用途冲突 |
 | test_bench_coordinates.py | 5 | test_replay_coordinates.py、test_replay_context.py | 坐标正反例及拒绝原因 |
 | test_bench_nlu.py | 8 | test_replay_nlu.py、test_replay_fields.py、test_replay_assumptions.py | 参数、来源、静默假设与原始语句 |
