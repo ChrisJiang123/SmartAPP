@@ -4,6 +4,7 @@ import csv
 import io
 import json
 from collections.abc import Iterable
+from itertools import chain
 from zipfile import ZipFile, ZipInfo
 
 import numpy as np
@@ -13,16 +14,18 @@ from sa_spec.models import Issue, Json
 from sa_data.formats import csv_bytes, needs_escape
 
 
-def checked_table(header: list[str], rows: Iterable[list[object]]) -> bytes:
-    originals = list(rows)
-    raw = csv_bytes(header, originals)
+def checked_table(header: Iterable[str], rows: Iterable[Iterable[object]]) -> bytes:
+    # A streaming reader can reuse its row buffer. Freeze each record before advancing.
+    labels = tuple(header)
+    originals = [tuple(row) for row in rows]
+    raw = csv_bytes(labels, originals)
+    if not raw.startswith(b"\xef\xbb\xbf"):
+        raise Issue("integrity")
     try:
         stream = io.StringIO(raw.decode("utf-8-sig"), newline="")
         reader = csv.reader(stream, strict=True)
-        if next(reader, None) != header:
-            raise Issue("integrity")
-        for fields, expected in zip(reader, originals, strict=True):
-            if len(fields) != len(header):
+        for fields, expected in zip(reader, chain((labels,), originals), strict=True):
+            if len(fields) != len(labels):
                 raise Issue("integrity")
             for actual, value in zip(fields, expected, strict=True):
                 if isinstance(value, str) and needs_escape(value):

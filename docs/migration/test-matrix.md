@@ -41,7 +41,7 @@
 | test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py、test_input_snapshot.py、test_project_sources.py、test_input_steering.py | 附件角色、版本、输入记录及 ZIP 来源，接续修改与进度回调之间的输入隔离 |
 | test_delivery_review.py | 14 | test_ndvi_source_check.py、test_change_source_check.py、test_zonal_source_check.py、test_survey_review.py | 同网格异景、错序、分区归属和拟合检查 |
 | test_distance.py | 12 | test_radius_request.py、test_radius_alternatives.py、test_delegated_buffer.py | 距离与授权使用预设的说法 |
-| test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py | 编号、字段作用域、来源计数与默认位置 |
+| test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py、test_archive_csv_header.py | 编号、动态表头、字段作用域、来源计数与默认位置 |
 | test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
 | test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
 | test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
