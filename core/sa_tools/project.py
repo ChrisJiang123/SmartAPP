@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from sa_data.csv_points import convert
+from sa_data.encoded import binary
 from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
@@ -27,7 +28,6 @@ def encode(value: object) -> str:
 def fingerprint(files: list[File]) -> list[Json]:
     sources = []
     for file in files:
-        data = file.content.encode("utf-8")
         if Path(file.name).suffix.lower() in {
             ".shp",
             ".dbf",
@@ -40,9 +40,11 @@ def fingerprint(files: list[File]) -> list[Json]:
             ".gpkg",
         }:
             try:
-                data = base64.b64decode(data, validate=True)
+                data = binary(file.content)
             except ValueError as exc:
                 raise Issue("parts") from exc
+        else:
+            data = file.content.encode("utf-8")
         sources.append(
             {
                 "name": file.name,

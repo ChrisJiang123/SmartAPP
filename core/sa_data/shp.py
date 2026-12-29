@@ -1,6 +1,5 @@
 """Read a Shapefile as an in-memory group. No extraction, remote paths or DBF writes."""
 
-import base64
 import json
 from datetime import date
 from io import BytesIO
@@ -14,6 +13,7 @@ from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json
 
+from sa_data.encoded import binary
 from sa_data.shape_index import check_index
 
 SUFFIXES = {".shp", ".dbf", ".prj", ".shx", ".cpg"}
@@ -69,7 +69,7 @@ def decode(group: dict[str, File], *, readings: list[Json] | None = None) -> tup
         raise Issue("parts")
     source = group[".shp"]
     try:
-        parts = {key: base64.b64decode(f.content, validate=True) for key, f in group.items()}
+        parts = {key: binary(f.content) for key, f in group.items()}
         check_index(parts[".shp"], parts.get(".shx"))
         code = CRS.from_wkt(parts[".prj"].decode("utf-8-sig")).to_epsg()
         if code is None:

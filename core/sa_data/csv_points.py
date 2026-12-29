@@ -1,6 +1,5 @@
 """Read point tables without assuming an axis order or a coordinate system."""
 
-import base64
 import codecs
 import csv
 import hashlib
@@ -16,6 +15,7 @@ from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, Issue, Json
 
+from sa_data.encoded import binary
 from sa_data.shp import EncodingChoice
 
 # Limits follow the archived point-table reader (site_columns and csv_reading).
@@ -176,7 +176,7 @@ def read_line(line: str) -> list[str]:
 
 def decode_table(file: File) -> tuple[str, str]:
     try:
-        raw = base64.b64decode(file.content, validate=True)
+        raw = binary(file.content)
     except ValueError as exc:
         raise Issue("csv_encoding") from exc
     if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_BE)):

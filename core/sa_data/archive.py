@@ -14,6 +14,7 @@ from sa_spec import zh
 from sa_spec.models import MAX_FILES, ArchiveRef, File, Issue, Json, Reply, Strict
 
 from sa_data.bands import MAX_BLOCK
+from sa_data.encoded import binary
 from sa_data.shp import SUFFIXES
 
 # Reuse the in-memory TIFF block budget for the entire expanded batch.
@@ -52,7 +53,7 @@ def check_member(member: ZipInfo) -> PurePosixPath:
 def members(item: File, remaining: int, limit: int) -> tuple[list[File], int]:
     if len(item.content) > 4 * ((BUDGET + 2) // 3):
         raise Issue("zip_limit")
-    raw = base64.b64decode(item.content, validate=True)
+    raw = binary(item.content)
     if len(raw) > BUDGET:
         raise Issue("zip_limit")
     digest = hashlib.sha256(raw).hexdigest()

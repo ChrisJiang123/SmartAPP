@@ -1,6 +1,5 @@
 """Read GeoPackage metadata in an isolated in-memory SQLite database."""
 
-import base64
 import hashlib
 import math
 import re
@@ -20,6 +19,7 @@ from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untype
 
 from sa_data import memory
 from sa_data.bands import MAX_BLOCK
+from sa_data.encoded import binary
 from sa_data.formats import IdentifierTypeError, InvalidIdentifier, check_id
 from sa_data.parcel_geometry import topology
 
@@ -267,7 +267,7 @@ def raw_bytes(file: File) -> bytes:
     if len(file.content) > (MAX_BLOCK + 2) // 3 * 4:
         raise Problem(zh.GPKG_LIMIT)
     try:
-        data = base64.b64decode(file.content, validate=True)
+        data = binary(file.content)
     except ValueError as exc:
         raise Problem(zh.GPKG_FILE) from exc
     if len(data) > MAX_BLOCK:

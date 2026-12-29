@@ -1,6 +1,5 @@
 """Identify red and NIR from an in-memory, single-image multisample TIFF."""
 
-import base64
 import hashlib
 import html
 import math
@@ -18,6 +17,7 @@ from sa_spec.models import BandQuery, File, Issue, Json, Reply
 
 from sa_data import band_labels, tiff_lzw
 from sa_data.band_preview import BandPreview
+from sa_data.encoded import binary
 
 # The block limit is from the archived GeoTIFF input checker, not a radiometric threshold.
 MAX_BLOCK = 64 * 1024**2
@@ -255,7 +255,7 @@ def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.Tif
     if len(files) != 1 or not files[0].name.lower().endswith((".tif", ".tiff")):
         raise Issue("raster")
     try:
-        raw = base64.b64decode(files[0].content, validate=True)
+        raw = binary(files[0].content)
         with BytesIO(raw) as stream, tif.TiffFile(stream, _multifile=False) as tiff:
             page, mask = _full_resolution(tiff)
             yield raw, page, mask

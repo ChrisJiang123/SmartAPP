@@ -435,6 +435,7 @@ ERRORS = {
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
     "survey_rows": "点对数据有误，未进行拟合。",
     "survey_count": "控制点和独立检查点各需至少 3 个。",
+    "batch_memory": "当前可用内存不足或无法核对，未开始解码这批文件。请检查可用内存后重试。",
     "survey_memory": "当前可用内存不足或无法核对，未继续读取这份点表。请检查本机可用内存后重试。",
     "split_number": "数字中间有空格，请核对后连续填写。不同的值可以用逗号隔开。",
     "split_code": "坐标系编号的数字之间有空格，请核对原始资料后连续填写 EPSG 编号。",

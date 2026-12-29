@@ -9,6 +9,7 @@ from sa_data.archive import unpack
 from sa_data.bands import inspect_bands
 from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
+from sa_data.encoded import check_batch
 from sa_data.formats import needs_escape
 from sa_data.geopackage import GpkgChoice, catalog
 from sa_data.inspect import inspect, inspect_raster, parcel_check
@@ -563,6 +564,7 @@ def execute(
             for f in files
         ):
             raise Issue("site_column")
+        check_batch(files)
         if command == "data.unpack":
             return item_spec.handler(query, files, step)
         if any(f.name.lower().endswith(".zip") for f in files):

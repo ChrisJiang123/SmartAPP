@@ -136,10 +136,22 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     q = {"title": (site + zh.GRID_TITLE), "unit": "m", "side": "all"}
     if site:
         q["site_label"] = site
-    scanned = split_vector(text)
+    # A standalone datum is a constraint on the explicit EPSG declarations.
+    # Keep a separator so removing it cannot join two quantities.
+    marker = r"(?:^|(?<=[,、;]))(cgcs2000|wgs84)(?=$|[,、;])"
+    declared = re.findall(marker, text)
+    if len(declared) > 1:
+        raise Issue("datum")
+    scanned = split_vector(re.sub(marker, ",", text))
     if scanned is None:
         raise Issue("grid_roles")
     remainder, items = scanned
+    if declared:
+        if not items:
+            raise Issue("grid_roles")
+        datum = 4490 if declared[0] == "cgcs2000" else 4326
+        if any(to_geo(item.code) != datum for item in items):
+            raise Issue("datum")
     if len(items) > 1 and any(item.role in (None, "shared") for item in items):
         raise Issue("grid_roles")
     for item in items:
