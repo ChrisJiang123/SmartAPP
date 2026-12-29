@@ -40,7 +40,7 @@ const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
 type BatchReader=ReturnType<typeof prepareAttachments>
 type Opening={reads:BatchReader[];interrupted:boolean}
 const opening=shallowRef<Opening>()
-const readQueues=shallowReactive(new Map<string,Promise<void>>())
+const readQueues=shallowReactive(new Map<string,{tail:Promise<void>}>())
 const reading=computed(()=>readQueues.has(state.value?.id??''))
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
 type AttachmentOverview={summary:string;issues:string[];layers:{name:string;summary:string;issues:string[]}[]}
@@ -460,17 +460,21 @@ function upload(source:FileList|DataTransfer|null){
   queueUpload(state.value.id,read)
 }
 function queueUpload(id:string,read:BatchReader){
-  const scope=session
-  if(!readQueues.has(id))error.value=''
-  // Each conversation owns its queue, including drops still in progress when
-  // switching views. Clearing the session invalidates every outstanding read.
-  const previous=readQueues.get(id)??Promise.resolve()
-  const pending:Promise<void>=previous.then(async()=>{
-    if(scope!==session)return
+  // Switching chats keeps the queue. Escape or a session reset invalidates
+  // its identity so a late result cannot join the next batch for the same chat.
+  let queue=readQueues.get(id)
+  if(!queue){
+    error.value=''
+    queue={tail:Promise.resolve()}
+    readQueues.set(id,queue)
+  }
+  const active=()=>readQueues.get(id)===queue
+  const pending:Promise<void>=queue.tail.then(async()=>{
+    if(!active())return
     const draft=()=>drafts.get(id)??{text:'',files:[],error:''}
     try{
       const data=await read(state.value?.id===id?files.value:draft().files)
-      if(scope!==session)return
+      if(!active())return
       if(state.value?.id===id){
         files.value=[...files.value,...data]
         input.value?.focus()
@@ -479,15 +483,15 @@ function queueUpload(id:string,read:BatchReader){
         drafts.set(id,{...saved,files:[...saved.files,...data]})
       }
     }catch(e){
-      if(scope!==session)return
+      if(!active())return
       const message=e instanceof AttachmentError?e.message:t.fileError
       if(state.value?.id===id)error.value=message
       else drafts.set(id,{...draft(),error:message})
     }finally{
-      if(readQueues.get(id)===pending)readQueues.delete(id)
+      if(active()&&queue.tail===pending)readQueues.delete(id)
     }
   })
-  readQueues.set(id,pending)
+  queue.tail=pending
 }
 async function open(v:number){
   const id=state.value?.id
@@ -524,7 +528,10 @@ function escape(event:KeyboardEvent){
   else if(settings.value)settings.value=false
   else if(search.value)leaveSearch()
   else if(window.innerWidth<=1080 && drawer.value)dismissDrawer()
-  else if(files.value.length)files.value=[]
+  else if(files.value.length||reading.value){
+    if(state.value)readQueues.delete(state.value.id)
+    files.value=[]
+  }
   else close()
 }
 // A map or sidebar changes the available width without resizing the window.

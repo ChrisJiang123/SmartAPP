@@ -2708,6 +2708,59 @@ try{
     await shot('fine-buffer')
     checks.push({fineBuffer:true})
   }
+  {
+    const input=page.locator('textarea')
+    const attachments=page.locator('.attachments button')
+    const send=page.locator('[data-control=send_stop]')
+    for(const reject of [false,true]){
+      const note=reject?'取消失败的读取':'取消附件，保留这句话'
+      await input.fill(note)
+      if(reject)await drag([files[1]])
+      await page.locator('main').evaluate((root,{file,reject})=>{
+        const original=File.prototype.arrayBuffer
+        window.cancelStarted=false
+        window.cancelFinished=false
+        window.queuedRead=false
+        const gate=new Promise(resolve=>{window.releaseCancelled=resolve})
+        File.prototype.arrayBuffer=async function(){
+          if(this.name==='排队.geojson')window.queuedRead=true
+          if(this.name!=='已取消.geojson')return original.call(this)
+          window.cancelStarted=true
+          try{
+            await gate
+            if(reject)throw new Error('cancelled')
+            return await original.call(this)
+          }finally{window.cancelFinished=true}
+        }
+        window.restoreCancelReader=()=>{File.prototype.arrayBuffer=original}
+        for(const name of ['已取消.geojson','排队.geojson']){
+          const transfer=new DataTransfer()
+          transfer.items.add(new File([file.content],name))
+          root.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}))
+        }
+      },{file:files[0],reject})
+      try{
+        await page.waitForFunction(()=>window.cancelStarted)
+        assert(await send.isDisabled())
+        await input.press('Escape')
+        await page.locator('.attachments').waitFor({state:'hidden',timeout:1800})
+        assert(await send.isEnabled())
+        assert(await page.locator('.preview').isVisible())
+        await drag([files[0]])
+        await page.evaluate(()=>window.releaseCancelled())
+        await page.waitForFunction(()=>window.cancelFinished)
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+        assert.equal(await page.evaluate(()=>window.queuedRead),false)
+        assert.equal(await input.inputValue(),note)
+        assert.deepEqual(await attachments.allInnerTexts(),[files[0].name])
+        assert(await send.isEnabled())
+        await input.press('Escape')
+      }finally{
+        await page.evaluate(()=>{window.releaseCancelled();window.restoreCancelReader()})
+      }
+    }
+    checks.push({escapePendingFiles:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
