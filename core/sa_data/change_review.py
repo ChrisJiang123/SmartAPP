@@ -7,6 +7,7 @@ from io import BytesIO, TextIOWrapper
 from itertools import zip_longest
 from zipfile import BadZipFile, ZipFile
 
+import numpy as np
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
@@ -118,7 +119,13 @@ def verify_change(
                 "pixels.csv",
                 "class,pixels,area_m2",
                 (
-                    [k, stats[k], round(stats[k] * stats["pixelArea"], 6)]
+                    [
+                        k,
+                        stats[k],
+                        round(stats[k] * stats["pixelArea"], 6)
+                        if k == "invalid"
+                        else float(np.round(stats[k] * stats["pixelArea"], decimals=6)),
+                    ]
                     for k in ("stable", "increase", "decrease", "invalid")
                 ),
             )

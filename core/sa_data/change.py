@@ -96,6 +96,14 @@ def compare(
     return after, classes, stats
 
 
+def class_area(key: str, count: int, pixel_area: float) -> float:
+    # The archived pixels.csv rounds NumPy counts for measured classes, but
+    # rounds a Python integer difference for invalid cells. Halfway values differ.
+    if key == "invalid":
+        return round(count * pixel_area, 6)
+    return float(round(np.int64(count) * pixel_area, 6))
+
+
 def archive(
     delta: Values,
     classes: NDArray[np.uint8],
@@ -143,7 +151,7 @@ def archive(
             bundle.writestr(ZipInfo(name), raw)
         rows = ["class,pixels,area_m2"]
         rows.extend(
-            f"{key},{stats[key]},{round(stats[key] * stats['pixelArea'], 6)}"
+            f"{key},{stats[key]},{class_area(key, stats[key], stats['pixelArea'])}"
             for key in ("stable", "increase", "decrease", "invalid")
         )
         bundle.writestr(ZipInfo("pixels.csv"), "\r\n".join(rows) + "\r\n")
@@ -391,6 +399,11 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 [stats[key] for key in ("stable", "increase", "decrease", "invalid")],
             )
         )
+        if any(
+            class_area(key, stats[key], pixel_area) != round(stats[key] * pixel_area, 6)
+            for key in ("stable", "increase", "decrease")
+        ):
+            losses.append(zh.CLASS_ROUNDING)
         if display:
             if not np.any(small != 255):
                 display["previewWarning"] = "empty"
