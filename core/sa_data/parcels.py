@@ -52,9 +52,12 @@ class Layer:
     extent_warning: str = ""
     identifier_sources: dict[str, int] = field(default_factory=dict)
     parcel_example: bool = False
+    site_example: bool = False
 
     def notes(self) -> list[str]:
         notes = self.package_notes.copy()
+        if self.site_example:
+            notes.append(zh.SITE_EXAMPLE)
         if self.parcel_example:
             notes.append(zh.PARCEL_EXAMPLE)
         if self.extent_warning:
@@ -152,6 +155,7 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
             layer.keys.append(identifier)
             layer.items.append(item)
         layer.parcel_example = sample.example_parcels(layer.keys, layer.items)
+        layer.site_example = sample.example_sites(layer.keys, layer.items)
         return layer
     except InvalidProperties as exc:
         raise DetailedIssue(
@@ -286,7 +290,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     step(0)
     layers = [parse(f) for f in files]
     parcels, sites = roles(layers)
-    site_example = sample.example_sites(sites.keys, sites.items)
+    site_example = sites.site_example
     specified = q if isinstance(q, BufferQuery) else None
     if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
         raise Issue("sites_format")
@@ -453,6 +457,4 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
                 result["outside"],
                 specified.area_unit if specified else None,
             )
-    if site_example:
-        notices.append(zh.SITE_EXAMPLE)
     return Reply(outcome="changed", result=result, notices=notices)

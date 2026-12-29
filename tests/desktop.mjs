@@ -1982,6 +1982,41 @@ try{
     assert.equal(await page.locator('main.blank').count(),1)
     checks.push({unsentDrafts:3})
   }
+  {
+    // Exercise both CSV writers with marked responses without embedding any sample coordinates.
+    await page.evaluate(()=>{
+      const fetch=window.fetch
+      window.restoreOrigin=()=>{window.fetch=fetch}
+      window.fetch=async(...args)=>{
+        const response=await fetch(...args)
+        if(!response.ok||!String(args[0]).startsWith('/api/chats/'))return response
+        const doc=await response.clone().json()
+        if(!doc.current)return response
+        doc.current.demo=true
+        if(doc.current.analysis==='projection')doc.current.siteExample=true
+        return Response.json(doc)
+      }
+    })
+    try{
+      for(const [name,content,request,count,label] of [
+        ['平面.csv','点号,E,N,EPSG\n1,500100,3300100,4547\n0,500000,3300000,4547\n','转成 2000 三度带 114 度，加带号',2,'目标点与示例一致，仅供演示'],
+        ['同名点.csv',survey.replace('x,y,z,ref_x,ref_y,ref_z','e,n,h,ref_e,ref_n,ref_h'),'求四参数，EPSG:4547，椭球高',8,'示例数据，地点虚构'],
+      ]){
+        await page.locator('[data-control=new_chat]').click()
+        await page.locator('main.blank').waitFor()
+        // Both the unsent draft and a new chat can have the blank layout.
+        await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+        await drag([{name,content}])
+        await say(request)
+        await ready(1)
+        assert.match(await page.locator('.preview').innerText(),new RegExp(label))
+        const rows=(await readCsv()).split('\r\n').slice(1)
+        assert.equal(rows.length,count)
+        assert(rows.every(row=>row.endsWith('"'+label+'"')))
+      }
+    }finally{await page.evaluate(()=>window.restoreOrigin())}
+    checks.push({exampleCsvRows:10})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -42,6 +42,10 @@ def _input(
     return layer, [EN(east=g.x, north=g.y) for g in layer.items]
 
 
+def _origin(layer: Layer) -> dict[str, bool]:
+    return {"siteExample": True, "demo": True} if layer.site_example else {}
+
+
 def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
     layer, points = _input(files, step)
     base = to_geo(layer.code)
@@ -70,6 +74,7 @@ def recommend(_: Strict, files: list[File], step: Callable[[int], None]) -> Repl
     return Reply(
         outcome="unchanged",
         result={
+            **_origin(layer),
             "count": len(points),
             "sourceCrs": layer.code,
             "geographic": base,
@@ -88,10 +93,12 @@ def suggest(q: StripAdvice, files: list[File], step: Callable[[int], None]) -> R
     return Reply(
         outcome="unchanged",
         result={
+            **_origin(layer),
             "meridian": candidate(coordinates, width=q.width),
             "count": len(source),
             "sourceCrs": layer.code,
         },
+        notices=layer.notes(),
     )
 
 
@@ -103,11 +110,13 @@ def suggest_utm(_: Strict, files: list[File], step: Callable[[int], None]) -> Re
     return Reply(
         outcome="unchanged",
         result={
+            **_origin(layer),
             "candidate": utm_candidate(bounds),
             "sourceCrs": layer.code,
             "count": len(points),
             "bounds": bounds,
         },
+        notices=layer.notes(),
     )
 
 
@@ -133,6 +142,7 @@ def custom(q: CustomQuery, files: list[File], step: Callable[[int], None]) -> Re
     return Reply(
         outcome="changed",
         result={
+            **_origin(layer),
             "analysis": "projection",
             "query": q.model_dump(exclude_none=True),
             "sourceCrs": layer.code,
@@ -172,6 +182,7 @@ def project(
     return Reply(
         outcome="changed",
         result={
+            **_origin(layer),
             "analysis": "projection",
             "query": q.model_dump(exclude_none=True),
             **(

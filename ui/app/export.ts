@@ -38,21 +38,22 @@ export async function download(data:MapData,key:string,uncovered=false){
     save(await response.blob(),archive?'SmartApp-change-v'+data.version+'.zip':'SmartApp-NDVI-v'+data.version+'.tif')
     return
   }
+  const note=data.demo?t.exampleLabel(data.siteExample,data.parcelExample):t.note
   if(data.analysis==='survey'){
     const labels=fitLabels(data),fields=Object.keys(labels)
     const model=data.query.variant
     const header=[t.pointId,t.role,t.pointEast,t.pointNorth,t.deltaE,t.deltaN,t.deltaH,t.horizontal,model?t.planeLabel:t.locationLabel,model?t.planeDistance:t.outsideM,t.pointSource,t.heightDatum,...(model?[t.pointTarget,t.spatialMethod,t.spatial]:[]),...(data.stats.spaceOutside!==undefined?[t.spaceLabel]:[]),...fields.map(k=>labels[k]),t.explore]
-    const rows=data.rows.map(r=>[cell(r.id),cell(r.role==='control'?t.control:t.checkPoint),r.east,r.north,r.deltaE,r.deltaN,r.deltaH,r.horizontal,cell(t.locations[r.position]),r.outsideM,cell('EPSG:'+data.crs),cell(data.query.datum),...(model?[cell('EPSG:'+data.query.target_epsg),cell(t.spatialModels[model]),r.spatial]:[]),...(r.spacePosition?[cell(t.locations[r.spacePosition])]:[]),...fields.map(k=>data.fit[k]),cell(t.note)].join(','))
+    const rows=data.rows.map(r=>[cell(r.id),cell(r.role==='control'?t.control:t.checkPoint),r.east,r.north,r.deltaE,r.deltaN,r.deltaH,r.horizontal,cell(t.locations[r.position]),r.outsideM,cell('EPSG:'+data.crs),cell(data.query.datum),...(model?[cell('EPSG:'+data.query.target_epsg),cell(t.spatialModels[model]),r.spatial]:[]),...(r.spacePosition?[cell(t.locations[r.spacePosition])]:[]),...fields.map(k=>data.fit[k]),cell(note)].join(','))
     save(new Blob(['\ufeff',[header.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}),(model?t.spatialCsv:t.residualCsv)+'-v'+data.version+'.csv')
     return
   }
   const split=data.analysis==='buffer'
   const table=data.analysis==='projection'?
     [[t.pointId,data.unit==='degree'?t.longitude:t.pointEast,data.unit==='degree'?t.latitude:t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore,...(data.customWkt?[t.wkt]:[])],
-     ...data.rows.map(r=>[r.id,r.east,r.north,'EPSG:'+data.sourceCrs,data.crs===null?t.localLabel(data.query):'EPSG:'+data.crs,String(data.roundtripMm),t.note,...(data.customWkt?[data.customWkt]:[])])]:
+     ...data.rows.map(r=>[r.id,r.east,r.north,'EPSG:'+data.sourceCrs,data.crs===null?t.localLabel(data.query):'EPSG:'+data.crs,String(data.roundtripMm),note,...(data.customWkt?[data.customWkt]:[])])]:
     [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.version(data.version),t.zone,split?t.bufferScope:t.scope],
     ...data.rows.map(r=>[r.id,String(r.distance),String(r.area),...(split?[String(r.covered),String(r.remaining)]:[]),
-      data.demo?t.exampleLabel(data.siteExample,data.parcelExample):t.note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]
+      note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]
   const csv=table.map(row=>row.map(cell).join(',')).join('\r\n')
   save(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),(data.analysis==='projection'?t.pointCsv:t.csv)+'-v'+data.version+'.csv')
 }

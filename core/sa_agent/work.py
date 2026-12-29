@@ -1069,6 +1069,7 @@ class Service:
                         files,
                     )
                     out = response.result
+                    demo = demo or bool(out.get("demo"))
                     out.update(notices=response.notices, losses=response.losses, demo=demo)
                     out["origins"] = projection_proof(out, origins, [*state["entries"], entry])
                     if plan.action == "custom":
@@ -1108,6 +1109,8 @@ class Service:
                             prefix=zh.PREFIX if plan.query["prefix"] else zh.NO_PREFIX,
                             error=out["roundtripMm"],
                         )
+                    if out.get("siteExample"):
+                        entry["answer"] = zh.SITE_EXAMPLE_SHORT + entry["answer"]
                 else:
                     is_buffer = plan.action == "buffer"
                     response = command("gis.buffer" if is_buffer else "gis.near", plan.query, files)

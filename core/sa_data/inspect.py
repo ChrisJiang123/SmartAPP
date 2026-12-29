@@ -93,6 +93,8 @@ def examine(file: File) -> Json:
             kinds=sorted({g.geom_type for g in layer.items}),
             bounds=bounds,
         )
+        if layer.site_example:
+            report["siteExample"] = True
         if layer.parcel_example:
             report["parcelExample"] = True
         report["identifierSources"] = layer.identifier_sources

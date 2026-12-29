@@ -28,7 +28,7 @@
 | test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py、test_revised_units.py、test_single_revision.py | 65 条距离与面积单位修改或拒绝，另测修改后直接导出 |
 | test_core_zones.py | 4 | test_six_degree.py、test_projection.py | 三度带与六度带 |
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
-| test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py | 常见说法和推荐条件 |
+| test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py、test_projection_example.py | 常见说法、推荐条件及示例点标记 |
 | test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
 | test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py、test_csv_previews.py | 列角色、编码和点号判读样例 |
 | test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
