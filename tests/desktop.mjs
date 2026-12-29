@@ -2903,6 +2903,30 @@ try{
     assert.equal(await page.locator('.vectorExtents').count(),1)
     checks.push({checkedVectorExtents:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const p={type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[114,30]}}
+    const data=[{name:'检查点.geojson',content:JSON.stringify({type:'FeatureCollection',features:[p]})}]
+    const hint=()=>page.locator('textarea').getAttribute('placeholder')
+    await drag(data)
+    await say('检查图层，源 EPSG:4490')
+    await page.locator('.response > p').filter({hasText:'按源 EPSG:4490'}).waitFor()
+    assert.match(await hint(),/预检.*补充计算投影/)
+    await say('计算投影 EPSG:4548')
+    await page.locator('.response > p').filter({hasText:'计算投影 EPSG:4548 的适用范围'}).waitFor()
+    assert.match(await hint(),/预检.*源 EPSG.*计算投影 EPSG/)
+    assert.doesNotMatch(await hint(),/\d/)
+    await say('改用计算投影 EPSG:4547')
+    await page.locator('.response > p').filter({hasText:'计算投影 EPSG:4547'}).waitFor()
+    assert.equal(await page.locator('.vectorExtents').count(),1)
+    assert.equal(await page.locator('.preview').count(),0)
+    await drag(data)
+    assert.doesNotMatch(await hint(),/预检/)
+    await page.locator('textarea').press('Escape')
+    assert.match(await hint(),/预检.*源 EPSG/)
+    checks.push({vectorPreflightHints:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

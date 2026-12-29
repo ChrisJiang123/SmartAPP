@@ -102,6 +102,7 @@ const hint=computed(()=>{
   const entry=last.value
   if(!files.value.length){
     if(state.value?.pending){
+      if(entry?.checkedVector)return entry.checkedVector.query.epsg==null?t.checkTarget:t.checkRevision
       const request=entry?.pairPending
       if(request?.needPairValues)return t.pairValues
       if(request)return request.band==null?t.pairBand:t.pairLimit

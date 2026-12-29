@@ -91,6 +91,8 @@ export const t={
   pairValues:'请填写第几波段和绝对差阈值，可以分开说',
   pairBand:'请输入“第几波段”，用数字填写层号',
   pairLimit:'请输入“阈值”和绝对差的数值',
+  checkTarget:'继续预检，可补充计算投影 EPSG 编号',
+  checkRevision:'继续预检，可更正源 EPSG 或计算投影 EPSG 编号',
   bufferSource:'请按原始资料填写源 EPSG 编号',
   bufferTarget:'请填写计算投影的 EPSG 编号',
   bufferRadius:'请填写缓冲半径，带上距离单位',
