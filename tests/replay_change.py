@@ -9,6 +9,7 @@ import os
 import subprocess
 import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -40,12 +41,24 @@ def validity(counts: np.ndarray, total: int, valid: int, pixel_area: float) -> J
     return {**data, "classes": data["rows"]}
 
 
-def analyze(files: dict[str, bytes], params: Json) -> tuple[Json, dict[str, bytes]]:
+@dataclass(frozen=True)
+class ParcelLayer:
+    raw: bytes
+    source: int
+
+
+def analyze(
+    files: dict[str, bytes], params: Json, *, parcels: ParcelLayer | None = None
+) -> tuple[Json, dict[str, bytes]]:
     images = [
         File(name=key + ".tif", content=base64.b64encode(files[key]).decode())
         for key in ("before", "after")
     ]
-    reply = execute("rs.change", params, images)
+    if parcels is None:
+        reply = execute("rs.change", params, images)
+    else:
+        layer = File(name="地块.geojson", content=parcels.raw.decode("utf8"))
+        reply = execute("rs.zonal", {**params, "source": parcels.source}, [*images, layer])
     if reply.error:
         raise Problem(reply.notices[0] if reply.notices else zh.ERRORS[reply.error])
     assert not reply.choice and reply.result.get("archive")
@@ -58,8 +71,22 @@ def analyze(files: dict[str, bytes], params: Json) -> tuple[Json, dict[str, byte
         "area_m2": data["stats"]["area"],
         "band_unit": data["unit"],
         "nodata": data["validity"]["nodata"],
-        "validity": {"classes": data["validity"]["rows"]},
+        "validity": {**data["validity"], "classes": data["validity"]["rows"]},
     }
+    if parcels is not None:
+        stats["zonal"] = {
+            "parcels": [
+                {
+                    **row,
+                    "before_only_invalid": row["beforeInvalid"],
+                    "after_only_invalid": row["afterInvalid"],
+                    "both_invalid": row["bothInvalid"],
+                    "changed_area_m2": row["area"],
+                    "changed_percent": row["changedPercent"],
+                }
+                for row in data["zonal"]["rows"]
+            ]
+        }
     return {
         "statistics": stats,
         "metrics": data["metrics"],
@@ -98,13 +125,13 @@ geotiff=SimpleNamespace(open_grids=open_grids)
     )
 
 
-def run(archive: Path) -> int:
+def run(archive: Path, builder: Callable[[Callable[[str], bytes]], str] = prepare) -> int:
     def read(path: str) -> bytes:
         return subprocess.check_output(
             ["git", "--no-replace-objects", "-C", str(archive), "cat-file", "blob", f"{REVISION}:{path}"]
         )
 
-    source = prepare(read)
+    source = builder(read)
     os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     with tempfile.TemporaryDirectory(prefix="smartapp-change-") as folder:
         script = Path(folder) / "test_archive_change.py"

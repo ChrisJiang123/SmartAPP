@@ -36,6 +36,8 @@
 
 在带 Rasterio 的独立开发环境运行 `python tests/replay_band_guide.py --archive <只读仓库目录>`，将项目根目录和 core 加入 PYTHONPATH。按摘要读取归档 B 的 test_band_guide.py，复跑 7 个完整函数的 29 项测试，另有 2 个函数中针对波段判读的 12 组断言。保留原合成影像、原始标签、波长及统计要求。识别入口接 rs.bands，指数计算接 rs.ndvi。禁止读取像元的断言改为监视当前的 samples。没有复跑旧 Store、计划存档及报告部分。
 
+同一独立环境运行 `python tests/replay_raster_validity.py --archive <只读仓库目录>`。程序逐一核对归档 B 的 test_raster_validity.py 及两份合成样例生成文件。复跑该测试文件中 5 个函数，分别经过 rs.change、rs.zonal 执行，使用原读取器核对导出影像。未复跑依赖旧项目清单和交付检查的另外 2 个函数。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -93,7 +95,7 @@
 | test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
-| test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py | 双期有效区、变化率分母和有效性表复核 |
+| test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py、test_validity_replay.py | 双期有效区、变化率分母和有效性表复核 |
 | test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py、test_restore_checks.py、test_preview_verification.py、test_buffer_site_labels.py | 核对恢复目标、旧版预览、前后对比记录及相同半径下的不同缓冲对象 |
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py、test_layer_record.py、test_lineage_files.py、test_rename_layer.py、test_version_identity.py、test_source_upgrade.py、test_saved_chat.py | 回滚、复用、并发、改标题、原件登记升级、对话记录及图层复核 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py、test_site_example.py | 编号和坐标列选择及示例标注 |
