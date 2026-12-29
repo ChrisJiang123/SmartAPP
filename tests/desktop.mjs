@@ -2639,6 +2639,37 @@ try{
     assert.deepEqual(shares,['>99.9999%','<0.0001%','0%','0%','0%','0%'])
     checks.push({rareInvalidShare:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag([{name:'相邻测点.csv',content:'点号,经度,纬度,EPSG\n01,114,30,4490\n02,114.00001,30,4490'}])
+    const spread=async unit=>{
+      assert((await page.locator('.scale span').innerText()).endsWith(unit))
+      await page.waitForFunction(()=>{
+        const canvas=document.querySelector('.preview .canvas canvas')
+        if(!canvas)return false
+        const {width,height}=canvas
+        const data=canvas.getContext('2d').getImageData(0,0,width,height).data
+        let low=width,high=-1
+        for(let i=0;i<data.length;i+=4){
+          if(data[i]===36&&data[i+1]===125&&data[i+2]===180&&data[i+3]===255){
+            const x=(i/4)%width
+            low=Math.min(low,x)
+            high=Math.max(high,x)
+          }
+        }
+        return high-low>width/2
+      })
+    }
+    await say('这批坐标转成 2000 三度带 114 度')
+    await ready(1)
+    await spread('米')
+    await say('还原为经纬度')
+    await ready(2)
+    await spread('度')
+    await shot('neighbour-points')
+    checks.push({nearbyPoints:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
