@@ -253,7 +253,7 @@ tasks:
     - 复制到另一台机器可打开
     - 原始数据哈希不变
     - 清除后无残留
-    status: review
+    status: done
     evidence: [tests/test_project.py, tests/test_open_project.py, tests/test_portable_windows.py, tests/test_project_upgrade.py, tests/test_lineage.py, tests/test_version_branches.py, tests/test_branch_params.py, tests/test_archive_references.py, tests/test_action_lineage.py, tests/test_project_audit.py, tests/test_clear_storage.py, tests/test_records.py, tests/test_clear_identity.py, tests/test_record_settings.py, tests/test_retention.py, tests/desktop.mjs]
   - id: T02.04
     title: 坐标基准 v1
@@ -284,7 +284,7 @@ tasks:
     - 缺陷样例全部检出，干净样例零误报
     - 中文路径、GBK 字段正常
     status: done
-    evidence: [tests/test_shape_index.py, tests/test_inspect_choices.py, tests/test_checkpoint_page.py, tests/test_attachment_replay.py, tests/test_inspect.py, tests/test_formats.py, tests/test_parcel_ids.py, tests/test_parcel_geometry.py, tests/test_parcel_check.py, tests/test_geopackage.py, tests/test_catalog_request.py, tests/test_gpkg_extents.py, tests/test_gpkg_parcels.py, tests/test_survey_check.py, tests/test_attachment_summary.py, tests/test_field_summary.py, tests/test_shp.py, tests/test_shp_encoding.py, tests/test_shp_readings.py, tests/test_zonal_shp.py, tests/test_zonal_gpkg.py, tests/test_csv_points.py, tests/test_csv_readings.py, tests/test_site_columns.py, tests/test_raster_check.py, tests/test_archive.py, tests/test_archive_choices.py, ui/app/attachments.ts, tests/desktop.mjs]
+    evidence: [tests/test_shape_index.py, tests/test_inspect_choices.py, tests/test_checkpoint_page.py, tests/test_attachment_replay.py, tests/test_inspect.py, tests/test_formats.py, tests/test_parcel_ids.py, tests/test_parcel_geometry.py, tests/test_parcel_check.py, tests/test_geopackage.py, tests/test_catalog_request.py, tests/test_gpkg_extents.py, tests/test_gpkg_binary.py, tests/test_gpkg_parcels.py, tests/test_survey_check.py, tests/test_attachment_summary.py, tests/test_field_summary.py, tests/test_shp.py, tests/test_shp_encoding.py, tests/test_shp_readings.py, tests/test_zonal_shp.py, tests/test_zonal_gpkg.py, tests/test_csv_points.py, tests/test_csv_readings.py, tests/test_site_columns.py, tests/test_raster_check.py, tests/test_archive.py, tests/test_archive_choices.py, ui/app/attachments.ts, tests/desktop.mjs]
   - id: T02.06
     title: 波段名识别收尾
     covers:
