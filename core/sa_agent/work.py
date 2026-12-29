@@ -405,6 +405,8 @@ class Service:
                     if plan.action == "ask_change"
                     else {"zonalPending": plan.query}
                     if plan.action == "ask_zonal"
+                    else {"checkedVector": {"action": plan.action, "query": plan.query}}
+                    if plan.action in ("check", "parcel_check") and plan.query.get("source")
                     else plan.query or previous
                 )
                 updated = self.planner(extra, context, False)
