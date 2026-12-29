@@ -30,7 +30,7 @@
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
 | test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py | 常见说法和推荐条件 |
 | test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
-| test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py | 列角色和编码 |
+| test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py、test_csv_previews.py | 列角色、编码和点号判读样例 |
 | test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
 | test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py、test_attachment_errors.py | 读入说明、错误总数和原始行列 |
 | test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |

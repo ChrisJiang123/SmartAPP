@@ -176,6 +176,48 @@ def read_line(line: str) -> list[str]:
         raise Issue("quote") from exc
 
 
+def encoding_preview(file: File, text: str) -> str:
+    # Prefer the first three differing IDs, as in the archived point-table reader.
+    # A coordinate or unrelated column must not accompany an identifier in the prompt.
+    stream = io.StringIO(text, newline="")
+    labels: list[str] = []
+    other = ""
+    try:
+        header = read_line(stream.readline(MAX_LINE + 1))
+        possible = [
+            i
+            for i, name in enumerate(header)
+            if (name == file.site_key if file.site_key else _normalize(name) in POINT_NAMES)
+        ]
+        index = possible[0] if len(possible) == 1 else None
+        other = next((v for v in header if not v.isascii()), "")
+        while line := stream.readline(MAX_LINE + 1):
+            if len(line) > MAX_LINE:
+                break
+            if line.isascii():
+                continue
+            row = read_line(line)
+            if len(row) != len(header):
+                continue
+            if index is not None and not row[index].isascii() and row[index].isprintable():
+                labels.append(row[index])
+                if len(labels) == 3:
+                    break
+            if not other:
+                other = next((v for v in row if not v.isascii()), "")
+    except Issue:
+        # A broken CSV record is diagnosed by the reader after the encoding is known.
+        pass
+    if labels:
+        prefix = zh.CSV_SAMPLE_IDS.format(ids="")
+        width = (60 - len(prefix) - len(labels) + 1) // len(labels)
+        return prefix + "、".join(encoding_sample(v, width) for v in labels)
+    if not other:
+        first = re.search(r"[^\x00-\x7f]{1,60}", text)
+        other = first[0] if first else ""
+    return encoding_sample(other, 60)
+
+
 def decode_table(file: File) -> tuple[str, str]:
     try:
         raw = binary(file.content)
@@ -219,10 +261,7 @@ def decode_table(file: File) -> tuple[str, str]:
         if len(plausible) == 1:
             return next(iter(plausible.items()))
         variants = plausible or candidates
-        examples = {}
-        for codec, text in variants.items():
-            line = next((s for s in io.StringIO(text) if not s.isascii()), text[:60])
-            examples[codec] = encoding_sample(line, 60)
+        examples = {codec: encoding_preview(file, text) for codec, text in variants.items()}
         raise EncodingChoice(file.name, examples)
     return next(iter(candidates.items()))
 
