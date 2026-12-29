@@ -53,7 +53,9 @@ export type HistoryNode = {
   params:LocalGrid & {title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; width?:number; meridian?:number; prefix?:boolean}
   sources:{name:string; shapeReading?:{encoding:string;origin:'cpg'|'detected'|'user';count:number;epsg:number;parts:string[]}; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }
+type BandCalibration = {band:number; scale:number; offset:number; unit:string|null; defaulted:boolean}
 export type BandReport = {
+  calibration?:{red:BandCalibration;nir:BandCalibration}
   name:string; width:number; height:number; sha256:string; origin:string|null; namedPair:boolean; canChoose:boolean
   selected: {red_band?:number;nir_band?:number}
   layers:{index:number; preview?:{width:number;height:number;pixels:string}; names:string[]; centerUm:string|null; stats:null|{

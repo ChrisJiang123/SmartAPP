@@ -2951,6 +2951,30 @@ try{
     await shot('parcel-order')
     checks.push({parcelOrder:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag([desktopInputs.raster])
+    await say('查看波段')
+    const panel=page.locator('.bands').last()
+    await panel.waitFor()
+    const pair=panel.locator('.calibration li')
+    assert.equal(await pair.count(),2)
+    assert.match(await pair.first().textContent(),/红光.*第 2 层.*缩放 1.*偏移 0.*reflectance/)
+    assert.match(await pair.last().textContent(),/近红外.*第 1 层.*缩放 1.*偏移 0.*reflectance/)
+    assert.doesNotMatch(await panel.innerText(),/默认值|未声明单位/)
+    await shot('band-calibration')
+    await drag([desktopInputs.scenes[0]])
+    await say('B04 和 B08 分别在第几层')
+    await page.getByText(/B04 在第 3 层，B08 在第 2 层/).waitFor()
+    assert.match(await pair.first().textContent(),/B04.*第 3 层.*未声明单位.*含默认值/)
+    assert.match(await pair.last().textContent(),/B08.*第 2 层.*未声明单位.*含默认值/)
+    await drag([desktopInputs.scenes[1]])
+    await say('识别红光和近红外')
+    await panel.locator('canvas').first().waitFor()
+    assert.equal(await pair.count(),0)
+    checks.push({bandFactors:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -5,6 +5,15 @@ import {t} from './zh'
 import BandPreview from './BandPreview.vue'
 const props=defineProps<{report:BandReport}>()
 const previews=computed(()=>props.report.layers.some(b=>b.preview))
+const factors=computed(()=>{
+  const {calibration,namedPair}=props.report
+  if(!calibration)return []
+  return (['red','nir'] as const).map(role=>{
+    const {band,scale,offset,unit,defaulted}=calibration[role]
+    const title=namedPair?(role==='red'?'B04':'B08'):t[role]
+    return {title,text:t.bandSettings(band,scale,offset,unit,defaulted)}
+  })
+})
 const hasStats=computed(()=>props.report.layers.some(b=>b.stats))
 const hasWavelength=computed(()=>props.report.layers.some(b=>b.centerUm))
 function format(n:number|null){return n===null?'—':String(Number(n.toPrecision(8)))}
@@ -33,6 +42,9 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
     </div>
     <small v-if="hasStats">{{t.raw}}</small>
     <small v-if="previews">{{t.bandScale}}</small>
+    <ul v-if="factors.length" class="calibration">
+      <li v-for="item in factors" :key="item.title"><strong>{{item.title}}</strong>{{item.text}}</li>
+    </ul>
   </section>
 </template>
 <style scoped>
@@ -40,6 +52,9 @@ function format(n:number|null){return n===null?'—':String(Number(n.toPrecision
 header,small{color:var(--mute);display:block;overflow-wrap:anywhere}
 header strong{font-weight:500;color:var(--ink)}
 small{margin-top:8px}
+.calibration{list-style:none;margin:10px 0 0;padding:0;color:var(--mute);font-variant-numeric:tabular-nums}
+.calibration li{display:grid;grid-template-columns:4em minmax(0,1fr);overflow-wrap:anywhere;line-height:1.8}
+.calibration strong{font-weight:500;color:var(--ink)}
 .previews{max-height:310px}
 .previews :is(th,td):nth-child(3){text-align:center}
 .previews td:nth-child(3) canvas{margin-inline:auto}

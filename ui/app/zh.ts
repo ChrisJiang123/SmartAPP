@@ -113,6 +113,8 @@ export const t={
   bandPreviewTitle:'缩略图',bandPreview:(index:number)=>'第 '+index+' 层灰度预览',
   bandScale:'缩略图取各格中心的原始像元，按每层自身的范围显示灰度。方格底纹表示空白。请根据产品说明选层。',
   layer:'层',tag:'标签',center:'中心波长（μm）',valid:'有效像元',min:'最小值',max:'最大值',mean:'均值',
+  bandSettings:(n:number,scale:number,offset:number,unit:string|null,defaulted:boolean)=>
+    `第 ${n} 层 · 缩放 ${scale} · 偏移 ${offset} · ${unit||'未声明单位'}${defaulted?' · 含默认值':''}`,
   red:'红光',nir:'近红外',role:'用途',bandCode:'查询编号',raw:'原始像元统计，已排除空值和非有限值',bandInfo:'波段信息',
   sourceHint:'请输入原始坐标系编号，例如 EPSG:4547',
   next:'接着说，比如“改成 800 米”',steer:'随时可以补充，按回车发出',ask:'直接回答，或选择上面的选项',
