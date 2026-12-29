@@ -7,7 +7,7 @@ from pydantic import Field, ValidationError
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
-from sa_spec.phrases import confirms_number
+from sa_spec.phrases import VECTOR_EPSG, confirms_number, fragments
 from sa_spec.survey_phrases import confirms_survey
 
 
@@ -35,6 +35,29 @@ def version_turns(entries: list[Json]) -> dict[int, int]:
         if type(number) is int and number > 0:
             turns.setdefault(number, i)
     return turns
+
+
+def _confirms_buffer_grid(name: str, quote: str, raw: str, params: Json) -> bool:
+    if "side" not in params or name not in ("source", "epsg", "shared_crs"):
+        return True
+    # The two projections may be identical. A correct number alone does not prove its role.
+    parts = (raw, *raw.splitlines()) if "\n" in raw else (raw,)
+    for part in parts:
+        clean, offsets = fragments(part)
+        for match in VECTOR_EPSG.finditer(clean):
+            if part[offsets[match.start()] : offsets[match.end() - 1] + 1] != quote:
+                continue
+            code = int(match["code"])
+            if params.get("shared_crs"):
+                return (
+                    not (match["target"] or match["source"])
+                    and params.get("source") == params.get("epsg") == code
+                )
+            if match["shared"] or name == "shared_crs" or code != params[name]:
+                continue
+            # A bare EPSG reply is also legal when the other role was already filled.
+            return not match["target" if name == "source" else "source"]
+    return False
 
 
 def verify_origins(
@@ -71,6 +94,7 @@ def verify_origins(
             if (
                 not isinstance(raw, str)
                 or item.quote not in raw
+                or not _confirms_buffer_grid(name, item.quote, raw, params)
                 or not confirms_number(name, value, item.quote, raw)
                 or not confirms_survey(
                     name, value, item.quote, raw, spatial="variant" in params or "target_epsg" in params

@@ -3,6 +3,8 @@
 import re
 from typing import Literal, NamedTuple
 
+from sa_spec.phrases import VECTOR_EPSG
+
 Role = Literal["source", "epsg", "shared"]
 
 
@@ -11,16 +13,6 @@ class Declaration(NamedTuple):
     code: int
     start: int
     end: int
-
-
-# 只接受紧邻 EPSG 的角色。两个编号的先后顺序不代表转换方向。
-VECTOR_EPSG = re.compile(
-    r"(?:(?:(?P<source>(?:源|输入)(?:数据)?(?:坐标系|投影)?)"
-    r"|(?P<target>(?:计算|目标)(?:坐标系|投影)?)|(?P<shared>按|同用))"
-    r"(?:为|是|用|使用|采用|设为)?:?)?"
-    r"epsg:?(?P<code>[1-9][0-9]{3,5})"
-    r"(?!\d|\.\d|公里|千米|米|(?!(?:csv|geojson|geopackage))[a-z])"
-)
 
 
 # 备选编号常省略第二个 EPSG，标点也可能隔开“或”和前一个编号。

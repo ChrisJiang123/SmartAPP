@@ -5,6 +5,16 @@ import unicodedata
 
 from sa_spec.distance import confirms_radius
 
+# 只接受紧邻 EPSG 的角色。两个编号的先后顺序不代表转换方向。
+VECTOR_EPSG = re.compile(
+    r"(?:(?:(?P<source>(?:源|输入)(?:数据)?(?:坐标系|投影)?)"
+    r"|(?P<target>(?:计算|目标)(?:坐标系|投影)?)|(?P<shared>按|同用))"
+    r"(?:为|是|用|使用|采用|设为)?:?)?"
+    r"epsg:?(?P<code>[1-9][0-9]{3,5})"
+    r"(?!\d|\.\d|公里|千米|米|(?!(?:csv|geojson|geopackage))[a-z])"
+)
+
+
 # A bare band number must start a clause. Never take a suffix of a code or threshold.
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
 LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"

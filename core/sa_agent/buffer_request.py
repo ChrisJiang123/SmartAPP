@@ -3,11 +3,11 @@
 import re
 
 from sa_crs.plane import VECTOR_MERCATOR, require_transform, vector_base
-from sa_crs.roles import VECTOR_EPSG, has_alternative, split_vector
+from sa_crs.roles import has_alternative, split_vector
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
 from sa_spec.models import Issue, Json
-from sa_spec.phrases import fragments
+from sa_spec.phrases import VECTOR_EPSG, fragments
 
 from sa_agent import area_units, radius_request
 from sa_agent.analysis_conditions import buffer_terms
