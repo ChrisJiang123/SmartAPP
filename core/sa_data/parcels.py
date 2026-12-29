@@ -424,7 +424,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             rows.append(record)
         obj["hit"] = hit
         objects.append(obj)
-    rows.sort(key=lambda x: (x["distance"], x["id"]))
+    if not split:
+        rows.sort(key=lambda x: (x["distance"], x["id"]))
     area = math.fsum(row["area"] for row in rows)
     notices = [zh.PROJECTION.format(code=plane), zh.BUFFER_NOTE if split else zh.BUFFER]
     if specified and specified.source is not None:
@@ -469,6 +470,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
                 )
             )
     if split:
+        result["rowOrder"] = "source"
         covered = result_split.covered if result_split else 0.0
         remaining = result_split.remaining if result_split else 0.0
         if specified and specified.export_uncovered:

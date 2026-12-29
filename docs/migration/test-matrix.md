@@ -22,6 +22,10 @@
 
 原来的计划编译替换为归档示例中的参数。原点表按生成函数中明确的东、北次序读取。三个计算入口调用当前命令注册表，适配参数及输出字段，保留所有测试体、参数组和原容差。检查重复水源的去重面积、空覆盖层、坐标方向、GeoPackage 回读、两期变化和差值 TIFF、带概览的 COG、独立检查点误差与异常输入。未覆盖计划编译、原客户端或正式交付审查。普通开发环境只运行 test_professional_replay.py 检查适配层。
 
+用项目开发环境将项目根目录和 core 加入 PYTHONPATH，执行 `python tests/replay_balance.py --archive <只读仓库目录>`。比对归档 B 的 test_buffer_balance.py 及两个合成数据生成文件的摘要。前四个测试函数展开七项，保留原测试体和容差。经对话生成缓冲区，在重开的项目中下载指定版本，再核对完整 CSV。适配层按原版的四位面积小数、三位百分数和前 100 行预览映射当前明细，汇总使用未舍入值。
+
+第五个函数原本还检查旧计划、复用、清单和报告格式。这里只取原问法、样例与面积断言，单列为一项改写的重开和下载测试。共七项原测试加一项改写，未复跑旧存储协议。首次核对发现填充内环时顺序不同，0.0.235 已恢复输入顺序，保留以前 SmartApp 版本的距离顺序。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -30,7 +34,7 @@
 | test_band_labels.py | 4 | test_band_labels.py、test_band_sources.py | 元数据和光谱用途冲突 |
 | test_bench_coordinates.py | 5 | test_replay_coordinates.py、test_replay_context.py | 坐标正反例及拒绝原因 |
 | test_bench_nlu.py | 8 | test_replay_nlu.py、test_replay_fields.py、test_replay_assumptions.py | 参数、来源、静默假设与原始语句 |
-| test_buffer_balance.py | 5 | test_buffer_balance.py、test_partition.py | 缓冲并集和逐地块切分 |
+| test_buffer_balance.py | 5 | test_buffer_balance.py、test_partition.py、test_balance_replay.py、test_buffer_input_order.py | 缓冲并集和逐地块切分、内环、顺序及完整明细 |
 | test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py、test_buffer_parts.py | 交切、相切、带孔和多部件图层，边界与汇总回读，工艺合同待办 |
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py、test_change_direction.py、test_change_band_export.py、test_change_answer.py | 有效像元分类、临界值、两个掩膜的窗口边缘、两期定标来源和导出标签 |

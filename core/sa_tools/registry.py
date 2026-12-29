@@ -114,8 +114,16 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     with_layer = extra or bool(q.get("export_coverage"))
     request = q if with_layer else {**q, "export_coverage": True}
     replay = _buffer_replay(request, files)
+    # Before the source-order ledger, buffer rows were sorted like a proximity
+    # query. Validate that exact order for existing projects, without rewriting them.
+    expected_rows = replay.result["rows"]
+    if "rowOrder" not in record:
+        expected_rows = sorted(expected_rows, key=lambda row: (row["distance"], row["id"]))
+    elif record["rowOrder"] != "source":
+        raise Issue("integrity")
+    if canonical(record.get("rows")) != canonical(expected_rows):
+        raise Issue("integrity")
     for field in (
-        "rows",
         "area",
         "covered",
         "remaining",
