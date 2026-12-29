@@ -212,12 +212,27 @@ def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: J
         if cmd != _command(result):
             raise Issue("integrity")
         return
+    verify_rename(db, chat, row["parent"], row["dataset"], result)
+
+
+def verify_rename(
+    db: sqlite3.Connection,
+    chat: str,
+    number: int,
+    dataset: str,
+    result: Json,
+    entries: str | None = None,
+) -> None:
     parent = db.execute(
-        "SELECT dataset,result FROM versions WHERE chat=? AND num=?", (chat, row["parent"])
+        "SELECT dataset,result FROM versions WHERE chat=? AND num=?", (chat, number)
     ).fetchone()
-    if not parent or parent["dataset"] != row["dataset"]:
+    if not parent or parent["dataset"] != dataset or not isinstance(result.get("query"), dict):
         raise Issue("integrity")
-    previous = json.loads(parent["result"])
+    # Audit already checks layers throughout a chain. A write must recheck its source
+    # under the same transaction before it can bind another copy of those values.
+    if entries is not None:
+        check_download(entries, number, dataset, parent["result"])
+    previous = json.loads(parent["result"], object_pairs_hook=unique_object)
     if (
         not isinstance(previous, dict)
         or not isinstance(previous.get("query"), dict)
@@ -233,6 +248,8 @@ def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: J
         after = {k: v for k, v in result["origins"].items() if k != "title"}
         if before != after:
             raise Issue("integrity")
+    if entries is not None:
+        review_exports(db, previous, set(), set())
 
 
 def record_identity(path: Path) -> tuple[int, int]:
@@ -607,6 +624,8 @@ class Project:
                     dataset = db.execute(
                         "SELECT dataset FROM versions WHERE chat=? AND num=?", (key, head)
                     ).fetchone()[0]
+                if command == "map.rename":
+                    verify_rename(db, key, head, dataset, output, row["entries"])
                 number = db.execute(
                     "SELECT coalesce(max(num),0)+1 FROM versions WHERE chat=?", (key,)
                 ).fetchone()[0]
