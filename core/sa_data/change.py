@@ -242,14 +242,14 @@ def selected_pair(
     notes = overview_notices(a) or overview_notices(b)
     if same:
         notes.append(zh.CHANGE_SAME)
+    if not (ca["unit"] or "").strip():
+        notes.append(zh.CHANGE_UNITS)
     if (
         ca["description"] != cb["description"]
         and ca["description"].strip()
         and cb["description"].strip()
     ):
         notes.append(zh.PAIR_DESCRIPTION)
-    if not (ca["unit"] or "").strip():
-        notes.append(zh.CHANGE_UNITS)
     for period, cal in zip(zh.RASTER_PERIOD, (ca, cb), strict=True):
         if cal["defaulted"]:
             notes.append(
@@ -299,6 +299,8 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
     if q.source is None:
         reason = zh.ZONAL_GPKG if zones.gpkg else zh.ZONAL_PRJ
         report.notices.append(reason.format(code=zones.source))
+    if zones.reference_warning:
+        report.notices.insert(0, zones.reference_warning)
     report.notices.extend(zones.notes)
     report.notices.extend(notes)
     result.update(
@@ -410,6 +412,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             reason = zh.ZONAL_GPKG if zones.gpkg else zh.ZONAL_PRJ
             notes.append(reason.format(code=zones.source))
         if zones:
+            if zones.reference_warning:
+                notes.insert(0, zones.reference_warning)
             notes.extend(zones.notes)
         notes.extend(vector_notes)
         check_layers(a.imagewidth, a.imagelength, change=True)

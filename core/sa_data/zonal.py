@@ -67,8 +67,14 @@ class Zonal:
         self.source = source
         self.parcel_example = layer.parcel_example
         self.notes = layer.notes()
+        self.reference_warning = (
+            zh.ZONAL_NO_CRS.format(name=file.name, code=source) if layer.assumed else None
+        )
         if not layer.assumed and layer.code != source:
-            raise Issue("source_conflict")
+            raise DetailedIssue(
+                "source_conflict",
+                zh.LAYER_SOURCE_CONFLICT.format(name=file.name, actual=layer.code, source=source),
+            )
         require_zonal_projection(source)
         if not all("Polygon" in g.geom_type for g in layer.items):
             raise Issue("zonal_input")
