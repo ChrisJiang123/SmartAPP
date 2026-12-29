@@ -2927,6 +2927,30 @@ try{
     assert.match(await hint(),/预检.*源 EPSG/)
     checks.push({vectorPreflightHints:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    const box=(id,x)=>({id,type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [x,3300000],[x+1,3300000],[x+1,3300001],[x,3300001],[x,3300000]
+    ]]}})
+    await drag([
+      data('水源',[{type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[500000,3300000]}}]),
+      data('地块',[box('有间隔',500000+1/256),box('相接',499999)])
+    ])
+    await say('半径1米缓冲区')
+    await ready(1)
+    const ledger=page.locator('details.table').last()
+    await ledger.locator('summary').click()
+    const rows=ledger.locator('.scroll tbody tr')
+    assert.deepEqual(await rows.locator('td:first-child').allTextContents(),['有间隔','相接'])
+    assert.deepEqual(await rows.locator('td:nth-child(2)').allTextContents(),['0.00390625','0.00'])
+    assert.match(await ledger.locator('summary').innerText(),/按地块原顺序/)
+    await shot('parcel-order')
+    checks.push({parcelOrder:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

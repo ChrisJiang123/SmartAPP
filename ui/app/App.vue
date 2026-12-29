@@ -73,11 +73,14 @@ const areaDisplay=computed(()=>{
   return data?.analysis==='buffer'&&data.displayFactor&&data.displayUnit?
     {factor:data.displayFactor,unit:data.displayUnit}:{factor:1,unit:t.m2}
 })
+function metricValue(value:number){
+  return !value||value>=0.01?value.toFixed(2):String(Number(value.toPrecision(8)))
+}
 function areaValue(squareMetres?:number){
   if(squareMetres==null)return ''
   const {factor}=areaDisplay.value
   const value=squareMetres*factor
-  return factor===1&&(!value||value>=0.01)?value.toFixed(2):String(Number(value.toPrecision(8)))
+  return factor===1?metricValue(value):String(Number(value.toPrecision(8)))
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
@@ -728,7 +731,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                   </WindowTable>
                 </details>
                 <details v-else class="table" @toggle="bottom">
-                  <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
+                  <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="current.analysis==='buffer'"> · {{current.rowOrder==='source'?t.parcelOrder:t.distanceOrder}}</template><template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
                   <dl v-if="current.analysis==='buffer'&&current.zoneArea!=null&&current.covered!=null&&current.remaining!=null&&current.outside!=null" class="balance" :aria-label="t.balanceTitle">
                     <div v-for="key in t.balanceKeys" :key="key">
                       <dt>{{t.balance[key]}}</dt>
@@ -739,7 +742,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
                   <WindowTable :rows="current.rows">
                     <template #heading><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></template>
-                    <template #default="{row}"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td>{{metricValue(row.distance)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>
                 </details>
