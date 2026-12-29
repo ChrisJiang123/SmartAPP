@@ -139,6 +139,30 @@ def summary_request(text: str) -> Intent | None:
     return None
 
 
+def revise_preflight(raw: str, previous: Json) -> Intent | None:
+    if "epsg" not in raw:
+        return None
+    declaration = re.sub(r"^(?:换成|改用|改成)", "", raw)
+    if not re.match(r"^(?:源|输入|计算投影|计算坐标系|目标|epsg)", declaration):
+        return None
+    scanned = split_vector(declaration)
+    if not scanned or scanned[0].strip() or len(scanned[1]) != 1:
+        if re.fullmatch(r"[^,]*epsg:?[0-9]{4,6}(?:或[^,]+)?", declaration):
+            raise Issue("grid_roles")
+        return None
+    item = scanned[1][0]
+    if item.role not in ("source", "epsg"):
+        raise Issue("grid_roles")
+    vector_base(item.code)
+    saved = previous["checkedVector"]
+    if not isinstance(saved, dict) or saved.get("action") not in ("check", "parcel_check"):
+        raise Issue("integrity")
+    params = saved.get("query")
+    if not isinstance(params, dict) or not params.get("source") or set(params) - {"source", "epsg"}:
+        raise Issue("integrity")
+    return Intent(saved["action"], params | {item.role: item.code})
+
+
 def vector_preflight(raw: str) -> Intent | None:
     if "epsg" not in raw:
         return None
@@ -187,6 +211,10 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     check_number_spacing(clean, raw)
     if preflight := vector_preflight(raw):
         return preflight
+    if previous and "checkedVector" in previous and not has_files:
+        if changed := revise_preflight(raw, previous):
+            return changed
+        previous = None
     if re.fullmatch(
         r"(?:请|帮我)?(?:识别|检查|查看|核对|看看)(?:一下)?(?:这份|这张|这景)?(?:影像的?)?(?:波段|红光和近红外)(?:层号)?",
         raw,

@@ -380,6 +380,13 @@ class Service:
                 previous = {"zonalPending": last["zonalPending"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
                 previous = {"spatialPending": last["spatialPending"]}
+            if (
+                not job.files
+                and state["pending"]
+                and last.get("checkedVector")
+                and "epsg" in unicodedata.normalize("NFKC", job.text).lower()
+            ):
+                previous = {"checkedVector": last["checkedVector"]}
             replacement = None
             if len(words) == 1 and len(job.files) == 1 and job.files[0].name.lower().endswith(".csv"):
                 replacement = reenter_projection(words[0])
@@ -761,6 +768,7 @@ class Service:
                         "spatialPending",
                         "pairPending",
                         "zonalPending",
+                        "checkedVector",
                         "pendingOrigins",
                     ):
                         if field_name in last:
@@ -976,6 +984,8 @@ class Service:
                 if plan.query.get("source") and not issues:
                     template = zh.CHECK_CALCULATION if plan.query.get("epsg") else zh.CHECK_SOURCE
                     answer += template.format(**plan.query)
+                if plan.query.get("source") and (job.files or state["pending"]):
+                    entry["checkedVector"] = {"action": plan.action, "query": plan.query}
                 entry.update(answer=answer, steps=job.steps, notices=report.notices, inspection=layers)
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             elif plan.action == "ask_grid":
@@ -1387,6 +1397,14 @@ class Service:
             ):
                 entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
                 opts.update(pending=bool(state["pending"]))
+            if (
+                state["pending"]
+                and last.get("checkedVector")
+                and not job.files
+                and "epsg" in unicodedata.normalize("NFKC", job.text).lower()
+            ):
+                entry["checkedVector"] = last["checkedVector"]
+                opts.update(pending=True)
             if state["pending"] and last.get("spatialPending") and not job.files:
                 entry["spatialPending"] = last["spatialPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
