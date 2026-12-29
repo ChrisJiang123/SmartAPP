@@ -8,7 +8,7 @@ from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
 from sa_spec.phrases import VECTOR_EPSG, confirms_number, fragments
-from sa_spec.survey_phrases import confirms_survey
+from sa_spec.survey_phrases import confirms_plane_code, confirms_survey
 
 
 class Delegation(Strict):
@@ -61,8 +61,14 @@ def _confirms_buffer_grid(name: str, quote: str, raw: str, params: Json) -> bool
 
 
 def verify_origins(
-    origins: Json, params: Json, entries: list[Json], *, through: int | None = None
+    origins: Json,
+    params: Json,
+    entries: list[Json],
+    *,
+    through: int | None = None,
+    spatial_pending: bool = False,
 ) -> None:
+    spatial = spatial_pending or "variant" in params or "target_epsg" in params
     cutoff = len(entries) if through is None else through
     if through is not None and not 1 <= through <= len(entries):
         raise Issue("integrity")
@@ -96,9 +102,13 @@ def verify_origins(
                 or item.quote not in raw
                 or not _confirms_buffer_grid(name, item.quote, raw, params)
                 or not confirms_number(name, value, item.quote, raw)
-                or not confirms_survey(
-                    name, value, item.quote, raw, spatial="variant" in params or "target_epsg" in params
+                or (
+                    name == "epsg"
+                    and "datum" in params
+                    and not spatial
+                    and not confirms_plane_code(value, item.quote, raw)
                 )
+                or not confirms_survey(name, value, item.quote, raw, spatial=spatial)
             ):
                 raise Issue("integrity")
         elif not item.reason or item.quote or item.turn:

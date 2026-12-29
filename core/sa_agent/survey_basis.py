@@ -7,9 +7,9 @@ from sa_crs.roles import has_alternative, has_competing_code
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, Issue, Json
 from sa_spec.phrases import fragments
-from sa_spec.survey_phrases import DATUM
+from sa_spec.survey_phrases import COMMON_EPSG, DATUM
 
-CODE = r"epsg:?([1-9][0-9]{3,4})(?!\d)"
+CODE = COMMON_EPSG
 UNVERIFIED = r"不详|未知|待核实|未标注|未说明|待确认|未提供|不清楚|不知道|不确定|待核对|未核实|暂未确认|没提供|未填写|没核对"
 REFERENCE = r"(?:共同|平面)?(?:投影(?:编号)?|坐标系|epsg(?:编号)?)"
 HEIGHT = r"高程基准|垂直基准|高程系统"

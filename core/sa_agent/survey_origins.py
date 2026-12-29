@@ -6,10 +6,9 @@ from sa_spec import zh
 from sa_spec.models import File, Json
 from sa_spec.phrases import fragments
 from sa_spec.provenance import verify_origins
-from sa_spec.survey_phrases import survey_fields
+from sa_spec.survey_phrases import plane_codes, survey_fields
 
 from sa_agent.spatial_request import MODEL
-from sa_agent.survey_request import CODE, DATUM
 
 
 def survey_origins(
@@ -45,10 +44,7 @@ def survey_origins(
             }
 
     if not spatial:
-        # Keep offsets into the original utterance even when the year touches the code
-        # in the compact form used by fragments().
-        projected = re.sub(DATUM, lambda m: " " * len(m[0]), clean)
-        for code in re.finditer(CODE, projected):
+        for code in plane_codes(clean):
             mark("epsg", code, int(code[1]))
         if (
             retrying
@@ -65,5 +61,5 @@ def survey_origins(
             records[key] = {"source": "inferred", "value": value, "reason": zh.ORIGIN_ATTACHED}
         else:
             records[key] = {"source": "unknown", "value": value, "reason": zh.ORIGIN_LEGACY}
-    verify_origins(records, params, entries)
+    verify_origins(records, params, entries, spatial_pending=spatial)
     return records
