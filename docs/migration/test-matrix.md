@@ -82,7 +82,7 @@
 | test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py、test_ndvi_example.py、test_ndvi_replay.py、test_ndvi_roundtrip.py | 逐像元对账、示例的波段顺序及统计包 |
 | test_ndvi_delivery.py | 3 | test_ndvi_source_check.py、test_raster_review.py | 写出前后独立核对 |
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py、test_pixel_report.py | 有效性分区与百分比、六项中文对账 |
-| test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py | 检查两幅影像网格和校准 |
+| test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py、test_zonal_inspection.py | 核对两幅影像网格和校准，可同时核对地块坐标系、编号、重叠及原始输入摘要。重新计算时复核实际输入，不使用旧确认令牌 |
 | test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
 | test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py、test_pair_evidence.py、test_pair_questions.py、test_pair_prompt_checks.py | 绝对差阈值、变化方向和波段原话复核 |
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |

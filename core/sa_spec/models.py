@@ -123,6 +123,7 @@ class PairInspection(Strict):
     )
     band: int | None = Field(default=None, gt=0)
     grid_only: bool = False
+    source: int | None = Field(default=None, gt=0, le=99999)
 
     @model_validator(mode="after")
     def mode(self) -> "PairInspection":

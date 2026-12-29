@@ -3,7 +3,9 @@
 | 大任务 | 最近检查及状态 | 本地试用包 | 报告 |
 |---|---|---|---|
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
-| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.259-win-x64.exe` | [迁移对账](migration/report.md) |
+| T02 后端迁移 | 2026-12-30 进行中 | `out/SmartApp-0.0.260-win-x64.exe` | [迁移对账](migration/report.md) |
+
+0.0.260 `rs.check_pair` 可附 GeoJSON、带同名投影的 SHP 或 GeoPackage。GeoJSON 地块要明确传 `source`。4475 项测试及 26 个子用例通过。
 
 0.0.259 开发环境可用 `python tests/replay_plane.py --archive <只读仓库目录>` 复查。4464 项测试及 26 个子用例通过。
 

@@ -35,7 +35,7 @@ WORK = {
     "rs.zonal": "pixels per band + parcel vertices + candidate intersections + output bytes",
     "rs.bands": "band count + pixels sampled",
     "rs.ndvi": "pixels per band + output bytes",
-    "rs.check_pair": "TIFF headers + band count",
+    "rs.check_pair": "TIFF headers + band count + optional parcel vertices and index candidates",
     "rs.ndvi_archive": "history + pixels per band + output bytes",
     "survey.archive": "history + survey points + output bytes",
     "gis.buffer_archive": "history + parcel intersections + output bytes",

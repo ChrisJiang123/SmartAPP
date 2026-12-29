@@ -3,7 +3,7 @@
 import base64
 import hashlib
 from collections.abc import Callable
-from io import BytesIO
+from io import DEFAULT_BUFFER_SIZE, BytesIO
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
@@ -260,7 +260,66 @@ def selected_pair(
     return left, ca, cb, notes
 
 
+def split_zonal(
+    files: list[File], readings: list[Json]
+) -> tuple[list[File], list[File], File, list[str]]:
+    # Normalize only vector sidecars. The two images retain their original order.
+    vectors = [f for f in files if not f.name.lower().endswith((".tif", ".tiff"))]
+    images = [f for f in files if f.name.lower().endswith((".tif", ".tiff"))]
+    if len(images) != 2 or not vectors:
+        raise Issue("zonal_input")
+    layers, notes = normalize(vectors, readings=readings)
+    if len(layers) != 1 or not layers[0].name.lower().endswith((".geojson", ".json", ".shp", ".gpkg")):
+        raise Issue("zonal_input")
+    return images, vectors, layers[0], notes
+
+
+def vector_record(file: File) -> Json:
+    text = file.name.lower().endswith((".geojson", ".json"))
+    digest = hashlib.sha256()
+    size = 0
+    # Batch validation has checked Base64. Hash each original sidecar without a second full decode.
+    stride = 4 * DEFAULT_BUFFER_SIZE
+    for i in range(0, len(file.content), stride):
+        part = file.content[i : i + stride]
+        raw = part.encode() if text else base64.b64decode(part, validate=True)
+        digest.update(raw)
+        size += len(raw)
+    return {"name": file.name, "bytes": size, "sha256": digest.hexdigest()}
+
+
 def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], None]) -> Reply:
+    if len(files) <= 2 and q.source is None:
+        return inspect_images(q, files, step)
+    images, vectors, parcel, notes = split_zonal(files, [])
+    report = inspect_images(q, images, step)
+    result = report.result
+    grid_info = Grid(result["crs"], result["bounds"], *result["cellSize"])
+    zones = Zonal(parcel, q.source, grid_info, result["width"], result["height"])
+    if q.source is None:
+        reason = zh.ZONAL_GPKG if zones.gpkg else zh.ZONAL_PRJ
+        report.notices.append(reason.format(code=zones.source))
+    report.notices.extend(zones.notes)
+    report.notices.extend(notes)
+    result.update(
+        parcelCount=len(zones.keys),
+        source=zones.source,
+        parcelInputs=[vector_record(f) for f in vectors],
+    )
+    band_info = ""
+    if q.band is not None:
+        meta = result["bandMetadata"]
+        missing = any(
+            meta[role][field] == "default"
+            for role in ("before", "after")
+            for field in ("scaleSource", "offsetSource")
+        )
+        band_info = (zh.PAIR_PARCEL_DEFAULT if missing else zh.PAIR_PARCEL_SELECTED).format(band=q.band)
+    result["summary"] = zh.PAIR_PARCEL_SUMMARY.format(band_info=band_info, **result)
+    return report
+
+
+def inspect_images(q: PairInspection, files: list[File], step: Callable[[int], None]) -> Reply:
     if len(files) != 2:
         raise Issue("pair")
     step(0)
@@ -328,17 +387,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
     vector_notes: list[str] = []
     shape_readings: list[Json] = []
     if isinstance(q, ZonalQuery):
-        vectors = [f for f in files if not f.name.lower().endswith((".tif", ".tiff"))]
-        files = [f for f in files if f.name.lower().endswith((".tif", ".tiff"))]
-        if len(files) != 2:
-            raise Issue("zonal_input")
-        # Normalize only vector sidecars. The order of the two scenes must not change.
-        layers, vector_notes = normalize(vectors, readings=shape_readings)
-        if len(layers) != 1 or not layers[0].name.lower().endswith(
-            (".geojson", ".json", ".shp", ".gpkg")
-        ):
-            raise Issue("zonal_input")
-        parcels = layers[0]
+        files, _, parcels, vector_notes = split_zonal(files, shape_readings)
     if len(files) != 2 or any(not f.name.lower().endswith((".tif", ".tiff")) for f in files):
         raise Issue("pair")
     step(0)

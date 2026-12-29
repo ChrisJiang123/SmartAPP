@@ -244,10 +244,11 @@ CHANGE_STEPS = [
     "生成变化图和统计表",
 ]
 CHANGE_ORDER = "前期为 {before}，后期为 {after}。按添加顺序计算后期减前期。第 {band} 层，绝对差达到 {threshold} 计入变化。"
+PAIR_PARCEL_SUMMARY = "两期网格一致{band_info}，已检查 {parcelCount} 个地块，地块源坐标系为 EPSG:{source}。影像为 EPSG:{crs}，{width} 列 × {height} 行。未读取像元或计算变化。"
+PAIR_PARCEL_SELECTED = "，第 {band} 层定标一致"
+PAIR_PARCEL_DEFAULT = "，第 {band} 层按默认值补齐后定标一致"
 PAIR_INSPECT_TITLE = "两期影像预检"
-PAIR_INSPECT_DESCRIPTION = (
-    "核对两期影像的网格和指定波段的定标信息，也可仅核对网格与层数。不读取像元或计算变化。"
-)
+PAIR_INSPECT_DESCRIPTION = "核对两期影像的网格与层数，指定波段时核对定标信息。可附一份地块图层，同时核对编号、几何和坐标系，不读取像元或计算变化。"
 PAIR_COUNT_STEPS = ["核对两期网格", "查看波段层数"]
 PAIR_COUNTS = "前期有 {before} 层，后期有 {after} 层。"
 PAIR_GRID_SUMMARY = "两期影像网格一致。尚未核对具体波段的定标参数，也未读取像元。"
@@ -558,6 +559,7 @@ PARAMETER_ROLES = {
     ("data.parcel_check", "epsg"): "地块预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("survey.helmert", "epsg"): "源点投影的 EPSG 编号",
     ("survey.fit", "epsg"): "源点和参考点共用的投影 EPSG 编号",
+    ("rs.check_pair", "source"): "附地块时使用的地块源 EPSG 编号，可由同名投影文件或图层登记提供",
     ("rs.zonal", "source"): "地块源 EPSG 编号，可由同名投影文件或图层登记提供",
     ("data.gpkg_catalog", "source"): "用于核对图层登记的 EPSG 编号",
 }

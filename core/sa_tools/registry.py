@@ -353,7 +353,7 @@ COMMANDS: dict[str, Command[Any]] = {
         PairInspection,
         False,
         ("before", "after"),
-        (2,),
+        (2, 3),
     ),
     "rs.change": Command(
         "两期影像变化",
