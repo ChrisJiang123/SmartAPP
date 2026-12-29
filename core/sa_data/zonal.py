@@ -97,6 +97,7 @@ class Zonal:
             raise Issue("grid")
         self.counts = np.zeros((len(order) + 1, len(FIELDS)), dtype=np.int64)
         self.windows: list[tuple[int, int, int, int]] = []
+        self._row_order = True
         self.covered = 0
         self.centres = np.zeros(len(order) + 1, dtype=bool)
         self.shared = np.zeros(len(order) + 1, dtype=np.int64)
@@ -117,8 +118,13 @@ class Zonal:
             or not 0 <= y < y + h <= len(self.y)
         ):
             raise Issue("zonal_window")
-        # Adjacent half-open windows may be supplied in any order.
-        if any(
+        # In row order all earlier strips end above this strip, and its previous
+        # tiles end to our left. After an arbitrary insertion, check the entire history.
+        ordered = self._row_order
+        if ordered and self.windows:
+            _, last_top, last_right, last_bottom = self.windows[-1]
+            ordered = y >= last_bottom or (y == last_top and y + h == last_bottom and x >= last_right)
+        if not ordered and any(
             x < right and left < x + w and y < bottom and top < y + h
             for left, top, right, bottom in self.windows
         ):
@@ -147,6 +153,7 @@ class Zonal:
         np.add.at(self.counts, (owners, category), 1)
         np.add.at(self.shared, owners[shared], 1)
         self.windows.append((x, y, x + w, y + h))
+        self._row_order = ordered
         self.covered += h * w
 
     def finish(self, stats: Json) -> Json:
