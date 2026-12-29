@@ -30,7 +30,7 @@
 
 本次没有复跑另外三个依赖旧项目存储、交付清单或计划复用的函数。三种图层请求和只要求面积的说法，另在 tests/test_uncovered_requests.py 中按现有项目接口核对。
 
-在安装了 Rasterio 的独立开发环境运行 `python tests/replay_index.py --archive <只读仓库目录>`。将项目根目录和 core 加入 PYTHONPATH。先核对归档 B 的 test_ndvi.py、test_ndvi_contract.py 两份文件的固定摘要，再将计算入口转接 rs.ndvi。保留原合成数据、读出器、参考值、容差及报错断言。完成前者八个函数的 17 项和后者三个函数的 5 项，并核对后者另一个函数的 8 组跨窗口像元、均值和越界数。该函数涉及旧 Store 的部分没有复跑，旧清单、缓存和报告不能据此判为等价。
+在安装了 Rasterio 的独立开发环境运行 `python tests/replay_index.py --archive <只读仓库目录>`。将项目根目录和 core 加入 PYTHONPATH。先核对归档 B 的 test_ndvi.py、test_ndvi_contract.py 两份文件的固定摘要，再将计算入口转接 rs.ndvi。保留原合成数据、读出器、参考值、容差及报错断言。完成前者八个函数的 17 项和后者三个函数的 5 项，并核对后者另一个函数的 8 组跨窗口像元、均值和越界数。该函数涉及旧 Store 的部分没有复跑，旧清单、缓存和报告不能据此判为等价。test_ndvi_roundtrip.py 沿用相同的四组位置和两种波段顺序，以当前接口独立核对八份项目重开、撤销重做、统计表和 GeoTIFF 的下载结果。
 
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
@@ -71,7 +71,7 @@
 | test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py、test_cross_sample.py | 文件角色、声明顺序及跨任务使用示例波段 |
 | test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
 | test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py、test_raster_preview_grid.py、test_partial_band_requests.py、test_ndvi_replay.py | 单景指数、角色补答、掩膜、分母、中心抽样与原网格导出核对 |
-| test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py、test_ndvi_example.py、test_ndvi_replay.py | 逐像元对账、示例的波段顺序及统计包 |
+| test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py、test_ndvi_example.py、test_ndvi_replay.py、test_ndvi_roundtrip.py | 逐像元对账、示例的波段顺序及统计包 |
 | test_ndvi_delivery.py | 3 | test_ndvi_source_check.py、test_raster_review.py | 写出前后独立核对 |
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py、test_pixel_report.py | 有效性分区与百分比、六项中文对账 |
 | test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py | 检查两幅影像网格和校准 |
