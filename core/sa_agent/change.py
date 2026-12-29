@@ -33,6 +33,13 @@ def inspection_request(clean: str) -> Json | None:
     if re.search(r"\d\s+\d", clean):
         return None
     raw = re.sub(r"\s+", "", clean).lower()
+    images = r"(?:(?:前后两期|两期|双时相)(?:遥感)?(?:影像|栅格|geotiff)|(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图))"
+    if re.fullmatch(
+        rf"(?:请|帮我)?(?:检查|核对|预检)(?:一下)?{images}(?:的?网格)?"
+        rf"|{images}(?:能否|能不能|能|可以)(?:直接)?(?:比较|对比|做差)(?:吗)?",
+        raw,
+    ):
+        return {"grid_only": True}
     pattern = rf"(?:请|帮我)?(?:检查|核对|预检)(?:一下)?{SCENE},?{BAND}"
     ask = rf"{SCENE},?{BAND}(?:能否|能|可以)(?:直接)?(?:比较|对比|做差)(?:吗)?"
     if match := re.fullmatch(pattern, raw) or re.fullmatch(ask, raw):

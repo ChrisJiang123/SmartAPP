@@ -267,7 +267,9 @@ class Service:
                     zh.SURVEY_STEPS
                     if job.plan and job.plan.action == "survey"
                     else zh.PAIR_COUNT_STEPS
-                    if job.plan and job.plan.action == "ask_change" and "band" not in job.plan.query
+                    if job.plan
+                    and job.plan.action in ("ask_change", "inspect_pair")
+                    and "band" not in job.plan.query
                     else zh.PAIR_INSPECT_STEPS
                     if job.plan and job.plan.action in ("inspect_pair", "ask_change", "ask_zonal")
                     else zh.CHANGE_STEPS
@@ -585,18 +587,22 @@ class Service:
                         raise Issue("pair")
                     images, _ = self.db.files(dataset)
                 report = command("rs.check_pair", plan.query, images)
-                band_source = request_origins(
-                    plan.query, job.words, len(state["entries"]) + 1, {}, False
-                )
-                verify_origins(band_source, plan.query, [*state["entries"], entry])
-                entry.update(
-                    answer=report.result["summary"],
-                    steps=job.steps,
-                    notices=report.notices,
-                    checkedBand=plan.query["band"],
-                    pendingOrigins=band_source,
-                )
-                opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+                entry.update(answer=report.result["summary"], steps=job.steps, notices=report.notices)
+                pending = bool(job.files or state["pending"])
+                if "band" in plan.query:
+                    band_source = request_origins(
+                        plan.query, job.words, len(state["entries"]) + 1, {}, False
+                    )
+                    verify_origins(band_source, plan.query, [*state["entries"], entry])
+                    entry.update(checkedBand=plan.query["band"], pendingOrigins=band_source)
+                elif pending:
+                    if not job.files and (last.get("pairPending") or last.get("checkedBand")):
+                        for saved_key in ("pairPending", "checkedBand", "pendingOrigins"):
+                            if saved_key in last:
+                                entry[saved_key] = last[saved_key]
+                    else:
+                        entry.update(pairPending={"needPairValues": True}, pendingOrigins={})
+                opts.update(files=job.files, pending=pending)
             elif plan.action == "change":
                 scenes = job.files
                 if not scenes:

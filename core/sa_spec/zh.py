@@ -232,7 +232,7 @@ PAIR_INSPECT_DESCRIPTION = (
 )
 PAIR_COUNT_STEPS = ["核对两期网格", "查看波段层数"]
 PAIR_COUNTS = "前期有 {before} 层，后期有 {after} 层。"
-PAIR_GRID_SUMMARY = "两期影像网格一致，尚未核对具体波段的定标参数。"
+PAIR_GRID_SUMMARY = "两期影像网格一致。尚未核对具体波段的定标参数，也未读取像元。"
 PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
 PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
 PAIR_INSPECT_DEFAULT = "两期网格一致，第 {band} 层有缺失的定标参数，按默认值补齐后相符。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
