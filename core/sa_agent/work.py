@@ -1376,5 +1376,12 @@ class Service:
             if self.jobs.get(key) is job:
                 try:
                     self.db.save(key, entry, **opts)
+                except Issue as exc:
+                    # The failed write rolled back. Record only the error, never the discarded result.
+                    self.db.save(
+                        key,
+                        {"user": entry["user"], "answer": zh.ERRORS.get(str(exc), zh.ERRORS["failed"])},
+                        pending=bool(state["pending"]),
+                    )
                 finally:
                     self.jobs.pop(key, None)

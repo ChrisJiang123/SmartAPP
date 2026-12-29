@@ -15,8 +15,9 @@ from test_lineage import run
 
 
 @pytest.mark.parametrize("name", [*UTTERANCES, *HISTORY])
+@pytest.mark.parametrize("index", range(3))
 def test_K03_06_K18_02_dialogue_matches_dry_run_and_repeated_batch(
-    tmp_path, monkeypatch, capsysbinary, name
+    tmp_path, monkeypatch, capsysbinary, name, index
 ):
     path = tmp_path / "会话.smartapp"
     app = work.Service(Project(path))
@@ -51,7 +52,7 @@ def test_K03_06_K18_02_dialogue_matches_dry_run_and_repeated_batch(
         return reply
 
     monkeypatch.setattr(work, "execute", capture)
-    run(app, k, phrases[0], inputs)
+    run(app, k, phrases[index], inputs)
     [(command, params, expected)] = observed
     assert name == command and not expected["error"]
 

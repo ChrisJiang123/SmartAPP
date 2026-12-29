@@ -1,6 +1,5 @@
 """Read one chat in a single SQLite snapshot, including detached versions."""
 
-import hashlib
 import json
 import re
 import sqlite3
@@ -11,20 +10,12 @@ from typing import Literal
 from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins
 
+from sa_tools.layer_links import check_layer, layer_receipts, verify_blob
 from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
 
 
 def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
-    # Avoid reading an entire exported raster into the conversation process.
-    row = db.execute(f"SELECT rowid FROM {table} WHERE sha256=?", (key,)).fetchone()
-    if not row:
-        raise Issue("integrity")
-    digest = hashlib.sha256()
-    with db.blobopen(table, "content", row[0], readonly=True) as data:
-        while block := data.read(1024 * 1024):
-            digest.update(block)
-    if digest.hexdigest() != key:
-        raise Issue("integrity")
+    verify_blob(db, table, key)
 
 
 def _expected_bundle(result: Json) -> tuple[str, Json] | None:
@@ -80,6 +71,7 @@ def _check(
     if pending is not None:
         inputs[pending] = checked_sources(db, pending)
         file_count += len(inputs[pending])
+    receipts = layer_receipts(entries)
     parents: dict[int, int] = {}
     expected: dict[int, tuple[str, Json]] = {}
     legacy = 0
@@ -108,6 +100,7 @@ def _check(
         ):
             raise Issue("integrity")
         verify_action(db, chat, row, result)
+        check_layer(receipts, n, dataset, result)
         if bundle := _expected_bundle(result):
             expected[n] = bundle
         with_readings(db, dataset, result, inputs[dataset], readings)
@@ -180,6 +173,8 @@ def _check(
         while version:
             nodes[version - 1]["status"] = "current" if version == head else "ancestor"
             version = parents[version]
+    if not receipts.keys() <= parents.keys():
+        raise Issue("integrity")
     references = 0
     for entry in entries:
         references += _reference(entry, expected)

@@ -330,6 +330,17 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
               <summary data-control="step_toggle">{{entry.inspection?t.inspection:t.check}}</summary>
               <ol><li v-for="line in entry.steps" :key="line">{{line}}</li></ol>
               <p v-for="line in entry.notices" :key="line">{{line}}</p>
+              <template v-for="(layer,index) in entry.inspection" :key="index">
+                <section v-if="layer.format==='survey' && layer.examples?.length" class="pairExamples" :aria-label="t.pairExamples">
+                  <p v-if="layer.fields"><b>{{t.pairFields}}</b>　{{layer.fields.join(' · ')}}</p>
+                  <p>{{t.pairAxes}}</p>
+                  <div v-for="row in layer.examples" :key="row.line" class="pairExample">
+                    <b>{{row.role==='control'?t.control:t.checkPoint}} {{row.id}}<small>{{t.pairLine(row.line)}}</small></b>
+                    <div><span>{{t.pairSource}}</span>{{row.source.east}} · {{row.source.north}} · {{row.source.height}}</div>
+                    <div><span>{{t.pairReference}}</span>{{row.reference.east}} · {{row.reference.north}} · {{row.reference.height}}</div>
+                  </div>
+                </section>
+              </template>
             </details>
             <small v-if="entry.archiveNote">{{entry.archiveNote}}</small>
             <p class="answer"><template v-for="(part,index) in t.answerParts(entry.answer)" :key="index"><span v-if="index%2" class="quantity">{{part}}</span><template v-else>{{part}}</template></template></p>

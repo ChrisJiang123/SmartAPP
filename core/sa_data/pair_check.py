@@ -2,6 +2,7 @@
 
 import io
 from collections.abc import Callable
+from itertools import islice
 
 import numpy as np
 from sa_spec import zh
@@ -23,7 +24,7 @@ def pair_header(text: str) -> bool:
     )
 
 
-def pair_layer(file: File, decoded: tuple[str, str]) -> Json:
+def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) -> Json:
     rows, encoding = read_pairs(file, decoded)
     count = sum(r.role == "control" for r in rows)
     info: Json = {
@@ -35,6 +36,19 @@ def pair_layer(file: File, decoded: tuple[str, str]) -> Json:
         "checks": len(rows) - count,
         "issues": [],
     }
+    if examples:
+        info["fields"] = read_line(io.StringIO(decoded[1], newline="").readline(MAX_LINE + 1))
+        info["examples"] = [
+            {
+                "id": r.name,
+                "line": r.line,
+                "role": r.role,
+                "source": {"east": r.east, "north": r.north, "height": r.height},
+                "reference": {"east": r.ref_east, "north": r.ref_north, "height": r.ref_height},
+            }
+            for role in ("control", "check")
+            for r in islice((p for p in rows if p.role == role), 2)
+        ]
     if rows:
         for key, values in (
             ("bounds", [(r.east, r.north) for r in rows]),
@@ -63,7 +77,7 @@ def pair_layer(file: File, decoded: tuple[str, str]) -> Json:
 def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], None]) -> Reply:
     step(0)
     try:
-        layer = pair_layer(file, decoded)
+        layer = pair_layer(file, decoded, examples=True)
     except RowErrors as exc:
         return Reply(error="survey_rows", notices=exc.notices)
     step(1)

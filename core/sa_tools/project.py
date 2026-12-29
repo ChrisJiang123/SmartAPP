@@ -18,6 +18,7 @@ from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins
 
+from sa_tools.layer_links import check_download, check_layer, layer_receipts, store_blob, version_stamp
 from sa_tools.snapshot import previous_project
 
 
@@ -304,6 +305,7 @@ class ProjectRef:
         if n <= 0:
             raise Issue("version_missing")
         entries = json.loads(chat["entries"])
+        receipts = layer_receipts(entries)
         verified: dict[str, list[Json]] = {}
         readings: dict[str, list[Json]] = {}
         chain: list[Json] = []
@@ -323,6 +325,7 @@ class ProjectRef:
                 verified[dataset] = checked_sources(db, dataset)
             result = json.loads(row["result"])
             verify_action(db, self.chat, row, result)
+            check_layer(receipts, n, dataset, result)
             if "origins" in result:
                 verify_origins(result["origins"], resolved_params(result), entries)
             chain.append(
@@ -476,7 +479,7 @@ class Project:
     def vector_file(self, key: str, version: int, *, coverage: bool) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
-                """SELECT f.sha256,f.content FROM versions v JOIN vector_exports f
+                """SELECT f.sha256,f.content,c.entries,v.dataset FROM versions v JOIN chats c ON c.id=v.chat JOIN vector_exports f
                 ON json_extract(v.result,'$.gpkgId')=f.sha256
                 WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'
                 AND COALESCE(json_extract(v.result,'$.query.export_coverage'),0)=?""",
@@ -484,6 +487,9 @@ class Project:
             ).fetchone()
             if row is None:
                 raise KeyError(version)
+            check_download(
+                row["entries"], version, row["dataset"], "buffer", row["sha256"], coverage=coverage
+            )
             data = bytes(row["content"])
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 raise Issue("integrity")
@@ -492,13 +498,16 @@ class Project:
     def raster(self, key: str, version: int, *, archive: bool = False) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
-                """SELECT r.sha256,r.content FROM versions v JOIN rasters r
+                """SELECT r.sha256,r.content,c.entries,v.dataset FROM versions v JOIN chats c ON c.id=v.chat JOIN rasters r
                 ON json_extract(v.result,'$.rasterId')=r.sha256
                 WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')=?""",
                 (key, version, "change" if archive else "ndvi"),
             ).fetchone()
             if row is None:
                 raise KeyError(version)
+            check_download(
+                row["entries"], version, row["dataset"], "change" if archive else "ndvi", row["sha256"]
+            )
             data = bytes(row["content"])
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 raise Issue("integrity")
@@ -560,16 +569,12 @@ class Project:
                 if "geopackage" in output:
                     output = dict(output)
                     vector = base64.b64decode(output.pop("geopackage"), validate=True)
-                    checksum = hashlib.sha256(vector).hexdigest()
-                    db.execute("INSERT OR IGNORE INTO vector_exports VALUES(?,?)", (checksum, vector))
-                    output["gpkgId"] = checksum
+                    output["gpkgId"] = store_blob(db, "vector_exports", vector)
                 payload = "archive" if output.get("analysis") == "change" else "geotiff"
                 if payload in output:
                     output = dict(output)
                     content = base64.b64decode(output.pop(payload), validate=True)
-                    digest = hashlib.sha256(content).hexdigest()
-                    db.execute("INSERT OR IGNORE INTO rasters VALUES(?,?)", (digest, content))
-                    output["rasterId"] = digest
+                    output["rasterId"] = store_blob(db, "rasters", content)
                 if not dataset:
                     dataset = db.execute(
                         "SELECT dataset FROM versions WHERE chat=? AND num=?", (key, head)
@@ -585,6 +590,8 @@ class Project:
                 db.execute("DELETE FROM redo WHERE chat=?", (key,))
                 head = number
                 entry["version"] = head
+                if stamp := version_stamp(head, dataset, output):
+                    entry["layerStamp"] = stamp
                 if "bufferBundle" in entry and command == "gis.buffer":
                     entry["bufferBundle"]["version"] = head
             entries.append(entry)

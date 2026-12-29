@@ -376,15 +376,19 @@ def _geometry(blob: object, layer: LayerInfo, row: int) -> tuple[Any, bool]:
     if (
         not isinstance(geom, (Polygon, MultiPolygon))
         or geom.geom_type.upper() != layer["geometry"]
-        or geom.is_empty
         or sh.get_coordinate_dimension(geom) != 2
         or len(sh.to_wkb(geom)) != len(payload)
     ):
         raise Problem(zh.GPKG_GEOMETRY_TYPE.format(row=row))
+    if geom.is_empty:
+        raise Problem(zh.GPKG_EMPTY_FACE.format(row=row))
     parts = geom.geoms if isinstance(geom, MultiPolygon) else (geom,)
     for part_index, part in enumerate(parts, 1):
-        if part.is_empty or any(hole.is_empty for hole in part.interiors):
+        if part.is_empty:
             raise Problem(zh.GPKG_EMPTY_PART.format(row=row, part=part_index))
+        for ring_index, interior in enumerate(part.interiors, 1):
+            if interior.is_empty:
+                raise Problem(zh.GPKG_EMPTY_RING.format(row=row, part=part_index, ring=ring_index))
     if not geom.is_valid:
         raise Problem(zh.GPKG_TOPOLOGY.format(row=row, reason=topology(geom)))
     if not math.isfinite(geom.area) or geom.area <= 0:

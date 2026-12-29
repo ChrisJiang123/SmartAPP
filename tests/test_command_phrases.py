@@ -122,12 +122,13 @@ HISTORY = {
     "project.lineage": ("gis.near", ["追溯当前版本", "查看第1版的来源", "这张图是怎么来的"]),
 }
 
-# File selection and storage management are not migrated analysis operations.
-SYSTEM = {"data.summary", "data.unpack", "project.clear", "project.expire", "project.records"}
+# Archive requests exercise both registered handlers in test_summary_dialogue.
+ATTACHMENTS = {"data.summary", "data.unpack"}
+SYSTEM = {"project.clear", "project.expire", "project.records"}
 
 
 def test_K18_02_route_inventory():
-    assert set(UTTERANCES) | set(HISTORY) | SYSTEM == set(COMMANDS)
+    assert set(UTTERANCES) | set(HISTORY) | ATTACHMENTS | SYSTEM == set(COMMANDS)
     for _, words in [*UTTERANCES.values(), *HISTORY.values()]:
         assert len(set(words)) >= 3
 
