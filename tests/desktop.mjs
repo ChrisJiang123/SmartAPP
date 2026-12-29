@@ -2761,6 +2761,38 @@ try{
     }
     checks.push({escapePendingFiles:true})
   }
+  {
+    const input=page.locator('textarea')
+    const checkHint=async pattern=>{
+      const hint=await input.getAttribute('placeholder')
+      assert.match(hint,pattern)
+      assert.doesNotMatch(hint,/\d/)
+    }
+    const water=[files[0],{name:'水渠.geojson',content:files[1].content}]
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(water)
+    await say('水渠周边2，按地块统计覆盖面积，计算投影 EPSG:4548')
+    await page.getByText(/填写源 EPSG 编号/).waitFor()
+    await checkHint(/原始.*EPSG/)
+    await say('源 EPSG:4547')
+    await page.getByText(/缓冲半径需要/).waitFor()
+    await checkHint(/半径.*单位/)
+    await say('2米')
+    await page.getByText(/计算投影 EPSG:4548 的适用范围/).waitFor()
+    await checkHint(/源 EPSG.*计算投影 EPSG/)
+    await shot('correct-buffer-grid')
+    await say('改用计算投影 EPSG:4526')
+    await ready(1)
+    await page.locator('.response > p').filter({hasText:/2 米缓冲区覆盖.*EPSG:4547.*EPSG:4526/}).waitFor()
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(desktopInputs.guideInput)
+    await say('学校周边100米缓冲，源 EPSG:4490')
+    await page.locator('.options button').filter({hasText:'计算投影 EPSG:4547'}).waitFor()
+    await checkHint(/计算投影.*EPSG/)
+    checks.push({bufferHints:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

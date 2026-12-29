@@ -105,6 +105,13 @@ const hint=computed(()=>{
       if(request?.needPairValues)return t.pairValues
       if(request)return request.band==null?t.pairBand:t.pairLimit
       if(entry?.zonalPending)return t.parcelSource
+      const buffer=entry?.bufferRequest
+      if(buffer){
+        if(buffer.source==null&&buffer.epsg!=null)return t.bufferSource
+        if(buffer.source!=null&&buffer.epsg==null)return t.bufferTarget
+        if(buffer.radius==null)return t.bufferRadius
+        if(buffer.source!=null&&buffer.epsg!=null)return t.bufferCorrection
+      }
     }
     if(entry?.checkedBand)return t.pairLimit
   }
