@@ -386,6 +386,8 @@ class Service:
                 context = (
                     {"pairPending": plan.query}
                     if plan.action == "ask_change"
+                    else {"zonalPending": plan.query}
+                    if plan.action == "ask_zonal"
                     else plan.query or previous
                 )
                 updated = self.planner(extra, context, False)
@@ -513,7 +515,9 @@ class Service:
                     job.files,
                     retrying=retrying,
                 )
-            if plan.action in ("ask_change", "ask_zonal") and "band" in plan.query:
+            if plan.action in ("ask_change", "ask_zonal") and (
+                "band" in plan.query or plan.query.get("needPairValues")
+            ):
                 # Only ask for the next parameter if both images have the requested band.
                 attached = job.files
                 if not attached and state["pending"]:
@@ -529,8 +533,13 @@ class Service:
                         raise Issue("zonal_input")
                 else:
                     images = attached
-                checked_pair = command("rs.check_pair", {"band": plan.query["band"]}, images)
-                entry.update(steps=job.steps, notices=checked_pair.notices)
+                if "band" in plan.query:
+                    checked_pair = command("rs.check_pair", {"band": plan.query["band"]}, images)
+                    entry.update(steps=job.steps, notices=checked_pair.notices)
+                elif len(images) != 2 or not all(
+                    f.name.lower().endswith((".tif", ".tiff")) for f in images
+                ):
+                    raise Issue("zonal_input" if zonal else "pair")
             if plan.action == "ask_helmert":
                 if not job.files and not state["pending"]:
                     raise Issue("survey_header")
@@ -545,7 +554,9 @@ class Service:
                 if not job.files and not state["pending"]:
                     raise Issue("pair")
                 question = (
-                    zh.PAIR_ASK_THRESHOLD.format(**plan.query)
+                    zh.PAIR_ASK_BOTH
+                    if plan.query.get("needPairValues")
+                    else zh.PAIR_ASK_THRESHOLD.format(**plan.query)
                     if "band" in plan.query
                     else zh.PAIR_ASK_BAND.format(**plan.query)
                 )

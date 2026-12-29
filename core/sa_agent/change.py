@@ -63,10 +63,55 @@ def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
     return rest.strip(",")
 
 
+def initial_scope(parts: list[str]) -> Json | None:
+    # Accept a comparison without numbers only if the entire scope is understood.
+    head, *tail = parts
+    if not (
+        re.fullmatch(ANALYSIS, head) and re.search("比较|对比|比一比|变化|差值|差异", head)
+    ) and not re.fullmatch(
+        r"(?:请|帮我)?(?:看看|找出|看一下)?(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图)哪里变了", head
+    ):
+        return None
+    query: Json = {"needPairValues": True}
+    if "单波段" in head:
+        query["single"] = True
+    if not tail or tail == ["统计变化面积"]:
+        return query
+    if not re.fullmatch(r"按(?:地块|宗地)(?:统计|汇总)变化面积", tail[0]):
+        return None
+    if len(tail) == 1:
+        return query | {"needParcelSource": True}
+    if len(tail) == 2 and (code := re.fullmatch(PARCEL_CRS, tail[1])):
+        require_zonal_projection(int(code[1]))
+        return query | {"source": int(code[1])}
+    return None
+
+
+def pair_values(text: str, pending: Json) -> Json | None:
+    if not re.match(r"(?:第[^,]*(?:层|波段)|波段|\d+波段|(?:(?:绝对)?差值?|变化)?阈值)", text):
+        return None
+    fields = dict(pending)
+    del fields["needPairValues"]
+    for part in text.split(","):
+        if "band" not in fields and (band := re.fullmatch(BAND, part)):
+            number = int(band[1] or band[2] or band[3])
+            if fields.pop("single", False) and number != 1:
+                raise Issue("band_range")
+            fields["band"] = number
+        elif "threshold" not in fields and (threshold := re.fullmatch(LIMIT, part)):
+            fields["threshold"] = threshold_value(threshold[1])
+        else:
+            raise DetailedIssue("params", zh.PAIR_NUMBERS)
+    return fields
+
+
 def partial_request(text: str, previous: Json | None) -> Json | None:
     """Keep one unambiguous field, never complete a malformed pair with an old value."""
     if previous and (pending := previous.get("pairPending")):
-        if "band" in pending:
+        if pending.get("needPairValues"):
+            if supplied := pair_values(text, pending):
+                return supplied
+        elif "band" in pending:
             if threshold := re.fullmatch(LIMIT, text):
                 return dict(pending) | {"threshold": threshold_value(threshold[1])}
             if re.match(r"(?:(?:绝对)?差值?|变化)?阈值", text) and not re.search(
@@ -84,6 +129,8 @@ def partial_request(text: str, previous: Json | None) -> Json | None:
                 raise DetailedIssue("params", zh.PAIR_BAND_REPLY)
 
     clauses = text.split(",")
+    if scope := initial_scope(clauses):
+        return scope
     if len(clauses) < 2 or not re.fullmatch(ANALYSIS, clauses[0]):
         return None
     query: Json = {}

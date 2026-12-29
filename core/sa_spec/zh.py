@@ -245,6 +245,9 @@ PAIR_UNIT = "原始单位标注不同"
 PAIR_GRID_DETAIL = "前期和后期的{differences}。"
 PAIR_BAND_DETAIL = "前期和后期第 {band} 层的{differences}。"
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
+PAIR_ASK_BOTH = (
+    "要比较两张影像的第几层，数值相差多少算变化？请用数字填写“第几波段”和“阈值”，可以分开回答。"
+)
 PAIR_ASK_THRESHOLD = (
     "比较第 {band} 波段时，绝对差阈值取多少？请回复“阈值”加数值，单位与定标后的影像一致。"
 )
