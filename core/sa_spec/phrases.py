@@ -15,6 +15,11 @@ VECTOR_EPSG = re.compile(
 )
 
 
+PARCEL_PREFIX = r"(?:地块|宗地)源(?:坐标系|投影)?"
+PARCEL_CODE = r"epsg:?([1-9]\d{3,4})(?!\d)"
+PARCEL_CRS = PARCEL_PREFIX + PARCEL_CODE
+PARCEL_REPLY = rf"(?:{PARCEL_PREFIX})?{PARCEL_CODE}"
+
 # A bare band number must start a clause. Never take a suffix of a code or threshold.
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
 LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"
@@ -29,6 +34,27 @@ def fragments(text: str) -> tuple[str, list[int]]:
                 chars.append(token)
                 positions.append(index)
     return "".join(chars), positions
+
+
+def confirms_parcel_code(value: object, quote: str, raw: str) -> bool:
+    # Older versions cite only the EPSG fragment. Verify its role against the original
+    # sentence, except for a standalone answer after the parcel source question.
+    parts = (raw, *raw.splitlines()) if "\n" in raw else (raw,)
+    for part in parts:
+        clean, offsets = fragments(part)
+        for code in re.finditer(PARCEL_CODE, clean):
+            if (
+                int(code[1]) != value
+                or part[offsets[code.start()] : offsets[code.end() - 1] + 1] != quote
+            ):
+                continue
+            if re.fullmatch(PARCEL_REPLY, clean.strip("。!?")):
+                return True
+            if re.search(PARCEL_PREFIX + r"$", clean[: code.start()]) and not re.match(
+                r"\.\d|米|公里|千米|(?:km|m)(?![a-z])", clean[code.end() :]
+            ):
+                return True
+    return False
 
 
 def confirms_number(name: str, value: object, quote: str, raw: str) -> bool:

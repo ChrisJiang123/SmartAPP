@@ -5,7 +5,7 @@ import unicodedata
 
 from sa_spec import zh
 from sa_spec.models import Json
-from sa_spec.phrases import BAND, LIMIT, fragments
+from sa_spec.phrases import BAND, LIMIT, PARCEL_CODE, fragments
 from sa_spec.provenance import verify_origins
 
 from sa_agent.vegetation import BAND as VEGETATION_BAND
@@ -24,7 +24,7 @@ def request_origins(query: Json, words: list[str], turn: int, prior: Json, renam
         for key, pattern in (
             ("band", BAND),
             ("threshold", LIMIT),
-            ("source", r"epsg:?([1-9]\d{3,4})(?!\d)"),
+            ("source", PARCEL_CODE),
         ):
             match = re.search(pattern, normalized)
             if not match:

@@ -7,7 +7,7 @@ from sa_crs.plane import require_zonal_projection
 from sa_crs.roles import has_alternative
 from sa_spec import zh
 from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
-from sa_spec.phrases import BAND, LIMIT
+from sa_spec.phrases import BAND, LIMIT, PARCEL_CRS, PARCEL_REPLY
 
 from sa_agent.analysis_conditions import change_terms
 
@@ -25,7 +25,6 @@ ANALYSIS = (
 )
 
 
-PARCEL_CRS = r"(?:地块|宗地)源(?:坐标系|投影)?epsg:?([1-9]\d{3,4})(?!\d)"
 ZONE_WORDS = (
     r"前后|两期|双期|双时相|同网格|单波段|多波段|遥感|影像|栅格|geotiff|共同有效区域|"
     r"按地块|按宗地|汇总|面积|统计|变化|像元数?|取|求|和|先|再|计算|比较|对比|"
@@ -165,11 +164,7 @@ def partial_request(text: str, previous: Json | None) -> Json | None:
 
 
 def change_request(text: str, previous: Json | None) -> Json | None:
-    if (
-        previous
-        and previous.get("zonalPending")
-        and (answer := re.fullmatch(r"(?:(?:地块|宗地)源(?:坐标系|投影)?)?epsg:?([1-9]\d{3,4})", text))
-    ):
+    if previous and previous.get("zonalPending") and (answer := re.fullmatch(PARCEL_REPLY, text)):
         require_zonal_projection(int(answer[1]))
         return dict(previous["zonalPending"]) | {"source": int(answer[1])}
     if previous and "checkedBand" in previous and (answer := re.fullmatch(LIMIT, text)):
