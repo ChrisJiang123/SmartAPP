@@ -5,6 +5,7 @@ import json
 import os
 import sys
 
+import numpy as np
 import test_archive
 import test_bands
 import test_buffer_guide
@@ -40,6 +41,10 @@ def inputs() -> Json:
         checks=[(10, 20), (30, 60), (100.0000001, 40)], offsets={2: (0, 0, 1e-7)}
     )
     # The two plain text tables previously used Python's native stdout newlines.
+    sparse = np.full((36, 2048), 10, dtype="uint8")
+    first = test_change.single(sparse)
+    sparse[0, 0] = 30
+    last = test_change.single(sparse, name="后期.tif")
     survey = test_survey.survey_points(legacy=True, check_shift=0.03)
     points = test_helmert.points(check_shift=0.2)
     return {
@@ -58,6 +63,7 @@ def inputs() -> Json:
         "unlabelled": test_ndvi.scene(labels=("", "")).model_dump(),
         "misaligned": records(test_pair_grid.misaligned()),
         "pair": records(test_change.demo()),
+        "sparsePair": records([first, last]),
         "survey": survey.replace("\n", os.linesep),
         "commonPoints": points.replace("\n", os.linesep),
         "gpkgFixture": test_geopackage.package().model_dump(),

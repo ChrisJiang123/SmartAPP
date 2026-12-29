@@ -2420,6 +2420,24 @@ try{
     assert.equal(await slider.inputValue(),'50')
     checks.push({newMapLayers:true,revisionSplit:true})
   }
+  {
+    const compose=page.locator('textarea')
+    await compose.fill('检查抽样预览')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+    await drag(desktopInputs.sparsePair)
+    await say('比较两期影像，第1波段，阈值5')
+    await ready(1)
+    const legend=page.locator('.legend')
+    await legend.filter({hasText:'预览未抽到变化像元'}).waitFor()
+    assert.match(await page.locator('.response > p').last().innerText(),/增加 1 个像元/)
+    await shot('sampled-change')
+    await say('阈值改成25')
+    await ready(2)
+    await legend.filter({hasText:'抽样预览 1024 × 18'}).waitFor()
+    assert.doesNotMatch(await legend.innerText(),/未抽到变化/)
+    checks.push({sampledGrid:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

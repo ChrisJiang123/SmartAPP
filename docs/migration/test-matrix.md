@@ -46,7 +46,7 @@
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py | 文件内容和批次预算 |
 | test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py、test_cross_sample.py | 文件角色、声明顺序及跨任务使用示例波段 |
 | test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
-| test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py | 单景指数、掩膜与分母判断 |
+| test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py、test_raster_preview_grid.py | 单景指数、掩膜、分母、中心抽样与原网格导出核对 |
 | test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py、test_ndvi_example.py | 逐像元对账、示例的波段顺序及统计包 |
 | test_ndvi_delivery.py | 3 | test_ndvi_source_check.py、test_raster_review.py | 写出前后独立核对 |
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py、test_pixel_report.py | 有效性分区与百分比、六项中文对账 |

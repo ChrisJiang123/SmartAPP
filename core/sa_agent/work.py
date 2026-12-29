@@ -549,7 +549,7 @@ class Service:
                         area_text=area_text(out["stats"]["area"]), **out["stats"]
                     ),
                     steps=job.steps,
-                    notices=report.notices[1:],
+                    notices=report.notices[1:] + report.losses,
                 )
                 if "zonal" in out:
                     entry["answer"] += zh.ZONAL_SUMMARY.format(**out["zonal"])

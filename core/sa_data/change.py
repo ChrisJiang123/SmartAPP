@@ -2,7 +2,6 @@
 
 import base64
 import hashlib
-import math
 from collections.abc import Callable
 from io import BytesIO
 from xml.etree import ElementTree as ET
@@ -26,7 +25,7 @@ from sa_spec.models import (
 from sa_data.bands import check_block, check_layers, metadata, open_scene, overview_notices, samples
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
-from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+from sa_data.ndvi import Grid, Values, calibration, display_sample, geotiff, grid, png_preview
 from sa_data.pair_review import reference
 from sa_data.pixel_table import PAIR, change_table
 from sa_data.raster_review import write_checked
@@ -354,10 +353,17 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 notes.append(zh.ZONAL_PARTIAL.format(count=partition["partial"]))
             if partition["unobserved"]:
                 notes.append(zh.ZONAL_UNOBSERVED)
-        stride = max(1, math.ceil(max(h, w) / 1024))
+        small, display, losses = display_sample(classes)
+        if display:
+            if not np.any(small != 255):
+                display["previewWarning"] = "empty"
+                losses.append(zh.RASTER_SAMPLE_EMPTY)
+            elif stats["changed"] and not np.any((small == 1) | (small == 2)):
+                display["previewWarning"] = "stable"
+                losses.append(zh.RASTER_SAMPLE_STABLE)
         colors = np.zeros((256, 4), dtype=np.uint8)
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
-        preview = png_preview(colors[classes[::stride, ::stride]])
+        preview = png_preview(colors[small])
         step(3)
         payload, checked = archive(
             delta, classes, left, q, stats, partition, validity, examples, records
@@ -366,7 +372,9 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         return Reply(
             outcome="changed",
             notices=notes,
+            losses=losses,
             result={
+                **display,
                 "analysis": "change",
                 "bandMetadata": records,
                 **({"parcelExample": True} if zones and zones.parcel_example else {}),

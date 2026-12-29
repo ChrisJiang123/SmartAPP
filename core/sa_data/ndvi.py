@@ -192,10 +192,26 @@ def calculate(
     return pixels, stats
 
 
-def preview(values: Values) -> str:
-    # Nearest-neighbour sampling for display only. No classification or change to export values.
-    stride = max(1, math.ceil(max(values.shape) / 1024))
-    small = values[::stride, ::stride]
+def display_sample[T: (np.float64, np.uint8)](
+    values: NDArray[T],
+) -> tuple[NDArray[T], Json, list[str]]:
+    # The map stretches the PNG over the exact source extent. Sample the centre of each
+    # displayed cell, as in the band previews, with the existing 1024 pixel display budget.
+    height, width = values.shape
+    if max(height, width) <= 1024:
+        return values, {}, []
+    ratio = 1024 / max(height, width)
+    w, h = max(1, round(width * ratio)), max(1, round(height * ratio))
+
+    def centres(length: int, size: int) -> NDArray[np.int64]:
+        return (2 * np.arange(size, dtype=np.int64) + 1) * length // (2 * size)
+
+    small: NDArray[T] = values[np.ix_(centres(height, h), centres(width, w))]
+    info = {"previewGrid": {"width": w, "height": h, "method": "nearest"}}
+    return small, info, [zh.RASTER_SAMPLE.format(w=w, h=h, width=width, height=height)]
+
+
+def preview(small: Values) -> str:
     h, w = small.shape
     rgba = np.empty((h, w, 4), dtype=np.uint8)
     palette = ((36, 101, 157), (174, 204, 215), (245, 231, 187), (130, 183, 109), (15, 99, 73))
@@ -325,6 +341,10 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         validity = ndvi_table(stats, page.imagewidth * page.imagelength, plane.dx * plane.dy)
         if stats["outside"]:
             notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
+        small, display, losses = display_sample(pixels)
+        if display and not np.isfinite(small).any():
+            display["previewWarning"] = "empty"
+            losses.append(zh.RASTER_SAMPLE_EMPTY)
         return Reply(
             outcome="changed",
             result={
@@ -350,10 +370,11 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "width": page.imagewidth,
                 "height": page.imagelength,
                 "mode": "explore",
-                "preview": preview(pixels),
+                **display,
+                "preview": preview(small),
                 "geotiff": payload,
                 "readback": {"grids": 1, "pixels": pixels.size, "tiles": checked},
             },
             notices=notices,
-            losses=[zh.NDVI_PREVIEW],
+            losses=[zh.NDVI_PREVIEW, *losses],
         )

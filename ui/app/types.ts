@@ -14,6 +14,8 @@ export type PointMap=Omit<Base,'crs'> & {
 }
 type BandRole='red_band'|'nir_band'
 export type NdviMap=Base & {
+  previewGrid?:{width:number;height:number;method:'nearest'}
+  previewWarning?:'empty'|'stable'
   labelledBands?:Record<BandRole,number>
   bandSources?:Record<BandRole,'labels'|'wavelength'|'user'>
   readback?:{grids:number;pixels:number;tiles:number}

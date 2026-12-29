@@ -244,6 +244,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
       <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
+      <small v-if="(data.analysis==='ndvi'||data.analysis==='change')&&data.previewGrid">{{data.previewWarning?t.previewMiss[data.previewWarning]:t.sampledGrid(data.previewGrid.width,data.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
