@@ -27,10 +27,12 @@ from sa_data.bands import check_block, check_layers, metadata, open_scene, overv
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
+from sa_data.pair_review import reference
 from sa_data.pixel_table import PAIR, change_table
-from sa_data.raster_review import verify_geotiff
+from sa_data.raster_review import write_checked
 from sa_data.shp import normalize
 from sa_data.zonal import Zonal, balance_rows, csv_rows
+from sa_data.zone_review import ZoneReview
 
 
 def check_storage(page: tif.TiffPage) -> None:
@@ -123,8 +125,8 @@ def archive(
                 ("common_scale", stats["scale"]),
             ):
                 ET.SubElement(tags, "Item", name=key).text = str(value)
-            raw = geotiff(data, plane, tags, missing)
-            checked += verify_geotiff(raw, data, plane, tags)
+            raw, tiles = write_checked(geotiff, data, plane, tags, missing)
+            checked += tiles
             digests[name] = hashlib.sha256(raw).digest()
             bundle.writestr(ZipInfo(name), raw)
         rows = ["class,pixels,area_m2"]
@@ -274,14 +276,19 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             notes.extend(zones.notes)
         notes.extend(vector_notes)
         check_layers(a.imagewidth, a.imagelength, change=True)
-        delta, classes, stats = compare(
-            read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step, zones
-        )
+        before, after = read_band(a, ma, q.band), read_band(b, mb, q.band)
+        review = ZoneReview(zones) if zones else None
+        evidence = reference(before, after, ca["scale"], q.threshold, step, review)
+        delta, classes, stats = compare(before, after, ca["scale"], q.threshold, step, zones)
+        del before, after
+        evidence.verify(delta, classes, stats, step)
         h, w = delta.shape
         pixel_area = left.dx * left.dy
         stats.update(scale=ca["scale"], pixelArea=pixel_area, area=pixel_area * stats["changed"])
         validity = change_table(stats, h * w)
         partition = zones.finish(stats) if zones else None
+        if review is not None:
+            review.verify(partition)
         if partition:
             notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
             if any(needs_escape(row["id"]) for row in partition["rows"]):

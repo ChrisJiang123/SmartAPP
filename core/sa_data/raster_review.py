@@ -2,6 +2,8 @@
 
 import math
 import zlib
+from collections.abc import Callable
+from copy import deepcopy
 from io import BytesIO
 from struct import error as StructError
 from typing import TYPE_CHECKING
@@ -14,6 +16,26 @@ from sa_spec.models import Issue
 
 if TYPE_CHECKING:
     from sa_data.ndvi import Grid
+
+
+type Raster = NDArray[np.float64] | NDArray[np.uint8]
+
+
+def write_checked(
+    writer: Callable[[Raster, "Grid", ET.Element, str], bytes],
+    values: Raster,
+    plane: "Grid",
+    tags: ET.Element,
+    nodata: str,
+) -> tuple[bytes, int]:
+    # Keep the expected georeferencing and tags independent of mutable writer inputs.
+    readonly = values.view()
+    readonly.setflags(write=False)
+    try:
+        raw = writer(readonly, deepcopy(plane), deepcopy(tags), nodata)
+    except ValueError as exc:
+        raise Issue("raster_review") from exc
+    return raw, verify_geotiff(raw, values, plane, tags)
 
 
 def verify_geotiff(

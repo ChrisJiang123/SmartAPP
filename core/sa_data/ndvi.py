@@ -19,9 +19,10 @@ from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
 
 from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
+from sa_data.ndvi_review import verify_index
 from sa_data.pixel_table import NDVI as COUNTS
 from sa_data.pixel_table import ndvi_table
-from sa_data.raster_review import verify_geotiff
+from sa_data.raster_review import write_checked
 
 type Values = NDArray[np.float64]
 
@@ -220,8 +221,7 @@ def export(
         ET.SubElement(tags, "Item", name="band_selection").text = "user_reviewed"
     ET.SubElement(tags, "Item", name="formula").text = "(nir - red) / (nir + red)"
     ET.SubElement(tags, "Item", name="method").text = "ndvi/1"
-    raw = geotiff(values, plane, tags, "nan")
-    checked = verify_geotiff(raw, values, plane, tags)
+    raw, checked = write_checked(geotiff, values, plane, tags, "nan")
     return base64.b64encode(raw).decode(), checked
 
 
@@ -292,7 +292,10 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             if index + 1 in layers:
                 h, w = block.shape
                 layers[index + 1][y : y + h, x : x + w] = block
-        pixels, stats = calculate(layers[red], layers[nir], a, b, step)
+        layers[red].setflags(write=False)
+        layers[nir].setflags(write=False)
+        pixels, stats = calculate(layers[red], layers[nir], a.copy(), b.copy(), step)
+        verify_index(layers[red], layers[nir], a, b, pixels, stats, step)
         layers.clear()
         payload, checked = export(pixels, plane, a, b, labelled)
         if stats["outside"]:
