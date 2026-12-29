@@ -38,6 +38,7 @@ PARCEL_STEPS = ["读取地块边界", "核对编号、坐标和重叠", "整理�
 PARCEL_CHECK_NAME = "地块检查"
 PARCEL_CHECK_DESCRIPTION = "读取选定图层，检查编号、边界、坐标和地块间重叠，不创建成果版本。"
 PARCEL_CHECKED = "已核对 {count} 个地块的边界和编号，未发现内部重叠。坐标系为 EPSG:{code}。"
+ID_SOURCE = "{name} 有 {count} 个要素未填写 id，使用 {field} 作为编号。请核对该列能否长期标识同一要素。"
 ID_GENERATED = "{name} 有 {count} 个要素缺少编号，已按原文件顺序临时编号。调整要素顺序会改变编号。"
 ID_CONFLICT = "{name} 第 {first} 个要素和第 {second} 个要素的编号相同。"
 ID_POSITION = "第 {position} 个要素使用了顺序编号。"

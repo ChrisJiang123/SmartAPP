@@ -24,6 +24,7 @@ from sa_spec.models import (
 )
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
+from sa_data import parcel_ids
 from sa_data.buffer_geometry import buffer_zone, partition
 from sa_data.formats import (
     IdentifierTypeError,
@@ -49,6 +50,7 @@ class Layer:
     package_notes: list[str] = field(default_factory=list)
     generated: list[int] = field(default_factory=list)
     extent_warning: str = ""
+    identifier_sources: dict[str, int] = field(default_factory=dict)
 
     def notes(self) -> list[str]:
         notes = self.package_notes.copy()
@@ -58,20 +60,18 @@ class Layer:
             notes.append(zh.ID_STRIPPED.format(name=self.name, count=self.trimmed))
         if self.generated:
             notes.append(zh.ID_GENERATED.format(name=self.name, count=len(self.generated)))
+        for path in ("properties.编号", "properties.name"):
+            if count := self.identifier_sources.get(path):
+                notes.append(zh.ID_SOURCE.format(name=self.name, field=path, count=count))
         return notes
 
-    def conflict(self) -> str | None:
-        positions: dict[str, int] = {}
-        for index, value in enumerate(self.keys, 1):
-            first = positions.setdefault(value, index)
-            if first == index:
-                continue
-            detail = zh.ID_CONFLICT.format(name=self.name, first=first, second=index)
-            for position in (first, index):
-                if position in self.generated:
-                    detail += zh.ID_POSITION.format(position=position)
-            return detail
-        return None
+    def conflict(self, report: Json | None = None) -> str | None:
+        match = parcel_ids.conflict(self.keys, self.generated)
+        if not match:
+            return None
+        if report is not None:
+            report["identifierConflict"] = match
+        return parcel_ids.describe(self.name, match)
 
 
 def check_coords(coords: Any, depth: int) -> None:
@@ -134,15 +134,7 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
         for i, row in enumerate(obj["features"], 1):
             item = read_geometry(row, file.name, i)
             layer.attributes.append(row.get("properties"))
-            props = row.get("properties") or {}
-            # An explicit null identifier is invalid even when another label exists.
-            for container, label in ((row, "id"), (props, "id"), (props, "编号"), (props, "name")):
-                if label in container:
-                    key = container[label]
-                    break
-            else:
-                layer.generated.append(i)
-                key = i
+            key, path = parcel_ids.source(row, i)
             try:
                 identifier = check_id(key)
             except (IdentifierTypeError, InvalidIdentifier) as exc:
@@ -150,6 +142,9 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
                     "feature_id",
                     zh.FEATURE_ERROR.format(name=file.name, position=i, reason=zh.ERRORS["feature_id"]),
                 ) from exc
+            layer.identifier_sources[path] = layer.identifier_sources.get(path, 0) + 1
+            if path == "position":
+                layer.generated.append(i)
             layer.trimmed += identifier != str(key)
             layer.keys.append(identifier)
             layer.items.append(item)
