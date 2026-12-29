@@ -204,6 +204,23 @@ CHANGE_DEFAULT = "标定信息不全，缺失的比例按 1、偏移按 0 处理
 CHANGE_SUMMARY = "变化面积 {area_text} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
+RASTER_PERIOD = ("前期影像", "后期影像")
+RASTER_PERIOD_ERROR = "{period}的定位信息有问题。{detail}"
+RASTER_POSITION_MISSING = "缺少影像定位标签，请从原始数据导出带投影和像元大小的 GeoTIFF。"
+RASTER_ORIENTATION = (
+    "影像采用了变换矩阵或方向标记不符，请提供北向上、无旋转并以像元大小和定位点标注的影像。"
+)
+RASTER_KEYS = "影像的坐标系标签不完整或有冲突，请核对原件的投影编号。"
+RASTER_PROJECTION = "请提供以米为单位的投影影像，当前无法按 EPSG:{code} 计算。"
+RASTER_MODEL = "影像应使用投影坐标，以米为单位并按像元覆盖范围定位，请核对导出设置。"
+RASTER_TIE = "像元大小或定位点记录有误，请核对原始定位参数。"
+RASTER_SCALE = "像元大小超出当前支持范围，请核对分辨率和长度单位。"
+RASTER_EAST = "无法确定影像的东西范围，请核对定位点和像元宽度。"
+RASTER_NORTH = "无法确定影像的南北范围，请核对定位点和像元高度。"
+RASTER_PREFIX = "EPSG:{code} 要求东坐标包含带号 {prefix}，请核对影像范围和投影编号。"
+RASTER_NO_PREFIX = "EPSG:{code} 要求东坐标不带带号，请核对影像范围和投影编号。"
+RASTER_REGISTRY = "无法核实 EPSG:{code} 的中央经线或东偏移量，请核对投影定义。"
+RASTER_AREA = "影像范围无法与 EPSG:{code} 的适用范围对应，请核对投影编号、定位点和分辨率。"
 RASTER_GRID = "EPSG:{crs}，像元大小 {dx:g} × {dy:g} 米。"
 RASTER_BOUNDS = "投影范围（西、南、东、北）为 {bounds} 米。"
 RASTER_MISSING = "各层合计排除 {n} 个无效样本，已计入掩膜、空值及非有限值。"

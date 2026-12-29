@@ -14,9 +14,9 @@ import numpy as np
 import tifffile as tif
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
-from sa_crs.plane import check_extent
+from sa_crs.plane import check_extent, to_geo
 from sa_spec import zh
-from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
+from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, NdviQuery, Reply
 
 from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
 from sa_data.ndvi_review import verify_index
@@ -38,45 +38,49 @@ class Grid:
 def grid(page: tif.TiffPage) -> Grid:
     w, h = page.imagewidth, page.imagelength
     if min(w, h, page.samplesperpixel) < 1:
-        raise Issue("grid")
+        raise DetailedIssue("grid", zh.RASTER_SCALE)
     tags = page.tags
-    if (
-        any(k not in tags for k in (33550, 33922, 34735))
-        or 34264 in tags
-        or (274 in tags and tags[274].value != 1)
-    ):
-        raise Issue("grid")
+    if 34264 in tags or (274 in tags and tags[274].value != 1):
+        raise DetailedIssue("grid", zh.RASTER_ORIENTATION)
+    if any(k not in tags for k in (33550, 33922, 34735)):
+        raise DetailedIssue("grid", zh.RASTER_POSITION_MISSING)
     keys = tags[34735].value
     if len(keys) < 4 or len(keys) != 4 + 4 * keys[3]:
-        raise Issue("grid")
+        raise DetailedIssue("grid", zh.RASTER_KEYS)
     codes = {}
     for i in range(4, len(keys), 4):
         key, location, count, value = keys[i : i + 4]
         if key in (1024, 1025, 3072, 3076):
             if key in codes or location or count != 1:
-                raise Issue("grid")
+                raise DetailedIssue("grid", zh.RASTER_KEYS)
             codes[key] = value
     code = codes.get(3072, 0)
-    if (
-        codes.get(1024) != 1
-        or codes.get(1025, 1) != 1
-        or codes.get(3076, 9001) != 9001
-        or code in (4326, 4490, 3857)
-    ):
-        raise Issue("grid")
+    if not code:
+        raise DetailedIssue("grid", zh.RASTER_KEYS)
+    try:
+        to_geo(code)
+    except Issue as exc:
+        raise DetailedIssue("grid", zh.RASTER_PROJECTION.format(code=code)) from exc
+    if code in (4326, 4490, 3857):
+        raise DetailedIssue("grid", zh.RASTER_PROJECTION.format(code=code))
+    if codes.get(1024) != 1 or codes.get(1025, 1) != 1 or codes.get(3076, 9001) != 9001:
+        raise DetailedIssue("grid", zh.RASTER_MODEL)
     scale = tags[33550].value
     tie = tags[33922].value
     if len(scale) != 3 or len(tie) != 6 or not all(math.isfinite(v) for v in (*scale, *tie)):
-        raise Issue("grid")
+        raise DetailedIssue("grid", zh.RASTER_TIE)
     dx, dy = scale[:2]
     if dx <= 0 or dy <= 0 or not 1e-10 <= dx * dy <= 1e10:
-        raise Issue("grid")
+        raise DetailedIssue("grid", zh.RASTER_SCALE)
     west, north = tie[3] - dx * tie[0], tie[4] + dy * tie[1]
     bounds = [west, north - h * dy, west + w * dx, north]
     try:
         check_extent(code, tuple(bounds), raster=True)
+    except DetailedIssue:
+        raise
     except (Issue, ProjError) as exc:
-        raise Issue("grid") from exc
+        detail = zh.RASTER_REGISTRY if isinstance(exc, Issue) and str(exc) == "grid" else zh.RASTER_AREA
+        raise DetailedIssue("grid", detail.format(code=code)) from exc
     return Grid(code, bounds, dx, dy)
 
 

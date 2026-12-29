@@ -2,7 +2,8 @@ from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
-from sa_spec.models import Issue, is_utm
+from sa_spec import zh
+from sa_spec.models import DetailedIssue, Issue, is_utm
 
 
 def to_geo(code: int) -> int:
@@ -124,8 +125,10 @@ def _registered_number(value: object) -> float:
 
 def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     """Validate the projected raster extent against its registered origin."""
-    if code in (4490, 4326) or not isfinite(west) or not isfinite(east) or not west < east:
-        raise Issue("grid")
+    if code in (4490, 4326):
+        raise DetailedIssue("grid", zh.RASTER_PROJECTION.format(code=code))
+    if not isfinite(west) or not isfinite(east) or not west < east:
+        raise DetailedIssue("grid", zh.RASTER_EAST)
     prefix = expected_prefix(code)
     if prefix is None:
         return
@@ -147,7 +150,8 @@ def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     if len(entries) != 2 or dict(entries) != expected:
         raise Issue("grid")
     if not prefix * 1_000_000 <= west < east < (prefix + 1) * 1_000_000:
-        raise Issue("grid")
+        template = zh.RASTER_PREFIX if prefix else zh.RASTER_NO_PREFIX
+        raise DetailedIssue("grid", template.format(code=code, prefix=prefix))
 
 
 def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) -> None:
@@ -157,8 +161,8 @@ def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) 
     crs = CRS.from_epsg(code)
     if raster:
         check_grid_range(crs, code, bounds[0], bounds[2])
-        if not bounds[1] < bounds[3]:
-            raise Issue("grid")
+        if not (isfinite(bounds[1]) and isfinite(bounds[3]) and bounds[1] < bounds[3]):
+            raise DetailedIssue("grid", zh.RASTER_NORTH)
     area = crs.area_of_use
     if area is None or not all(isfinite(v) for v in bounds):
         raise Issue("crs")

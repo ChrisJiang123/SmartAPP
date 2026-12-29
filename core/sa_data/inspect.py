@@ -33,6 +33,9 @@ def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
         except Issue as exc:
             issues.append(str(exc))
             summary += zh.ERRORS[str(exc)]
+            if isinstance(exc, DetailedIssue):
+                info["detail"] = exc.notice
+                notes.append(exc.notice)
         else:
             info.update(crs=frame.code, bounds=frame.extent, cellSize=[frame.dx, frame.dy])
             summary += zh.RASTER_GRID.format(crs=frame.code, dx=frame.dx, dy=frame.dy)

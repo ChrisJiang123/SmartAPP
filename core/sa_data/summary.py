@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import PurePath
 
 from sa_spec import zh
-from sa_spec.models import MAX_FILES, File, Issue, Json, Reply, Strict
+from sa_spec.models import MAX_FILES, DetailedIssue, File, Issue, Json, Reply, Strict
 
 from sa_data.bands import open_scene, overview_notices
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
@@ -101,6 +101,8 @@ def inspect_group(kind: str, files: list[File]) -> Json:
         out["issues"].append("encoding_choice")
     except Issue as exc:
         out["issues"].append(str(exc))
+        if isinstance(exc, DetailedIssue):
+            out["detail"] = exc.notice
     return out
 
 

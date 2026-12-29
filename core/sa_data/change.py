@@ -174,10 +174,18 @@ def check_pair_calibration(a: Json, b: Json, band: int) -> None:
         )
 
 
+def scene_grid(page: tif.TiffPage, index: int) -> Grid:
+    try:
+        return grid(page)
+    except DetailedIssue as exc:
+        notice = zh.RASTER_PERIOD_ERROR.format(period=zh.RASTER_PERIOD[index], detail=exc.notice)
+        raise DetailedIssue(str(exc), notice) from exc
+
+
 def selected_pair(
     a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
 ) -> tuple[Grid, Json, list[str]]:
-    left, right = grid(a), grid(b)
+    left, right = scene_grid(a, 0), scene_grid(b, 1)
     check_pair_grid(left, right, a, b)
     step(1)
     if band > min(a.samplesperpixel, b.samplesperpixel):
