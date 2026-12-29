@@ -6,8 +6,10 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
+from sa_spec import zh
 from sa_spec.models import Issue, Json
 
+from sa_data.result_archive import canonical
 from sa_data.zone_review import ZoneReview
 
 type Samples = NDArray[np.float64]
@@ -26,6 +28,43 @@ class Evidence:
     shape: tuple[int, ...]
     digest: bytes
     counts: Json
+
+    def metrics(
+        self, stats: Json, table: Json, area: float, scale: float
+    ) -> tuple[Json, list[list[object]]]:
+        """Compare the four published rows against counts from the untouched inputs."""
+        height, width = self.shape
+        total = height * width
+        valid, changed = self.counts["valid"], self.counts["changed"]
+        expected_stats = {**self.counts, "scale": scale, "pixelArea": area, "area": changed * area}
+        expected_table = {
+            "total": total,
+            "nodata": total - valid,
+            "rows": [
+                {
+                    "class": key,
+                    "pixels": self.counts[key],
+                    "area_m2": round(self.counts[key] * area, 6),
+                    "grid_percent": round(100 * self.counts[key] / total, 6),
+                }
+                for key in ("valid", "beforeInvalid", "afterInvalid", "bothInvalid")
+            ],
+        }
+        try:
+            matches = canonical([stats, table]) == canonical([expected_stats, expected_table])
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise Issue("raster_review") from exc
+        if not matches or not valid:
+            raise Issue("raster_review")
+        rates = {
+            "changedPercent": round(changed / valid * 100, 2),
+            "validPercent": round(valid / total * 100, 2),
+        }
+        return rates, [
+            [zh.CHANGE_AREA_LABEL, changed * area, "m²"],
+            [zh.CHANGE_RATE_LABEL, rates["changedPercent"], "%"],
+            [zh.CHANGE_COVER_LABEL, rates["validPercent"], "%"],
+        ]
 
     def verify(self, delta: Samples, classes: Labels, stats: Json, step: Callable[[int], None]) -> None:
         if (

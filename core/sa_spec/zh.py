@@ -220,6 +220,9 @@ def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
     return f"{period}标定信息不全，缺失的{'、'.join(values)}处理。"
 
 
+CHANGE_AREA_LABEL = "变化面积"
+CHANGE_RATE_LABEL = "有效区变化率"
+CHANGE_COVER_LABEL = "有效覆盖率"
 CHANGE_SUMMARY = "变化面积 {area_text} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"

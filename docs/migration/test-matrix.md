@@ -65,7 +65,7 @@
 | test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
-| test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py | 双期有效区和异常值 |
+| test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py | 双期有效区、变化率分母和有效性表复核 |
 | test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py | 用对话版本替代旧检查点 |
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py | 编号和坐标列选择 |

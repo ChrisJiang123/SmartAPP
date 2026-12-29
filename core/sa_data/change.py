@@ -318,6 +318,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         pixel_area = left.dx * left.dy
         stats.update(scale=ca["scale"], pixelArea=pixel_area, area=pixel_area * stats["changed"])
         validity = change_table(stats, h * w)
+        evidence.metrics(stats, validity, pixel_area, ca["scale"])
         partition = zones.finish(stats) if zones else None
         if review is not None:
             review.verify(partition)
@@ -335,6 +336,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         preview = png_preview(colors[classes[::stride, ::stride]])
         step(3)
         payload, checked = archive(delta, classes, left, q, stats, partition, validity)
+        rates, metrics = evidence.metrics(stats, validity, pixel_area, ca["scale"])
         return Reply(
             outcome="changed",
             notices=notes,
@@ -348,10 +350,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
                 "height": h,
                 "stats": stats,
                 "count": stats["changed"],
-                "rates": {
-                    "changedPercent": round(stats["changed"] / stats["valid"] * 100, 2),
-                    "validPercent": round(stats["valid"] / (w * h) * 100, 2),
-                },
+                "rates": rates,
+                "metrics": metrics,
                 "preview": preview,
                 "validity": validity,
                 "archive": payload,
