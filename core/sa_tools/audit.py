@@ -8,7 +8,7 @@ from contextlib import closing
 from typing import Literal
 
 from sa_spec.models import Issue, Json, Reply, Strict
-from sa_spec.provenance import resolved_params, verify_origins
+from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
 from sa_tools.layer_links import check_layer, layer_receipts, verify_blob
 from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
@@ -72,6 +72,7 @@ def _check(
         inputs[pending] = checked_sources(db, pending)
         file_count += len(inputs[pending])
     receipts = layer_receipts(entries)
+    turns = version_turns(entries)
     parents: dict[int, int] = {}
     expected: dict[int, tuple[str, Json]] = {}
     legacy = 0
@@ -139,7 +140,7 @@ def _check(
                 }
             )
         if "origins" in result:
-            verify_origins(result["origins"], resolved_params(result), entries)
+            verify_origins(result["origins"], resolved_params(result), entries, through=turns.get(n, 0))
         if "origins" not in result or not row["command"]:
             legacy += 1
         is_raster = result.get("analysis") in ("ndvi", "change")

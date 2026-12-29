@@ -16,7 +16,7 @@ from sa_data.encoded import binary
 from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
-from sa_spec.provenance import resolved_params, verify_origins
+from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
 from sa_tools.layer_links import check_download, check_layer, layer_receipts, store_blob, version_stamp
 from sa_tools.snapshot import previous_project
@@ -186,7 +186,7 @@ def _command(result: Json) -> str:
 
 
 def _unchanged(result: Json) -> str:
-    # Titles and the evidence for the new title are allowed to differ.
+    # Old projects without parameter records can still be renamed.
     body = {k: v for k, v in result.items() if k not in {"query", "origins"}}
     body["query"] = {k: v for k, v in result["query"].items() if k != "title" and v is not None}
     return json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False)
@@ -215,6 +215,15 @@ def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: J
         or _unchanged(previous) != _unchanged(result)
     ):
         raise Issue("integrity")
+    if "origins" in previous:
+        # Changing a title must not move any other value to a different message or source.
+        for item in (result, previous):
+            if not isinstance(item.get("origins"), dict):
+                raise Issue("integrity")
+        before = {k: v for k, v in previous["origins"].items() if k != "title"}
+        after = {k: v for k, v in result["origins"].items() if k != "title"}
+        if before != after:
+            raise Issue("integrity")
 
 
 def record_identity(path: Path) -> tuple[int, int]:
@@ -306,6 +315,7 @@ class ProjectRef:
             raise Issue("version_missing")
         entries = json.loads(chat["entries"])
         receipts = layer_receipts(entries)
+        turns = version_turns(entries)
         verified: dict[str, list[Json]] = {}
         readings: dict[str, list[Json]] = {}
         chain: list[Json] = []
@@ -327,7 +337,9 @@ class ProjectRef:
             verify_action(db, self.chat, row, result)
             check_layer(receipts, n, dataset, result)
             if "origins" in result:
-                verify_origins(result["origins"], resolved_params(result), entries)
+                verify_origins(
+                    result["origins"], resolved_params(result), entries, through=turns.get(n, 0)
+                )
             chain.append(
                 {
                     "version": n,
