@@ -225,6 +225,7 @@ PAIR_REFERENCE = "参考点"
 SURVEY_ZONE = (
     "点 {name} 的{role}东坐标与 EPSG:{code} 不符，应含第 {zone} 带带号。请核对坐标列和投影声明。"
 )
+SURVEY_EXTENT_COUNT = "{role}有 {count} 个点需核对。"
 SURVEY_SOURCE_ROLE = "源坐标"
 SURVEY_REFERENCE_ROLE = "参考坐标"
 SURVEY_BAD_UNIT = "点 {name} 的{role}疑似经纬度，这里需要米制投影坐标。"
@@ -406,7 +407,8 @@ ERRORS = {
     "spatial_height": "三维拟合需要两侧各自的椭球高，缺少高程转换模型时不能使用正常高。",
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
     "survey_rows": "点对数据有误，未进行拟合。",
-    "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
+    "survey_count": "控制点和独立检查点各需至少 3 个。",
+    "survey_memory": "当前可用内存不足或无法核对，未继续读取这份点表。请检查本机可用内存后重试。",
     "split_number": "数字中间有空格，请核对后连续填写。不同的值可以用逗号隔开。",
     "split_code": "坐标系编号的数字之间有空格，请核对原始资料后连续填写 EPSG 编号。",
     "survey_references": "源点与参考点需要使用同一投影和高程基准，请核对原始测量记录。",
@@ -571,7 +573,9 @@ GPKG_BAD_ID = (
 )
 GPKG_REPEATED_ID = "图层“{layer}”的“{field}”第 {row} 行与第 {previous} 行的编号去除首尾空白后相同。"
 GPKG_ID_FIELD = "请选择图层中的文本或整数字段作为地块编号。"
-GPKG_COUNT = "每个图层需有 1 至 {limit} 个要素。"
+GPKG_NO_PARCELS = "选择的图层没有地块。"
+GPKG_MEMORY_UNKNOWN = "无法读取本机可用内存，本次未读取地块。"
+GPKG_MEMORY = "读取这层地块估计还需 {needed:,} 字节内存，本机当前可用 {free:,} 字节。请释放内存后重试。"
 GPKG_USED = "{name} 使用图层“{layer}”，地块编号取自“{field}”。"
 GPKG_ASK_LAYER = "{name} 有多个地块面图层。要用哪一层？"
 GPKG_ASK_ID = "{name} 要用哪一列作为地块编号？"

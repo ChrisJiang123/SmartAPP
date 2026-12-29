@@ -11,10 +11,11 @@ from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
 from sa_crs import helmert
 from sa_crs.hull import classify
-from sa_crs.plane import OutOfExtent, check_locations, expected_prefix
+from sa_crs.plane import check_locations, expected_prefix, invalid_locations
 from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, HelmertQuery, Issue, Json, Reply, SurveyQuery
 
+from sa_data import memory
 from sa_data.csv_points import NUMBER, CsvChoice, RowErrors, decode_table, read_line
 from sa_data.survey_review import review_positions, review_residuals
 
@@ -37,6 +38,13 @@ class PointPair:
 
 def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str]:
     encoding, text = decoded or decode_table(file)
+    # Physical records use CR, LF or CRLF. Include the header in the memory estimate.
+    records = 1 + text.count("\n") + text.count("\r") - text.count("\r\n")
+    try:
+        if 4 * len(text) + 4096 * records > memory.available():
+            raise Issue("survey_memory")
+    except OSError as exc:
+        raise Issue("survey_memory") from exc
     reader = io.StringIO(text, newline="")
     try:
         names = [v.casefold() for v in read_line(reader.readline())]
@@ -58,10 +66,9 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
     ids: set[str] = set()
     source: set[tuple[float, float]] = set()
     target: set[tuple[float, float]] = set()
-    errors = []
+    errors: list[str] = []
+    failures = 0
     for i, line in enumerate(reader, 2):
-        if i > 10001:
-            raise Issue("survey_count")
         try:
             fields = read_line(line)
             if len(fields) != 8:
@@ -79,9 +86,11 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
             target.add((re, rn))
             rows.append(PointPair(name, role, e, n, h, re, rn, rh))
         except Issue:
-            errors.append(zh.SURVEY_ISSUE.format(line=i))
-    if errors:
-        raise RowErrors(len(errors), errors[:8])
+            failures += 1
+            if len(errors) < 8:
+                errors.append(zh.SURVEY_ISSUE.format(line=i))
+    if failures:
+        raise RowErrors(failures, errors)
     return rows, encoding
 
 
@@ -214,30 +223,38 @@ def verify_pairs(code: int, rows: list[PointPair], *, reference: bool) -> None:
     north = [r.ref_north if reference else r.north for r in rows]
     role = zh.SURVEY_REFERENCE_ROLE if reference else zh.SURVEY_SOURCE_ROLE
     zone = expected_prefix(code)
-    if zone:
-        for i, e in enumerate(east):
-            if e // 1_000_000 != zone:
-                raise CoordinateIssue(
-                    "survey_extent",
-                    zh.SURVEY_ZONE.format(name=rows[i].name, role=role, code=code, zone=zone),
-                )
     try:
-        check_locations(code, east, north)
-    except OutOfExtent as exc:
-        i = exc.index
-        problem = zh.SURVEY_OUT_OF_BOUNDS
-        if abs(east[i]) <= 180 and abs(north[i]) <= 90:
-            problem = zh.SURVEY_BAD_UNIT
-        else:
-            try:
-                check_locations(code, [north[i]], [east[i]])
-            except (Issue, ProjError):
-                pass
-            else:
-                problem = zh.SURVEY_SWAPPED
-        raise CoordinateIssue("survey_extent", problem.format(name=rows[i].name, role=role)) from exc
+        # Keep inverse projection buffers bounded without changing the global fit.
+        stride = io.DEFAULT_BUFFER_SIZE // np.dtype(np.float64).itemsize
+        bad: set[int] = set()
+        for start in range(0, len(east), stride):
+            indices = invalid_locations(
+                code, east[start : start + stride], north[start : start + stride]
+            )
+            bad.update(start + i for i in indices)
     except (Issue, ProjError) as exc:
         raise Issue("survey_extent") from exc
+    if zone is not None:
+        bad.update(i for i, e in enumerate(east) if e // 1_000_000 != zone)
+    if not bad:
+        return
+    i = min(bad)
+    problem = zh.SURVEY_OUT_OF_BOUNDS
+    if zone and east[i] // 1_000_000 != zone:
+        problem = zh.SURVEY_ZONE
+    elif abs(east[i]) <= 180 and abs(north[i]) <= 90:
+        problem = zh.SURVEY_BAD_UNIT
+    else:
+        try:
+            check_locations(code, [north[i]], [east[i]])
+        except (Issue, ProjError):
+            pass
+        else:
+            problem = zh.SURVEY_SWAPPED
+    prefix = zh.SURVEY_EXTENT_COUNT.format(role=role, count=len(bad)) if len(bad) > 1 else ""
+    raise CoordinateIssue(
+        "survey_extent", prefix + problem.format(name=rows[i].name, role=role, code=code, zone=zone)
+    )
 
 
 def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -255,9 +272,15 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         raise Issue("survey_count")
     if code in (4490, 4326, 3857):
         raise Issue("survey_extent")
-    verify_pairs(code, rows, reference=False)
     spatial = q if isinstance(q, HelmertQuery) else None
-    verify_pairs(spatial.target_epsg if spatial else code, rows, reference=True)
+    problems = []
+    for target, reference in ((code, False), (spatial.target_epsg if spatial else code, True)):
+        try:
+            verify_pairs(target, rows, reference=reference)
+        except CoordinateIssue as exc:
+            problems.append(exc.notice)
+    if problems:
+        return Reply(error="survey_extent", notices=problems)
     if q.datum and f.height_datum and q.datum != f.height_datum:
         raise Issue("survey_references")
     datum = q.datum or f.height_datum

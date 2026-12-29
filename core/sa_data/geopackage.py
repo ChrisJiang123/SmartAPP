@@ -18,6 +18,7 @@ from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, GpkgQuery, Issue, Json, Reply
 from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untyped]
 
+from sa_data import memory
 from sa_data.bands import MAX_BLOCK
 from sa_data.formats import IdentifierTypeError, InvalidIdentifier, check_id
 from sa_data.parcel_geometry import topology
@@ -434,8 +435,27 @@ def verify_uncovered(
         raise Issue("gpkg") from exc
 
 
-# Archive B vector.MAX_FEATURES applies to each selected parcel layer.
-MAX_FEATURES = 2000
+def _feature_rows(
+    db: sqlite3.Connection, table: str, key: str, geom: str, pk: str
+) -> Iterator[sqlite3.Row]:
+    count = int(db.execute(f"SELECT count(*) FROM main.{table}").fetchone()[0])
+    if not count:
+        raise Problem(zh.GPKG_NO_PARCELS)
+    page_size = int(db.execute("PRAGMA page_size").fetchone()[0])
+    database = page_size * int(db.execute("PRAGMA page_count").fetchone()[0])
+    # Budget the retained geometry, identifiers and batch workspace. See the
+    # GeoPackage measurements in the migration report, not a feature limit.
+    estimate = database * 4 + count * 4096
+    try:
+        free = memory.available()
+    except OSError as exc:
+        raise Problem(zh.GPKG_MEMORY_UNKNOWN) from exc
+    if estimate > free:
+        raise Problem(zh.GPKG_MEMORY.format(needed=estimate, free=free))
+    rows = db.execute(f"SELECT {key},{geom} FROM main.{table} ORDER BY {pk}")
+    batch = max(1, page_size * count // database)
+    while block := rows.fetchmany(batch):
+        yield from block
 
 
 class GpkgChoice(Exception):
@@ -478,16 +498,12 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
             raise Problem(zh.GPKG_ID_FIELD)
         primary = next(f["name"] for f in layer["fields"] if f["primary"])
         table, key, geom, pk = map(_identifier, (layer["name"], file.gpkg_id, layer["column"], primary))
-        rows = db.execute(
-            f"SELECT {key},{geom} FROM main.{table} ORDER BY {pk} LIMIT ?", (MAX_FEATURES + 1,)
-        )
+        rows = _feature_rows(db, table, key, geom, pk)
         seen: dict[str, int] = {}
         geometries: list[Any] = []
         trimmed = 0
         mismatches: list[int] = []
         for i, (value, blob) in enumerate(rows, 1):
-            if i > MAX_FEATURES:
-                raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
             try:
                 key_text = check_id(value)
             except (IdentifierTypeError, InvalidIdentifier) as exc:
@@ -509,7 +525,7 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
                 mismatches.append(i)
             geometries.append(shape)
         if not seen:
-            raise Problem(zh.GPKG_COUNT.format(limit=MAX_FEATURES))
+            raise Problem(zh.GPKG_NO_PARCELS)
         notes = [zh.GPKG_USED.format(name=file.name, layer=layer["name"], field=file.gpkg_id)]
         if trimmed:
             notes.append(zh.ID_STRIPPED.format(name=file.name, count=trimmed))

@@ -60,7 +60,19 @@ class OutOfExtent(Issue):
         self.index = index
 
 
-def check_locations(code: int, east: list[float], north: list[float]) -> tuple[list[float], list[float]]:
+Bounds = tuple[float, float, float, float]
+
+
+def inside_area(bounds: Bounds, lon: float, lat: float) -> bool:
+    west, south, east, north = bounds
+    if not -180 <= lon <= 180 or not south <= lat <= north:
+        return False
+    return west <= lon <= east if west <= east else lon >= west or lon <= east
+
+
+def _locations(
+    code: int, east: list[float], north: list[float], *, strict: bool
+) -> tuple[list[float], list[float], Bounds]:
     # Corners of a projected bounding box may lie outside the strip even when all points are inside it.
     if not east or len(east) != len(north):
         raise Issue("crs")
@@ -77,9 +89,22 @@ def check_locations(code: int, east: list[float], north: list[float]) -> tuple[l
         raise Issue("crs")
     if code != geo:
         back = Transformer.from_crs(code, geo, always_xy=True, allow_ballpark=False)
-        east, north = back.transform(east, north, errcheck=True)
+        east, north = back.transform(east, north, errcheck=strict)
+    return east, north, (area.west, area.south, area.east, area.north)
+
+
+def invalid_locations(code: int, east: list[float], north: list[float]) -> set[int]:
+    # Preserve indices, including non-finite inverse results, for the survey error report.
+    x, y, bounds = _locations(code, east, north, strict=False)
+    return {
+        i for i, (lon, lat) in enumerate(zip(x, y, strict=True)) if not inside_area(bounds, lon, lat)
+    }
+
+
+def check_locations(code: int, east: list[float], north: list[float]) -> tuple[list[float], list[float]]:
+    east, north, bounds = _locations(code, east, north, strict=True)
     for index, (lon, lat) in enumerate(zip(east, north, strict=True)):
-        if not (area.west <= lon <= area.east and area.south <= lat <= area.north):
+        if not inside_area(bounds, lon, lat):
             raise OutOfExtent(index)
     return east, north
 
@@ -121,5 +146,5 @@ def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) 
     for e in bounds[::2]:
         for n in bounds[1::2]:
             lon, lat = back.transform(e, n, errcheck=True)
-            if not (area.west <= lon <= area.east and area.south <= lat <= area.north):
+            if not inside_area((area.west, area.south, area.east, area.north), lon, lat):
                 raise Issue("crs")
