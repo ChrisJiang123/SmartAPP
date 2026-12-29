@@ -16,6 +16,10 @@ WORDS = (
     r"平面|四参数|精度|控制点|检查点|检查|误差|残差|均方根|rmse|高程平移|高程|"
     r"点表|共同|投影|使用|用|采用|做|按|的|和|与|并|如何|是多少|多少|,"
 )
+OFFSET_QUESTION = re.compile(
+    r"(?:请|帮我|帮忙)?(?:用控制点对齐后,?)?(?:看看|看一下|算一下|算算)?"
+    r"(?:这些|这批)?(?:独立)?检查点(?:的?误差有多大|(?:还)?(?:偏|差)了?(?:多少|多远))"
+)
 DISTRIBUTION = re.compile(
     r"(?:请|帮我)?(?:核对|看看|检查一下|查看)?(?:哪些)?(?:独立)?检查点(?:是否|都|是不是)?"
     r"在控制点凸包(?:范围)?(?:内|外)(?:吗)?[?]?"
@@ -53,12 +57,15 @@ def reenter_projection(text: str) -> str | None:
     return revised if known and set(known) == {"datum"} else None
 
 
-def survey_request(text: str) -> Json | None:
+def survey_request(text: str, *, reference_reply: bool = False) -> Json | None:
     # Keep the space between a complete code and the height datum's year.
     # Other spaces between digits must never create a new EPSG code.
     split = re.sub(r"(?<=[0-9])\s+(?=1985\s*国家高程基准)", ",", text)
     raw = re.sub(r"\s+", "", split).strip("。！？!?").lower()
-    if not re.search(ACTION, raw):
+    pair = reference_reply and bool(
+        re.fullmatch(rf"(?:{CODE})[,、;](?:{DATUM})|(?:{DATUM})[,、;](?:{CODE})", raw)
+    )
+    if not pair and not re.search(ACTION, raw):
         return None
     if re.search(r"\d\s+\d", split):
         raise Issue("split_code")
@@ -71,7 +78,8 @@ def survey_request(text: str) -> Json | None:
     if ("epsg" in missing and explicit) or ("datum" in missing and datum):
         raise Issue("survey_references")
     rest = re.sub(DATUM, ",", rest)
-    if not DISTRIBUTION.fullmatch(rest.strip(",")):
+    scope = rest.strip(",")
+    if not pair and not DISTRIBUTION.fullmatch(scope) and not OFFSET_QUESTION.fullmatch(scope):
         if re.sub(WORDS, "", rest):
             raise Issue("scope")
         if "四参数" not in raw and not re.search("误差|残差|精度|rmse|均方根", raw):

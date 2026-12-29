@@ -74,7 +74,7 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     raw = unicodedata.normalize("NFKC", answer).strip()
     supplied = last.get("surveyParams")
     if supplied is not None and kind in ("source_epsg", "height_datum"):
-        follow = survey_request(raw)
+        follow = survey_request(raw, reference_reply=True)
         if follow is not None:
             if uncertain_basis(raw)[1]:
                 raise Issue("survey_references")
