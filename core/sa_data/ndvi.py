@@ -46,12 +46,18 @@ def grid(page: tif.TiffPage) -> Grid:
     if any(k not in tags for k in (33550, 33922, 34735)):
         raise DetailedIssue("grid", zh.RASTER_POSITION_MISSING)
     keys = tags[34735].value
-    if len(keys) < 4 or len(keys) != 4 + 4 * keys[3]:
+    if (
+        tags[34735].dtype != tif.DATATYPE.SHORT
+        or not isinstance(keys, tuple)
+        or len(keys) < 4
+        or keys[:3] not in ((1, 1, 0), (1, 1, 1))
+        or len(keys) != 4 + 4 * keys[3]
+    ):
         raise DetailedIssue("grid", zh.RASTER_KEYS)
     codes = {}
     for i in range(4, len(keys), 4):
         key, location, count, value = keys[i : i + 4]
-        if key in (1024, 1025, 3072, 3076):
+        if key in (1024, 1025, 2048, 3072, 3076):
             if key in codes or location or count != 1:
                 raise DetailedIssue("grid", zh.RASTER_KEYS)
             codes[key] = value
@@ -59,11 +65,13 @@ def grid(page: tif.TiffPage) -> Grid:
     if not code:
         raise DetailedIssue("grid", zh.RASTER_KEYS)
     try:
-        to_geo(code)
+        base = to_geo(code)
     except Issue as exc:
         raise DetailedIssue("grid", zh.RASTER_PROJECTION.format(code=code)) from exc
     if code in (4326, 4490, 3857):
         raise DetailedIssue("grid", zh.RASTER_PROJECTION.format(code=code))
+    if 2048 in codes and codes[2048] != base:
+        raise DetailedIssue("grid", zh.RASTER_BASE.format(code=code, base=base, declared=codes[2048]))
     if codes.get(1024) != 1 or codes.get(1025, 1) != 1 or codes.get(3076, 9001) != 9001:
         raise DetailedIssue("grid", zh.RASTER_MODEL)
     scale = tags[33550].value

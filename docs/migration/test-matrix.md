@@ -40,7 +40,7 @@
 | test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py | 编号、字段作用域、来源计数与默认位置 |
 | test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
 | test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
-| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py | 网格登记、异常原因、块布局和每期定标来源 |
+| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py、test_zone_rasters.py | 分带与登记范围，影像预检及输出投影和像元 |
 | test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py | 文本编号、表格转义与原编号回读 |
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py | 文件内容和批次预算 |

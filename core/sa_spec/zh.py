@@ -279,6 +279,10 @@ RASTER_ORIENTATION = (
 )
 RASTER_KEYS = "影像的坐标系标签不完整或有冲突，请核对原件的投影编号。"
 RASTER_PROJECTION = "请提供以米为单位的投影影像，当前无法按 EPSG:{code} 计算。"
+RASTER_BASE = (
+    "投影 EPSG:{code} 采用 EPSG:{base} 作为地理坐标系，"
+    "影像中另有地理坐标系标记 {declared}，请核对两处的基准。"
+)
 RASTER_MODEL = "影像应使用投影坐标，以米为单位并按像元覆盖范围定位，请核对导出设置。"
 RASTER_TIE = "像元大小或定位点记录有误，请核对原始定位参数。"
 RASTER_SCALE = "像元大小超出当前支持范围，请核对分辨率和长度单位。"
