@@ -17,8 +17,16 @@ from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
+from sa_spec.settings import unique_object
 
-from sa_tools.layer_links import check_download, check_layer, layer_receipts, store_blob, version_stamp
+from sa_tools.layer_links import (
+    check_download,
+    check_layer,
+    layer_receipts,
+    result_stamp,
+    store_blob,
+    version_stamp,
+)
 from sa_tools.snapshot import previous_project
 
 
@@ -269,7 +277,7 @@ class ProjectRef:
                 ).fetchone()
                 if row is None:
                     raise Issue("integrity")
-                result = json.loads(row["result"])
+                result = json.loads(row["result"], object_pairs_hook=unique_object)
                 if result.get("analysis") == "buffer" and result.get("gpkgId"):
                     vector_key = result["gpkgId"]
                     vector = db.execute(
@@ -313,7 +321,7 @@ class ProjectRef:
         n: int = chat["head"] if number is None else number
         if n <= 0:
             raise Issue("version_missing")
-        entries = json.loads(chat["entries"])
+        entries = json.loads(chat["entries"], object_pairs_hook=unique_object)
         receipts = layer_receipts(entries)
         turns = version_turns(entries)
         verified: dict[str, list[Json]] = {}
@@ -333,7 +341,7 @@ class ProjectRef:
             dataset = row["dataset"]
             if dataset not in verified:
                 verified[dataset] = checked_sources(db, dataset)
-            result = json.loads(row["result"])
+            result = json.loads(row["result"], object_pairs_hook=unique_object)
             verify_action(db, self.chat, row, result)
             check_layer(receipts, n, dataset, result)
             if "origins" in result:
@@ -505,7 +513,7 @@ class Project:
     def vector_file(self, key: str, version: int, *, coverage: bool) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
-                """SELECT f.sha256,f.content,c.entries,v.dataset FROM versions v JOIN chats c ON c.id=v.chat JOIN vector_exports f
+                """SELECT f.sha256,f.content,c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat JOIN vector_exports f
                 ON json_extract(v.result,'$.gpkgId')=f.sha256
                 WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'
                 AND COALESCE(json_extract(v.result,'$.query.export_coverage'),0)=?""",
@@ -513,9 +521,7 @@ class Project:
             ).fetchone()
             if row is None:
                 raise KeyError(version)
-            check_download(
-                row["entries"], version, row["dataset"], "buffer", row["sha256"], coverage=coverage
-            )
+            check_download(row["entries"], version, row["dataset"], row["result"])
             data = bytes(row["content"])
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 raise Issue("integrity")
@@ -524,16 +530,14 @@ class Project:
     def raster(self, key: str, version: int, *, archive: bool = False) -> bytes:
         with closing(self.connect()) as db:
             row = db.execute(
-                """SELECT r.sha256,r.content,c.entries,v.dataset FROM versions v JOIN chats c ON c.id=v.chat JOIN rasters r
+                """SELECT r.sha256,r.content,c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat JOIN rasters r
                 ON json_extract(v.result,'$.rasterId')=r.sha256
                 WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')=?""",
                 (key, version, "change" if archive else "ndvi"),
             ).fetchone()
             if row is None:
                 raise KeyError(version)
-            check_download(
-                row["entries"], version, row["dataset"], "change" if archive else "ndvi", row["sha256"]
-            )
+            check_download(row["entries"], version, row["dataset"], row["result"])
             data = bytes(row["content"])
             if hashlib.sha256(data).hexdigest() != row["sha256"]:
                 raise Issue("integrity")
@@ -623,6 +627,7 @@ class Project:
                 entry["version"] = head
                 if stamp := version_stamp(head, dataset, output):
                     entry["layerStamp"] = stamp
+                    entry["resultStamp"] = result_stamp(head, dataset, output)
                 if "bufferBundle" in entry and command == "gis.buffer":
                     entry["bufferBundle"]["version"] = head
             entries.append(entry)

@@ -67,7 +67,7 @@
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
 | test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py | 双期有效区、变化率分母和有效性表复核 |
 | test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py | 用对话版本替代旧检查点 |
-| test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |
+| test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py、test_layer_record.py | 回滚、复用、并发及图层与结果复核 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py | 编号和坐标列选择 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
 | test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py | 授权、同值修改、版本轮次、半径原文与改名依据 |

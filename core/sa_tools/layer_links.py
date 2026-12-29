@@ -3,9 +3,10 @@
 import hashlib
 import json
 import sqlite3
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
+from sa_spec.settings import unique_object
 
 
 def verify_blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -39,23 +40,41 @@ def layer_stamp(number: int, dataset: str, analysis: str, digest: str, *, covera
     return hashlib.sha256(receipt.encode("utf-8")).hexdigest()
 
 
-def layer_receipts(entries: list[Json]) -> dict[int, str]:
-    receipts: dict[int, str] = {}
+class Receipt(NamedTuple):
+    layer: str | None
+    record: str | None
+
+
+def result_stamp(number: int, dataset: str, result: Json) -> str:
+    # Parameter origins have their own review and are optional in older projects.
+    payload = {k: v for k, v in result.items() if k != "origins"}
+    raw = json.dumps(
+        [number, dataset, payload],
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def layer_receipts(entries: list[Json]) -> dict[int, Receipt]:
+    receipts: dict[int, Receipt] = {}
     for entry in entries:
         if not isinstance(entry, dict):
             raise Issue("integrity")
-        if "layerStamp" not in entry:
+        names = entry.keys() & {"layerStamp", "resultStamp"}
+        if not names:
             continue
-        n, stamp = entry.get("version"), entry["layerStamp"]
+        n = entry.get("version")
         if (
             type(n) is not int
             or n <= 0
             or n in receipts
-            or not isinstance(stamp, str)
-            or len(stamp) != 64
+            or any(not isinstance(entry[k], str) or len(entry[k]) != 64 for k in names)
         ):
             raise Issue("integrity")
-        receipts[n] = stamp
+        receipts[n] = Receipt(entry.get("layerStamp"), entry.get("resultStamp"))
     return receipts
 
 
@@ -69,20 +88,23 @@ def version_stamp(number: int, dataset: str, result: Json) -> str | None:
     )
 
 
-def check_layer(receipts: dict[int, str], number: int, dataset: str, result: Json) -> None:
-    # Earlier projects contain no separate file receipt.
-    if number in receipts and receipts[number] != version_stamp(number, dataset, result):
+def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result: Json) -> None:
+    receipt = receipts.get(number)
+    if receipt is None:
+        return
+    if receipt.layer is not None and receipt.layer != version_stamp(number, dataset, result):
+        raise Issue("integrity")
+    if receipt.record is not None and receipt.record != result_stamp(number, dataset, result):
         raise Issue("integrity")
 
 
-def check_download(
-    entries: str, number: int, dataset: str, analysis: str, digest: str, *, coverage: bool = False
-) -> None:
+def check_download(entries: str, number: int, dataset: str, record: str) -> None:
+    # The same JOIN selects the saved measurement and its layer by role and digest.
     try:
-        receipts = layer_receipts(json.loads(entries))
+        receipts = layer_receipts(json.loads(entries, object_pairs_hook=unique_object))
+        result = json.loads(record, object_pairs_hook=unique_object)
+        if not isinstance(result, dict) or not isinstance(result.get("query"), dict):
+            raise Issue("integrity")
+        check_layer(receipts, number, dataset, result)
     except (ValueError, TypeError, RecursionError) as exc:
         raise Issue("integrity") from exc
-    if number in receipts and receipts[number] != layer_stamp(
-        number, dataset, analysis, digest, coverage=coverage
-    ):
-        raise Issue("integrity")
