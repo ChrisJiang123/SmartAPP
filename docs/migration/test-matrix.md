@@ -38,6 +38,8 @@
 
 同一独立环境运行 `python tests/replay_raster_validity.py --archive <只读仓库目录>`。程序逐一核对归档 B 的 test_raster_validity.py 及两份合成样例生成文件。复跑该测试文件中 5 个函数，分别经过 rs.change、rs.zonal 执行，使用原读取器核对导出影像。未复跑依赖旧项目清单和交付检查的另外 2 个函数。
 
+运行 `python tests/replay_plane.py --archive <只读仓库目录>` 核对 68 组平面控制网。只读取归档 B 中经摘要校验的数值和点组函数。使用本地生成的米制坐标，核对两组原点、旋转和尺度、高程平移、凸包、逐点有符号残差、外推距离、最大值及均方根误差，并核对当前导出包。未运行旧版坐标检查、存储或写出函数。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -102,7 +104,7 @@
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
 | test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py、test_buffer_role_evidence.py | 授权、同值修改、版本轮次、投影角色、半径原文与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py、test_basis_parts.py | 测量基准疑问、原话顺序与补充 |
-| test_survey_contract.py | 4 | test_survey_closed_form.py、test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py | 倒序列、全表两组高程、直角旋转解析解与逐点有符号残差，保留归档浮点间距检查 |
+| test_survey_contract.py | 4 | test_survey_closed_form.py、test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py、test_survey_radial.py、test_plane_replay.py | 倒序列、全表两组高程、直角旋转解析解与逐点有符号残差，保留归档浮点间距检查 |
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py、test_survey_attribution.py | 高程基准、转换方法和源点与参考点投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
