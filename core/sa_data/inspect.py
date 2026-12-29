@@ -123,9 +123,6 @@ def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
             kinds=sorted({g.geom_type for g in layer.items}),
             bounds=bounds,
         )
-        if query and query.source:
-            source_layers([layer], query.source)
-            report.update(crs=layer.code, assumed=layer.assumed)
         if layer.site_example:
             report["siteExample"] = True
         if layer.parcel_example:
@@ -151,15 +148,19 @@ def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
         ):
             issues.append("overlap")
             report["detail"] = report.get("detail", "") + message
+        # Identifier and topology checks use the original coordinates, even on a CRS mismatch.
+        if query and query.source:
+            source_layers([layer], query.source)
+            report.update(crs=layer.code, assumed=layer.assumed)
         report.update(check_vector_layer(layer, query.epsg if query else None))
     except CoordinateIssue as exc:
         issues.append(str(exc))
         if all(item.geom_type in ("Point", "MultiPoint") for item in layer.items):
             issues.append("crs")
-        report["detail"] = exc.notice
+        report["detail"] = report.get("detail", "") + exc.notice
     except DetailedIssue as exc:
         issues.append(str(exc))
-        report["detail"] = exc.notice
+        report["detail"] = report.get("detail", "") + exc.notice
     except Issue as exc:
         issues.append(str(exc))
     except ProjError:
