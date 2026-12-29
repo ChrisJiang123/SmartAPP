@@ -93,6 +93,8 @@ def examine(file: File) -> Json:
             kinds=sorted({g.geom_type for g in layer.items}),
             bounds=bounds,
         )
+        if layer.parcel_example:
+            report["parcelExample"] = True
         report["identifierSources"] = layer.identifier_sources
         if conflict := layer.conflict(report):
             issues.append("duplicate")
@@ -155,6 +157,8 @@ def parcel_check(_: Strict, files: list[File], step: Callable[[int], None]) -> R
         "issues": [],
         "kinds": sorted({g.geom_type for g in layer.items}),
     }
+    if layer.parcel_example:
+        info["parcelExample"] = True
     if layer.identifier_sources:
         info["identifierSources"] = layer.identifier_sources
     answer = zh.PARCEL_CHECKED.format(count=count, code=layer.code) + layer.extent_warning

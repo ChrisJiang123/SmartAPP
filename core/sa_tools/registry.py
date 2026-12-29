@@ -139,7 +139,12 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     example = record.get("siteExample") is True
     if example and (not replay.result.get("siteExample") or record.get("demo") is not True):
         raise Issue("integrity")
-    binary = buffer_package(record["rows"], layer, missing, site_example=example)
+    parcel_example = record.get("parcelExample") is True
+    if parcel_example and (not replay.result.get("parcelExample") or record.get("demo") is not True):
+        raise Issue("integrity")
+    binary = buffer_package(
+        record["rows"], layer, missing, site_example=example, parcel_example=parcel_example
+    )
     return Reply(
         notices=[zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else [],
         outcome="unchanged",

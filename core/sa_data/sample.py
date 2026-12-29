@@ -19,6 +19,31 @@ def example_sites(keys: list[str], items: list[Any]) -> bool:
     return hashlib.sha256(raw).hexdigest() == SITE_DIGEST
 
 
+# Normalised (identifier, envelope) pairs from the two rectangular archive fixtures.
+PARCEL_DIGESTS = {
+    20: "b12c4e2d841d606eebb3aeb522c60cfb63e4d7e8fb57aa7620ea9b838fc948db",
+    5: "693637a2d888f60e418f87d76314187361d0931d0c6b3343c29706f3ade7a812",
+}
+
+
+def example_parcels(keys: list[str], items: list[Any]) -> bool:
+    expected = PARCEL_DIGESTS.get(len(keys))
+    if not expected or len(keys) != len(items):
+        return False
+    records = []
+    for key, polygon in zip(keys, items, strict=True):
+        if (
+            polygon.geom_type != "Polygon"
+            or len(polygon.interiors)
+            or len(polygon.exterior.coords) != 5
+            or not polygon.equals(polygon.envelope)
+        ):
+            return False
+        records.append([key, *map(float, polygon.bounds)])
+    raw = json.dumps(sorted(records), ensure_ascii=False, separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest() == expected
+
+
 def example() -> list[File]:
     def file(name: str, features: list[dict[str, object]]) -> File:
         return File(

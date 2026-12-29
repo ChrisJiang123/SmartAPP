@@ -112,6 +112,8 @@ def archive(
         if zones is not None:
             bundle.writestr(ZipInfo("zonal.csv"), csv_rows(zones))
             bundle.writestr(ZipInfo("zonal_balance.csv"), balance_rows(zones))
+            if zones.get("parcelExample"):
+                bundle.writestr(ZipInfo("sample.txt"), zh.PARCEL_EXAMPLE.encode("utf-8-sig"))
         for name, data, missing, description in (
             ("change.tif", classes, "255", "0 stable, 1 increase, 2 decrease, 255 invalid"),
             ("difference.tif", delta, "nan", "(after - before) * common_scale"),
@@ -322,6 +324,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         partition = zones.finish(stats) if zones else None
         if review is not None:
             review.verify(partition)
+        if zones and zones.parcel_example and partition:
+            partition["parcelExample"] = True
         if partition:
             notes.append(zh.ZONAL_RULE.format(shared=partition["shared"]))
             if any(needs_escape(row["id"]) for row in partition["rows"]):
@@ -342,6 +346,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             notices=notes,
             result={
                 "analysis": "change",
+                **({"parcelExample": True, "demo": True} if zones and zones.parcel_example else {}),
                 **({"shapeReadings": shape_readings} if shape_readings else {}),
                 "query": q.model_dump(),
                 "crs": left.code,

@@ -541,7 +541,7 @@ class Service:
                 out["origins"] = complete_origins(
                     out, plan.query, origins, current, [*state["entries"], entry]
                 )
-                out.update(notices=report.notices, losses=report.losses, demo=False)
+                out.update(notices=report.notices, losses=report.losses, demo=bool(out.get("demo")))
                 entry.update(
                     answer=report.notices[0]
                     + zh.CHANGE_SUMMARY.format(
@@ -552,6 +552,8 @@ class Service:
                 )
                 if "zonal" in out:
                     entry["answer"] += zh.ZONAL_SUMMARY.format(**out["zonal"])
+                    if out.get("parcelExample"):
+                        entry["answer"] = zh.PARCEL_EXAMPLE_SHORT + entry["answer"]
                 opts.update(files=job.files, output=out, command=route)
             elif plan.action == "ndvi":
                 images = job.files
@@ -1115,7 +1117,7 @@ class Service:
                     out.update(
                         notices=notices,
                         losses=response.losses,
-                        demo=demo or bool(out.get("siteExample")),
+                        demo=demo or bool(out.get("demo")),
                     )
                     mu = (
                         f"{out['mu']:,.2f}" if out["mu"] >= 0.01 or not out["mu"] else f"{out['mu']:.6g}"
@@ -1188,7 +1190,13 @@ class Service:
                         answer = zh.SAME_DISPLAY_UNIT.format(unit=out["displayUnit"]) + answer
                     if preset:
                         answer = zh.PRESET_PREFIX + answer
-                    if out.get("siteExample"):
+                    if out.get("parcelExample"):
+                        answer = (
+                            zh.VECTOR_EXAMPLE_SHORT
+                            if out.get("siteExample")
+                            else zh.PARCEL_EXAMPLE_SHORT
+                        ) + answer
+                    elif out.get("siteExample"):
                         answer = zh.SITE_EXAMPLE_SHORT + answer
                     entry["answer"] = answer
                 step(3)

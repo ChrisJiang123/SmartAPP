@@ -54,7 +54,7 @@
 | test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
 | test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py、test_pair_evidence.py | 绝对差阈值、变化方向和波段原话复核 |
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
-| test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py | 几何部件、孔洞及原始环序 |
+| test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py | 几何部件、孔洞、原始环序及合成地块来源 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
 | test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |

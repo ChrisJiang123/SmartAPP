@@ -7,6 +7,7 @@ from io import BytesIO, TextIOWrapper
 from itertools import zip_longest
 from zipfile import BadZipFile, ZipFile
 
+from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 from sa_data.formats import needs_escape
@@ -93,6 +94,8 @@ def verify_change(
     expected = ["change.tif", "difference.tif", "pixels.csv", "validity.csv"]
     if zones is not None:
         expected.extend(["zonal.csv", "zonal_balance.csv"])
+        if zones.get("parcelExample"):
+            expected.append("sample.txt")
     try:
         with ZipFile(buffer) as z:
             if sorted(z.namelist()) != sorted(expected):
@@ -121,5 +124,9 @@ def verify_change(
             )
             if zones is not None:
                 check_zones(z, zones)
+                if zones.get("parcelExample") and z.read("sample.txt") != zh.PARCEL_EXAMPLE.encode(
+                    "utf-8-sig"
+                ):
+                    raise Issue("integrity")
     except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError) as exc:
         raise Issue("integrity") from exc

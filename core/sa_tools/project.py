@@ -352,6 +352,7 @@ class ProjectRef:
                     "sourceCrs": result.get("sourceCrs"),
                     "demo": result.get("demo", False),
                     **({"siteExample": True} if result.get("siteExample") else {}),
+                    **({"parcelExample": True} if result.get("parcelExample") else {}),
                 }
             )
             n = row["parent"]

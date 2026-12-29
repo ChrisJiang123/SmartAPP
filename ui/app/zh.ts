@@ -119,7 +119,14 @@ export const t={
   roundtrip:'最大往返差（毫米）',pointCsv:'探索预览-点坐标',projectionHint:'接着说，比如“加带号”或“去掉带号”',
   water:'水源',parcels:'地块',zone:'距离范围',hit:'入选地块',m:'米',km:'千米',m2:'平方米',
   title:'地块明细',id:'地块编号',distance:'最近距离（米）',area:'整块面积（平方米）',none:'范围内没有地块。',
-  explore:'探索预览',demo:'示例数据，地点虚构',siteExample:'目标点与示例一致，仅供演示',note:'仅供核对',unit:'亩',csv:'探索预览-地块明细',
+  explore:'探索预览',
+  exampleLabel:(points?:boolean,parcels?:boolean)=>{
+    if(points&&parcels)return '地块和目标点与示例一致，仅供演示'
+    if(points)return '目标点与示例一致，仅供演示'
+    if(parcels)return '地块与示例一致，仅供演示'
+    return '示例数据，地点虚构'
+  },
+  note:'仅供核对',unit:'亩',csv:'探索预览-地块明细',
   settings:'设置',model:'大模型',privacy:'数据外发',offline:'本机距离查询',locked:'不外发',cloud:'智谱标准 API',
   noMatch:'没有找到对话',data:'数据已留在本机',loading:'正在读取…',sample:'示例',scope:'按最近距离筛选，含边界',
   onlySchema:'只发查询方位',stored:'已存入系统凭据库',key:'粘贴标准 API 密钥，回车保存',removeKey:'删除密钥',

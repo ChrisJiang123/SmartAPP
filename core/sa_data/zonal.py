@@ -64,6 +64,7 @@ class Zonal:
                 raise Issue("zonal_source")
             source = layer.code
         self.source = source
+        self.parcel_example = layer.parcel_example
         self.notes = layer.notes()
         if not layer.assumed and layer.code != source:
             raise Issue("source_conflict")
