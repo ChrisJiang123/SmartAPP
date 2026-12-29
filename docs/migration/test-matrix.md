@@ -19,11 +19,11 @@
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py | 有效像元分类与面积 |
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py | 计算、定标、分类和归档回读 |
-| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py | 投影坐标量级和登记范围 |
+| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py | 投影坐标量级、跨日界线和登记范围 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
 | test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py | 数据结构和编号往返 |
 | test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py | 投影和位置检查 |
-| test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py | 距离与面积单位修改 |
+| test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py、test_revised_units.py | 65 条距离与面积单位修改或拒绝 |
 | test_core_zones.py | 4 | test_six_degree.py、test_projection.py | 三度带与六度带 |
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
 | test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py | 常见说法和推荐条件 |
@@ -56,11 +56,11 @@
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
 | test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
-| test_plan_revision.py | 7 | test_revision_export.py、test_area_display.py、test_parallel_history.py | 修改与撤销，同单位修改有待确认 |
+| test_plan_revision.py | 7 | test_revision_export.py、test_revised_units.py、test_parallel_history.py | 交替修改与撤销，重复指定单位时保留记录，差异待确认 |
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
-| test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py | 投影带号、轴方向和适用区域 |
+| test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py、test_registered_grid.py | 带号、中央经线、东偏移量与登记单位 |
 | test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py | 模型建议与输入边界 |
-| test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py | 缓冲范围与候选投影 |
+| test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py | 单位和半径委托 |
 | test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py | 双期有效区和异常值 |

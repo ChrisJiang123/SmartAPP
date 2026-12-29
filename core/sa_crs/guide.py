@@ -33,13 +33,30 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
     zones = []
     seen_codes: set[int] = set()
     for info in query_crs_info(auth_name="EPSG", pj_types=PJType.PROJECTED_CRS):
+        if not isinstance(info.name, str):
+            raise ProjError(zh.GUIDE_UNAVAILABLE)
         match = _PATTERNS[source].fullmatch(info.name)
         if not match:
             continue
         # 不能跳过已匹配但损坏的登记项，否则可能把其余项误作唯一候选。
-        if info.area_of_use is None:
+        if (
+            info.auth_name != "EPSG"
+            or info.deprecated
+            or not isinstance(info.code, str)
+            or not re.fullmatch(r"[1-9][0-9]{3,4}", info.code)
+            or info.area_of_use is None
+        ):
             raise ProjError(zh.GUIDE_UNAVAILABLE)
-        registered = info.area_of_use.bounds
+        code = int(info.code)
+        if source == 4490 and not 4534 <= code <= 4554 or source == 4326 and not is_utm(code):
+            raise ProjError(zh.GUIDE_UNAVAILABLE)
+        # The same datum covers both UTM hemispheres. Rebind the name and extent
+        # to this EPSG definition before caching the index as a valid suggestion.
+        definition = CRS.from_epsg(code)
+        area = definition.area_of_use
+        if area is None or definition.name != info.name or area.bounds != info.area_of_use.bounds:
+            raise ProjError(zh.GUIDE_UNAVAILABLE)
+        registered = area.bounds
         if source == 4490:
             central = int(match[1])
             limits = three_degree_limits(registered, central_meridian_deg=central)
@@ -51,9 +68,6 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
                 hemisphere="N" if match[1].endswith("N") else "S",
             )
             label = zh.GUIDE_UTM.format(zone=match[1])
-        code = int(info.code)
-        if source == 4490 and not 4534 <= code <= 4554 or source == 4326 and not is_utm(code):
-            raise ProjError(zh.GUIDE_UNAVAILABLE)
         # 同一编号重复登记是查询异常，不把它缓存成正常的多候选结果。
         if code in seen_codes:
             raise ProjError(zh.GUIDE_UNAVAILABLE)

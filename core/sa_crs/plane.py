@@ -65,7 +65,13 @@ Bounds = tuple[float, float, float, float]
 
 def inside_area(bounds: Bounds, lon: float, lat: float) -> bool:
     west, south, east, north = bounds
-    if not -180 <= lon <= 180 or not south <= lat <= north:
+    # NaN would otherwise select the antimeridian branch and accept half a world.
+    if not (
+        -180 <= west <= 180
+        and -180 <= east <= 180
+        and -180 <= lon <= 180
+        and -90 <= south <= lat <= north <= 90
+    ):
         return False
     return west <= lon <= east if west <= east else lon >= west or lon <= east
 
@@ -109,9 +115,16 @@ def check_locations(code: int, east: list[float], north: list[float]) -> tuple[l
     return east, north
 
 
+def _registered_number(value: object) -> float:
+    # A string or bool in a numeric definition must not authorize a grid by coercion.
+    if not isinstance(value, (float, int)) or isinstance(value, bool) or not isfinite(value):
+        raise Issue("grid")
+    return value
+
+
 def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     """Validate the projected raster extent against its registered origin."""
-    if not isfinite(west) or not isfinite(east) or not west < east:
+    if code in (4490, 4326) or not isfinite(west) or not isfinite(east) or not west < east:
         raise Issue("grid")
     prefix = expected_prefix(code)
     if prefix is None:
@@ -120,7 +133,14 @@ def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
     op = crs.coordinate_operation
     if op is None:
         raise Issue("grid")
-    entries = [(p.code, float(p.value)) for p in op.params if p.code in {"8802", "8806"}]
+    units = {"8802": "degree", "8806": "metre"}
+    entries = []
+    for p in op.params:
+        if p.code not in units:
+            continue
+        if getattr(p, "auth_name", None) != "EPSG" or getattr(p, "unit_name", None) != units[p.code]:
+            raise Issue("grid")
+        entries.append((p.code, _registered_number(p.value)))
     width = 6 if code < 4513 else 3
     first = 4491 if code <= 4501 else 4502 if code <= 4512 else 4513 if code <= 4533 else 4534
     expected = {"8802": 75 + (code - first) * width, "8806": prefix * 1_000_000 + 500_000}

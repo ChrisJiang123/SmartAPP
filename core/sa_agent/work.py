@@ -1142,6 +1142,15 @@ class Service:
                             answer += zh.ASSUMPTION
                         elif plan.query.get("source"):
                             answer += notices[0]
+                    if (
+                        is_buffer
+                        and current
+                        and not source
+                        and current.get("displayUnit")
+                        and current["query"] == out["query"]
+                        and out["origins"].get("area_unit", {}).get("turn") == len(state["entries"]) + 1
+                    ):
+                        answer = zh.SAME_DISPLAY_UNIT.format(unit=out["displayUnit"]) + answer
                     if preset:
                         answer = zh.PRESET_PREFIX + answer
                     entry["answer"] = answer

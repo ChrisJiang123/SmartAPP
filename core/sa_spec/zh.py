@@ -671,6 +671,7 @@ GRID_QUESTIONS = {
 GRID_SHARED = "源坐标和计算投影按指令共用同一编号。"
 GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
 AREA_DISPLAY_NOTE = "表格按{unit}显示，CSV 与空间文件保留原始平方米数值。"
+SAME_DISPLAY_UNIT = "面积单位仍为{unit}，"
 GRID_AREA = "{radius:g} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"
 GRID_WEB = "已按明确指定的 Web 墨卡托计算图面距离和面积，投影变形会影响数值，不能作为实地测量结果。"
 BUFFER_TITLE = "水源缓冲区分析"
