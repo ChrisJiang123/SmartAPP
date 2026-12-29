@@ -243,7 +243,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent("catalog", {"source": int(catalog[1])} if catalog[1] else {})
     if report := summary_request(clean):
         return report
-    if request := inspection_request(clean):
+    if request := inspection_request(clean, None if has_files else previous):
         return Intent("inspect_pair", request)
     if change := change_request(raw, None if has_files else previous):
         focus = validity_focus(raw, None if has_files else previous)

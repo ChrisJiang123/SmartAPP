@@ -32,10 +32,13 @@ ZONE_WORDS = (
 )
 
 
-def inspection_request(clean: str) -> Json | None:
+def inspection_request(clean: str, previous: Json | None = None) -> Json | None:
     if re.search(r"\d\s+\d", clean):
         return None
     raw = re.sub(r"\s+", "", clean).lower()
+    if previous and previous.get("parcelInspection") and (code := re.fullmatch(PARCEL_REPLY, raw)):
+        require_zonal_projection(int(code[1]))
+        return dict(previous["parcelInspection"]) | {"source": int(code[1])}
     head, _, last = raw.rpartition(",")
     source: Json = {}
     if head and (code := re.fullmatch(PARCEL_CRS, last)):
@@ -44,10 +47,11 @@ def inspection_request(clean: str) -> Json | None:
     plain = (
         r"(?:先)?(?:看看|看一下)(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图)和(?:地块|宗地)能不能一起算"
     )
-    if source:
+    if re.match(rf"^{plain}(?=,|$)", raw):
         raw = re.sub(rf"^{plain}(?=,|$)", "核对两期影像", raw, count=1)
+        source.setdefault("source", None)
     if request := inspect_images_request(raw):
-        if source:
+        if source.get("source"):
             require_zonal_projection(source["source"])
         return request | source
     return None

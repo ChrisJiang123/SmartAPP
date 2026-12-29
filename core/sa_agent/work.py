@@ -383,6 +383,8 @@ class Service:
                 }
             if not job.files and state["pending"] and last.get("zonalPending"):
                 previous = {"zonalPending": last["zonalPending"]}
+            if not job.files and state["pending"] and last.get("parcelInspection"):
+                previous = {"parcelInspection": last["parcelInspection"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
                 previous = {"spatialPending": last["spatialPending"]}
             if (
@@ -606,16 +608,32 @@ class Service:
                     if not dataset:
                         raise Issue("pair")
                     images, _ = self.db.files(dataset)
-                explicit: Json = {k: plan.query[k] for k in ("band", "source") if k in plan.query}
+                if "source" in plan.query and all(
+                    f.name.lower().endswith((".tif", ".tiff")) for f in images
+                ):
+                    raise Issue("zonal_input")
+                explicit: Json = {
+                    k: plan.query[k] for k in ("band", "source") if plan.query.get(k) is not None
+                }
+                resuming = not job.files and state["pending"] and last.get("parcelInspection")
                 origins = request_origins(
                     explicit,
                     [] if retrying else job.words,
                     len(state["entries"]) + 1,
-                    last.get("pendingOrigins", {}) if retrying else {},
+                    last.get("pendingOrigins", {}) if retrying or resuming else {},
                     False,
                 )
                 verify_origins(origins, explicit, [*state["entries"], entry])
-                report = command("rs.check_pair", plan.query, images)
+                try:
+                    report = command("rs.check_pair", plan.query, images)
+                except Issue as exc:
+                    if str(exc) in {"zonal_source", "source_conflict"}:
+                        entry.update(
+                            parcelInspection={k: v for k, v in plan.query.items() if k != "source"},
+                            pendingOrigins={k: v for k, v in origins.items() if k == "band"},
+                        )
+                        opts.update(files=images if not state["pending"] else job.files, pending=True)
+                    raise
                 entry.update(answer=report.result["summary"], steps=job.steps, notices=report.notices)
                 pending = bool(job.files or state["pending"])
                 inspection_files = job.files
@@ -808,6 +826,7 @@ class Service:
                         "pairPending",
                         "validityPending",
                         "zonalPending",
+                        "parcelInspection",
                         "checkedVector",
                         "pendingOrigins",
                     ):
@@ -1457,6 +1476,12 @@ class Service:
             ):
                 entry["checkedVector"] = last["checkedVector"]
                 opts.update(pending=True)
+            if state["pending"] and last.get("parcelInspection") and not job.files and not job.plan:
+                entry.update(
+                    parcelInspection=last["parcelInspection"],
+                    pendingOrigins=last.get("pendingOrigins", {}),
+                )
+                opts.update(pending=True)
             if state["pending"] and last.get("spatialPending") and not job.files:
                 entry["spatialPending"] = last["spatialPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
@@ -1598,7 +1623,7 @@ class Service:
                     options=last.get("options", []),
                     pendingOrigins=last.get("pendingOrigins", {}),
                 )
-            if str(exc) in {
+            if "parcelInspection" not in entry and str(exc) in {
                 "number",
                 "radius_range",
                 "radius_dimension",
