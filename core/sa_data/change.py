@@ -182,9 +182,17 @@ def scene_grid(page: tif.TiffPage, index: int) -> Grid:
         raise DetailedIssue(str(exc), notice) from exc
 
 
+def band_record(cal: Json) -> Json:
+    # Keep private text inside the reader. Presence and agreement are enough for inspection.
+    return {
+        **{k: cal[k] for k in ("band", "scale", "offset", "unit", "scaleSource", "offsetSource")},
+        "descriptionPresent": bool(cal["description"].strip()),
+    }
+
+
 def selected_pair(
     a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
-) -> tuple[Grid, Json, list[str]]:
+) -> tuple[Grid, Json, Json, list[str]]:
     left, right = scene_grid(a, 0), scene_grid(b, 1)
     check_pair_grid(left, right, a, b)
     step(1)
@@ -206,9 +214,14 @@ def selected_pair(
         notes.append(zh.PAIR_DESCRIPTION)
     if not (ca["unit"] or "").strip():
         notes.append(zh.CHANGE_UNITS)
-    if ca["defaulted"] or cb["defaulted"]:
-        notes.append(zh.CHANGE_DEFAULT)
-    return left, ca, notes
+    for period, cal in zip(zh.RASTER_PERIOD, (ca, cb), strict=True):
+        if cal["defaulted"]:
+            notes.append(
+                zh.calibration_defaults(
+                    period, cal["scaleSource"] == "default", cal["offsetSource"] == "default"
+                )
+            )
+    return left, ca, cb, notes
 
 
 def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -216,9 +229,17 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, _), open_scene([files[1]]) as (raw_b, b, _):
-        grid_a, ca, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        grid_a, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        before, after = band_record(ca), band_record(cb)
         result: Json = {
             "band": q.band,
+            "bandMetadata": {
+                "before": before,
+                "after": after,
+                "descriptionMatch": ca["description"] == cb["description"]
+                if before["descriptionPresent"] and after["descriptionPresent"]
+                else None,
+            },
             "width": a.imagewidth,
             "height": a.imagelength,
             "crs": grid_a.code,
@@ -233,7 +254,10 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
             "offset": ca["offset"],
             "unit": (ca["unit"] or "").strip() or None,
         }
-        result["summary"] = zh.PAIR_INSPECT_SUMMARY.format(**result, dx=grid_a.dx, dy=grid_a.dy)
+        summary = (
+            zh.PAIR_INSPECT_DEFAULT if ca["defaulted"] or cb["defaulted"] else zh.PAIR_INSPECT_SUMMARY
+        )
+        result["summary"] = summary.format(**result, dx=grid_a.dx, dy=grid_a.dy)
         return Reply(
             outcome="unchanged",
             result=result,
@@ -265,7 +289,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
-        left, ca, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        left, ca, _, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
         notes.insert(
             0,
             zh.CHANGE_ORDER.format(

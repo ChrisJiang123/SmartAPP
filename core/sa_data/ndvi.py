@@ -113,7 +113,15 @@ def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
         "scale": scale,
         "offset": offset,
         "unit": attrs.get("unittype") or None,
-        **({"description": attrs.get("description", "")} if pair else {}),
+        **(
+            {
+                "description": attrs.get("description", ""),
+                "scaleSource": "file" if "scale" in attrs else "default",
+                "offsetSource": "file" if "offset" in attrs else "default",
+            }
+            if pair
+            else {}
+        ),
         "defaulted": not {"scale", "offset"}.issubset(attrs),
     }
 

@@ -24,6 +24,7 @@ from sa_spec.models import (
 )
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
+from sa_data.buffer_geometry import buffer_zone, partition
 from sa_data.formats import (
     IdentifierTypeError,
     InvalidIdentifier,
@@ -280,13 +281,6 @@ def buffer(q: BufferQuery, files: list[File], step: Callable[[int], None]) -> Re
     return _measure(q, files, step, True)
 
 
-def _remainder(total: float, covered: float) -> float:
-    # Numeric consistency only. Source: archive/wip, buffer_geometry.remainder.
-    if not (0 < total < math.inf and 0 <= covered <= total + max(1e-5, total * 1e-8)):
-        raise Issue("balance")
-    return max(0.0, total - covered)
-
-
 def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bool) -> Reply:
     if len(files) != 2:
         raise Issue("files")
@@ -325,52 +319,55 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     if conflict := overlap(parcels.items, parcels.name):
         raise DetailedIssue("overlap", conflict)
     step(2)
-    # Match the archived buffer preview. Select by distance to include exact tangencies.
-    zone = sh.union_all(
-        [g.buffer(q.radius, quad_segs=64) for g in sites.items], grid_size=None if split else 0.001
-    )
-    if zone.is_empty or not zone.is_valid:
-        raise Issue("params")
     water_index = sh.STRtree(sites.items)
     west, _, east, _ = sh.total_bounds(parcels.items)
     center = (west + east) / 2
+    selected = {
+        key: geom
+        for key, geom in zip(parcels.keys, parcels.items, strict=True)
+        if q.side == "all" or q.side == ("east" if geom.centroid.x >= center else "west")
+    }
+    result_split = None
+    if split:
+        if selected:
+            result_split = partition(
+                sites.items,
+                selected,
+                q.radius,
+                export_uncovered=bool(specified and specified.export_uncovered),
+            )
+            zone = result_split.zone
+        else:
+            # An empty side still shows the target buffer on the map.
+            zone = buffer_zone(sites.items, q.radius)
+    else:
+        # The proximity preview includes tangencies and uses its original display grid.
+        zone = sh.union_all([g.buffer(q.radius, quad_segs=64) for g in sites.items], grid_size=0.001)
+        if zone.is_empty or not zone.is_valid:
+            raise Issue("params")
+    parts = {part.key: part for part in result_split.parts} if result_split else {}
     rows: list[Json] = []
     objects: list[Json] = []
     uncovered: list[tuple[str, Any]] = []
     coverage: list[tuple[str, Any]] = []
     for key, g in zip(parcels.keys, parcels.items, strict=True):
-        side = "east" if g.centroid.x >= center else "west"
         distance = float(g.distance(sites.items[water_index.nearest(g)]))
-        hit = q.side in ("all", side) and distance <= q.radius
+        hit = key in selected and distance <= q.radius
         record: Json = {"id": key, "area": g.area, "distance": distance}
         obj: Json = {"id": key, "geometry": mapping(g)}
-        if split and q.side in ("all", side):
-            cut = g.intersection(zone)
-            covered = float(cut.area)
-            record.update(covered=covered, remaining=_remainder(g.area, covered))
-            if specified and specified.export_uncovered:
-                parts = [
-                    p
-                    for p in sh.get_parts(g.difference(zone) if covered else g)
-                    if p.geom_type == "Polygon" and p.area > 0
-                ]
-                multi = sh.MultiPolygon(parts)
-                if not math.isclose(multi.area, record["remaining"], rel_tol=1e-8, abs_tol=1e-5):
-                    raise Issue("balance")
-                # Archived buffer_geometry uses the actual difference area for an exported
-                # layer. A subtraction residual must not imply a non-existent polygon.
-                record["remaining"] = float(multi.area)
-                if not multi.is_empty:
-                    uncovered.append((key, multi))
-            hit = covered > 0
-            if hit:
-                # Exclude isolated tangencies from a mixed intersection.
-                parts = [p for p in sh.get_parts(cut) if p.area > 0]
-                positive = sh.union_all(parts)
+        if split and key in selected:
+            part = parts[key]
+            record.update(covered=part.covered, remaining=part.remaining)
+            if part.uncovered is not None:
+                uncovered.append((key, part.uncovered))
+            hit = part.coverage is not None
+            if part.coverage is not None:
+                # Preserve the map and package geometry order used by earlier project versions.
+                positive = sh.union_all(list(part.coverage.geoms))
                 obj["coverage"] = mapping(positive)
                 if specified and specified.export_coverage:
                     shape = sh.MultiPolygon([positive]) if positive.geom_type == "Polygon" else positive
-                    if not math.isclose(shape.area, covered, rel_tol=1e-8, abs_tol=1e-5):
+                    if not math.isclose(shape.area, part.covered, rel_tol=1e-8, abs_tol=1e-5):
                         raise Issue("balance")
                     coverage.append((key, shape))
             rows.append(record)
@@ -414,10 +411,8 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             result["projectionGuide"] = guide
             notices.append(zh.GUIDE_USED.format(epsg=plane, reason=guide["reason"]))
     if split:
-        covered = math.fsum(r["covered"] for r in rows)
-        remaining = math.fsum(r["remaining"] for r in rows)
-        if not math.isclose(covered + remaining, area, rel_tol=1e-8, abs_tol=1e-5):
-            raise Issue("balance")
+        covered = result_split.covered if result_split else 0.0
+        remaining = result_split.remaining if result_split else 0.0
         if specified and specified.export_uncovered:
             result.update(geopackage=uncovered_layer(plane, uncovered), uncoveredCount=len(uncovered))
             notices.append(
@@ -443,7 +438,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             covered=covered,
             remaining=remaining,
             zoneArea=zone.area,
-            outside=_remainder(zone.area, covered),
+            outside=result_split.outside if result_split else zone.area,
             mu=convert(covered),
         )
         if q.side == "all":

@@ -6,7 +6,7 @@
 
 可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。再加 `--changes` 可逐项查看变动与新增。检查会比较测试函数体、装饰器、默认参数和同步或异步声明，忽略排版、注释及测试签名上的类型标注。外部辅助函数、夹具和类级配置的变动不在比较范围内。该检查不执行归档代码，语法树相同也不能证明结果一致。
 
-单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这十个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
+单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_buffer_contract.py、test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这十一个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
 
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
@@ -17,7 +17,7 @@
 | test_bench_coordinates.py | 5 | test_replay_coordinates.py、test_replay_context.py | 坐标正反例及拒绝原因 |
 | test_bench_nlu.py | 8 | test_replay_nlu.py、test_replay_fields.py、test_replay_assumptions.py | 参数、来源、静默假设与原始语句 |
 | test_buffer_balance.py | 5 | test_buffer_balance.py、test_partition.py | 缓冲并集和逐地块切分 |
-| test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py | 边界和汇总回读，工艺合同待办 |
+| test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py、test_buffer_parts.py | 交切、相切、带孔和多部件图层，边界与汇总回读，工艺合同待办 |
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py | 有效像元分类与面积 |
 | test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py | 计算、定标、分类和归档回读 |
@@ -40,7 +40,7 @@
 | test_formats.py | 13 | test_formats.py、test_parcel_ids.py | 编号、字段作用域与默认值 |
 | test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
 | test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
-| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py | 网格登记、异常原因和块布局 |
+| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py | 分带与登记范围 |
 | test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py | 文本编号、表格转义与原编号回读 |
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py | 文件内容和批次预算 |

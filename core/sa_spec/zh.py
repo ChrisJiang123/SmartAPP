@@ -191,6 +191,7 @@ PAIR_INSPECT_TITLE = "两期影像预检"
 PAIR_INSPECT_DESCRIPTION = "只核对两期影像的网格和指定波段的定标信息，不读取像元或计算变化。"
 PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
 PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
+PAIR_INSPECT_DEFAULT = "两期网格一致，第 {band} 层有缺失的定标参数，按默认值补齐后相符。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
 PAIR_INSPECT_ORDER = "按添加顺序，前期为 {before}，后期为 {after}。"
 PAIR_INSPECT_SCALE = "比例 {scale}，偏移 {offset}。"
 PAIR_DESCRIPTION = "两期所选波段的描述不一致，请核实是否代表同一种观测。"
@@ -207,7 +208,17 @@ CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"
 PAIR_NUMBERS = "请把波段序号和绝对差阈值分别写清楚，用逗号隔开。波段序号须为正整数。"
 PAIR_LIMIT = "请填写一个完整的绝对差阈值，范围为 0.000001 到 10000000000，单位沿用影像定标后的数值单位。"
 CHANGE_UNITS = "文件未标注波段单位，阈值按两期共同标定后的数值解释。"
-CHANGE_DEFAULT = "标定信息不全，缺失的比例按 1、偏移按 0 处理。"
+
+
+def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
+    values = []
+    if scale:
+        values.append("比例按 1")
+    if offset:
+        values.append("偏移按 0")
+    return f"{period}标定信息不全，缺失的{'、'.join(values)}处理。"
+
+
 CHANGE_SUMMARY = "变化面积 {area_text} 平方米。增加 {increase} 个像元，减少 {decrease} 个，未变 {stable} 个。排除 {invalid} 个无效像元。"
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
