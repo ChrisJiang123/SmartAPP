@@ -27,6 +27,7 @@ from sa_spec.models import (
 from sa_data import memory
 from sa_data.csv_points import (
     MAX_LINE,
+    MAX_NAME,
     CsvChoice,
     RowErrors,
     coordinate,
@@ -75,6 +76,19 @@ def survey_record(first: str, lines: Iterator[tuple[int, str]]) -> list[str]:
     except (csv.Error, StopIteration) as exc:
         raise Issue("quote") from exc
     return [s if "\n" in s or "\r" in s else s.strip() for s in fields]
+
+
+# Archive B, survey_points._coordinate. This is a CSV input limit, not a survey tolerance.
+PAIR_COORDINATE_LIMIT = 100_000_000
+
+
+def pair_coordinate(text: str, field: str) -> float:
+    value = coordinate(text, field)
+    if abs(value) >= PAIR_COORDINATE_LIMIT:
+        raise DetailedIssue(
+            "survey_rows", zh.PAIR_RANGE.format(field=field, limit=PAIR_COORDINATE_LIMIT)
+        )
+    return value
 
 
 def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list[PointPair], str]:
@@ -128,12 +142,12 @@ def read_pairs(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
                     "survey_rows", zh.CSV_WIDTH.format(actual=len(fields), expected=len(columns))
                 )
             name, role, *raw = [fields[j] for j in order]
-            if not name or not name.isprintable():
-                raise DetailedIssue("survey_rows", zh.PAIR_ID.format(field=labels[0]))
+            if not name or len(name) > MAX_NAME or not name.isprintable():
+                raise DetailedIssue("survey_rows", zh.CSV_ID.format(field=labels[0], limit=MAX_NAME))
             if role not in ("control", "check"):
                 raise DetailedIssue("survey_rows", zh.PAIR_ROLE.format(field=labels[1]))
             e, n, h, re, rn, rh = (
-                coordinate(value, field) for field, value in zip(labels[2:], raw, strict=True)
+                pair_coordinate(value, field) for field, value in zip(labels[2:], raw, strict=True)
             )
             for first, fields_used in (
                 (ids.get(name), labels[0]),
