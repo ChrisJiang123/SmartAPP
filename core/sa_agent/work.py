@@ -267,7 +267,7 @@ class Service:
                     zh.SURVEY_STEPS
                     if job.plan and job.plan.action == "survey"
                     else zh.PAIR_INSPECT_STEPS
-                    if job.plan and job.plan.action == "inspect_pair"
+                    if job.plan and job.plan.action in ("inspect_pair", "ask_change", "ask_zonal")
                     else zh.CHANGE_STEPS
                     if job.plan and job.plan.action == "change"
                     else zh.NDVI_STEPS
@@ -513,6 +513,24 @@ class Service:
                     job.files,
                     retrying=retrying,
                 )
+            if plan.action in ("ask_change", "ask_zonal") and "band" in plan.query:
+                # Only ask for the next parameter if both images have the requested band.
+                attached = job.files
+                if not attached and state["pending"]:
+                    attached, _ = self.db.files(state["pending"])
+                zonal = (
+                    plan.action == "ask_zonal"
+                    or "source" in plan.query
+                    or plan.query.get("needParcelSource")
+                )
+                if zonal:
+                    images = [f for f in attached if f.name.lower().endswith((".tif", ".tiff"))]
+                    if len(images) == len(attached):
+                        raise Issue("zonal_input")
+                else:
+                    images = attached
+                checked_pair = command("rs.check_pair", {"band": plan.query["band"]}, images)
+                entry.update(steps=job.steps, notices=checked_pair.notices)
             if plan.action == "ask_helmert":
                 if not job.files and not state["pending"]:
                     raise Issue("survey_header")

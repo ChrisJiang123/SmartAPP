@@ -52,7 +52,7 @@
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py、test_pixel_report.py | 有效性分区与百分比、六项中文对账 |
 | test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py | 检查两幅影像网格和校准 |
 | test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
-| test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py、test_pair_evidence.py、test_pair_questions.py | 绝对差阈值、变化方向和波段原话复核 |
+| test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py、test_pair_evidence.py、test_pair_questions.py、test_pair_prompt_checks.py | 绝对差阈值、变化方向和波段原话复核 |
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
 | test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py、test_geometry_reasons.py | 几何部件、孔洞、原始环序、合成地块来源及顶点错误原因 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
