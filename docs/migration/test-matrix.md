@@ -64,7 +64,7 @@
 | test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
 | test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py、test_zone_rasters.py | 分带与登记范围，影像预检及输出投影和像元 |
-| test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py | 文本编号、表格转义与原编号回读 |
+| test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py、test_coverage_reimport.py | 文本编号、表格转义、第 101 行错误拦截、覆盖面下载后按原号重导与完整表格比对 |
 | test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py、test_input_lengths.py | 逐块核实长度，复测 256 种原件长度、8 种非法编码及三件套 512 组大小。批次按可用内存复核，未沿用旧固定上限。旧版角色和样例选择机制不同，未计作逐项一致 |
 | test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py、test_cross_sample.py | 文件角色、声明顺序及跨任务使用示例波段 |
 | test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
