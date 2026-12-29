@@ -1,4 +1,4 @@
-"""Read selected input and expected-value literals from four pinned backend tests."""
+"""Read selected input and expected-value literals from pinned backend tests."""
 
 import argparse
 import ast
@@ -23,6 +23,14 @@ DIGESTS = {
     "radius_declarations": "96bd1e2c3b9b0854b231114e26c1c9eff6efe666e7f488538fbda46195a217f5",
     "area_units": "b4b55fdacda15045a162c0820410a569c3877ffa925c2233883c1c23e7b07691",
     "pair_parameters": "2639ff7b86565d4aa3344e97bfa0f74d066ab0f95e846f3f4690be798034c45a",
+}
+
+
+SCOPE_DIGESTS = {
+    "crs_roles": "21072db0e2cf665901af90f5d4164ba5948f9d2a2c96b944227f5e2b2bef1255",
+    "plan_constraints": "89c03f67e7f0206dba563cb9bebc1ebcfb1f030cbc787b47a558e5e9c6bfcec3",
+    "survey_declarations": "baad3efb300fbc58dd18f8b0579bac050792a4e96895a0759f6b3b3cbd3e63f6",
+    "zonal_plan": "de70f8aa25740c3ac8241514ccedb138d207762ba14db709c8eabf856a57e103",
 }
 
 
@@ -61,6 +69,26 @@ class PromptTable:
             left, right = self.value(node.left, seen), self.value(node.right, seen)
             if isinstance(left, str) and isinstance(right, str):
                 return left + right
+        # The zonal cases substitute a single fragment of a fixed sentence.
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "replace"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "TEXT"
+            and not node.keywords
+            and len(node.args) == 2
+            and all(isinstance(x, ast.Constant) and isinstance(x.value, str) for x in node.args)
+        ):
+            template = self.constants.get("TEXT")
+            old, new = (self.value(arg, seen) for arg in node.args)
+            if (
+                isinstance(template, ast.Constant)
+                and isinstance(template.value, str)
+                and old
+                and template.value.count(old) == 1
+            ):
+                return template.value.replace(old, new)
         if isinstance(node, ast.Constant) and type(node.value) in (str, int, float):
             return node.value
         raise ValueError("无法读取归档参数")
@@ -81,6 +109,7 @@ class Case:
     prompt: str
     action: str | None = None
     values: dict[str, object] = field(default_factory=dict)
+    explain: tuple[str, ...] = ()
 
 
 @dataclass
@@ -96,12 +125,13 @@ def compare(rows: Iterable[Case]) -> Summary:
     for row in rows:
         try:
             plan = parse(row.prompt, None, True)
-        except Issue:
-            if row.action is None:
+        except Issue as issue:
+            notice = getattr(issue, "notice", "")
+            if row.action is None and all(word in notice for word in row.explain):
                 total.refused += 1
                 continue
         else:
-            if row.action is None and plan.action in {"ask_grid", "ask_change"}:
+            if row.action is None and not row.explain and plan.action in {"ask_grid", "ask_change"}:
                 total.questions += 1
                 continue
             if plan.action == row.action and all(plan.query.get(k) == v for k, v in row.values.items()):
@@ -156,15 +186,78 @@ def prompts(tables: dict[str, PromptTable]) -> Iterator[Case]:
             yield Case(f"{name}[{j},{i}]", table.constant("GOAL") + phrase + ending, "change", values)
 
 
+def scopes(tables: dict[str, PromptTable]) -> Iterator[Case]:
+    table = tables["crs_roles"]
+    name = "test_named_pair"
+    for i, text in enumerate(table.cases(name, "text"), 1):
+        yield Case(f"{name}[{i}]", text, "buffer", {"source": 4490, "epsg": 4547, "radius": 100})
+    name = "test_invalid_or_missing_roles_do_not_produce_plan"
+    for i, codes in enumerate(table.cases(name, "codes"), 1):
+        yield Case(f"{name}[{i}]", codes + "，学校100米缓冲区")
+
+    table = tables["plan_constraints"]
+    name = "test_K07_03_conflicts_explain_the_unsupported_requirement"
+    for i, (text, term, reason) in enumerate(table.cases(name, "text,term,reason"), 1):
+        yield Case(f"{name}[{i}]", text, explain=(term, reason))
+    name = "test_K07_03_similar_but_supported_terms_are_preserved"
+    expected: dict[str, tuple[str, dict[str, object]]] = {
+        "raster": ("change", {"band": 2, "threshold": 4}),
+        "raster_zonal": ("change", {"band": 2, "threshold": 4, "source": 4547}),
+        "vector": ("buffer", {"radius": 300}),
+        "survey": ("survey", {"epsg": 4547, "datum": "椭球高"}),
+    }
+    for i, (text, goal) in enumerate(table.cases(name, "text,goal"), 1):
+        yield Case(f"{name}[{i}]", text, *expected[goal])
+    name = "test_K07_03_band_before_role_preserves_layer_and_source"
+    for i, link in enumerate(table.cases(name, "link"), 1):
+        yield Case(
+            f"{name}[{i}]",
+            f"计算 NDVI，第 5 波段{link}近红外，第 2 波段{link}红光。",
+            "ndvi",
+            {"red_band": 2, "nir_band": 5},
+        )
+    name = "test_K07_03_recognized_phrases_do_not_hide_other_constraints"
+    for i, text in enumerate(table.cases(name, "text"), 1):
+        yield Case(f"{name}[{i}]", text)
+
+    table = tables["survey_declarations"]
+    start = table.constant("GOAL") + "，"
+    for group in ("CONVERSIONS", "UNSUPPORTED"):
+        for i, phrase in enumerate(table.constant(group), 1):
+            yield Case(f"survey_declarations.{group}[{i}]", start + phrase + "。")
+    name = "test_no_partial_projection_or_stale_form"
+    for i, codes in enumerate(table.cases(name, "codes"), 1):
+        for j, suffix in enumerate(table.cases(name, "suffix"), 1):
+            yield Case(f"{name}[{i},{j}]", start + codes + suffix + "。")
+
+    table = tables["zonal_plan"]
+    base = table.constant("TEXT")
+    yield Case(
+        "test_zonal_plan_binds_inputs_method_and_outputs",
+        base,
+        "change",
+        {"source": 4547, "band": 1, "threshold": 20},
+    )
+    name = "test_missing_or_unsupported_scope_never_compiles"
+    for i, text in enumerate(table.cases(name, "text"), 1):
+        yield Case(f"{name}[{i}]", text)
+    for name in (
+        "test_parcel_source_requires_metric_projection_even_after_adjustment",
+        "test_parcel_source_will_not_coerce_or_truncate_a_number",
+    ):
+        for i, code in enumerate(table.cases(name, "code"), 1):
+            yield Case(f"{name}[{i}]", base.replace("４５４７", code))
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="核对归档中的距离、面积和两期影像语句")
+    parser = argparse.ArgumentParser(description="核对归档中的参数、坐标角色和计算范围")
     parser.add_argument("--archive", type=Path, required=True)
     args = parser.parse_args()
     tables = {
         stem: PromptTable(read_blob(args.archive, f"test_{stem}.py"), digest)
-        for stem, digest in DIGESTS.items()
+        for stem, digest in (DIGESTS | SCOPE_DIGESTS).items()
     }
-    summary = compare(prompts(tables))
+    summary = compare([*prompts(tables), *scopes(tables)])
     print(
         f"数值相符 {summary.matched}，拒绝 {summary.refused}，追问 {summary.questions}，差异 {len(summary.differences)}。仅核对首次解析和可执行性。"
     )

@@ -10,6 +10,8 @@
 
 运行 `python tools/replay_parameters.py --archive <仓库目录>` 可按固定摘要读取归档 B 中 test_distance.py、test_radius_declarations.py、test_area_units.py 和 test_pair_parameters.py 的部分参数组。只读取文字和预期数值，不导入归档代码。首次发起带附件的请求共 262 句。其中 44 句的操作和列入核对的数值相符，215 句拒绝，3 句追问。原测试要求不直接计算的句子单独统计拒绝和追问。三句追问包括两种距离并列以及两种范围下的第 33 波段，实际图层存在性须在附件预检时另查。该项没有重跑旧版的参数表单、回填、项目保存或交付断言。
 
+另用 `python tools/replay_parameters.py --archive <仓库目录>` 从固定版本读取距离、半径声明、面积单位、两期参数、投影角色、附加条件、测量声明和分区计划八份测试中的语句。仅核对首轮参数、追问和拒绝，22 条冲突语句同时核对原文关键词与原因。与上面的原版测试复跑分开计数。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
