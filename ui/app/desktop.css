@@ -69,7 +69,6 @@ textarea::placeholder{color:var(--mute)}
 .balance dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .balance .raw{font-size:11px;color:var(--mute);min-width:11em}
 .answer{overflow-wrap:anywhere;text-wrap:pretty}
-.answer .quantity{white-space:nowrap;font-variant-numeric:tabular-nums}
 .thumb{width:88px;height:66px}.actions{gap:15px}
 .curtain{position:absolute;inset:42px auto 0 0;background:none;width:var(--sidebar);z-index:7}
 .drawer{display:flex;padding:5px 10px 10px;gap:1px;width:var(--sidebar);background:var(--rail);border-right:1px solid var(--line);box-shadow:none;user-select:none}

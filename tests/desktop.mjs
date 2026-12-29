@@ -1853,6 +1853,24 @@ try{
     const distance=Number(await cells.last().innerText())
     assert(distance>0&&distance<5e-7)
     assert(Number(await cells.nth(4).innerText())<0)
+    const totals=await page.locator('.residuals p').first().locator('.quantity').evaluateAll(spans=>spans.map(el=>[el.textContent,el.getClientRects().length]))
+    assert.deepEqual(totals,[['6000 平方米',1],['1 个',1],['1 个',1],['1 个',1]])
+    const measures=await page.locator('.residuals p').nth(1).evaluate(p=>{
+      const fragments=[]
+      const parts=document.createTreeWalker(p,NodeFilter.SHOW_TEXT)
+      while(parts.nextNode()){
+        const node=parts.currentNode
+        for(const match of node.textContent.matchAll(/\d+(?:\.\d+)?e-\d+ 米/g)){
+          const r=new Range()
+          r.setStart(node,match.index)
+          r.setEnd(node,match.index+match[0].length)
+          fragments.push([match[0],r.getClientRects().length])
+        }
+      }
+      return fragments
+    })
+    assert.equal(measures.length,2)
+    assert(measures.every(([,lines])=>lines===1),JSON.stringify(measures))
     await shot('survey-tiny')
     checks.push({tinyOutside:distance,tinyCheckHeight:height})
   }

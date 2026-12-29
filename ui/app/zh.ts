@@ -1,6 +1,6 @@
 import type {LocalGrid} from './types'
 // Only group number/unit spans for layout. Keep the original text for copying.
-const quantity = /([+-]?\d{1,15}(?:,\d{3}){0,5}(?:\.\d{1,14})?(?:e[+-]?\d{1,3})? (?:平方千米|平方公里|平方米|公顷|亩|公里|千米|毫米|米|个地块|个像元|个要素|个控制点|个检查点|个点|份数据|版|层|度))/gi
+const quantity = /([+-]?\d{1,15}(?:,\d{3}){0,5}(?:\.\d{1,14})?(?:e[+-]?\d{1,3})? (?:平方千米|平方公里|平方米|公顷|亩|公里|千米|毫米|米|个地块|个像元|个要素|个控制点|个检查点|个点|个(?=[，。])|份数据|版|层|度))/gi
 export const t={
   sampledGrid:(w:number,h:number)=>'抽样预览 '+w+' × '+h,
   previewMiss:{empty:'预览未抽到有效像元',stable:'预览未抽到变化像元'},
