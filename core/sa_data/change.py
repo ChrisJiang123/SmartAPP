@@ -23,7 +23,7 @@ from sa_spec.models import (
     ZonalQuery,
 )
 
-from sa_data.bands import MAX_BLOCK, metadata, open_scene, overview_notices, samples
+from sa_data.bands import MAX_BLOCK, check_layers, metadata, open_scene, overview_notices, samples
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
@@ -274,6 +274,7 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         if zones:
             notes.extend(zones.notes)
         notes.extend(vector_notes)
+        check_layers(a.imagewidth, a.imagelength, change=True)
         delta, classes, stats = compare(
             read_band(a, ma, q.band), read_band(b, mb, q.band), ca["scale"], q.threshold, step, zones
         )

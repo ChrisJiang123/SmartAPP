@@ -464,7 +464,7 @@ ERRORS = {
     "pair_overflow": "计算差值时超出数值范围，请核对像元值和标定。",
     "raster_empty": "有波段没有有效像元，请核对掩膜和空值设置。",
     "grid": "需要具有有效投影坐标、北向上且无旋转的单景 GeoTIFF，请核对投影编号和影像范围。",
-    "grid_size": "当前仅支持最多 32 个波段、单边不超过 16384 且总像元数不超过 16777216 的影像。",
+    "raster_memory": "当前可用内存不足或无法核对。请释放内存后重试，或先用范围更小的影像。",
     "calibration": "波段缩放、偏移或单位无法用于一致的定标，请核对影像。",
     "ndvi_empty": "没有可用于计算植被指数的像元，请检查空值、掩膜及波段之和。",
     "ndvi_overflow": "计算超过数值范围，请复核像元和定标信息。",
@@ -576,7 +576,10 @@ GPKG_SIZE = "文件长度与登记页数不符，请重新导出。"
 GPKG_WAL = "请关闭写入并导出独立 GeoPackage，不支持依赖 WAL 的文件。"
 GPKG_BUDGET = "目录损坏、不完整或超出读取预算，请重新导出标准 GeoPackage。"
 GPKG_CHECKED = "已检查附件，GeoPackage 仅核对图层目录，未读取要素。"
-GPKG_LIMIT = "此文件超过单次内存读取上限 64 MiB。"
+GPKG_OPEN_MEMORY = (
+    "打开此文件估计还需 {needed:,} 字节内存，本机当前可用 {free:,} 字节。请释放内存后重试。"
+)
+GPKG_OPEN_UNKNOWN = "无法获取所需内存，本次未打开地理数据库。请释放内存后重试。"
 GPKG_UNSUPPORTED = "暂不支持这个图层的坐标系。"
 GPKG_FIELDS = "可用编号字段 {fields}"
 GPKG_REGISTERED = "图层“{name}”登记为 EPSG:{code}。"

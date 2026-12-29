@@ -2,6 +2,7 @@
 
 import base64
 import re
+from io import DEFAULT_BUFFER_SIZE
 from pathlib import PurePath
 
 from sa_spec.models import File, Issue
@@ -57,6 +58,19 @@ def check_batch(files: list[File]) -> None:
             raise Issue("batch_memory")
     except OSError as exc:
         raise Issue("batch_memory") from exc
+
+
+def decode_blocks(text: str) -> bytearray:
+    """Keep only a small slice of ASCII input alongside the decoded payload."""
+    result = bytearray(decoded_size(text))
+    view = memoryview(result)
+    offset = 0
+    width = 4 * DEFAULT_BUFFER_SIZE
+    for start in range(0, len(text), width):
+        block = base64.b64decode(text[start : start + width], validate=True)
+        view[offset : offset + len(block)] = block
+        offset += len(block)
+    return result
 
 
 def binary(text: str) -> bytes:

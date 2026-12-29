@@ -19,7 +19,7 @@ from shapely.geometry import MultiPolygon, Polygon  # type: ignore[import-untype
 
 from sa_data import memory
 from sa_data.bands import MAX_BLOCK
-from sa_data.encoded import binary
+from sa_data.encoded import binary, decode_blocks, decoded_size
 from sa_data.formats import IdentifierTypeError, InvalidIdentifier, check_id
 from sa_data.parcel_geometry import topology
 
@@ -220,7 +220,7 @@ def _catalog(db: sqlite3.Connection, source: int | None) -> list[LayerInfo]:
 
 
 @contextmanager
-def _open(raw: bytes) -> Iterator[sqlite3.Connection]:
+def _open(raw: bytes | bytearray) -> Iterator[sqlite3.Connection]:
     if raw[:16] != b"SQLite format 3\x00" or raw[68:72] != b"GPKG":
         raise Problem(zh.GPKG_FILE)
     page_size = int.from_bytes(raw[16:18], "big")
@@ -250,7 +250,7 @@ def _open(raw: bytes) -> Iterator[sqlite3.Connection]:
         raise Problem(zh.GPKG_BUDGET) from None
 
 
-def inspect(raw: bytes, source: int | None) -> Catalog:
+def inspect(raw: bytes | bytearray, source: int | None) -> Catalog:
     with _open(raw) as db:
         layers = _catalog(db, source)
     return {
@@ -261,18 +261,28 @@ def inspect(raw: bytes, source: int | None) -> Catalog:
     }
 
 
-def raw_bytes(file: File) -> bytes:
+def raw_bytes(file: File) -> bytes | bytearray:
     if not file.name.lower().endswith(".gpkg"):
         raise Issue("files")
-    if len(file.content) > (MAX_BLOCK + 2) // 3 * 4:
-        raise Problem(zh.GPKG_LIMIT)
     try:
-        data = binary(file.content)
+        if len(file.content) <= MAX_BLOCK // 3 * 4:
+            return binary(file.content)
+        size = decoded_size(file.content)
+        if size <= MAX_BLOCK:
+            return binary(file.content)
+        # Beyond the fixed single-block workspace, reserve a decoded image
+        # and SQLite's private copy. Geometry storage is checked per layer.
+        needed = size * 2
+        free = memory.available()
+        if needed > free:
+            raise Problem(zh.GPKG_OPEN_MEMORY.format(needed=needed, free=free))
+        return decode_blocks(file.content)
+    except Problem:
+        raise
+    except (MemoryError, OSError) as exc:
+        raise Problem(zh.GPKG_OPEN_UNKNOWN) from exc
     except ValueError as exc:
         raise Problem(zh.GPKG_FILE) from exc
-    if len(data) > MAX_BLOCK:
-        raise Problem(zh.GPKG_LIMIT)
-    return data
 
 
 def summary(info: Catalog) -> str:

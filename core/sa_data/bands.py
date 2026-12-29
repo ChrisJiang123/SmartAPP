@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, Reply
 
-from sa_data import band_labels, tiff_lzw
+from sa_data import band_labels, memory, tiff_lzw
 from sa_data.band_preview import BandPreview
 from sa_data.encoded import binary
 
@@ -57,6 +57,32 @@ def metadata(page: tif.TiffPage, named: bool) -> band_labels.BandMapping:
     return band_labels.resolve(names, tags, eo, named_pair=named)
 
 
+def require_raster_memory(size: int) -> None:
+    try:
+        if size > memory.available():
+            raise Issue("raster_memory")
+    except OSError as exc:
+        raise Issue("raster_memory") from exc
+
+
+def check_layers(width: int, height: int, *, change: bool) -> None:
+    # Both calculations retain two Float64 inputs. NDVI adds a Float64 grid,
+    # change reuses the second input and allocates a byte classification grid.
+    cells = width * height
+    number = np.dtype(np.float64).itemsize
+    category = np.dtype(np.uint8).itemsize
+    layers = cells * (2 * number + (category if change else number))
+    # Estimate the disk image before compression, including edge-tile padding.
+    # Returned data include the TIFF (or ZIP), Base64 bytes and their ASCII string.
+    padded = ((width + 255) // 256) * ((height + 255) // 256) * 256**2
+    size = padded * (number + (category if change else 0))
+    encoded = 4 * ((size + 2) // 3)
+    output = cells * (number + (category if change else 0)) + size + 2 * encoded
+    if change:
+        output += padded * number
+    require_raster_memory(max(layers, output))
+
+
 def samples(
     page: tif.TiffPage, mask: tif.TiffPage | None
 ) -> Iterator[tuple[int, int, int, NDArray[np.float64]]]:
@@ -64,8 +90,10 @@ def samples(
     if mask is not None:
         if mask.shape != (page.imagelength, page.imagewidth) or mask.dtype != np.dtype(bool):
             raise Issue("raster")
-        if max(mask.size, math.prod(mask.chunks)) > MAX_BLOCK:
+        chunk = math.prod(mask.chunks)
+        if chunk > MAX_BLOCK:
             raise Issue("raster_block")
+        require_raster_memory(mask.size + chunk)
         valid_mask = mask.asarray(maxworkers=1)
     missing = page.nodata if 42113 in page.tags else None
     segments = tiff_lzw.blocks(page, MAX_BLOCK) if page.compression == 5 else page.segments(maxworkers=1)

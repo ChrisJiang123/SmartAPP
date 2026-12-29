@@ -18,7 +18,7 @@ from sa_crs.plane import check_extent
 from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
 
-from sa_data.bands import band_report, open_scene, overview_notices, samples
+from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
 from sa_data.pixel_table import NDVI as COUNTS
 from sa_data.pixel_table import ndvi_table
 from sa_data.raster_review import verify_geotiff
@@ -35,10 +35,9 @@ class Grid:
 
 
 def grid(page: tif.TiffPage) -> Grid:
-    # Limits and affine-transform bounds follow the archived geotiff checks.
     w, h = page.imagewidth, page.imagelength
-    if w * h > 16777216 or max(w, h) > 16384 or page.samplesperpixel > 32:
-        raise Issue("grid_size")
+    if min(w, h, page.samplesperpixel) < 1:
+        raise Issue("grid")
     tags = page.tags
     if (
         any(k not in tags for k in (33550, 33922, 34735))
@@ -276,6 +275,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             notices.append(zh.NDVI_UNIT)
         notices.extend(overview_notices(page))
         step(2)
+        check_layers(page.imagewidth, page.imagelength, change=False)
         layers = {i: np.full((page.imagelength, page.imagewidth), np.nan) for i in (red, nir)}
         for index, y, x, block in samples(page, mask):
             if index + 1 in layers:
