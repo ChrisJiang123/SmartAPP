@@ -80,6 +80,20 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     n, record, files = project.checked_version(query.version)
     if record.get("analysis") != "buffer":
         raise Issue("buffer_only")
+    if project.buffer_draft is not None:
+        draft = project.buffer_draft
+        if query.version is not None or draft.get("analysis") != "buffer":
+            raise Issue("buffer_only")
+        original, changed = record["query"], draft["query"]
+        fields = {
+            key for key in original.keys() | changed.keys() if original.get(key) != changed.get(key)
+        }
+        if len(fields) > 1 or fields - {"radius", "area_unit"}:
+            raise Issue("integrity")
+        record = dict(draft)
+        if "geopackage" in record:
+            raw_layer = base64.b64decode(record.pop("geopackage"), validate=True)
+            record["gpkgId"] = hashlib.sha256(raw_layer).hexdigest()
     step(1)
     q = record["query"]
     extra = bool(q.get("export_uncovered"))
@@ -124,7 +138,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
         notices=[zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else [],
         outcome="unchanged",
         result={
-            "version": n,
+            "version": n if project.buffer_draft is None else None,
             "parcels": len(record["rows"]),
             "uncovered": extra,
             "sha256": hashlib.sha256(binary).hexdigest(),

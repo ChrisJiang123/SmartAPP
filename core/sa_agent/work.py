@@ -323,12 +323,15 @@ class Service:
                 plan = self.planner(words[0], previous, bool(job.files))
             for extra in [] if retrying and last.get("gisRetry") else words[1:]:
                 updated = self.planner(extra, plan.query or previous, False)
+                if plan.buffer_zip and updated.action != "buffer":
+                    raise Issue("scope")
                 plan = Intent(
                     updated.action,
                     updated.query,
                     plan.example or updated.example,
                     updated.defaulted,
                     updated.options,
+                    plan.buffer_zip or updated.buffer_zip,
                 )
             resume_buffer = (
                 last.get("pendingBuffer")
@@ -1047,6 +1050,34 @@ class Service:
                         answer += zh.ASSUMPTION
                     if plan.query["side"] != "all":
                         answer += zh.SIDE_NOTE
+                    if plan.buffer_zip:
+                        if source or not is_buffer:
+                            raise Issue("buffer_only")
+                        packed = execute(
+                            "gis.buffer_archive",
+                            {},
+                            [],
+                            step,
+                            workspace=ProjectRef(self.db.path, key, buffer_draft=out),
+                        )
+                        if packed.error:
+                            raise Issue(packed.error)
+                        packed.result.pop("archive")
+                        entry["bufferBundle"] = packed.result
+                        out["notices"].extend(packed.notices)
+                        answer = zh.BUFFER_ZIP_CHANGED.format(
+                            radius=plan.query["radius"],
+                            side=zh.SIDES[plan.query["side"]],
+                            count=out["count"],
+                            value=area_text(out["displayArea"]) if "displayArea" in out else mu,
+                            unit=out.get("displayUnit", zh.MU_LABEL),
+                        )
+                        if zh.GRID_WEB in notices:
+                            answer += zh.GRID_WEB
+                        elif zh.ASSUMPTION in notices:
+                            answer += zh.ASSUMPTION
+                        elif plan.query.get("source"):
+                            answer += notices[0]
                     entry["answer"] = answer
                 step(3)
                 entry.update(steps=job.steps, notices=out["notices"])

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sa_spec import zh
 from sa_spec.models import Issue, Json
 
-from sa_agent.buffer_request import declared_buffer
+from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
@@ -21,6 +21,7 @@ class Intent:
     example: bool = False
     defaulted: bool = False
     options: tuple[str, ...] = ()
+    buffer_zip: bool = False
 
 
 def lineage_request(text: str) -> Intent | None:
@@ -150,6 +151,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent("custom", local)
     if re.search(r"[\d.]\s+[\d.]", clean) and re.search(r"(?:半径|缓冲|改成|改到|改为|调整|换成)", raw):
         raise Issue("number")
+    if corrected := export_revision(raw, old):
+        return Intent("buffer", corrected, buffer_zip=True)
     if explicit := declared_buffer(raw, old):
         action, params = explicit
         options = tuple(params.pop("radiusChoices", []))

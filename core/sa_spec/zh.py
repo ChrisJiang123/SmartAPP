@@ -271,6 +271,8 @@ BUFFER_ZIP_STEPS = ["核对原始图层", "复算地块覆盖面积", "核对打
 ZIP_BOTH = "覆盖面、未覆盖面"
 ZIP_COVERAGE = "覆盖面"
 CSV_ID_ESCAPE = "统计表中部分编号前加了一个单引号。按文本读取编号，再去掉开头的一个单引号即可还原。"
+MU_LABEL = "亩"
+BUFFER_ZIP_CHANGED = "{radius:g} 米缓冲区覆盖{side} {count} 个地块，去重后约 {value} {unit}。已备好覆盖包，表内面积用平方米，仅供探索核对。"
 BUFFER_ZIP_READY = "已核对第 {version} 版的 {parcels} 个地块。压缩包内有{layers}和逐地块统计表，面积以平方米计，保留四位小数，覆盖率保留三位小数。仅供探索核对。"
 NDVI_ZIP_TITLE = "植被指数统计包"
 NDVI_ZIP_DESCRIPTION = "复核历史版本的单景 NDVI 原网格和统计，导出 GeoTIFF 和 CSV。"
@@ -386,6 +388,8 @@ ERRORS = {
     "custom_params": "请写全中央经线和东、北加常数，例如“2000 自定义三度带，中央经线 114.25 度，东加常数 500000 米，北加常数 0 米”。",
     "custom_height": "抵偿面计算需要项目明确的椭球高与方法。采用高斯平均曲率半径时请同时写明代表纬度，不能另给比例因子。",
     "custom_extent": "有点超出了指定中央经线的三度带或 CGCS2000 登记范围。请核对点位和中央经线。",
+    "radius_target": "这个距离用在哪里？如果要改缓冲范围，请在距离前写“半径改为”。",
+    "area_length": "这里给的是长度。要调整半径，请说“半径改为 100 米”。要换面积单位，可以说“面积改用亩”。",
     "area_context": "请先说明要统计哪一处缓冲区的覆盖面积和半径。",
     "format_unknown": "未识别文件类型，请核对扩展名和格式。",
     "encoding_choice": "有多种可用编码，发送后请按样例选择。",

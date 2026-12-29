@@ -48,7 +48,31 @@ def _validate(q: Json) -> tuple[str, Json]:
     return "buffer", q
 
 
+def export_revision(text: str, old: Json) -> Json | None:
+    """Only an explicit revision of the active buffer may prepare a ZIP in the same turn."""
+    if "export_uncovered" not in old:
+        return None
+    request = re.fullmatch(r"(.+?)(?:,?(?:并|再)|,)导出(?:缓冲区成果包|成果包|zip)?", text)
+    if not request:
+        return None
+    instructions = request[1]
+    if radius := RADIUS_REVISION.fullmatch(instructions):
+        metres = radius_request.metres(radius["value"])
+        return old | {"radius": float(metres[:-1])}
+    if unit := area_units.revision(instructions):
+        return old | {"area_unit": unit}
+    raise Issue("scope")
+
+
 def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
+    # Reject a length bound to area before the general parser extracts a radius.
+    if re.search(
+        rf"面积(?:显示)?(?:单位)?(?:修改为|调整为|调整到|改成|改为|改到|设为|设置为|换成|调到|改用|用|为|是|:){RAW_DISTANCE}",
+        text,
+    ):
+        raise Issue("area_length")
+    if "export_uncovered" in old and re.fullmatch(RAW_DISTANCE, text):
+        raise Issue("radius_target")
     if ("export_uncovered" in old or "area_unit" in old or "sites_format" in old) and (
         match := RADIUS_REVISION.fullmatch(text)
     ):

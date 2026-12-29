@@ -239,6 +239,7 @@ class ProjectRef:
     confirmed_revision: str | None = None
     retention_days: int | None = None
     reviewed_file: tuple[int, int] | None = None
+    buffer_draft: Json | None = None
 
     def checked_version(self, number: int | None) -> tuple[int, Json, list[File]]:
         # Keep the history, version and original inputs in the same read transaction.
@@ -582,6 +583,8 @@ class Project:
                 db.execute("DELETE FROM redo WHERE chat=?", (key,))
                 head = number
                 entry["version"] = head
+                if "bufferBundle" in entry and command == "gis.buffer":
+                    entry["bufferBundle"]["version"] = head
             entries.append(entry)
             db.execute(
                 "UPDATE chats SET label=?,touched=?,head=?,pending=?,entries=? WHERE id=?",

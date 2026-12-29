@@ -121,6 +121,7 @@
 | GeoPackage 面的字节顺序 | 0.0.113 首批 | tests/test_gpkg_binary.py 对照八种组合，以 data.check 检查图层，并核对地块查询与缓冲区的全部地块几何、编号和面积行。源文件的比对摘要不变。 |
 | 跨机重开 | T02.03 | [Windows 作业 52415047726](https://github.com/ChrisJiang123/SmartAPP/actions/runs/52415047726) 的第二台运行机重开合成项目，核对输入摘要、指定版本压缩包、重做、续改及对话审计。仅限自动测试环境。 |
 | 导出、本机设置和 ZIP 错误恢复 | 0.0.114 首批 | tests/desktop.mjs 逐个核对五种编号在对话表格中不变，直接导出的 CSV 可还原，见本机 csv-identifiers 截图。 tests/test_preference_fields.py 覆盖普通和转义重名、写权限、联网许可和凭据操作，tests/write-access.cjs 验证拦截并保留旧版有效设置。 tests/test_preference_recovery.py 用四种损坏配置核对读取无写入、不用模型、重置后能做本机查询。桌面回归核对重名写权限的提示、恢复和选择后的落盘值。 tests/test_archive_recovery.py 复现首次解压报错后对话未结束，覆盖五类异常、重开、替换附件与再修改。 |
+| 面积修改与覆盖包 | 0.0.115 首批 | tests/test_area_roles.py 覆盖长度误填、多条件修改、原版本与撤销。归档 B 的单独半径指令和面积单位指令可识别，明确附带打包的五条另行核对。 tests/test_revision_export.py 检查五种边改边导出、下载、重开、回退、打包错误及额外条件拒绝。归档 B 的 test_core_revision.py 中 8 条半径修改、12 条面积修改、45 条应拒绝的指令按原参数和导出标记核对，详见本机 out/revision-0118.json。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
