@@ -221,7 +221,11 @@ def inspect(_: Strict, files: list[File], step: Callable[[int], None]) -> Reply:
             notes.append(zh.ASSUMPTION)
         if "detail" in layer:
             notes.append(layer["detail"])
-        notes.extend(zh.ERRORS[c] for c in layer["issues"] if c != "crs" or "detail" not in layer)
+        notes.extend(
+            zh.ERRORS[c]
+            for c in layer["issues"]
+            if c not in ("crs", "web_extent") or "detail" not in layer
+        )
     result: Json = {"issues": issues, "layers": layers}
     if any("summary" in value for value in layers):
         result["summary"] = layers[0]["summary"] if len(layers) == 1 else zh.GPKG_CHECKED

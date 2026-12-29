@@ -203,7 +203,7 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     return parcels, sites
 
 
-def check_source(layer: Layer) -> None:
+def check_source(layer: Layer, *, calculation: int | None = None) -> None:
     zone = expected_prefix(layer.code)
     if zone is not None:
         bounds = sh.total_bounds(layer.items)
@@ -214,6 +214,11 @@ def check_source(layer: Layer) -> None:
         check_layer(layer.code, layer.items)
     except OutsideArea as exc:
         raise DetailedIssue("crs", zh.LAYER_AREA.format(name=layer.name, code=layer.code)) from exc
+    except Issue as exc:
+        if str(exc) != "web_extent":
+            raise
+        template = zh.WEB_CALCULATION_AREA if calculation == layer.code else zh.WEB_SOURCE_AREA
+        raise DetailedIssue("web_extent", template.format(name=layer.name, code=layer.code)) from exc
 
 
 def check_layer(code: int, items: list[Any]) -> None:
@@ -325,7 +330,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         raise Issue("site_conflict")
     try:
         for layer in layers:
-            check_source(layer)
+            check_source(layer, calculation=specified.epsg if specified else None)
     except ProjError as exc:
         raise Issue("crs") from exc
     step(1)
