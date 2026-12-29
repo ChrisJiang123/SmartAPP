@@ -1,5 +1,6 @@
 """简体中文。"""
 
+NDVI_CLASSES = ("有效", "仅红光无效", "仅近红外无效", "两波段均无效", "分母为零", "分母不稳定")
 CHANGE_DIRECTION_ONLY = "当前按绝对差同时统计增加和减少，不能只算“{term}”。"
 CHANGE_INVALID_INCLUDED = "变化面积只统计两期共同有效的像元，“{term}”单独列出。"
 BUFFER_SURFACE = "当前缓冲区计算使用投影平面面积，无法按“{term}”量算。"

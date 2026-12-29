@@ -1,7 +1,9 @@
 """Full-grid validity counts. Percentages follow archive B ndvi_table and change_table."""
 
 import math
+from collections.abc import Sequence
 
+from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 NDVI = ("valid", "redInvalid", "nirInvalid", "bothInvalid", "zero", "unstable")
@@ -38,6 +40,41 @@ def _table(stats: Json, total: int, keys: tuple[str, ...], pixel_area: float, di
             for k, n in zip(keys, counts, strict=True)
         ],
     }
+
+
+_INVALID = ("red_only", "nir_only", "both", "zero_denominator", "unstable_denominator")
+
+
+def partition(total: int, counts: Sequence[int]) -> Json:
+    if len(counts) != len(NDVI) or sum(_count(n) for n in counts) != _count(total) or not counts[0]:
+        raise Issue("pixel_table")
+    return {
+        "total": total,
+        "valid": counts[0],
+        "nodata": total - counts[0],
+        "invalid": dict(zip(_INVALID, counts[1:], strict=True)),
+    }
+
+
+def rows(stats: Json) -> list[list[str | float]]:
+    counts = [stats["valid"], *(stats["invalid"][k] for k in _INVALID)]
+    if partition(stats["total"], counts) != stats or _count(stats["nodata"]) != sum(counts[1:]):
+        raise Issue("pixel_table")
+    return [
+        [label, n, round(n * 100 / stats["total"], 4)]
+        for label, n in zip(zh.NDVI_CLASSES, counts, strict=True)
+    ]
+
+
+def pixel_report(stats: Json, table: Json) -> list[list[str | float]]:
+    """Compare the original six counters to the full-grid validity table in class order."""
+    report = rows(partition(table["total"], [stats[k] for k in NDVI]))
+    if len(table["rows"]) != len(report):
+        raise Issue("pixel_table")
+    for entry, line, key in zip(table["rows"], report, NDVI, strict=True):
+        if entry["class"] != key or [entry["pixels"], entry["grid_percent"]] != line[1:]:
+            raise Issue("pixel_table")
+    return report
 
 
 def ndvi_table(stats: Json, total: int, pixel_area: float) -> Json:

@@ -40,6 +40,7 @@ from sa_agent.radius_request import excluded as excluded_radius
 from sa_agent.radius_request import labels as radius_labels
 from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
+from sa_agent.survey_basis import question as basis_question
 from sa_agent.survey_origins import survey_origins
 from sa_agent.survey_request import survey_request, uncertain_basis
 
@@ -1000,7 +1001,10 @@ class Service:
                 elif plan.action == "survey":
                     if "variant" not in plan.query:
                         for word in words:
-                            uncertain.update(uncertain_basis(word)[1])
+                            if issue := basis_question(word):
+                                uncertain.update(issue["missing"])
+                                if not retrying:
+                                    entry.setdefault("basisQuestions", []).append(issue)
                         if uncertain.intersection(plan.query):
                             raise Issue("survey_references")
                         if uncertain and not retrying:

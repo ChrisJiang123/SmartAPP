@@ -171,8 +171,9 @@ def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int],
     ):
         if canonical(record.get(field)) != canonical(replay.result[field]):
             raise Issue("integrity")
-    if "validity" in record and canonical(record["validity"]) != canonical(replay.result["validity"]):
-        raise Issue("integrity")
+    for field in ("validity", "pixelReport"):
+        if field in record and canonical(record[field]) != canonical(replay.result[field]):
+            raise Issue("integrity")
     if canonical(record.get("labelledBands")) != canonical(replay.result.get("labelledBands")):
         raise Issue("integrity")
     layer = base64.b64decode(replay.result.pop("geotiff"), validate=True)

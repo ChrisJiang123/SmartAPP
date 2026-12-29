@@ -22,6 +22,23 @@ class Suite(NamedTuple):
 
 # These tests have matching public contracts. No adapters for arguments, answers or limits.
 SUITES = {
+    "test_survey_basis.py": Suite(
+        "1240f051fb8209a768a86125445bd22437938a7d4ebebcdf136bd4ab9e385c98",
+        "from smartgis import survey_basis as basis",
+        "from sa_agent import survey_basis as basis",
+        (
+            (
+                "from smartgis.plan_contract import Clarification, Problem",
+                "from sa_agent.survey_basis import Clarification\nfrom sa_spec.models import Issue as Problem",
+            ),
+        ),
+    ),
+    "test_ndvi_table.py": Suite(
+        "d946fe6bef9a1dea27d0ec15cdde225eea3eabe0332c55378206cd0caf31ceca",
+        "from smartgis import ndvi_table",
+        "from sa_data import pixel_table as ndvi_table",
+        (("from smartgis.plan_contract import Problem", "from sa_spec.models import Issue as Problem"),),
+    ),
     "test_core_revision.py": Suite(
         "4e72499c7ed5eb0f32f1bd70d4d853d5b85e7dd65670767a34fb5010dfda5d27",
         "from smartgis import distance as legacy",

@@ -21,7 +21,7 @@ from sa_spec.models import BandQuery, DetailedIssue, File, Issue, Json, NdviQuer
 from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
 from sa_data.ndvi_review import verify_index
 from sa_data.pixel_table import NDVI as COUNTS
-from sa_data.pixel_table import ndvi_table
+from sa_data.pixel_table import ndvi_table, pixel_report
 from sa_data.raster_review import write_checked
 
 type Values = NDArray[np.float64]
@@ -302,6 +302,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         verify_index(layers[red], layers[nir], a, b, pixels, stats, step)
         layers.clear()
         payload, checked = export(pixels, plane, a, b, labelled)
+        validity = ndvi_table(stats, page.imagewidth * page.imagelength, plane.dx * plane.dy)
         if stats["outside"]:
             notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
         return Reply(
@@ -316,7 +317,8 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
                     **chosen,
                 },
                 "stats": stats,
-                "validity": ndvi_table(stats, page.imagewidth * page.imagelength, plane.dx * plane.dy),
+                "validity": validity,
+                "pixelReport": pixel_report(stats, validity),
                 "count": stats["valid"],
                 "crs": plane.code,
                 "extent": plane.extent,
