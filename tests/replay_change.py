@@ -46,6 +46,10 @@ class ParcelLayer:
     raw: bytes
     source: int
 
+    @property
+    def geojson(self) -> bytes:
+        return self.raw
+
 
 def analyze(
     files: dict[str, bytes], params: Json, *, parcels: ParcelLayer | None = None
@@ -90,6 +94,8 @@ def analyze(
     return {
         "statistics": stats,
         "metrics": data["metrics"],
+        "quality": reply.notices,
+        "zone_records": data.get("zonal"),
         "rows": [[r["class"], int(r["pixels"]), float(r["area_m2"])] for r in rows],
     }, outputs
 

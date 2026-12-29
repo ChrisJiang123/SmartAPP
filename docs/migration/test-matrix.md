@@ -42,6 +42,8 @@
 
 运行 `python tests/replay_pair.py --archive <只读仓库目录>`，需开发环境独立安装 Rasterio。用归档 B 的 image 生成双波段影像，读取其网格及定标函数作为参照。46 组包含选错波段、单位、比例、偏移、原点、前后期描述和是否附地块。只核对固定投影的两个位置，不执行旧版投影规划、存储和确认流程。预检只记录描述是否存在和是否一致，不保存用户自定义的描述原文。
 
+在安装了 Rasterio 的开发环境运行 `python tests/replay_zonal.py --archive <只读仓库目录>`。核对两份合成数据生成文件和 test_zonal.py 的摘要，复跑其中 10 个完整函数，按参数展开为 20 项。用原断言读回分类影像，把现有 zonal_balance.csv 按旧总表的逻辑名称交给断言。覆盖情况按当前逐地块状态计数。没有比较旧版的工艺版本号、报表文本或存储方式。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -118,7 +120,7 @@
 | test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py、test_balance_report.py | 非距离量、距离和面积单位、五项面积核对 |
 | test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
 | test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |
-| test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py、test_global_validity_request.py | 像元中心与边界所有权，全图有效性分区与地块变化统计分开处理 |
+| test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py、test_global_validity_request.py、test_zonal_observations.py、test_zonal_replay.py | 像元中心与边界所有权，全图有效性分区与地块变化统计分开处理 |
 | test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py、test_zonal_six_classes.py、test_window_order.py | 窗口和地块覆盖率，复核原 6 列 2 行分区的六类像元和边界归属。另核对顺序读入与 24 种顺序下的窗口去重 |
 | test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |
 | test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py、test_zonal_projection.py、test_parcel_code_evidence.py | 分区语句、米制投影和地块投影原话，核对与阈值相同的编号 |

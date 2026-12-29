@@ -3,7 +3,7 @@
 2026-12-30　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.266 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.267 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -25,9 +25,10 @@ T02.08 独立试验记录在本机 out/T02-08/，HC-15 尚未定。依赖不合�
 0.0.260–0.0.264 两期网格可连地块预检，补答地块坐标系后再按阈值计算。旧版用例及限制见 docs/migration/test-matrix.md。
 0.0.265 两期预检用 tests/replay_pair.py 比较 46 组。只核对两个固定的影像位置，未运行原投影规划。
 0.0.266 空白地块区分范围、像元中心、边界归属和两期有效性。部分覆盖不作外推。
+0.0.267 tests/replay_zonal.py 复跑归档 10 个地块函数，展开 20 项，核对跨窗影像和 2000 块地。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 继续补全坐标与输入格式、影像及历史后端对账。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
-0.0.265 已同步远端，Windows CI 52626775072 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.266 已同步远端，Windows CI 52628429267 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
