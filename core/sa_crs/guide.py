@@ -2,9 +2,9 @@
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from pyproj import CRS, Transformer
 from pyproj.database import query_crs_info
@@ -79,6 +79,10 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
     return tuple(zones)
 
 
+def vector_transformer(base: CRS, target: CRS) -> Transformer:
+    return Transformer.from_crs(base, target, always_xy=True, allow_ballpark=False)
+
+
 def _candidate(source: int, bounds: Sequence[float], radius: float) -> Candidate | None:
     if not math.isfinite(radius) or radius < 0:
         raise ProjError(zh.GUIDE_UNAVAILABLE)
@@ -90,7 +94,9 @@ def _candidate(source: int, bounds: Sequence[float], radius: float) -> Candidate
     base = target.geodetic_crs
     if not base or base.to_epsg() != source:
         return None
-    tr = Transformer.from_crs(base, target, always_xy=True, allow_ballpark=False)
+    tr = vector_transformer(base, target)
+    if tr is None:
+        raise ProjError(zh.GUIDE_UNAVAILABLE)
     # 对目标层在候选米制投影内扩展外接矩形。保守筛除临界带，不能用中心点代替全层。
     if radius:
         left, bottom, right, top = bounds
@@ -124,26 +130,93 @@ def point_candidate(source: int, bounds: Sequence[float]) -> Candidate | None:
         raise Issue("crs") from exc
 
 
+class LayerParameters(TypedDict):
+    source: int
+    radius: float
+
+
+class ReportParameters(LayerParameters):
+    epsg: int
+
+
+class LayerDetails(TypedDict):
+    embedded: bool
+    geographic_bounds: NotRequired[list[float]]
+
+
+class LayerGuide(TypedDict):
+    source: int
+    bounds: list[float]
+    embedded: bool
+    candidate: Candidate | None
+    reason: str
+    unavailable: bool
+
+
+def parameters(values: Mapping[str, object]) -> ReportParameters:
+    source, epsg, radius = values.get("source"), values.get("epsg"), values.get("radius")
+    if type(source) is not int or type(epsg) is not int:
+        raise Issue("params")
+    if isinstance(radius, bool) or not isinstance(radius, (float, int)):
+        raise Issue("params")
+    if not math.isfinite(radius) or radius < 0:
+        raise Issue("params")
+    return {"source": source, "epsg": epsg, "radius": radius}
+
+
+def layer(params: LayerParameters, details: LayerDetails, parcel: bool) -> LayerGuide | None:
+    source, bounds = params["source"], details.get("geographic_bounds")
+    if source not in _PATTERNS or bounds is None:
+        return None
+    extent = list(bounds)
+    unavailable = False
+    try:
+        choice = _candidate(source, extent, 0 if parcel else params["radius"])
+    except (ProjError, ValueError, ArithmeticError):
+        choice = None
+        unavailable = True
+    return {
+        "source": source,
+        "bounds": extent,
+        "embedded": details["embedded"],
+        "candidate": choice,
+        "unavailable": unavailable,
+        "reason": zh.GUIDE_UNAVAILABLE if unavailable else "" if choice else zh.GUIDE_NO_ZONE,
+    }
+
+
 def common(source: int, sites: list[float], parcels: list[float], radius: float) -> Json:
+    params: LayerParameters = {"source": source, "radius": radius}
+    first = layer(params, {"embedded": True, "geographic_bounds": sites}, False)
+    second = layer(params, {"embedded": True, "geographic_bounds": parcels}, True)
     evidence: Json = {
         "source": source,
-        "sites": sites,
-        "parcels": parcels,
+        "sites": list(sites),
+        "parcels": list(parcels),
         "radius": radius,
         "candidate": None,
     }
-    if source not in _PATTERNS:
+    if first is None or second is None:
         evidence["reason"] = zh.GUIDE_GEOGRAPHIC
-        return evidence
-    try:
-        first = _candidate(source, sites, radius)
-        second = _candidate(source, parcels, 0)
-    except (ProjError, ValueError, ArithmeticError):
+    elif first["unavailable"] or second["unavailable"]:
         evidence["reason"] = zh.GUIDE_UNAVAILABLE
-        return evidence
-    if first is None or first != second:
+    elif (candidate := first["candidate"]) is None or candidate != second["candidate"]:
         evidence["reason"] = zh.GUIDE_NO_COMMON
     else:
-        evidence["candidate"] = first
-        evidence["reason"] = zh.GUIDE_OPTION.format(**first)
+        evidence["candidate"] = candidate
+        evidence["reason"] = zh.GUIDE_OPTION.format(**candidate)
     return evidence
+
+
+def comparison(params: ReportParameters, evidence: Json) -> str:
+    text = zh.GUIDE_USED.format(epsg=params["epsg"], reason=evidence["reason"])
+    if candidate := evidence.get("candidate"):
+        text += zh.GUIDE_MATCH if candidate["epsg"] == params["epsg"] else zh.GUIDE_MISMATCH
+    return text
+
+
+def report(params: ReportParameters, sites: LayerDetails, parcels: LayerDetails) -> str | None:
+    a, b = sites.get("geographic_bounds"), parcels.get("geographic_bounds")
+    if a is None or b is None or params["source"] not in _PATTERNS:
+        return None
+    return comparison(params, common(params["source"], a, b, params["radius"]))

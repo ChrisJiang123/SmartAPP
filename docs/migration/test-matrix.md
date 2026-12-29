@@ -6,7 +6,7 @@
 
 可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。再加 `--changes` 可逐项查看变动与新增。检查会比较测试函数体、装饰器、默认参数和同步或异步声明，忽略排版、注释及测试签名上的类型标注。外部辅助函数、夹具和类级配置的变动不在比较范围内。该检查不执行归档代码，语法树相同也不能证明结果一致。
 
-单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_buffer_contract.py、test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py 和 test_band_labels.py。工具从固定提交读取这十一个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
+单独运行 `python tools/replay_migrated.py --archive <仓库目录>`，可以复跑归档 B 中的 test_buffer_contract.py、test_survey_basis.py、test_ndvi_table.py、test_core_revision.py、test_core_formats.py、test_unit_parsing.py、test_core_projection.py、test_core_zones.py、test_crs_declarations.py、test_json_fields.py、test_band_labels.py 和 test_projection_contract.py。工具从固定提交读取这十二个文件，逐个核对 SHA-256，全部匹配后才在临时目录执行。仅改导入路径，使用本仓库的实现。保留原来的用例、断言、参考值和子用例。任一文件内容不符时，整组停止。test_core_formats.py 会自行启动隔离解释器。临时目录中按原测试的目录关系放入当前格式模块和所需的规格文件，原有两个格式模块入口现在指向同一个实现。其他文件仍按表中入口逐项核查。
 
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
@@ -54,14 +54,14 @@
 | test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
 | test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py、test_pair_evidence.py | 绝对差阈值、变化方向和波段原话复核 |
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
-| test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py | 几何部件、孔洞、原始环序及合成地块来源 |
+| test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py、test_geometry_reasons.py | 几何部件、孔洞、原始环序、合成地块来源及顶点错误原因 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
 | test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
 | test_plan_revision.py | 7 | test_revision_export.py、test_revised_units.py、test_parallel_history.py | 交替修改与撤销，重复指定单位时保留记录，差异待确认 |
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
 | test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py、test_registered_grid.py | 带号、中央经线、东偏移量与登记单位 |
-| test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py | 模型建议与输入边界 |
+| test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py、test_projection_report.py | 图层范围、投影建议及实际计算投影核对 |
 | test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |

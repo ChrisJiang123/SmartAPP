@@ -7,7 +7,7 @@ from typing import Any
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj import Transformer
 from pyproj.exceptions import ProjError
-from sa_crs.guide import common
+from sa_crs.guide import common, comparison, parameters
 from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
 from sa_spec import area as areas
 from sa_spec import zh
@@ -34,7 +34,7 @@ from sa_data.formats import (
     read_geojson,
 )
 from sa_data.geopackage import read_parcels
-from sa_data.parcel_geometry import overlap, polygon
+from sa_data.parcel_geometry import overlap, polygon, vertex_issue
 from sa_data.uncovered import layer as uncovered_layer
 
 
@@ -80,15 +80,24 @@ class Layer:
         return parcel_ids.describe(self.name, match)
 
 
-def check_coords(coords: Any, depth: int) -> None:
-    if not isinstance(coords, list) or not coords:
-        raise Issue("geometry")
-    if depth == 0:
-        if len(coords) != 2 or not all(type(c) in (float, int) and math.isfinite(c) for c in coords):
+def check_coords(coords: object, depth: int, name: str, position: int, part: int = 0) -> None:
+    if depth == 2:
+        if not isinstance(coords, list) or not coords:
             raise Issue("geometry")
+        for number, line in enumerate(coords, 1):
+            check_coords(line, 1, name, position, number)
         return
-    for child in coords:
-        check_coords(child, depth - 1)
+    points = [coords] if depth == 0 else coords
+    if not isinstance(points, list) or not points:
+        raise Issue("geometry")
+    for index, point in enumerate(points, 1):
+        if reason := vertex_issue(point):
+            prefix = zh.FACE_PART.format(part=part) if part else ""
+            vertex = zh.GEOMETRY_POINT if depth == 0 else zh.GEOMETRY_POSITION.format(vertex=index)
+            raise DetailedIssue(
+                "geometry",
+                zh.FEATURE_ERROR.format(name=name, position=position, reason=prefix + vertex + reason),
+            )
 
 
 def read_geometry(row: object, name: str, position: int) -> Any:
@@ -106,7 +115,7 @@ def read_geometry(row: object, name: str, position: int) -> Any:
         depth = {"Point": 0, "MultiPoint": 1, "LineString": 1, "MultiLineString": 2}.get(kind)
         if depth is None:
             raise Issue("geometry")
-        check_coords(geom.get("coordinates"), depth)
+        check_coords(geom.get("coordinates"), depth, name, position)
         item = shape(geom)
         if item.is_empty or not item.is_valid:
             raise Issue("geometry")
@@ -416,7 +425,11 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         result["sourceCrs"] = specified.source
         if guide:
             result["projectionGuide"] = guide
-            notices.append(zh.GUIDE_USED.format(epsg=plane, reason=guide["reason"]))
+            notices.append(
+                comparison(
+                    parameters({"source": specified.source, "epsg": plane, "radius": q.radius}), guide
+                )
+            )
     if split:
         covered = result_split.covered if result_split else 0.0
         remaining = result_split.remaining if result_split else 0.0

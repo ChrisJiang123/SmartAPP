@@ -15,6 +15,21 @@ from sa_data import memory
 VERTICES_PER_BLOCK = 100_000
 
 
+def vertex_issue(point: object) -> str | None:
+    """Describe the first offending axis without passing through raw input."""
+    if not isinstance(point, list) or len(point) != 2:
+        return zh.VERTEX_DIM
+    for index, value in enumerate(point):
+        if type(value) not in (float, int):
+            return zh.VERTEX_TYPE.format(axis=zh.VERTEX_AXES[index])
+        try:
+            if not math.isfinite(value):
+                return zh.VERTEX_NONFINITE.format(axis=zh.VERTEX_AXES[index])
+        except OverflowError:
+            return zh.VERTEX_OVERFLOW.format(axis=zh.VERTEX_AXES[index])
+    return None
+
+
 def polygon(geom: Json, name: str, position: int) -> Any:
     total = 0
     ring_count = 0
@@ -44,14 +59,8 @@ def polygon(geom: Json, name: str, position: int) -> Any:
                 fail(where + zh.RING_SHORT)
             for start, block in enumerate(batched(ring, VERTICES_PER_BLOCK)):
                 for i, point in enumerate(block, start * VERTICES_PER_BLOCK + 1):
-                    if not isinstance(point, list) or len(point) != 2:
-                        fail(where + zh.RING_VERTEX.format(vertex=i) + zh.VERTEX_DIM)
-                    try:
-                        valid = all(type(v) in (float, int) and math.isfinite(v) for v in point)
-                    except OverflowError:
-                        valid = False
-                    if not valid:
-                        fail(where + zh.RING_VERTEX.format(vertex=i) + zh.VERTEX_VALUE)
+                    if reason := vertex_issue(point):
+                        fail(where + zh.RING_VERTEX.format(vertex=i) + reason)
             if ring[0] != ring[-1]:
                 fail(where + zh.RING_OPEN)
     if total > VERTICES_PER_BLOCK:

@@ -22,6 +22,12 @@ class Suite(NamedTuple):
 
 # These tests have matching public contracts. No adapters for arguments, answers or limits.
 SUITES = {
+    "test_projection_contract.py": Suite(
+        "a02029ed8ae6570e1aed1d60ca6843238d3b8e46f127e6755e1308e92929edc8",
+        "from smartgis import projection_guide as guide",
+        "from sa_crs import guide",
+        (("from smartgis.plan_contract import Problem", "from sa_spec.models import Issue as Problem"),),
+    ),
     "test_buffer_contract.py": Suite(
         "cd0ba399c1391eec2469ff1638b422bf021fdc59b52b8af49c0fe6f49dcb55c5",
         "from smartgis import buffer_geometry as bg",
