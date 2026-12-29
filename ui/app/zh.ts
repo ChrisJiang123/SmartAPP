@@ -65,6 +65,7 @@ export const t={
     gaussian_height:'抵偿面椭球高',gaussian_latitude:'代表纬度',scale_factor:'中央经线比例因子',central:'自定义中央经线',false_east:'东加常数',false_north:'北加常数',sourceCrs:'原始点坐标系',target:'目标坐标系',width:'分带宽度',meridian:'中央经线',prefix:'加带号',epsg:'源点投影',target_epsg:'参考点投影',datum:'高程基准',variant:'解算约定',red_band:'红光层号',nir_band:'近红外层号',reviewed_bands:'已核对波段用途',named_pair:'指定 B04 和 B08',title:'标题',band:'波段',threshold:'变化阈值',source:'地块坐标系'} as Record<string,string>,
   pointRead:(count:number,ignored:number)=>'读取 '+count+' 个点，未参与坐标计算的列数为 '+ignored,
   csvCrsColumn:'坐标系列',
+  originalBytes:'原文件',utf8Text:'UTF-8 文本',pointFields:'点号、东、北三列',
   siteColumns:(key:string,east?:string,north?:string)=>`点号 ${key} · 东向 ${east} · 北向 ${north}`,
   layerName:'图层',idField:'编号字段',
   delegatedBy:'选择预设的依据',

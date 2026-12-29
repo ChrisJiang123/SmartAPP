@@ -941,6 +941,20 @@ try{
   await page.locator('.lineage details:not(.origins) summary').click()
   assert.match(await page.locator('.lineage').innerText(),/点号 测站编码.*东向 横距.*北向 纵距/)
   assert.match(await page.locator('.lineage').innerText(),/读取 1 个点，未参与坐标计算的列数为 1/)
+  {
+    const {createHash}=await import('node:crypto')
+    const sha=text=>createHash('sha256').update(text).digest('hex')
+    const csvSource=page.locator('.lineage .file').filter({hasText:siteBatch[0].name})
+    const utf8=siteBatch[0].content.replace(/^\uFEFF/,'')
+    const normalized='id,x,y\n001,500000,3300000'
+    assert.deepEqual(await csvSource.locator('code').allTextContents(),[siteBatch[0].content,utf8,normalized].map(sha))
+    const sourceText=await csvSource.innerText()
+    assert(sourceText.includes('UTF-8 文本 · '+Buffer.byteLength(utf8)+' 字节'))
+    assert(sourceText.includes('点号、东、北三列 · '+Buffer.byteLength(normalized)+' 字节'))
+    assert(!sourceText.includes('保留,原文'))
+    assert(await csvSource.evaluate(el=>el.scrollWidth<=el.clientWidth))
+    checks.push({pointDigests:true})
+  }
   await shot('site-sources')
   checks.push({siteColumns:true,checkedColumnSources:true})
   await page.locator('[data-control=new_chat]').click()

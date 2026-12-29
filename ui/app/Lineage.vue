@@ -69,7 +69,13 @@ function parameters(node:HistoryNode) {
           <span v-if="file.gpkg_layer"> · {{t.layerName}} {{file.gpkg_layer}}</span>
           <span v-if="file.gpkg_id"> · {{t.idField}} {{file.gpkg_id}}</span>
           <span v-if="file.source_epsg&&!file.reading"> · EPSG:{{file.source_epsg}}</span>
-          <div>SHA-256</div><code>{{file.sha256}}</code>
+          <div>{{file.pointDigest?t.originalBytes+' · ':''}}SHA-256</div><code>{{file.sha256}}</code>
+          <template v-if="file.pointDigest">
+            <div>{{t.utf8Text}} · {{file.pointDigest.utf8Bytes.toLocaleString()}} {{t.bytes}} · SHA-256</div>
+            <code>{{file.pointDigest.utf8Sha256}}</code>
+            <div>{{t.pointFields}} · {{file.pointDigest.normalizedBytes.toLocaleString()}} {{t.bytes}} · SHA-256</div>
+            <code>{{file.pointDigest.normalizedSha256}}</code>
+          </template>
           <template v-if="file.archive">
             <div>{{t.member}} · {{file.archive.member}}</div>
             <div>{{t.archive}} · {{file.archive.name}} · SHA-256</div>
