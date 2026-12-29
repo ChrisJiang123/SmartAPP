@@ -32,7 +32,7 @@
 | test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
 | test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py | 列角色和编码 |
 | test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
-| test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py | 读入说明与导出编号 |
+| test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py、test_attachment_errors.py | 读入说明、错误总数和原始行列 |
 | test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |
 | test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py | 附件角色、文件和版本对应关系 |
 | test_delivery_review.py | 14 | test_ndvi_source_check.py、test_change_source_check.py、test_zonal_source_check.py、test_survey_review.py | 同网格异景、错序、分区归属和拟合检查 |

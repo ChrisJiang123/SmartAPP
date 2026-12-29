@@ -121,6 +121,7 @@ CSV_ISSUES = {
     "length": "超过点表单行长度限制。",
     "quote": "引号不配对，请检查分隔符。",
 }
+CSV_FIRST_ERROR = "共发现 {total} 条错误记录，未导入任何行。{first}"
 CSV_ROWS_TOTAL = "共发现 {total} 条错误记录，以下仅列出前 {shown} 条。"
 BRANCH_SUMMARY = "本次对话共有 {total} 个版本。可以打开任一版查看，或说“查看第 1 版来源”核对原件。"
 BRANCH_EMPTY = "这次对话还没有生成版本。"

@@ -35,7 +35,9 @@ class CsvChoice(Issue):
 class RowErrors(Issue):
     def __init__(self, total: int, problems: list[str]):
         super().__init__("csv_rows")
-        self.notices = problems
+        self.total = total
+        self.examples = problems.copy()
+        self.notices = problems.copy()
         if total > len(problems):
             self.notices.insert(0, zh.CSV_ROWS_TOTAL.format(total=total, shown=len(problems)))
 

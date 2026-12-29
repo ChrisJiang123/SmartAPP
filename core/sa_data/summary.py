@@ -96,7 +96,8 @@ def inspect_group(kind: str, files: list[File]) -> Json:
         )
     except RowErrors as exc:
         out["issues"].append("survey_rows" if out["format"] == "survey" else "csv_rows")
-        out["detail"] = exc.notices[0]
+        out["rowReport"] = {"total": exc.total, "examples": exc.examples}
+        out["detail"] = zh.CSV_FIRST_ERROR.format(total=exc.total, first=exc.examples[0])
     except EncodingChoice:
         out["issues"].append("encoding_choice")
     except Issue as exc:
