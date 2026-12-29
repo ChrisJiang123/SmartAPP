@@ -97,6 +97,22 @@ try{
   const quantities=await answer.locator('.quantity').evaluateAll(units=>
     units.map(el=>[el.textContent,el.getClientRects().length]))
   assert.deepEqual(quantities,[['500 米',1],['73 个地块',1],['2,254.00 亩',1]])
+  async function thumbnailBounds(){
+    const limits=await page.locator('canvas.thumb').evaluate(c=>{
+      const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+      let top=c.height,bottom=-1
+      for(let i=0;i<rgba.length;i+=4){
+        if(rgba[i]===36&&rgba[i+1]===125&&rgba[i+2]===180){
+          const y=Math.floor(i/(4*c.width))
+          top=Math.min(top,y)
+          bottom=Math.max(bottom,y)
+        }
+      }
+      return [top,bottom,c.height]
+    })
+    assert(limits[0]>0&&limits[1]<limits[2]-1&&limits[1]-limits[0]>limits[2]*.8)
+  }
+  await thumbnailBounds()
   await shot('result')
   const sandboxDownloads=join(root,'测试下载')
   await mkdir(sandboxDownloads)
@@ -146,6 +162,7 @@ try{
   const second=await page.locator('tbody tr').count()
   assert(second>first)
   assert.equal(await page.locator('input[type=range]').count(),1)
+  await thumbnailBounds()
   await shot('revision')
   const water=files.map(f=>JSON.parse(f.content).features[0].geometry).find(g=>g.type==='LineString')
   const ys=water.coordinates.map(p=>p[1])
@@ -1363,6 +1380,73 @@ try{
   assert.deepEqual(await page.locator('tbody td:first-child').allTextContents(),identifiers)
   await shot('csv-identifiers')
   checks.push({preservedIds:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  {
+  const longSurvey=Array.from({length:640},(_,i)=>{
+    const e=500000+i%32*5,n=3320000+Math.floor(i/32)*5
+    return ['P'+String(i).padStart(4,'0'),i%2?'check':'control',e,n,25,e+1.2,n-1.5,25.3].join(',')
+  })
+  await drag([{name:'联测.csv',content:['id,role,e,n,h,ref_e,ref_n,ref_h',...longSurvey].join('\n')}])
+  await say('平面四参数，EPSG:4547，椭球高')
+  await ready(1)
+  await page.locator('.residuals summary').click()
+  const scroller=page.locator('.residuals .scroll')
+  const pointRows=scroller.locator('tbody tr')
+  assert.equal(await scroller.locator('table').getAttribute('aria-rowcount'),'641')
+  assert((await pointRows.count())<64)
+  const ids=(await readCsv()).split('\r\n').slice(1).map(row=>row.split(',')[0].replaceAll('"',''))
+  assert.equal(ids.length,640)
+  assert.deepEqual(ids.slice().sort(),longSurvey.map(row=>row.split(',')[0]))
+  for(const ratio of [0,.5,1,0]){
+    await scroller.evaluate((el,y)=>el.scrollTop=(el.scrollHeight-el.clientHeight)*y,ratio)
+    const index=ratio===1?639:Math.floor(640*ratio)
+    const item=scroller.locator('tr[aria-rowindex="'+(index+2)+'"] td:first-child')
+    await item.waitFor()
+    assert.equal(await item.innerText(),ids[index])
+    assert(await item.evaluate(cell=>{
+      const row=cell.getBoundingClientRect(),box=cell.closest('.scroll').getBoundingClientRect()
+      return row.top>=box.top-1&&row.bottom<=box.bottom+1
+    }))
+    if(ratio===1)await shot('survey-last-row')
+  }
+  const markerColors=async selector=>page.locator(selector).evaluateAll(canvases=>{
+    const colors=new Set()
+    for(const canvas of canvases){
+      const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i+3]===255)colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2])
+      }
+    }
+    return [0x247db4,0x278966,0xde6735].map(color=>colors.has(color))
+  })
+  const denseMarkers=await markerColors('.preview .canvas canvas')
+  assert.deepEqual(denseMarkers,[true,true,true])
+  assert.deepEqual(await markerColors('canvas.thumb'),denseMarkers)
+  checks.push({denseMarkers,fullResidualExport:ids.length,visibleRows:await pointRows.count()})
+  }
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  {
+    const features=Array.from({length:289},(_,i)=>({
+      type:'Feature',id:'T'+String(i).padStart(3,'0'),properties:{},
+      geometry:{type:'Point',coordinates:[114+i%17*.0001,30+Math.floor(i/17)*.0001]}
+    }))
+    await drag([{name:'测点网.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},features
+    })}])
+    await say('这批坐标转成 2000 三度带 114 度')
+    await ready(1)
+    await page.locator('.table summary').click()
+    const table=page.locator('.table .scroll')
+    await table.evaluate(el=>el.scrollTop=el.scrollHeight)
+    await table.locator('tbody tr:last-child').filter({hasText:'T288'}).waitFor()
+    assert.equal(await table.locator('table').getAttribute('aria-rowcount'),'290')
+    assert((await table.locator('tbody tr').count())<64)
+    assert.equal((await readCsv()).split('\r\n').length,290)
+    await shot('projection-last-row')
+    checks.push({fullProjectionExport:289})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

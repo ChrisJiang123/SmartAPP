@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WindowTable from './WindowTable.vue'
 import type {SurveyMap} from './types'
 import {t} from './zh'
 import {fitLabels,fitStats} from './surveyFields'
@@ -22,14 +23,14 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
     <p v-if="data.stats.maxCheckHorizontal!=null&&data.stats.maxCheckHeight!=null">{{t.checkPeaks(Number(data.stats.maxCheckHorizontal.toPrecision(6)),Number(data.stats.maxCheckHeight.toPrecision(6)),data.stats.maxCheckSpatial==null?null:Number(data.stats.maxCheckSpatial.toPrecision(6)))}}</p>
     <p v-if="data.query.variant">{{t.spatialScope}}</p>
     <p v-if="data.stats.spaceOutside!==undefined">{{data.stats.spaceOutside===null?t.flatScope:t.hullScope}}</p>
-    <div class="scroll"><table>
-      <thead><tr><th>{{t.pointId}}</th><th>{{data.query.variant?t.planeLabel:t.locationLabel}}</th><th v-if="data.stats.spaceOutside!==undefined">{{t.spaceLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{data.query.variant?t.planeDistance:t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></tr></thead>
-      <tbody><tr v-for="r in data.rows" :key="r.id">
+    <WindowTable :rows="data.rows">
+      <template #heading><th>{{t.pointId}}</th><th>{{data.query.variant?t.planeLabel:t.locationLabel}}</th><th v-if="data.stats.spaceOutside!==undefined">{{t.spaceLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{data.query.variant?t.planeDistance:t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></template>
+      <template #default="{row:r}">
         <td>{{r.id}}</td><td>{{t.locations[r.position]}}</td><td v-if="r.spacePosition">{{t.locations[r.spacePosition]}}</td>
         <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field">{{Number(r[field].toFixed(6))}}</td>
         <td v-if="r.spatial!=null">{{Number(r.spatial.toPrecision(6))}}</td>
-      </tr></tbody>
-    </table></div>
+      </template>
+    </WindowTable>
   </details>
 </template>
 <style scoped>

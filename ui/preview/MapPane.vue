@@ -16,6 +16,7 @@ import {Style,Stroke,Fill,Circle as CircleStyle,Text} from 'ol/style'
 import {defaults} from 'ol/interaction/defaults'
 import type {Geometry} from 'geojson'
 import type {MapData} from '../app/types'
+import {pointRole,pointColors} from './pointStyle'
 import {t} from '../app/zh'
 import Icon from '../app/Icon.vue'
 import 'ol/ol.css'
@@ -88,7 +89,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   const scheme=dark.matches
   const base=scheme?style('#2a3431','#515f59'):style('#ebeee5','#bac4b4')
   const active=style(scheme?'#dc6645':'#ef704e',scheme?'#242d2b':'#fff9f5',1.45)
-  const line=scheme?'#72bdf0':'#247db4'
+  const line=scheme?'#72bdf0':pointColors.control
   const waterStyle=new Style({stroke:new Stroke({width:5,color:line}),fill:new Fill({color:line}),
     image:new CircleStyle({radius:5,fill:new Fill({color:line}),stroke:new Stroke({color:'white',width:2})})})
   const zoneStyle=style(scheme?'#69b2ea14':'#70beef15',line,1.5,[6,5])
@@ -104,21 +105,29 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     return
   }
   if(d.analysis==='projection'||d.analysis==='survey'){
-    const marker=(color:string)=>new CircleStyle({radius:5,fill:new Fill({color}),stroke:new Stroke({color:'white',width:1.5})})
-    const check=marker('#278966'),outside=marker('#de6735')
-    const source=new VectorSource({features:d.rows.map(row=>new Feature({
-      geometry:new Point([row.east,row.north]),key:row.id,position:'position' in row?(row.spacePosition==='outside'?'outside':row.position):'control'
-    }))})
-    const layer=new VectorLayer({source,declutter:true,style:f=>new Style({
-      image:f.get('position')==='control'?waterStyle.getImage()!:f.get('position')==='outside'?outside:check,
-      text:new Text({text:String(f.get('key')),offsetY:-16,font:'12px system-ui',
-        fill:new Fill({color:scheme?'#eee':'#222'}),stroke:new Stroke({color:scheme?'#1b1b1b':'#fff',width:3})})
+    const marker=(color:string,width=1.5)=>new Style({image:new CircleStyle({
+      radius:5,fill:new Fill({color}),stroke:new Stroke({color:'white',width}),declutterMode:'obstacle'
     })})
+    const control=marker(line,2),check=marker(pointColors.check),outside=marker(pointColors.outside)
+    const source=new VectorSource({features:d.rows.map(row=>new Feature({
+      geometry:new Point([row.east,row.north]),key:row.id,position:pointRole(row)
+    }))})
+    // A label collision must never hide its measurement symbol.
+    const layer=new VectorLayer({source,declutter:true,style:f=>
+      f.get('position')==='control'?control:f.get('position')==='outside'?outside:check
+    })
+    const text=new Text({offsetY:-16,font:'12px system-ui',
+      fill:new Fill({color:scheme?'#eee':'#222'}),stroke:new Stroke({color:scheme?'#1b1b1b':'#fff',width:3})})
+    const labelStyle=new Style({text})
+    const labels=new VectorLayer({source,declutter:true,style:f=>{
+      text.setText(String(f.get('key')))
+      return labelStyle
+    }})
     const outline=d.analysis==='survey'?[new VectorLayer({
       source:new VectorSource({features:[new Feature(new Polygon([d.hull]))]}),
       style:style('#247db411','#247db4',1.4,[6,4])
     })]:[]
-    const map=new Map({target:el,view,controls:[],layers:[...outline,layer],
+    const map=new Map({target:el,view,controls:[],layers:[...outline,labels,layer],
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
     maps.push(map)
     extend(frame,source.getExtent()!)

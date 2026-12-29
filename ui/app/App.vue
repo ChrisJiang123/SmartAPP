@@ -7,6 +7,7 @@ import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,readAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
+import WindowTable from './WindowTable.vue'
 import SurveyResults from './SurveyResults.vue'
 import Bands from './Bands.vue'
 import Lineage from './Lineage.vue'
@@ -397,10 +398,10 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                 </details>
                 <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
-                  <div class="scroll"><table>
-                    <thead><tr><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></tr></thead>
-                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></tr></tbody>
-                  </table></div>
+                  <WindowTable :rows="current.rows">
+                    <template #heading><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></template>
+                  </WindowTable>
                 </details>
                 <details v-else class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
@@ -412,10 +413,11 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </div>
                   </dl>
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
-                  <div class="scroll"><table>
-                    <thead><tr><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></tr></thead>
-                    <tbody><tr v-for="row in current.rows" :key="row.id"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></tr></tbody>
-                  </table><p v-if="!current.rows.length">{{t.none}}</p></div>
+                  <WindowTable :rows="current.rows">
+                    <template #heading><th>{{t.id}}</th><th>{{t.distance}}</th><th>{{t.area.replace(t.m2,areaDisplay.unit)}}</th><template v-if="current.analysis==='buffer'"><th>{{t.covered.replace(t.m2,areaDisplay.unit)}}</th><th>{{t.remaining.replace(t.m2,areaDisplay.unit)}}</th></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td>{{row.distance.toFixed(2)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></template>
+                    <template #empty><p>{{t.none}}</p></template>
+                  </WindowTable>
                 </details>
               </div>
               <button v-else class="past" data-control="result_open" @click="open(entry.version)">{{t.version(entry.version)}} · {{t.previous}} <Icon name="right"/></button>
