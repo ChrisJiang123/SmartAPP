@@ -15,6 +15,10 @@ _ONE_WAY = re.compile(
 _NODATA = re.compile(r"(无效像元|无效像素|无效值|nodata)")
 _AREA = re.compile(r"椭球面积|椭球面|测地线面积")
 _SKIP = re.compile(r"别算|不再统计|不算|省略|别统计")
+_PARCEL_BALANCE = re.compile(
+    r"(?:按|逐)地块(?:分别)?(?:统计|计算)已?覆盖(?:面积)?(?:和|与)未覆盖面积"
+    r"|(?:并|再)?核对地块(?:以)?外的?缓冲区?面积"
+)
 
 
 def change_terms(raw: str) -> str:
@@ -48,6 +52,13 @@ def buffer_terms(raw: str) -> str:
     for clause in raw.split(","):
         if "面积" in clause and (omit := _SKIP.search(clause)):
             raise DetailedIssue("scope", zh.BUFFER_REQUIRE_AREAS.format(term=omit[0]))
-    return ",".join(
-        c for c in raw.split(",") if c not in {"分别计算覆盖面积和未覆盖面积", "按平面面积计算"}
-    )
+    # Both ledgers are always produced. Only accept complete clauses, and keep
+    # the requested operation separate from the words in an area description.
+    clauses = [
+        c
+        for c in raw.split(",")
+        if c not in {"分别计算覆盖面积和未覆盖面积", "按平面面积计算"}
+        and not _PARCEL_BALANCE.fullmatch(c)
+    ]
+    remaining = ",".join(clauses)
+    return remaining if "缓冲" in remaining else raw
