@@ -63,7 +63,7 @@ type PairExample = {id:string; line:number; role:'control'|'check'; source:PairC
 export type Entry = {user:string; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   steps?:string[]; inspection?:{format?:string;fields?:string[];examples?:PairExample[]}[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
-export type State = {id:string; current:MapData|null; before:MapData|null; entries:Entry[];
+export type State = {id:string; warning?:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]; total:number}|null}
 export type Upload = {name:string; content:string}
 export async function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{

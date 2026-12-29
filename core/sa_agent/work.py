@@ -28,7 +28,7 @@ from sa_spec.models import (
     is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
-from sa_tools.project import Project, ProjectRef, record_identity
+from sa_tools.project import ChatPosition, Project, ProjectRef, record_identity
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.gis_origins import gis_origins
@@ -132,6 +132,7 @@ class Job:
     text: str
     files: list[File]
     words: list[str]
+    expected: ChatPosition
     steps: list[str] = field(default_factory=list)
     total: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
@@ -142,6 +143,7 @@ class Service:
     def __init__(self, db: Project) -> None:
         self.db = db
         self.jobs: dict[str, Job] = {}
+        self.conflicts: set[str] = set()
         self.lock = threading.RLock()
         self._review: tuple[str, str, tuple[int, int]] | None = None
         self.planner: Callable[[str, Json | None, bool], Intent] = parse
@@ -182,6 +184,8 @@ class Service:
         with self.lock:
             job = self.jobs.get(key)
             result = self.db.read(key)
+            if key in self.conflicts:
+                result["warning"] = zh.ERRORS["chat_changed"]
             result["busy"] = (
                 {"words": job.words, "steps": list(job.steps), "total": job.total} if job else None
             )
@@ -192,15 +196,23 @@ class Service:
             job = self.jobs.pop(key, None)
             if job:
                 job.stopped.set()
-                self.db.save(key, {"user": "\n".join(job.words), "answer": zh.ERRORS["stopped"]})
+                self._save(key, job, {"user": "\n".join(job.words), "answer": zh.ERRORS["stopped"]}, {})
 
-    def submit(self, key: str, text: str, files: list[File]) -> None:
+    def submit(self, key: str, text: str, files: list[File], *, seen: int | None = None) -> None:
         with self.lock:
             state = self.db.read(key)
+            if seen is not None and len(state["entries"]) != seen:
+                self.conflicts.add(key)
+                return
             prior = self.jobs.get(key)
-            job = Job(text, files, [text])
+            self.conflicts.discard(key)
+            job = Job(text, files, [text], ChatPosition.from_state(state))
             if prior:
                 prior.stopped.set()
+                if prior.expected != job.expected:
+                    self.jobs.pop(key, None)
+                    self.conflicts.add(key)
+                    return
                 job.words = [*prior.words, text]
                 if not files:
                     job.files = prior.files
@@ -1375,13 +1387,26 @@ class Service:
         with self.lock:
             if self.jobs.get(key) is job:
                 try:
-                    self.db.save(key, entry, **opts)
-                except Issue as exc:
-                    # The failed write rolled back. Record only the error, never the discarded result.
+                    self._save(key, job, entry, opts)
+                finally:
+                    self.jobs.pop(key, None)
+
+    def _save(self, key: str, job: Job, entry: Json, opts: Json) -> None:
+        try:
+            self.db.save(key, entry, expected=job.expected, **opts)
+        except Issue as exc:
+            if str(exc) != "chat_changed":
+                # Persist a failed result only if the same turn still owns the context.
+                try:
                     self.db.save(
                         key,
                         {"user": entry["user"], "answer": zh.ERRORS.get(str(exc), zh.ERRORS["failed"])},
-                        pending=bool(state["pending"]),
+                        expected=job.expected,
+                        pending=bool(job.expected.pending),
                     )
-                finally:
-                    self.jobs.pop(key, None)
+                    return
+                except Issue as error:
+                    if str(error) != "chat_changed":
+                        raise
+            # A stale answer must not take the place of the latest question.
+            self.conflicts.add(key)

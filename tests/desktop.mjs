@@ -1487,6 +1487,30 @@ try{
     assert.equal((await readCsv()).split('\r\n').length,290)
     await shot('projection-last-row')
     checks.push({fullProjectionExport:289})
+    // Advance the disposable project in another service before sending a stale request.
+    execFileSync(resolve('.venv/Scripts/python.exe'),['-c',[
+      'import sys,time',
+      'from pathlib import Path',
+      'from sa_tools.project import Project',
+      'from sa_agent.work import Service',
+      'svc=Service(Project(Path(sys.argv[1])))',
+      'key=svc.db.chats()[0]["id"]',
+      'assert svc.state(key)["current"]["version"]==1',
+      'svc.submit(key,"撤销",[])',
+      'for _ in range(500):',
+      '    if not svc.state(key)["busy"]:break',
+      '    time.sleep(.01)',
+      'assert not svc.state(key)["current"]'
+    ].join('\n'),movedProject],{env,encoding:'utf8'})
+    await say('重做')
+    await page.locator('[role=alert]').filter({hasText:'未保存'}).waitFor()
+    assert.equal(await page.locator('textarea').inputValue(),'重做')
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('changed-window')
+    await page.locator('textarea').press('Enter')
+    await ready(1)
+    await page.locator('[role=alert]').waitFor({state:'hidden'})
+    checks.push({staleWindow:true,draftRetained:true})
   }
   assert.deepEqual(errors,[])
   const t02={

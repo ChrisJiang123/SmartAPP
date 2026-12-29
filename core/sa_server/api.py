@@ -38,6 +38,7 @@ class Attachments(Strict):
 
 class Turn(Attachments):
     text: str = Field(min_length=1, max_length=2000)
+    seen: int | None = Field(default=None, ge=0)
 
 
 def create_app(
@@ -240,7 +241,7 @@ def create_app(
     def say(key: str, turn: Turn) -> Json:
         if not turn.text.strip():
             raise HTTPException(422)
-        service.submit(key, turn.text.strip(), turn.files)
+        service.submit(key, turn.text.strip(), turn.files, seen=turn.seen)
         return service.state(key)
 
     @app.post("/api/chats/{key}/stop")

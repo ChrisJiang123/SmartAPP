@@ -347,6 +347,20 @@ class ProjectRef:
         return chain[::-1]
 
 
+@dataclass(frozen=True)
+class ChatPosition:
+    # Entries are append-only. Counting them also detects undo followed by
+    # redo and questions which change the pending input without a new result.
+    turns: int
+    version: int
+    pending: str | None
+
+    @classmethod
+    def from_state(cls, state: Json) -> "ChatPosition":
+        current = state["current"]
+        return cls(len(state["entries"]), current["version"] if current else 0, state["pending"])
+
+
 class Project:
     def __init__(self, path: Path, *, legacy: Path | None = None) -> None:
         path.mkdir(parents=True, exist_ok=True)
@@ -527,6 +541,7 @@ class Project:
         key: str,
         entry: Json,
         *,
+        expected: ChatPosition,
         files: list[File] | None = None,
         demo: bool = False,
         pending: bool = False,
@@ -538,9 +553,13 @@ class Project:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM chats WHERE id=?", (key,)).fetchone()
+            if row is None:
+                raise Issue("chat_changed")
             entries = json.loads(row["entries"])
             head = row["head"]
             dataset = row["pending"]
+            if expected != ChatPosition(len(entries), head, dataset):
+                raise Issue("chat_changed")
             if files:
                 dataset = uuid4().hex
                 db.execute(

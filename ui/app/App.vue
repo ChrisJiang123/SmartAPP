@@ -196,7 +196,7 @@ async function menu(){
 let requests=Promise.resolve()
 function say(sentence=text.value){
   if(!sentence.trim()||!state.value||reading.value)return
-  const id=state.value.id,uploads=files.value
+  const id=state.value.id,uploads=files.value,seen=state.value.entries.length
   text.value=''
   files.value=[]
   nextTick(()=>{resize();input.value?.focus()})
@@ -206,8 +206,15 @@ function say(sentence=text.value){
     const ticket=++generation
     sending.value=true
     try{
-      const result=await api<State>('chats/'+id+'/say',{text:sentence.trim(),files:uploads})
-      if(generation===ticket){error.value='';accept(result)}
+      const result=await api<State>('chats/'+id+'/say',{text:sentence.trim(),files:uploads,seen})
+      if(generation===ticket){
+        error.value=''
+        accept(result)
+        if(result.warning){
+          if(!text.value)edit(sentence)
+          if(!files.value.length)files.value=uploads
+        }
+      }
     }catch{
       error.value=t.fail
       if(!text.value)edit(sentence)
@@ -459,7 +466,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error" class="error" role="alert">{{error}}</div>
+      <div v-if="error || state?.warning" class="error" role="alert">{{error || state?.warning}}</div>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">
           <button v-for="(file,i) in files" :key="i" data-control="attach" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/>{{file.name}}<Icon name="close"/></button>
