@@ -3,7 +3,7 @@
 import re
 from decimal import Decimal
 
-from sa_crs.plane import to_geo
+from sa_crs.plane import require_zonal_projection
 from sa_spec import zh
 from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
 from sa_spec.phrases import BAND, LIMIT
@@ -105,7 +105,7 @@ def partial_request(text: str, previous: Json | None) -> Json | None:
     if len(clauses) == 3:
         return query | {"needParcelSource": True}
     if len(clauses) == 4 and (code := re.fullmatch(PARCEL_CRS, clauses[3])):
-        to_geo(int(code[1]))
+        require_zonal_projection(int(code[1]))
         return query | {"source": int(code[1])}
     return None
 
@@ -116,7 +116,7 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         and previous.get("zonalPending")
         and (answer := re.fullmatch(r"(?:(?:地块|宗地)源(?:坐标系|投影)?)?epsg:?([1-9]\d{3,4})", text))
     ):
-        to_geo(int(answer[1]))
+        require_zonal_projection(int(answer[1]))
         return dict(previous["zonalPending"]) | {"source": int(answer[1])}
     if previous and "checkedBand" in previous and (answer := re.fullmatch(LIMIT, text)):
         return {"band": previous["checkedBand"], "threshold": threshold_value(answer[1])}
@@ -161,7 +161,7 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         query: Json = {"band": band, "threshold": threshold}
         if not codes:
             return query | {"needParcelSource": True}
-        to_geo(int(codes[0]))
+        require_zonal_projection(int(codes[0]))
         return query | {"source": int(codes[0])}
     rest = re.sub(r",+统计变化面积$", "", rest)
     rest = re.sub(r"^用(?=对比|比较)", "", rest)

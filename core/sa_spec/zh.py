@@ -597,6 +597,7 @@ ERRORS = {
     "zonal_area": "地块投影面积与影像内覆盖面积无法核对，未保存分区统计。",
     "zonal_id": "按地块统计变化需要明确的地块编号，无法使用临时顺序编号。",
     "zonal_source": ZONAL_SOURCE,
+    "zonal_projection": "按地块统计变化面积需要米制投影的地块图层。请核对原始坐标系，若是经纬度，请先投影后再导入。",
     "zonal_metric": "你要按地块统计什么？要比较前后两期，可以说“按地块统计变化面积”。",
     "zonal_input": "请按前后期顺序添加两幅 TIFF 和一份地块面图层，支持 GeoJSON、GeoPackage 或同名的 SHP、DBF、PRJ 文件组。",
     "pair": "请按前期、后期顺序添加两份 TIFF 影像，并指定波段和绝对差阈值。",

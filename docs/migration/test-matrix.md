@@ -89,4 +89,4 @@
 | test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py | 像元中心与边界所有权 |
 | test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py | 窗口和地块覆盖率 |
 | test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |
-| test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py | 分区语句和地块来源 |
+| test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py、test_zonal_projection.py | 分区语句、米制投影和地块来源 |

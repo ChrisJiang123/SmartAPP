@@ -15,6 +15,11 @@ def to_geo(code: int) -> int:
     raise Issue("crs")
 
 
+def require_zonal_projection(code: int) -> None:
+    if to_geo(code) == code:
+        raise Issue("zonal_projection")
+
+
 def require_transform(source: int, target: int) -> None:
     if source != target:
         try:

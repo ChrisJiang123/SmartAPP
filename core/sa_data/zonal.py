@@ -6,6 +6,7 @@ import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from pyproj.exceptions import ProjError
+from sa_crs.plane import require_zonal_projection
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, File, Issue, Json
 from shapely.geometry import mapping  # type: ignore[import-untyped]
@@ -68,6 +69,7 @@ class Zonal:
         self.notes = layer.notes()
         if not layer.assumed and layer.code != source:
             raise Issue("source_conflict")
+        require_zonal_projection(source)
         if not all("Polygon" in g.geom_type for g in layer.items):
             raise Issue("zonal_input")
         layer.code = source
