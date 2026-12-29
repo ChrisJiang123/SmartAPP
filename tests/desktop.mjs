@@ -34,7 +34,17 @@ const start=async(project)=>{
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function shot(name){
-  await wait(350)
+  await page.evaluate(async()=>{
+    const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
+    await document.fonts.ready
+    await frame()
+    // Finish visible transitions, while ongoing progress indicators keep animating.
+    const effects=document.getAnimations().filter(effect=>
+      effect.playState==='running'&&Number.isFinite(effect.effect?.getComputedTiming().endTime))
+    await Promise.allSettled(effects.map(effect=>effect.finished))
+    await frame()
+    await frame()
+  })
   const tags=await page.locator('button:visible,textarea:visible,summary:visible,input:visible,select:visible,a:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.control))
   assert(tags.every(n=>whitelist.includes(n)),JSON.stringify(tags))
   if(name==='empty'){
@@ -1689,6 +1699,136 @@ try{
     await mapAt(4)
     assert.equal(await page.locator('.viewing').count(),0)
     checks.push({latestPreview:true,previewClose:true,historyContext:true,previewFailureIsolated:true})
+  }
+  {
+    const create=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const {id}=await (await create).json()
+    await say('用示例数据试试')
+    await ready(1)
+    const path='/api/chats/'+id
+    const invalid={status:200,contentType:'application/json',body:'{'}
+    let submits=0
+    const intercept=async route=>{submits++;await route.continue()}
+    await page.route('**'+path+'/say',intercept)
+    const processing=page.locator('details.processing')
+    const message=page.locator('.dock [role=alert]')
+    const editor=page.locator('textarea')
+    await page.route('**'+path,route=>route.fulfill(invalid),{times:1})
+    await say('改成 521 米')
+    await processing.waitFor()
+    await editor.fill('下一条修改')
+    await message.filter({hasText:'正在重新读取'}).waitFor()
+    await processing.waitFor({state:'hidden'})
+    assert.equal(await message.count(),0)
+    assert.equal(await editor.inputValue(),'下一条修改')
+    await ready(2)
+    assert.equal(submits,1)
+    // A late poll failure must not surface in a different conversation.
+    let release,entered
+    const held=new Promise(resolve=>{release=resolve})
+    const requested=new Promise(resolve=>{entered=resolve})
+    await page.route('**'+path,async route=>{entered();await held;await route.fulfill(invalid)},{times:1})
+    await say('改成 522 米')
+    await processing.waitFor()
+    await requested
+    const stale=page.waitForResponse(r=>r.url().endsWith(path))
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await editor.fill('另一个对话')
+    release()
+    await (await stale).finished()
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    assert.equal(await message.count(),0)
+    assert.equal(await editor.inputValue(),'另一个对话')
+    await page.locator('.navigation button').nth(1).click()
+    await ready(3)
+    // Stop and navigation failures leave the original progress reader usable.
+    for(const action of ['stop','navigate']){
+      let finish,arrived
+      const delay=new Promise(resolve=>{finish=resolve})
+      const receive=new Promise(resolve=>{arrived=resolve})
+      await page.route('**'+path,async route=>{arrived();await delay;await route.continue()},{times:1})
+      await say(action==='stop'?'改成 523 米':'改成 524 米')
+      await processing.waitFor()
+      await receive
+      try{
+        if(action==='stop'){
+          await page.route('**'+path+'/stop',route=>route.fulfill(invalid),{times:1})
+          await page.locator('[data-control=send_stop]').click()
+        }else{
+          await page.route('**/api/chats',route=>route.fulfill(invalid),{times:1})
+          await page.locator('[data-control=new_chat]').click()
+        }
+        await message.waitFor()
+      }finally{finish()}
+      await processing.waitFor({state:'hidden'})
+      await ready(action==='stop'?4:5)
+    }
+    assert.equal(submits,4)
+    await page.unroute('**'+path+'/say',intercept)
+    await say('改成 628 米')
+    await ready(6)
+    await message.waitFor({state:'hidden'})
+    checks.push({pollResumed:true,stalePollIsolated:true,failedStopRecovered:true,failedSelectionRecovered:true})
+  }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    const editor=page.locator('textarea')
+    const drawer=page.locator('.drawer')
+    const field=page.locator('.search input')
+    const results=page.locator('.recent button')
+    const visibleCount=await results.count()
+    assert(visibleCount>0)
+    await editor.fill('当前地图的修改暂不发出')
+    await page.locator('[data-control=expand]').click()
+    await page.locator('main.full').waitFor()
+    await page.keyboard.press('Control+k')
+    await field.waitFor()
+    await page.waitForFunction(()=>document.activeElement?.matches('.search input'))
+    assert.equal(await page.locator('main.full').count(),0)
+    await field.fill('这里没有任何匹配的对话')
+    assert.equal(await results.count(),0)
+    await page.keyboard.press('Control+b')
+    await drawer.waitFor({state:'hidden'})
+    await page.waitForFunction(()=>document.activeElement?.tagName==='TEXTAREA')
+    await page.keyboard.press('Control+b')
+    await drawer.waitFor()
+    assert.equal(await field.count(),0)
+    assert.equal(await results.count(),visibleCount)
+    await page.keyboard.press('Control+k')
+    await field.fill('这里没有任何匹配的对话')
+    await page.setViewportSize({width:980,height:700})
+    await drawer.waitFor({state:'hidden'})
+    await page.keyboard.press('Control+b')
+    await drawer.waitFor()
+    assert.equal(await field.count(),0)
+    assert.equal(await results.count(),visibleCount)
+    await page.locator('.curtain').click({position:{x:700,y:100}})
+    await drawer.waitFor({state:'hidden'})
+    assert.equal(await editor.inputValue(),'当前地图的修改暂不发出')
+    await ready(1)
+    const draft='查看这些地块，保留原来的范围并把图上的标题改为水源周边地块。'.repeat(3)
+    await editor.fill(draft)
+    const narrow=await editor.evaluate(el=>el.clientHeight)
+    await page.setViewportSize({width:1366,height:768})
+    await drawer.waitFor()
+    await page.locator('[data-control=close_preview]').click()
+    await page.locator('.preview').waitFor({state:'hidden'})
+    await page.waitForFunction(h=>document.querySelector('textarea').clientHeight<h,narrow)
+    // Closing the map after crossing the sidebar breakpoint generates two width changes.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))))
+    const shorter=await editor.evaluate(el=>el.clientHeight)
+    await page.locator('.card [data-control=result_open]').click()
+    await ready(1)
+    await page.waitForFunction(h=>document.querySelector('textarea').clientHeight>h,shorter)
+    assert.equal(await editor.inputValue(),draft)
+    await shot('draft-resize')
+    checks.push({fullMapSearch:true,sidebarFilterCleared:true,draftReflow:true})
   }
   assert.deepEqual(errors,[])
   const t02={

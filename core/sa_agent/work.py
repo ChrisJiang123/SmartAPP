@@ -134,6 +134,7 @@ class Job:
     files: list[File]
     words: list[str]
     expected: ChatPosition
+    receipt: str | None = None
     steps: list[str] = field(default_factory=list)
     total: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
@@ -144,6 +145,7 @@ class Service:
     def __init__(self, db: Project) -> None:
         self.db = db
         self.jobs: dict[str, Job] = {}
+        self._completed: dict[str, tuple[int, str]] = {}
         self.conflicts: set[str] = set()
         self.lock = threading.RLock()
         self._review: tuple[str, str, tuple[int, int]] | None = None
@@ -175,6 +177,8 @@ class Service:
             if reply.error:
                 raise Issue(reply.error)
             result = reply.result
+            if revision is not None:
+                self._completed.clear()
             if revision is None:
                 token = secrets.token_hex(32)
                 self._review = (token, result.pop("revision"), identity)
@@ -199,12 +203,27 @@ class Service:
                 job.stopped.set()
                 self._save(key, job, {"user": "\n".join(job.words), "answer": zh.ERRORS["stopped"]}, {})
 
-    def submit(self, key: str, text: str, files: list[File], *, seen: int | None = None) -> None:
+    def submit(
+        self,
+        key: str,
+        text: str,
+        files: list[File],
+        *,
+        seen: int | None = None,
+        after: str | None = None,
+    ) -> str | None:
         with self.lock:
             state = self.db.read(key)
-            if seen is not None and len(state["entries"]) != seen:
+            # Only a receipt for this exact save can bridge one unseen turn.
+            turns = len(state["entries"])
+            if (
+                seen is not None
+                and turns != seen
+                and (after is None or turns != seen + 1 or self._completed.get(key) != (seen, after))
+            ):
                 self.conflicts.add(key)
-                return
+                return None
+            self._completed.pop(key, None)
             prior = self.jobs.get(key)
             self.conflicts.discard(key)
             job = Job(text, files, [text], ChatPosition.from_state(state))
@@ -213,13 +232,16 @@ class Service:
                 if prior.expected != job.expected:
                     self.jobs.pop(key, None)
                     self.conflicts.add(key)
-                    return
+                    return None
                 job.words = [*prior.words, text]
                 if not files:
                     job.files = prior.files
                     job.text = "，".join(job.words)
+            if seen is not None:
+                job.receipt = secrets.token_hex(16)
             self.jobs[key] = job
             threading.Thread(target=self._run, args=(key, job, state), daemon=True).start()
+            return job.receipt
 
     def _run(self, key: str, job: Job, state: Json) -> None:
         def step(i: int) -> None:
@@ -1409,6 +1431,8 @@ class Service:
     def _save(self, key: str, job: Job, entry: Json, opts: Json) -> None:
         try:
             self.db.save(key, entry, expected=job.expected, **opts)
+            if job.receipt and not job.stopped.is_set():
+                self._completed[key] = (job.expected.turns, job.receipt)
         except Issue as exc:
             if str(exc) != "chat_changed":
                 # Persist a failed result only if the same turn still owns the context.

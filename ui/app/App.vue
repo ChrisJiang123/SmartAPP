@@ -20,7 +20,20 @@ const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)
 const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLTextAreaElement>()
 const wide=window.matchMedia('(min-width:1081px)')
-function adapt(){drawer.value=wide.matches;settings.value=false;search.value=false}
+function leaveSearch(){
+  if(search.value)nextTick(()=>input.value?.focus())
+  search.value=false
+  query.value=''
+}
+function dismissDrawer(){
+  drawer.value=false
+  settings.value=false
+  leaveSearch()
+}
+function adapt(){
+  dismissDrawer()
+  drawer.value=wide.matches
+}
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref(''), reading=ref(false)
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
@@ -108,6 +121,7 @@ function searchKeys(event:KeyboardEvent){
   })
 }
 function find(){
+  full.value=false
   searchIndex.value=0
   drawer.value=true
   expanded.value=true
@@ -204,22 +218,38 @@ function reset(){
   files.value=[]
   nextTick(()=>{resize();input.value?.focus()})
 }
+const reconnecting=ref(false)
+function schedulePoll(delay=130){
+  window.clearTimeout(timer)
+  const id=state.value?.id,ticket=generation
+  if(!id||!busy.value)return
+  timer=window.setTimeout(async()=>{
+    if(ticket!==generation)return
+    try{
+      const latest=await api<State>('chats/'+id)
+      if(latest.id!==id)throw new Error()
+      if(ticket===generation)accept(latest)
+    }catch{
+      if(ticket!==generation)return
+      // Only repeat a read. Replaying say or stop could create a second change.
+      reconnecting.value=true
+      schedulePoll(Math.min(4000,delay*2))
+    }
+  },delay)
+}
+function failedAction(ticket:number){
+  if(ticket!==generation)return
+  error.value=t.fail
+  schedulePoll()
+}
 function accept(value:State,initial=false){
+  reconnecting.value=false
   const changed=value.current?.version!==current.value?.version
   state.value=value
   if(initial || changed)display(value)
-  if(!value.busy)void list().catch(()=>{error.value=t.fail})
+  if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   bottom()
-  window.clearTimeout(timer)
-  if(value.busy){
-    const ticket=generation
-    timer=window.setTimeout(async()=>{
-      try{
-        const latest=await api<State>('chats/'+value.id)
-        if(ticket===generation)accept(latest)
-      }catch{error.value=t.fail}
-    },130)
-  }
+  schedulePoll()
 }
 async function select(id?:string,index?:number){
   const ticket=++generation
@@ -237,12 +267,14 @@ async function select(id?:string,index?:number){
     resumeDraft(s.id)
     full.value=false
     accept(s,true)
-  }catch{if(ticket===generation)error.value=t.fail}
+  }catch{failedAction(ticket)}
 }
 function discardHistory(){
   // The desktop shell blocks navigation, including reload. Reset the entire session here.
   window.clearTimeout(timer)
   session++
+  lastSent=undefined
+  reconnecting.value=false
   listTicket++
   drafts.clear()
   state.value=undefined
@@ -262,12 +294,14 @@ async function list(){
   for(const id of drafts.keys())if(!live.has(id))drafts.delete(id)
 }
 async function menu(){
-  drawer.value=!drawer.value;settings.value=false
-  if(drawer.value){
-    try{await list()}catch{error.value=t.fail}
-  }
+  if(drawer.value&&!full.value){dismissDrawer();return}
+  full.value=false
+  drawer.value=true
+  settings.value=false
+  try{await list()}catch{error.value=t.fail}
 }
 let requests=Promise.resolve()
+let lastSent:{id:string;seen:number;receipt:string}|undefined
 function say(sentence=text.value){
   if(!sentence.trim()||!state.value||reading.value)return
   const id=state.value.id,uploads=files.value,seen=state.value.entries.length,scope=session
@@ -284,7 +318,10 @@ function say(sentence=text.value){
     const ticket=++generation
     sending.value=id
     try{
-      const result=await api<State>('chats/'+id+'/say',{text:sentence.trim(),files:uploads,seen})
+      const after=lastSent?.id===id&&lastSent.seen===seen?lastSent.receipt:undefined
+      lastSent=undefined
+      const result=await api<State&{receipt?:string}>('chats/'+id+'/say',{text:sentence.trim(),files:uploads,seen,after})
+      if(scope===session&&result.receipt&&!result.warning)lastSent={id,seen,receipt:result.receipt}
       if(generation===ticket){
         error.value=''
         accept(result)
@@ -292,6 +329,7 @@ function say(sentence=text.value){
       if(result.warning&&scope===session)recoverDraft(id,sentence,uploads,result.warning)
     }catch{
       if(scope===session)recoverDraft(id,sentence,uploads,t.fail)
+      if(ticket===generation)schedulePoll()
     }finally{sending.value=''}
   })
 }
@@ -300,7 +338,7 @@ async function stop(){
   try{
     const s=await api<State>('chats/'+state.value?.id+'/stop',{})
     if(ticket===generation)accept(s)
-  }catch{error.value=t.fail}
+  }catch{failedAction(ticket)}
 }
 function keydown(e:KeyboardEvent){
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
@@ -347,12 +385,21 @@ function escape(event:KeyboardEvent){
   if(event.isComposing||event.keyCode===229)return
   if(full.value)full.value=false
   else if(settings.value)settings.value=false
-  else if(search.value){search.value=false;query.value='';nextTick(()=>input.value?.focus())}
-  else if(window.innerWidth<=1080 && drawer.value)drawer.value=false
+  else if(search.value)leaveSearch()
+  else if(window.innerWidth<=1080 && drawer.value)dismissDrawer()
   else if(files.value.length)files.value=[]
   else close()
 }
+// A map or sidebar changes the available width without resizing the window.
+let lastWidth=0
+const observeComposer=new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width
+  if(width<=0||width===lastWidth)return
+  lastWidth=width
+  requestAnimationFrame(resize)
+})
 onMounted(async()=>{
+  if(input.value)observeComposer.observe(input.value)
   wide.addEventListener('change',adapt)
   window.addEventListener('keydown',shortcuts)
   try{
@@ -365,7 +412,7 @@ onMounted(async()=>{
   }
   catch{error.value=t.fail}
 })
-onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
+onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
 </script>
 <template>
 <main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @dragleave="!$event.relatedTarget && (drag=false)" @drop.prevent="upload($event.dataTransfer)">
@@ -381,7 +428,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       <button v-if="current" data-control="result_open" :title="t.results" @click="preview?close():display(state!)"><Icon name="panel"/></button>
     </div>
   </header>
-  <div class="curtain" v-if="drawer" @click.self="drawer=false">
+  <div class="curtain" v-if="drawer" @click.self="dismissDrawer">
     <aside class="drawer">
       <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
@@ -549,7 +596,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error || state?.warning" class="error" role="alert">{{error || state?.warning}}</div>
+      <div v-if="error || state?.warning || reconnecting" class="error" role="alert">{{error || state?.warning || t.reconnecting}}</div>
       <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">
