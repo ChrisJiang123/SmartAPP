@@ -34,7 +34,10 @@ def plane_digest(plane: NDArray[np.float64]) -> str:
 def pair_examples(before: NDArray[np.float64], after: NDArray[np.float64]) -> dict[str, str]:
     result: dict[str, str] = {}
     for role, values in (("before", before), ("after", after)):
-        known = PAIR.get((values.shape[0], values.shape[1]))
+        shape = values.shape[0], values.shape[1]
+        known = PAIR.get(shape)
+        if bands := INDEX.get(shape):
+            known = dict(zip(bands, ("blue", "green", "red", "nir"), strict=True))
         if known and (original := known.get(plane_digest(values))):
             result[role] = original
     return result

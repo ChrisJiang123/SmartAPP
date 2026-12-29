@@ -46,7 +46,16 @@ ZONAL_EXAMPLE_SHORT = "含示例影像和地块，仅供演示。"
 
 def change_example(roles: dict[str, str], parcels: bool) -> str:
     period = {"before": "前期", "after": "后期"}
-    parts = [f"本次{period[k]}对应归档{period[roles[k]]}示例影像" for k in period if k in roles]
+    bands = {"blue": "蓝光", "green": "绿光", "red": "红光", "nir": "近红外"}
+    parts = []
+    for key, label in period.items():
+        if key not in roles:
+            continue
+        source = roles[key]
+        if source in period:
+            parts.append(f"本次{label}对应归档{period[source]}示例影像")
+        else:
+            parts.append(f"本次{label}所选波段与归档植被指数示例的{bands[source]}波段一致")
     text = "，".join(parts) + "，仅供演示。" if parts else ""
     return text + (PARCEL_EXAMPLE if parcels else "")
 
