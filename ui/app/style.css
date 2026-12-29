@@ -108,8 +108,8 @@ table{border-collapse:collapse;font-size:13px;color:var(--ink);font-variant-nume
 th,td{padding:7px 5px;border-bottom:1px solid var(--line)}
 th{position:sticky;top:0;background:var(--bg);font-weight:500;color:var(--mute);white-space:nowrap}
 td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
-.preview{position:relative;overflow:hidden;background:var(--paper);border-left:1px solid var(--line);animation:slide .26s ease both}
-@keyframes slide{from{transform:translateX(20px);opacity:.1}}
+.preview{position:relative;overflow:hidden;background:var(--paper);border-left:1px solid var(--line);animation:preview-in .26s ease both}
+@keyframes preview-in{from{opacity:.1}}
 .full .preview{position:fixed;inset:0;z-index:8}
 .canvas{position:absolute;inset:0;cursor:grab;background:var(--paper)}
 .canvas:active{cursor:grabbing}.old,.divider{pointer-events:none}

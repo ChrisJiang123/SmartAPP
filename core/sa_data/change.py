@@ -106,6 +106,7 @@ def archive(
     zones: Json | None,
     validity: Json,
     examples: dict[str, str],
+    calibration_records: Json,
 ) -> tuple[str, int]:
     checked = 0
     buffer = BytesIO()
@@ -125,9 +126,16 @@ def archive(
             for key, value in (
                 ("DESCRIPTION", description),
                 ("classes" if name == "change.tif" else "formula", description),
-                ("threshold", q.threshold),
+                ("threshold", np.format_float_positional(q.threshold, trim="-")),
                 ("band", q.band),
                 ("common_scale", stats["scale"]),
+                ("common_offset", calibration_records["before"]["offset"]),
+                # Source values are descriptive tags, not new scale/offset instructions for GDAL.
+                *(
+                    (f"{side}_{key}_source", calibration_records[side][key + "Source"])
+                    for side in ("before", "after")
+                    for key in ("scale", "offset")
+                ),
             ):
                 ET.SubElement(tags, "Item", name=key).text = str(value)
             raw, tiles = write_checked(geotiff, data, plane, tags, missing)
@@ -195,6 +203,17 @@ def band_record(cal: Json) -> Json:
     }
 
 
+def pair_metadata(ca: Json, cb: Json) -> Json:
+    before, after = band_record(ca), band_record(cb)
+    return {
+        "before": before,
+        "after": after,
+        "descriptionMatch": ca["description"] == cb["description"]
+        if before["descriptionPresent"] and after["descriptionPresent"]
+        else None,
+    }
+
+
 def selected_pair(
     a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
 ) -> tuple[Grid, Json, Json, list[str]]:
@@ -235,16 +254,9 @@ def inspect_pair(q: PairInspection, files: list[File], step: Callable[[int], Non
     step(0)
     with open_scene([files[0]]) as (raw_a, a, _), open_scene([files[1]]) as (raw_b, b, _):
         grid_a, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
-        before, after = band_record(ca), band_record(cb)
         result: Json = {
             "band": q.band,
-            "bandMetadata": {
-                "before": before,
-                "after": after,
-                "descriptionMatch": ca["description"] == cb["description"]
-                if before["descriptionPresent"] and after["descriptionPresent"]
-                else None,
-            },
+            "bandMetadata": pair_metadata(ca, cb),
             "width": a.imagewidth,
             "height": a.imagelength,
             "crs": grid_a.code,
@@ -294,7 +306,9 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
-        left, ca, _, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        left, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        records = pair_metadata(ca, cb)
+        notes.append(zh.PAIR_COMMON.format(scale=ca["scale"], offset=ca["offset"]))
         notes.insert(
             0,
             zh.CHANGE_ORDER.format(
@@ -345,13 +359,16 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
         preview = png_preview(colors[classes[::stride, ::stride]])
         step(3)
-        payload, checked = archive(delta, classes, left, q, stats, partition, validity, examples)
+        payload, checked = archive(
+            delta, classes, left, q, stats, partition, validity, examples, records
+        )
         rates, metrics = evidence.metrics(stats, validity, pixel_area, ca["scale"])
         return Reply(
             outcome="changed",
             notices=notes,
             result={
                 "analysis": "change",
+                "bandMetadata": records,
                 **({"parcelExample": True} if zones and zones.parcel_example else {}),
                 **({"sampleScenes": examples} if examples else {}),
                 **({"demo": True} if examples or (zones and zones.parcel_example) else {}),

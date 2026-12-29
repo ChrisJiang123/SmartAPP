@@ -226,6 +226,7 @@ PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
 PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
 PAIR_INSPECT_DEFAULT = "两期网格一致，第 {band} 层有缺失的定标参数，按默认值补齐后相符。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"
 PAIR_INSPECT_ORDER = "按添加顺序，前期为 {before}，后期为 {after}。"
+PAIR_COMMON = "两期使用相同比例 {scale} 和偏移 {offset}。先用后期减前期，再乘比例，公共偏移已抵消。"
 PAIR_INSPECT_SCALE = "比例 {scale}，偏移 {offset}。"
 PAIR_DESCRIPTION = "两期所选波段的描述不一致，请核实是否代表同一种观测。"
 PAIR_CODE = "坐标系为 EPSG:{a} 和 EPSG:{b}"
