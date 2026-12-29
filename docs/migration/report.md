@@ -165,6 +165,7 @@
 | 直接复跑归档后端测试 | 0.0.135 首批 | tools/replay_migrated.py 对照归档 B 固定提交，保留 test_core_zones、test_crs_declarations、test_json_fields 和 test_band_labels 的全部断言。仅改模块导入，14 个测试及 70 个子用例通过。test_migrated_suites.py 检查文件不匹配、模块替换和失败状态。其余 74 份文件未由该工具执行。 |
 | 定位影像坐标问题 | 0.0.136 首批 | tests/test_grid_diagnostics.py 比对 12 类网格错误在 data.summary、data.check 和 rs.ndvi 的提示，检查两期核对和变化计算是否指出前期或后期。保留 grid 错误码，不更改影像。安装版回放 12 个单景和双景对话。 |
 | 核对变化阈值和波段序号 | 0.0.137 首批 | tests/test_pair_values.py 复核归档 B 的 test_pair_parameters.py 中 33 个异常表达和 6 个有效组合，覆盖整幅与按地块统计。旧表单限定 32 层，当前按文件实有波段检查。绝对差阈值按归档 plan_templates.PAIR_THRESHOLD 原范围核对，先验十进制再转浮点数，拒绝跨字段拼接。安装版 8 次异常修改保留原图和波段原话，修正后生成第 2 版。 |
+| 查看历史图和继续改图 | 0.0.138 首批 | tests/desktop.mjs 在桌面端延迟第 1 版的返回，依次检查查看第 2 版、关闭、改成第 4 版和切换对话。迟到的失败提示留在原请求范围内。中文输入法选词时按 Esc 不关闭地图。画面见 history-preview。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

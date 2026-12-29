@@ -124,6 +124,7 @@ function navigate(step:number){
   if(history.value[idx])void select(history.value[idx],idx)
 }
 function shortcuts(event:KeyboardEvent){
+  if(event.isComposing||event.keyCode===229||event.defaultPrevented)return
   if(event.ctrlKey && !event.altKey){
     if(event.key.toLowerCase()==='n'){event.preventDefault();void select()}
     if(event.key.toLowerCase()==='k'){event.preventDefault();find()}
@@ -134,8 +135,11 @@ function shortcuts(event:KeyboardEvent){
 }
 const header=computed(()=>busy.value?.steps.at(-1))
 let timer:number, generation=0
-function close(){parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
+// Selecting a different version, closing the pane, or accepting a new result supersedes any pending preview.
+let previewTicket=0
+function close(){previewTicket++;parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
 function display(value:State){
+  previewTicket++
   parcelId.value=undefined
   preview.value=value.current
   prior.value=value.before
@@ -299,7 +303,7 @@ async function stop(){
   }catch{error.value=t.fail}
 }
 function keydown(e:KeyboardEvent){
-  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
     e.preventDefault()
     void say()
   }
@@ -325,16 +329,22 @@ async function upload(source:FileList|DataTransfer|null){
   }
 }
 async function open(v:number){
+  const id=state.value?.id
+  if(!id)return
+  const ticket=++previewTicket
   try{
-    const item=await api<State>('chats/'+state.value?.id+'/version/'+v)
-    if(item.id===state.value?.id)display(item)
-  }catch{error.value=t.fail}
+    const item=await api<State>('chats/'+id+'/version/'+v)
+    if(ticket!==previewTicket||state.value?.id!==id)return
+    if(item.id!==id||item.current?.version!==v)throw new Error()
+    display(item)
+  }catch{if(ticket===previewTicket && state.value?.id===id)error.value=t.fail}
 }
 function edit(value:string){
   text.value=value
   nextTick(()=>{resize();input.value?.focus()})
 }
-function escape(){
+function escape(event:KeyboardEvent){
+  if(event.isComposing||event.keyCode===229)return
   if(full.value)full.value=false
   else if(settings.value)settings.value=false
   else if(search.value){search.value=false;query.value='';nextTick(()=>input.value?.focus())}
@@ -540,6 +550,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
       <div v-if="error || state?.warning" class="error" role="alert">{{error || state?.warning}}</div>
+      <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
       <div class="composer">
         <div class="attachments" v-if="files.length || reading">
           <button v-for="(file,i) in files" :key="i" data-control="attach" :aria-label="t.clear+file.name" @click="files=files.filter((_,j)=>j!==i)"><Icon name="file"/>{{file.name}}<Icon name="close"/></button>

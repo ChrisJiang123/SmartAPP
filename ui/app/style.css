@@ -26,6 +26,7 @@ main.split{grid-template-columns:minmax(394px,42fr) minmax(0,58fr)}
 .blank .chat{justify-content:center;padding-bottom:10vh}
 .dock,.conversation{width:min(100% - 56px,704px);margin:0 auto}
 .dock{padding-bottom:24px}
+.viewing{display:block;margin:0 6px 8px;font-size:13px;line-height:1.5;color:var(--mute);text-wrap:balance}
 .blank .dock{padding:0}
 h1{text-align:center;font-size:27px;line-height:1.55;letter-spacing:.01em;margin:0 0 28px;font-weight:600}
 .composer{border-radius:26px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);padding:9px 10px}

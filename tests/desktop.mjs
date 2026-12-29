@@ -1619,6 +1619,77 @@ try{
     assert.equal(await page.locator('textarea').inputValue(),'保留我的草稿')
     checks.push({searchKeyboard:true,imePreserved:true,normalizedSearch:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    await say('改成 725 米')
+    await ready(2)
+    await say('改成 925 米')
+    await ready(3)
+    const name=page.locator('.mapname')
+    const earlier=n=>page.locator('.past').filter({hasText:'第 '+n+' 版'}).first()
+    const mapAt=n=>name.filter({hasText:'第 '+n+' 版'}).waitFor()
+    const toggle=page.locator('.windowActions [data-control=result_open]')
+    async function delayFirst(action,fail=false){
+      let release
+      const delayed=new Promise(resolve=>{release=resolve})
+      let holding
+      const entered=new Promise(resolve=>{holding=resolve})
+      const match='**/api/chats/*/version/1'
+      await page.route(match,async route=>{
+        holding()
+        await delayed
+        if(fail)await route.fulfill({status:200,contentType:'application/json',body:'{'})
+        else await route.continue()
+      },{times:1})
+      await earlier(1).click()
+      await entered
+      const response=page.waitForResponse(r=>r.url().endsWith('/version/1'))
+      try{await action()}finally{release()}
+      assert.equal(await (await response).finished(),null)
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    }
+    await delayFirst(async()=>{
+      await earlier(2).click()
+      await mapAt(2)
+    })
+    assert.match(await name.innerText(),/725 米/)
+    await page.locator('.viewing').filter({hasText:'正在查看第 2 版'}).waitFor()
+    assert.match(await page.locator('.viewing').innerText(),/基于第 3 版/)
+    await shot('history-preview')
+    await delayFirst(async()=>{
+      await page.locator('[data-control=close_preview]').click()
+      await name.waitFor({state:'hidden'})
+    })
+    assert.equal(await name.count(),0)
+    await toggle.click()
+    await mapAt(3)
+    assert.equal(await page.locator('.viewing').count(),0)
+    await delayFirst(async()=>{
+      await say('改成 825 米')
+      await ready(4)
+    })
+    assert.match(await name.innerText(),/825 米/)
+    await delayFirst(async()=>{
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await page.locator('textarea').fill('下一张图')
+    },true)
+    assert.equal(await page.locator('[role=alert]').count(),0)
+    assert.equal(await page.locator('textarea').inputValue(),'下一张图')
+    await page.locator('.navigation button').nth(1).click()
+    await ready(4)
+    await earlier(1).click()
+    await mapAt(1)
+    await page.locator('textarea').evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',isComposing:true,bubbles:true})))
+    assert.equal(await name.count(),1)
+    await page.locator('.card [data-control=result_open]').click()
+    await mapAt(4)
+    assert.equal(await page.locator('.viewing').count(),0)
+    checks.push({latestPreview:true,previewClose:true,historyContext:true,previewFailureIsolated:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
