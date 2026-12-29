@@ -137,6 +137,10 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     ):
         return None
     text = stripped
+    # Keep lookup verbs local to a complete named buffer request.
+    lookup = rf"(?:请|帮我)?(?:查一下|查询|查)((?:{SITE})(?:周边|周围|附近|半径)?{radius_request.LENGTH}缓冲区?)"
+    if simple := re.fullmatch(lookup, text):
+        text = simple[1]
     sites = set(re.findall(SITE, text))
     if len(sites) > 1:
         raise Issue("scope")
