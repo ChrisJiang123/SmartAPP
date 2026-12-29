@@ -1,9 +1,11 @@
 """Parse the full scene comparison; unsupported spatial subsetting must not run."""
 
 import re
+from decimal import Decimal
 
 from sa_crs.plane import to_geo
-from sa_spec.models import Issue, Json
+from sa_spec import zh
+from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
 
 from sa_agent.analysis_conditions import change_terms
 
@@ -11,7 +13,7 @@ from sa_agent.analysis_conditions import change_terms
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
 LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"
 SCENE = (
-    r"(?:前后两期|两期|双时相)(?:同网格|单波段)?(?:遥感)?"
+    r"(?:前后两期|两期|双时相)(?:同网格|单波段|多波段)?(?:遥感)?"
     r"(?:影像|栅格|geotiff|片子)?(?:的)?"
 )
 ANALYSIS = (
@@ -43,6 +45,26 @@ def inspection_request(clean: str) -> Json | None:
     return None
 
 
+def threshold_value(number: str) -> float:
+    # Check the typed decimal first. A float can round an out-of-range value onto either limit.
+    value = Decimal(number)
+    if not Decimal(str(PAIR_MIN)) <= value <= Decimal(str(PAIR_MAX)):
+        raise DetailedIssue("params", zh.PAIR_LIMIT)
+    return float(value)
+
+
+def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
+    # A second substitution over a shorter string could consume new digits across the gap.
+    first, last = sorted((band, limit), key=lambda m: m.start())
+    if first.end() > last.start() or ("单波段" in text and "多波段" in text):
+        raise DetailedIssue("params", zh.PAIR_NUMBERS)
+    rest = text[: first.start()] + text[first.end() : last.start()] + text[last.end() :]
+    rest = re.sub(r"(?<=影像),(?:单|多)波段影像(?=,|$)", "", rest, count=1)
+    if re.findall(PARCEL_CRS, text) != re.findall(PARCEL_CRS, rest):
+        raise Issue("split_code")
+    return rest.strip(",")
+
+
 def change_request(text: str, previous: Json | None) -> Json | None:
     if (
         previous
@@ -52,20 +74,30 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         to_geo(int(answer[1]))
         return dict(previous["zonalPending"]) | {"source": int(answer[1])}
     if previous and "checkedBand" in previous and (answer := re.fullmatch(LIMIT, text)):
-        return {"band": previous["checkedBand"], "threshold": float(answer[1])}
+        return {"band": previous["checkedBand"], "threshold": threshold_value(answer[1])}
     if previous and "threshold" in previous and (update := re.fullmatch(LIMIT, text)):
-        return previous | {"threshold": float(update[1])}
+        return previous | {"threshold": threshold_value(update[1])}
+    if (
+        previous
+        and ("checkedBand" in previous or "threshold" in previous)
+        and re.match(r"(?:(?:绝对)?差值?|变化)?阈值", text)
+        and not re.search("两期|双时相|双期", text)
+    ):
+        raise DetailedIssue("params", zh.PAIR_LIMIT)
     if "阈值" not in text:
         return None
     text = change_terms(text)
     bands = list(re.finditer(BAND, text))
     limits = list(re.finditer(LIMIT, text))
     if len(bands) != 1 or len(limits) != 1:
+        if re.search("两期|双期|双时相|遥感影像变化", text):
+            raise DetailedIssue("params", zh.PAIR_NUMBERS)
         return None
     band = int(bands[0][1] or bands[0][2] or bands[0][3])
     if "单波段" in text and band != 1:
         raise Issue("band_range")
-    rest = re.sub(LIMIT, "", re.sub(BAND, "", text)).strip(",")
+    rest = without_values(text, bands[0], limits[0])
+    threshold = threshold_value(limits[0][1])
     if re.search(r"按(?:地块|宗地)(?:统计|汇总)", rest):
         if not re.search("变化|差值|面积|像元|绝对差", text):
             raise Issue("zonal_metric")
@@ -77,7 +109,7 @@ def change_request(text: str, previous: Json | None) -> Json | None:
             or re.sub(ZONE_WORDS, "", residual)
         ):
             raise Issue("scope")
-        query: Json = {"band": band, "threshold": float(limits[0][1])}
+        query: Json = {"band": band, "threshold": threshold}
         if not codes:
             return query | {"needParcelSource": True}
         to_geo(int(codes[0]))
@@ -86,4 +118,4 @@ def change_request(text: str, previous: Json | None) -> Json | None:
     rest = re.sub(r"^用(?=对比|比较)", "", rest)
     if not re.fullmatch(ANALYSIS, rest):
         raise Issue("scope")
-    return {"band": band, "threshold": float(limits[0][1])}
+    return {"band": band, "threshold": threshold}

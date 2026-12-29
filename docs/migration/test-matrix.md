@@ -52,7 +52,7 @@
 | test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py | 有效性分区与百分比 |
 | test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py | 检查两幅影像网格和校准 |
 | test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
-| test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py | 定标、波段来源与变化方向 |
+| test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py、test_pair_values.py | 核对绝对差阈值、波段来源与变化方向 |
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
 | test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py | 几何部件、孔洞及原始环序 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |

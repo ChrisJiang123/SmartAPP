@@ -94,11 +94,15 @@ class PairInspection(Strict):
     band: int = Field(gt=0)
 
 
+# Domain limits are those of archived plan_templates.PAIR_THRESHOLD.
+PAIR_MIN = 0.000001
+PAIR_MAX = 1e10
+
+
 class ChangeQuery(Titled):
     title: str = Field(default="两期影像变化", min_length=1, max_length=64)
     band: int = Field(gt=0)
-    # Validated range from the archived plan_templates.PAIR_THRESHOLD.
-    threshold: float = Field(ge=0.000001, le=1e10, description="原值单位")
+    threshold: float = Field(ge=PAIR_MIN, le=PAIR_MAX, description="原值单位")
 
 
 class ZonalQuery(ChangeQuery):
