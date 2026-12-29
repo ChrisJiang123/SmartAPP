@@ -64,6 +64,7 @@ export type Branch={version:number;parent:number;title:string;command:string|nul
 type PairCoordinate = {east:number; north:number; height:number}
 type PairExample = {id:string; line:number; role:'control'|'check'; source:PairCoordinate; reference:PairCoordinate}
 export type Entry = {user:string; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
+  pairPending?:{needPairValues?:boolean;band?:number}; zonalPending?:object; checkedBand?:number
   steps?:string[]; inspection?:{format?:string;fields?:string[];examples?:PairExample[]}[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; warning?:string; current:MapData|null; before:MapData|null; entries:Entry[];

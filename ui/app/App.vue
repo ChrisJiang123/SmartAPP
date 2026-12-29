@@ -95,7 +95,34 @@ const tableParcelId=computed({
   }
 })
 const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length===2)
-const hint=computed(()=>busy.value?t.steer:paired.value?(files.value.length===2?t.pairHint:t.zonalHint):current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===null?t.customHint:current.value.crs===3857?t.webHint:t.utmZone(current.value.crs)?t.utmHint:current.value.crs===4326?(t.utmZone(current.value.sourceCrs)?t.utmGeoHint:t.webGeoHint):current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
+const hint=computed(()=>{
+  if(busy.value)return t.steer
+  if(paired.value)return files.value.length===2?t.pairHint:t.zonalHint
+  const entry=last.value
+  if(!files.value.length){
+    if(state.value?.pending){
+      const request=entry?.pairPending
+      if(request?.needPairValues)return t.pairValues
+      if(request)return request.band==null?t.pairBand:t.pairLimit
+      if(entry?.zonalPending)return t.parcelSource
+    }
+    if(entry?.checkedBand)return t.pairLimit
+  }
+  if(entry?.bands?.canChoose)return t.bandHint
+  if(entry?.choiceKind==='source_epsg')return t.sourceHint
+  if(entry?.options)return t.ask
+  if(blank.value)return t.first
+  const result=current.value
+  if(!result)return t.again
+  if(result.analysis==='change')return t.changeHint
+  if(result.analysis==='ndvi'||result.analysis==='survey')return t.ndviHint
+  if(result.analysis!=='projection')return t.next
+  if(result.crs===null)return t.customHint
+  if(result.crs===3857)return t.webHint
+  if(t.utmZone(result.crs))return t.utmHint
+  if(result.crs===4326)return t.utmZone(result.sourceCrs)?t.utmGeoHint:t.webGeoHint
+  return result.unit==='degree'?t.geoHint:t.projectionHint
+})
 const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|gpkg|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)
 const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()

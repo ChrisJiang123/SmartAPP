@@ -2564,6 +2564,39 @@ try{
     }
     checks.push({sourceGeometry:true})
   }
+  {
+    const input=page.locator('textarea')
+    const prompt=()=>input.getAttribute('placeholder')
+    const startPair=async files=>{
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await drag(files)
+    }
+    await startPair(desktopInputs.regions)
+    await say('看看这两张图哪里变了，按地块统计变化面积')
+    await page.getByText(/可以分开回答/).waitFor()
+    assert.match(await prompt(),/波段.*阈值/)
+    assert.doesNotMatch(await prompt(),/\d/)
+    await say('阈值５')
+    await page.getByText(/要比较哪个波段/).waitFor()
+    assert.match(await prompt(),/波段/)
+    assert.doesNotMatch(await prompt(),/阈值|\d/)
+    await say('第１波段')
+    await page.getByText(/地块的源坐标系是什么/).waitFor()
+    assert.match(await prompt(),/地块.*EPSG/)
+    assert.doesNotMatch(await prompt(),/\d/)
+    await say('EPSG:4547')
+    await ready(1)
+    assert.match(await prompt(),/阈值改成/)
+    await startPair(desktopInputs.pair)
+    await say('核对两期影像，第1波段')
+    await page.locator('.response > p').filter({hasText:'未读取像元'}).waitFor()
+    assert.match(await prompt(),/阈值/)
+    assert.doesNotMatch(await prompt(),/波段|\d/)
+    await say('阈值５')
+    await ready(1)
+    checks.push({pairHints:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
