@@ -4,8 +4,9 @@ import re
 
 from sa_crs.plane import to_geo
 from sa_spec.models import Issue, Json
+from sa_spec.survey_phrases import DATUM
 
-from sa_agent.survey_basis import CODE, DATUM, HEIGHT, height, projection, uncertain_basis
+from sa_agent.survey_basis import CODE, HEIGHT, height, projection, uncertain_basis
 
 __all__ = ["CODE", "DATUM", "survey_request", "uncertain_basis"]
 ACTION = r"(?:平面)?四参数|检查点|控制点|测绘精度|测绘误差"

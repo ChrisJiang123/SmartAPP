@@ -8,6 +8,7 @@ from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
 from sa_spec.phrases import confirms_number
+from sa_spec.survey_phrases import confirms_survey
 
 
 class Delegation(Strict):
@@ -71,6 +72,9 @@ def verify_origins(
                 not isinstance(raw, str)
                 or item.quote not in raw
                 or not confirms_number(name, value, item.quote, raw)
+                or not confirms_survey(
+                    name, value, item.quote, raw, spatial="variant" in params or "target_epsg" in params
+                )
             ):
                 raise Issue("integrity")
         elif not item.reason or item.quote or item.turn:

@@ -6,9 +6,9 @@ from sa_spec import zh
 from sa_spec.models import File, Json
 from sa_spec.phrases import fragments
 from sa_spec.provenance import verify_origins
+from sa_spec.survey_phrases import survey_fields
 
-from sa_agent.spatial_request import CODE as ROLE_CODE
-from sa_agent.spatial_request import METHODS, MODEL
+from sa_agent.spatial_request import MODEL
 from sa_agent.survey_request import CODE, DATUM
 
 
@@ -44,13 +44,7 @@ def survey_origins(
                 "quote": word[offsets[match.start()] : offsets[match.end() - 1] + 1],
             }
 
-    if spatial:
-        for code in re.finditer(ROLE_CODE, clean):
-            mark("epsg" if code[1] == "源" else "target_epsg", code, int(code[2]))
-        for name, pat in METHODS.items():
-            if match := re.search(pat, clean):
-                mark("variant", match, name)
-    else:
+    if not spatial:
         # Keep offsets into the original utterance even when the year touches the code
         # in the compact form used by fragments().
         projected = re.sub(DATUM, lambda m: " " * len(m[0]), clean)
@@ -62,9 +56,8 @@ def survey_origins(
             and (match := re.fullmatch(r"\d{4,5}", clean))
         ):
             mark("epsg", match, int(match[0]))
-    if match := re.search(DATUM + "|大地高", clean):
-        datum = {"大地高": "椭球高", "1985国家高程基准": "1985 国家高程基准"}.get(match[0], match[0])
-        mark("datum", match, datum)
+    for field, token, parsed in survey_fields(clean, spatial=spatial):
+        mark(field, token, parsed)
     for key, value in params.items():
         if key in records:
             continue

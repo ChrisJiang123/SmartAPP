@@ -5,14 +5,10 @@ import re
 from sa_crs.helmert import frame
 from sa_spec import zh
 from sa_spec.models import Issue, Json
+from sa_spec.survey_phrases import METHODS
+from sa_spec.survey_phrases import ROLE_CODE as CODE
 
 MODEL = r"(?:布尔沙|布尔莎|三维)?七参数|三维四参数"
-CODE = r"(源|参考|目标)(?:点)?(?:坐标系|投影)?(?:为|是)?epsg:?([1-9]\d{3,4})(?!\d)"
-METHODS = {
-    "position_vector": r"位置矢量法?|位置向量法?",
-    "coordinate_frame": r"坐标框架法?|坐标系旋转法?",
-    "translation_scale": r"三平移(?:和|加)?一尺度差?",
-}
 
 
 def spatial_request(raw: str, previous: Json | None) -> tuple[str, Json] | None:
