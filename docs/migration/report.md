@@ -312,6 +312,7 @@
 | 重导覆盖面时核对编号 | 0.0.239 首批 | tests/test_coverage_reimport.py 复核 test_identifier_delivery.py 的覆盖面重导场景。四组编号、两种距离顺序，比较 GeoPackage 原号、CSV 转义及重开后两次下载的明细。 |
 | 按有效性分区统计两期影像 | 0.0.240 首批 | tests/test_global_validity_request.py 复现 test_zonal.py 的全图有效性请求，按三种说法和两种参数位置核对四类像元。改阈值后分类不变。另测六种多余条件。 |
 | 直接查看两期有效性分布 | 0.0.241 首批 | tests/test_validity_summary.py 使用两种网格核实四类像元、变化面积和阈值来源。检查错误补答、重开、核对与连续修改。 |
+| 核对缓冲区围绕哪一层计算 | 0.0.242 首批 | tests/test_buffer_site_labels.py 覆盖 test_revision_checkpoints.py 的医院请求及两种等价说法，核对医院等六种图层名冲突、无类型名称及来源。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

@@ -5,11 +5,11 @@ import re
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Json
-from sa_spec.phrases import VECTOR_EPSG, fragments
+from sa_spec.phrases import SITE, VECTOR_EPSG, fragments
 from sa_spec.provenance import verify_origins
 
 from sa_agent.area_units import UNIT_PATTERN, canonical_unit
-from sa_agent.buffer_request import EXPORT, SITE
+from sa_agent.buffer_request import EXPORT
 from sa_agent.distance import RAW_DISTANCE, normalize
 
 

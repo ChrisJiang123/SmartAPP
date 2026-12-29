@@ -7,7 +7,7 @@ from sa_crs.roles import has_alternative, split_vector
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
 from sa_spec.models import Issue, Json
-from sa_spec.phrases import VECTOR_EPSG, fragments
+from sa_spec.phrases import SITE, VECTOR_EPSG, fragments
 
 from sa_agent import area_units, radius_request
 from sa_agent.analysis_conditions import buffer_terms
@@ -18,7 +18,6 @@ DISTANCE = r"\d+(?:\.\d+)?米"
 EXPORT = (
     r"(?:导出|输出|生成)(?:地块)?(?P<which>未覆盖|已?覆盖)(?:面(?!积)|区域)(?:图层)?(?:geopackage|gpkg)?"
 )
-SITE = r"消防站|道路|水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
 WORDS = (
     rf"{SITE}|先|再|读取|转为|将|叠加|合并|重叠区域|按地块|按|后|汇总|、|逐|以|为中心|给|围着|两侧|附近|半径|缓冲区?|周围|周边|地块|相交|覆盖|"
     r"面积|统计|距离|用|的|我|做个?|帮|求|对|把|与|并|和|算|一下|内|,|。"
@@ -132,7 +131,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
                 or radius_request.PAIR.search(text)
                 or radius_request.BARE.search(text)
                 or re.search(r"csv点(?:表|位|坐标)", text)
-                or re.search("学校|车站|消防站|村道|公园|小区|商店", text)
+                or re.search("学校|医院|车站|消防站|道路|村道|公园|小区|商店", text)
             )
         )
     ):

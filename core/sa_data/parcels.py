@@ -30,6 +30,7 @@ from sa_spec.models import (
     Query,
     Reply,
 )
+from sa_spec.phrases import SITE
 from shapely.geometry import mapping, shape  # type: ignore[import-untyped]
 
 from sa_data import parcel_ids, sample
@@ -349,7 +350,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         specified
         and specified.site_label
         and specified.site_label not in sites.name
-        and re.search("水源|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区", sites.name)
+        and re.search(SITE, sites.name)
     ):
         raise Issue("site_conflict")
     try:
