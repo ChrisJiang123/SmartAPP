@@ -44,6 +44,7 @@ from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_basis import question as basis_question
 from sa_agent.survey_origins import survey_origins
 from sa_agent.survey_request import reenter_projection, survey_request, uncertain_basis
+from sa_agent.vegetation import refusal as vegetation_refusal
 
 
 def area_text(area: float) -> str:
@@ -1408,6 +1409,12 @@ class Service:
                 if isinstance(exc, DetailedIssue)
                 else zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
             )
+            if not isinstance(exc, DetailedIssue) and (
+                index_notice := vegetation_refusal(job.text, str(exc))
+            ):
+                entry["answer"] = index_notice
+                if str(exc) == "split_number" and (job.files or state["pending"]):
+                    opts.update(files=job.files, pending=True)
             if (
                 str(exc) == "grid_roles"
                 and len(job.words) == 1

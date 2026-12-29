@@ -292,6 +292,9 @@ def calibration_defaults(period: str, scale: bool, offset: bool) -> str:
 CHANGE_AREA_LABEL = "变化面积"
 CHANGE_RATE_LABEL = "有效区变化率"
 CHANGE_COVER_LABEL = "有效覆盖率"
+NDVI_STOPPED = "没有计算植被指数，也没有改动已有结果。"
+NDVI_UNSUPPORTED = "没有执行这条请求。一次只能计算一景影像的植被指数，不能同时处理其他任务。"
+NDVI_UNCLEAR = "未能确定波段。请按影像中的实际顺序，分别为红光和近红外指定一个从 1 开始的整数层号。"
 BAND_INTEGER = "波段层号应为从 1 开始的正整数，请按影像里的实际顺序填写。"
 PAIR_VALIDITY_SUMMARY = (
     "全图 {total} 个像元里，两期都有效 {valid} 个，仅前期无效 {beforeInvalid} 个，"

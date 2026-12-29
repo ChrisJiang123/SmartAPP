@@ -1,7 +1,9 @@
 """Recognize an entire single-scene request. Never ignore suffixes or negation."""
 
 import re
+import unicodedata
 
+from sa_spec import zh
 from sa_spec.band_phrases import BAND, CONNECTOR, INDEX, NAMED_PAIR, PAIR, REVIEW, ROLE
 from sa_spec.models import Issue, Json
 
@@ -24,6 +26,21 @@ INDEX_MAP = (
     rf"(?:画|做|生成)一?张(?:{IMAGE}的)?|一张{IMAGE}的|把{IMAGE}做成)"
     r"(?:ndvi|归一化(?:差值)?植被指数|植被指数)图"
 )
+
+
+def refusal(text: str, code: str) -> str | None:
+    if code not in {"number", "unknown", "scope", "split_number"}:
+        return None
+    raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).lower()
+    if not re.search(r"ndvi|植被指数|近红外|红光", raw):
+        return None
+    if code == "split_number":
+        return zh.ERRORS[code]
+    if re.match(r"^(?:请)?(?:不要|别|不用|不算)", raw):
+        return zh.NDVI_STOPPED
+    if re.search(r"两期|两景|ndwi|按地块|缓冲|测绘|再做", raw):
+        return zh.NDVI_UNSUPPORTED
+    return zh.NDVI_UNCLEAR
 
 
 def partial_bands(raw: str) -> Json | None:
