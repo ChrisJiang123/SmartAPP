@@ -397,7 +397,7 @@ class Service:
                 replacement = reenter_projection(words[0])
             if retrying and last.get("gisRetry"):
                 retry = last["gisRetry"]
-                if retry["action"] not in ("query", "buffer", "change", "ask_grid"):
+                if retry["action"] not in ("query", "buffer", "change", "ask_grid", "inspect_pair"):
                     raise Issue("integrity")
                 plan = Intent(retry["action"], retry["query"], defaulted=retry["defaulted"])
             elif retrying and "variant" in last.get("surveyParams", {}):
@@ -606,15 +606,32 @@ class Service:
                     if not dataset:
                         raise Issue("pair")
                     images, _ = self.db.files(dataset)
+                explicit: Json = {k: plan.query[k] for k in ("band", "source") if k in plan.query}
+                origins = request_origins(
+                    explicit,
+                    [] if retrying else job.words,
+                    len(state["entries"]) + 1,
+                    last.get("pendingOrigins", {}) if retrying else {},
+                    False,
+                )
+                verify_origins(origins, explicit, [*state["entries"], entry])
                 report = command("rs.check_pair", plan.query, images)
                 entry.update(answer=report.result["summary"], steps=job.steps, notices=report.notices)
                 pending = bool(job.files or state["pending"])
-                if "band" in plan.query:
-                    band_source = request_origins(
-                        plan.query, job.words, len(state["entries"]) + 1, {}, False
-                    )
-                    verify_origins(band_source, plan.query, [*state["entries"], entry])
-                    entry.update(checkedBand=plan.query["band"], pendingOrigins=band_source)
+                inspection_files = job.files
+                if "parcelCount" in report.result:
+                    # Let the actual calculation read PRJ or GeoPackage metadata again.
+                    follow: Json = {"source": plan.query.get("source")}
+                    if "band" in explicit:
+                        follow["band"] = explicit["band"]
+                    else:
+                        follow["needPairValues"] = True
+                    entry.update(pairPending=follow, pendingOrigins=origins)
+                    if not pending:
+                        inspection_files = images
+                        pending = True
+                elif "band" in plan.query:
+                    entry.update(checkedBand=plan.query["band"], pendingOrigins=origins)
                 elif pending:
                     if not job.files and (last.get("pairPending") or last.get("checkedBand")):
                         for saved_key in (
@@ -627,7 +644,7 @@ class Service:
                                 entry[saved_key] = last[saved_key]
                     else:
                         entry.update(pairPending={"needPairValues": True}, pendingOrigins={})
-                opts.update(files=job.files, pending=pending)
+                opts.update(files=inspection_files, pending=pending)
             elif plan.action == "change":
                 scenes = job.files
                 if not scenes:
@@ -1369,7 +1386,7 @@ class Service:
                 entry["pendingOrigins"] = origins
             if job.plan and job.plan.action == "survey":
                 entry["surveyParams"] = job.plan.query
-            if job.plan and job.plan.action in ("query", "buffer", "change", "ask_grid"):
+            if job.plan and job.plan.action in ("query", "buffer", "change", "ask_grid", "inspect_pair"):
                 entry["gisRetry"] = {
                     "action": job.plan.action,
                     "query": job.plan.query,

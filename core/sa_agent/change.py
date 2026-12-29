@@ -36,6 +36,24 @@ def inspection_request(clean: str) -> Json | None:
     if re.search(r"\d\s+\d", clean):
         return None
     raw = re.sub(r"\s+", "", clean).lower()
+    head, _, last = raw.rpartition(",")
+    source: Json = {}
+    if head and (code := re.fullmatch(PARCEL_CRS, last)):
+        raw = head
+        source["source"] = int(code[1])
+    plain = (
+        r"(?:先)?(?:看看|看一下)(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图)和(?:地块|宗地)能不能一起算"
+    )
+    if source:
+        raw = re.sub(rf"^{plain}(?=,|$)", "核对两期影像", raw, count=1)
+    if request := inspect_images_request(raw):
+        if source:
+            require_zonal_projection(source["source"])
+        return request | source
+    return None
+
+
+def inspect_images_request(raw: str) -> Json | None:
     images = r"(?:(?:前后两期|两期|双时相)(?:遥感)?(?:影像|栅格|geotiff)|(?:这|前后)?两(?:张|幅|景)(?:图|影像|卫星图))"
     if re.fullmatch(
         rf"(?:请|帮我)?(?:检查|核对|预检)(?:一下)?{images}(?:的?网格)?"
