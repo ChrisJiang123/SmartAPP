@@ -92,14 +92,35 @@ class Observation:
         if not name.startswith(("core/", "tests/")):
             return
         self.modules.add(name)
-        if name == "core/sa_tools/registry.py" and code.co_name in ("execute", "describe"):
-            command = sys._getframe(1).f_locals.get("command")
-            if isinstance(command, str):
-                (self.commands if code.co_name == "execute" else self.described).add(command)
+
+    def returned(self, code: CodeType, offset: int, result: object) -> None:
+        if not self.active or code.co_name not in ("execute", "describe"):
+            return
+        if relative(code.co_filename) != "core/sa_tools/registry.py":
+            return
+        command = sys._getframe(1).f_locals.get("command")
+        if isinstance(command, str):
+            self.response(code.co_name, command, result)
+
+    def response(self, operation: str, command: str, result: object) -> None:
+        if operation == "describe":
+            if isinstance(result, dict) and result.get("id") == command:
+                self.described.add(command)
+        elif (
+            operation == "execute"
+            and getattr(result, "outcome", None) in ("changed", "unchanged")
+            and getattr(result, "error", True) is None
+            and getattr(result, "choice", True) is None
+        ):
+            self.commands.add(command)
 
 
 def main() -> int:
     os.chdir(ROOT)
+    sys.path.insert(0, str(ROOT / "core"))
+    from sa_tools.registry import describe, execute
+
+    handlers = (execute.__code__, describe.__code__)
     claims = routes()
     probe = Observation(claims)
     monitor = sys.monitoring
@@ -107,18 +128,24 @@ def main() -> int:
     monitor.use_tool_id(tool, "SmartApp migration evidence")
     try:
         monitor.register_callback(tool, monitor.events.PY_START, probe.entered)
+        monitor.register_callback(tool, monitor.events.PY_RETURN, probe.returned)
+        for code in handlers:
+            monitor.set_local_events(tool, code, monitor.events.PY_RETURN)
         monitor.set_events(tool, monitor.events.PY_START)
         paths = sorted({row.test for row in claims})
         status = pytest.main(["-q", "--tb=short", *paths], plugins=[probe])
     finally:
         monitor.set_events(tool, 0)
+        for code in handlers:
+            monitor.set_local_events(tool, code, 0)
+        monitor.register_callback(tool, monitor.events.PY_RETURN, None)
         monitor.register_callback(tool, monitor.events.PY_START, None)
         monitor.free_tool_id(tool)
     if status:
         return int(status)
     for row in probe.missing():
         print(f"未核实 {row.original} | {row.test} | {row.command} | {row.module}")
-    print(f"同一条通过的测试中核实 {len(probe.verified)}/{len(claims)} 项命令和模块。")
+    print(f"同一条通过的测试中核实 {len(probe.verified)}/{len(claims)} 项命令返回结果和模块。")
     return int(bool(probe.missing()))
 
 

@@ -18,6 +18,21 @@ def table(text, encoding="utf-8-sig", **fields):
     return File(name="水源点.csv", content=base64.b64encode(text.encode(encoding)).decode(), **fields)
 
 
+@pytest.mark.parametrize("codec", ["utf-8-sig", "gb18030"])
+def test_K18_03_K01_03_inspect_valid_csv_before_projecting(codec):
+    source = '附记,北坐标,点号,东坐标,EPSG\n"居民区,取水",3300000,001,500000,4547\n备选,3300001,002,500001,4547'
+    item = table(source, encoding=codec, codec=codec if codec == "gb18030" else None)
+    report = execute("data.check", {}, [item])
+    assert report.outcome == "unchanged" and not report.error and not report.choice
+    (layer,) = report.result["layers"]
+    assert layer["crs"] == 4547 and layer["count"] == 2 and not layer["issues"]
+    assert layer["bounds"] == [500000, 3300000, 500001, 3300001]
+    assert layer["attributes"]["columns"] == 5
+    assert any(codec.upper() in line and "东坐标、北坐标" in line for line in report.notices)
+    assert "居民区" not in str(report)
+    assert base64.b64decode(item.content) == source.encode(codec)
+
+
 def test_K01_02_K01_04_csv_round_trip(tmp_path):
     source = '点号,北坐标 N（米）,东坐标 E（米）,源坐标系,目标坐标系,备注\r\n001,3320113.397845,500000,EPSG:4490,EPSG:4547,"东区,取水口"\r\n'
     f = table(source)
