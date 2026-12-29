@@ -1383,7 +1383,23 @@ class Service:
                 entry["zonalPending"] = last["zonalPending"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 opts.update(pending=True)
-            if state["pending"] and last.get("bufferRequest") and not job.files:
+            if (
+                isinstance(exc, DetailedIssue)
+                and str(exc) == "crs"
+                and job.plan
+                and job.plan.action == "buffer"
+                and not job.plan.buffer_zip
+                and not job.plan.example
+                and job.plan.query.get("source")
+                and job.plan.query.get("epsg")
+                and not job.plan.query.get("shared_crs")
+                and (job.files or state["pending"])
+            ):
+                # The radius was resolved before checking the layer extent. Keep its evidence
+                # while the user corrects the projection, without offering that radius again.
+                entry.update(bufferRequest=job.plan.query, pendingOrigins=origins)
+                opts.update(files=job.files, pending=True)
+            elif state["pending"] and last.get("bufferRequest") and not job.files:
                 entry["bufferRequest"] = last["bufferRequest"]
                 entry["pendingOrigins"] = last.get("pendingOrigins", {})
                 if last.get("radiusOptions"):

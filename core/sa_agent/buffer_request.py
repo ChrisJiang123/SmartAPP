@@ -92,7 +92,8 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
                 raise Issue("radius_conflict")
             q["radius"] = BUFFER_PRESET
             return _validate(q)
-        role = VECTOR_EPSG.fullmatch(text)
+        declaration = re.sub(r"^(?:改用|改成|换成)(?=源|输入|计算|目标)", "", text)
+        role = VECTOR_EPSG.fullmatch(declaration)
         if role:
             if role["source"]:
                 key = "source"
