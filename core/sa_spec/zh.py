@@ -406,6 +406,8 @@ ERRORS = {
     "survey_header": "请添加八列点对 CSV，表头使用 id、role、E、N、H、ref_E、ref_N、ref_H，角色为 control 或 check。",
     "survey_rows": "点对数据有误，未进行拟合。",
     "survey_count": "控制点和独立检查点各需至少 3 个，点表总数不能超过 10000。",
+    "split_number": "数字中间有空格，请核对后连续填写。不同的值可以用逗号隔开。",
+    "split_code": "坐标系编号的数字之间有空格，请核对原始资料后连续填写 EPSG 编号。",
     "survey_references": "源点与参考点需要使用同一投影和高程基准，请核对原始测量记录。",
     "survey_extent": "源点或参考点超出投影适用范围，请核对编号、带号和东、北坐标。",
     "buffer_only": "这版没有地块覆盖面积，请指定做过缓冲区叠加的版本。",

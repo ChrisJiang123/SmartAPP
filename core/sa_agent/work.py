@@ -71,7 +71,7 @@ def resolve_input(last: Json, answer: str, inputs: list[File]) -> list[File]:
     raw = unicodedata.normalize("NFKC", answer).strip()
     supplied = last.get("surveyParams")
     if supplied is not None and kind in ("source_epsg", "height_datum"):
-        follow = survey_request(re.sub(r"\s+", "", raw).strip("。！？!?").lower())
+        follow = survey_request(raw)
         if follow is not None:
             if len(inputs) != 1 or inputs[0].name != last["pickFile"]:
                 raise Issue("files")
@@ -1140,7 +1140,7 @@ class Service:
             if (
                 last.get("checkedBand")
                 and not job.files
-                and str(exc) in ("unknown", "scope", "params", "number")
+                and str(exc) in ("unknown", "scope", "params", "number", "split_number")
             ):
                 entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
                 opts.update(pending=bool(state["pending"]))

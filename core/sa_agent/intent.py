@@ -75,6 +75,21 @@ def lineage_request(text: str) -> Intent | None:
     return None
 
 
+def check_number_spacing(clean: str, raw: str) -> None:
+    # Datum, strip width and elevation year are different fields even without punctuation.
+    checked = re.sub(r"(?<=2000)\s+(?=[36]\s*度)", ",", clean)
+    checked = re.sub(r"(?<=\d)\s+(?=1985\s*国家高程基准)", ",", checked)
+    if not re.search(r"[\d.]\s+[\d.]", checked):
+        return
+    if re.search(r"epsg\s*:?\s*\d+\s+\d", checked, re.IGNORECASE):
+        raise Issue("split_code")
+    if re.search("自定义|加常数|比例因子|抵偿", raw):
+        raise Issue("custom_params")
+    if re.search("半径|缓冲|公里|千米|米", raw):
+        raise Issue("number")
+    raise Issue("split_number")
+
+
 def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     clean = unicodedata.normalize("NFKC", text).strip().strip("。！？!?")
     raw = re.sub(r"\s+", "", clean).lower()
@@ -89,6 +104,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    check_number_spacing(clean, raw)
     if re.fullmatch(
         r"(?:请|帮我)?(?:识别|检查|查看|核对|看看)(?:一下)?(?:这份|这张|这景)?(?:影像的?)?(?:波段|红光和近红外)(?:层号)?",
         raw,
@@ -126,7 +142,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent(*vegetation_request)
     if spatial := spatial_request(raw, None if has_files else previous):
         return Intent(*spatial)
-    survey = survey_request(raw)
+    survey = survey_request(clean)
     if survey is not None:
         return Intent("survey", survey)
     if re.fullmatch(

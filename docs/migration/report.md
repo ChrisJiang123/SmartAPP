@@ -122,6 +122,7 @@
 | 跨机重开 | T02.03 | [Windows 作业 52415047726](https://github.com/ChrisJiang123/SmartAPP/actions/runs/52415047726) 的第二台运行机重开合成项目，核对输入摘要、指定版本压缩包、重做、续改及对话审计。仅限自动测试环境。 |
 | 导出、本机设置和 ZIP 错误恢复 | 0.0.114 首批 | tests/desktop.mjs 逐个核对五种编号在对话表格中不变，直接导出的 CSV 可还原，见本机 csv-identifiers 截图。 tests/test_preference_fields.py 覆盖普通和转义重名、写权限、联网许可和凭据操作，tests/write-access.cjs 验证拦截并保留旧版有效设置。 tests/test_preference_recovery.py 用四种损坏配置核对读取无写入、不用模型、重置后能做本机查询。桌面回归核对重名写权限的提示、恢复和选择后的落盘值。 tests/test_archive_recovery.py 复现首次解压报错后对话未结束，覆盖五类异常、重开、替换附件与再修改。 |
 | 面积修改与覆盖包 | 0.0.115 首批 | tests/test_area_roles.py 覆盖长度误填、多条件修改、原版本与撤销。归档 B 的单独半径指令和面积单位指令可识别，明确附带打包的五条另行核对。 tests/test_revision_export.py 检查五种边改边导出、下载、重开、回退、打包错误及额外条件拒绝。归档 B 的 test_core_revision.py 中 8 条半径修改、12 条面积修改、45 条应拒绝的指令按原参数和导出标记核对，详见本机 out/revision-0118.json。 |
+| 数字边界与双波段核对 | 0.0.116 首批 | tests/test_grid_metadata.py 复建归档 B 的长方形像元样例，对照 DN 与 K 两层的空间范围、定标、相互独立的结果。无效参数在开图前拒绝，越界和定标等错误核对实际内存流已关闭。不保存原影像中的描述文本。 tests/test_survey_code_boundaries.py 核对归档 B 中五种有效声明和三十个不完整或含糊的声明，另测全角、制表符、断开编号与追问后改正。仅核对当前对话中的参数，未导入旧方案。 tests/test_numeric_boundaries.py 核对 17 种不应执行的拆分、6 条有效句，以及修改现有结果和预检后的接续。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

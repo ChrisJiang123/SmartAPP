@@ -29,7 +29,7 @@ def verify_geotiff(
         42113: "255" if expected.dtype == np.uint8 else "nan",
     }
     try:
-        with tif.TiffFile(BytesIO(raw)) as file:
+        with BytesIO(raw) as stream, tif.TiffFile(stream, _multifile=False) as file:
             if len(file.pages) != 1:
                 raise Issue("raster_review")
             page = file.pages[0]

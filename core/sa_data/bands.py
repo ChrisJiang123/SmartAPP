@@ -210,7 +210,7 @@ def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.Tif
         raise Issue("raster")
     try:
         raw = base64.b64decode(files[0].content, validate=True)
-        with tif.TiffFile(BytesIO(raw), _multifile=False) as tiff:
+        with BytesIO(raw) as stream, tif.TiffFile(stream, _multifile=False) as tiff:
             if len(tiff.pages) not in (1, 2):
                 raise Issue("raster")
             mask = None

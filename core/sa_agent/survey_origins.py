@@ -51,7 +51,10 @@ def survey_origins(
             if match := re.search(pat, clean):
                 mark("variant", match, name)
     else:
-        for code in re.finditer(CODE, clean):
+        # Keep offsets into the original utterance even when the year touches the code
+        # in the compact form used by fragments().
+        projected = re.sub(DATUM, lambda m: " " * len(m[0]), clean)
+        for code in re.finditer(CODE, projected):
             mark("epsg", code, int(code[1]))
         if (
             retrying

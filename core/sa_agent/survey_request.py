@@ -17,9 +17,16 @@ WORDS = (
 UNKNOWN = r"(?:投影和高程基准|坐标系|垂直基准|高程基准|投影|高程系统)都?(?:不详|未知|待核实|未标注|未说明|待确认)"
 
 
-def survey_request(raw: str) -> Json | None:
+def survey_request(text: str) -> Json | None:
+    # Keep the space between a complete code and the height datum's year.
+    # Other spaces between digits must never create a new EPSG code.
+    split = re.sub(r"(?<=[0-9])\s+(?=1985\s*国家高程基准)", ",", text)
+    raw = re.sub(r"\s+", "", split).strip("。！？!?").lower()
     if not re.search(ACTION, raw):
         return None
+    if re.search(r"\d\s+\d", split):
+        raise Issue("split_code")
+    raw = re.sub(r"坐标系[:是]?(?=epsg)", "", raw).replace("、", ",").replace(";", ",")
     codes = re.findall(CODE, raw)
     datums = re.findall(DATUM, raw)
     # A height datum's year is not another projection candidate.
