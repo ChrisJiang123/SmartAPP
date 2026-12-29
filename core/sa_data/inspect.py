@@ -108,7 +108,8 @@ def attribute_report(fields: list[Json | None]) -> Json:
 
 
 def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
-    if file.name.lower().endswith(".gpkg"):
+    package = file.name.lower().endswith(".gpkg")
+    if package and not (query and query.source):
         return overview(file)
     report: Json = {"name": file.name, "issues": []}
     issues: list[str] = report["issues"]
@@ -136,7 +137,8 @@ def examine(file: File, query: VectorCheckQuery | None = None) -> Json:
         if notes := layer.notes():
             report["notes"] = notes
         attributes = attribute_report(fields)
-        report["attributes"] = attributes
+        if not package:
+            report["attributes"] = attributes
         if attributes["missingRows"]:
             issues.append("fields")
             report.setdefault("notes", []).append(zh.FIELD_MISSING.format(**attributes))
@@ -241,7 +243,12 @@ def inspect(q: VectorCheckQuery, files: list[File], step: Callable[[int], None])
             if c not in ("crs", "web_extent") or "detail" not in layer
         )
     result: Json = {"issues": issues, "layers": layers}
-    if any("summary" in value for value in layers):
+    if q.source and not issues and any(f.name.lower().endswith(".gpkg") for f in files):
+        # Selected parcel layers expose their identifiers, not a complete attribute table.
+        result["summary"] = zh.GPKG_VECTOR_INSPECTED.format(
+            layers=len(layers), count=sum(l["count"] for l in layers)
+        )
+    elif any("summary" in value for value in layers):
         result["summary"] = layers[0]["summary"] if len(layers) == 1 else zh.GPKG_CHECKED
     return Reply(
         outcome="unchanged",

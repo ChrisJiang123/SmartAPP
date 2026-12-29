@@ -630,7 +630,7 @@ def execute(
         }:
             return item_spec.handler(query, files, step)
         if isinstance(query, VectorCheckQuery) and query.source:
-            if any(f.name.lower().endswith((".csv", ".tif", ".tiff", ".gpkg")) for f in files):
+            if any(f.name.lower().endswith((".tif", ".tiff")) for f in files):
                 raise Issue("check_vector_only")
             if any(f.source_epsg is not None and f.source_epsg != query.source for f in files):
                 raise Issue("source_conflict")
@@ -642,6 +642,8 @@ def execute(
         if command == "data.check" and len(files) == 1 and files[0].name.lower().endswith(".csv"):
             decoded = decode_table(files[0])
             if pair_header(decoded[1]):
+                if isinstance(query, VectorCheckQuery) and query.source:
+                    raise Issue("check_vector_only")
                 if files[0].site_key or files[0].site_east or files[0].site_north:
                     raise Issue("site_column")
                 return inspect_pairs(files[0], decoded, step)
@@ -658,7 +660,7 @@ def execute(
         for index, item in enumerate(inputs):
             if item.name.lower().endswith(".csv"):
                 if (
-                    isinstance(query, (BufferQuery, BufferGuideQuery))
+                    isinstance(query, (BufferQuery, BufferGuideQuery, VectorCheckQuery))
                     and query.source
                     and item.source_epsg is None
                 ):

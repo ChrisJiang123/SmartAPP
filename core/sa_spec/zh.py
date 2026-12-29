@@ -77,7 +77,10 @@ ZONAL_ID = "{name} 第 {position} 个要素缺少地块编号，请在原始图�
 ID_STRIPPED = "{name} 有 {count} 个编号去除了首尾空白，原文件未改动。"
 CHECK_SOURCE = "本次按源 EPSG:{source} 检查。"
 CHECK_CALCULATION = "本次按源 EPSG:{source} 和计算投影 EPSG:{epsg} 检查。"
-CHECK_VECTOR_ONLY = "带源投影声明的预检支持 GeoJSON 和 SHP。请核对附件类型。"
+CHECK_VECTOR_ONLY = (
+    "带源投影声明的预检支持 GeoJSON、SHP、CSV 点表和 GeoPackage 地块。请单独检查影像或测量点对表。"
+)
+GPKG_VECTOR_INSPECTED = "已核对 {layers} 个图层中的 {count} 个要素，未发现常见的坐标、编号或边界问题。"
 INSPECTED = "检查了 {layers} 份数据，共 {count} 个要素，未发现常见的坐标、属性或边界问题。"
 PROBLEMS = "查出 {count} 类问题，详情见检查记录。"
 LAYER = " · {count} 个要素 · {kinds} · EPSG:{code} · 范围 {bounds}"
