@@ -44,6 +44,8 @@
 
 在安装了 Rasterio 的开发环境运行 `python tests/replay_zonal.py --archive <只读仓库目录>`。核对两份合成数据生成文件和 test_zonal.py 的摘要，复跑其中 10 个完整函数，按参数展开为 20 项。用原断言读回分类影像，把现有 zonal_balance.csv 按旧总表的逻辑名称交给断言。覆盖情况按当前逐地块状态计数。没有比较旧版的工艺版本号、报表文本或存储方式。
 
+用 `python tests/replay_point_table.py --archive <只读仓库目录>` 对照归档 B 的 CSV 转码、点表选列和编号规则。分别核对三个源文件的摘要，只取后端读表逻辑。四种编码、三种换行和四列全排列共 288 组，逐一比较点数、范围、额外列数和三列文本的长度与摘要。转码摘要以 GBK 和 GB18030 原读取器为准，UTF-8 输入按去文件头标记的原文复核。另有 48 组错误表核对总数和前八行的原始行列。未比较错误文案或旧版交互。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -66,7 +68,7 @@
 | test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
 | test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py、test_projection_example.py | 常见说法、推荐条件及示例点标记 |
 | test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
-| test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py、test_csv_previews.py | 列角色、编码和点号判读样例 |
+| test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py、test_csv_previews.py、test_point_digests.py、test_site_reader_limits.py、test_point_replay.py | 列角色、编码和点号判读样例 |
 | test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
 | test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py、test_attachment_errors.py | 读入说明、错误总数和原始行列 |
 | test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |
