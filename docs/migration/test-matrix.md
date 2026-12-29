@@ -1,0 +1,88 @@
+# 后端测试对照清单
+
+[盘点清单](inventory.md) 中需要迁移的条目提供了 58 个测试文件线索。另从坐标、数据读写、测量、影像和交付检查中选取 20 个相关文件。归档 B 共计 78 个文件、533 个测试函数。逐个核对 A 中同名文件里的函数名，未发现仅存在于 A 的测试名。按名称统计不会展开参数组，也无法识别同名测试的内容变化。
+
+左列是归档 B 的文件名，右列指向本仓库 tests 目录下可运行的相关测试。此表用于定位测试。实际复算结果与未核实的差异见[迁移报告](report.md)。没有把同名文件、函数总数或相关测试通过当作原版全部断言已通过。
+
+可用 `python tools/check_backend_tests.py` 检查本地对应关系。有本机只读归档时，加 `--archive <仓库目录>` 可从盘点记录中读取两个固定提交，核对清单内的测试函数和数量。该检查不执行归档代码。
+
+| 归档 B | 函数数 | 当前相关测试 | 核查范围 |
+|---|---:|---|---|
+| test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
+| test_band_binding.py | 5 | test_reviewed_bands.py、test_band_recovery.py | 复核标签冲突及互换，手动覆盖条件见迁移报告 |
+| test_band_guide.py | 15 | test_bands.py、test_band_preview.py | 波段顺序、统计与手动选择 |
+| test_band_labels.py | 4 | test_band_labels.py、test_band_sources.py | 元数据和光谱用途冲突 |
+| test_bench_coordinates.py | 5 | test_replay_coordinates.py、test_replay_context.py | 坐标正反例及拒绝原因 |
+| test_bench_nlu.py | 8 | test_replay_nlu.py、test_replay_fields.py、test_replay_assumptions.py | 参数、来源、静默假设与原始语句 |
+| test_buffer_balance.py | 5 | test_buffer_balance.py、test_partition.py | 缓冲并集和逐地块切分 |
+| test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py | 边界和汇总回读，工艺合同待办 |
+| test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
+| test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py | 有效像元分类与面积 |
+| test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py | 计算、定标、分类和归档回读 |
+| test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py | 投影坐标量级和登记范围 |
+| test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
+| test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py | 数据结构和编号往返 |
+| test_core_projection.py | 5 | test_projection_preflight.py、test_plane_oracle.py | 投影和位置检查 |
+| test_core_revision.py | 6 | test_radius_guidance.py、test_area_display.py | 距离与面积单位修改 |
+| test_core_zones.py | 4 | test_six_degree.py、test_projection.py | 三度带与六度带 |
+| test_crs_declarations.py | 4 | test_vector_directions.py、test_vector_reference_names.py | 坐标系声明、方向和名称 |
+| test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py | 常见说法和推荐条件 |
+| test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
+| test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py | 列角色和编码 |
+| test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
+| test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py | 读入说明与导出编号 |
+| test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |
+| test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py | 附件角色、文件和版本对应关系 |
+| test_delivery_review.py | 14 | test_ndvi_source_check.py、test_change_source_check.py、test_zonal_source_check.py、test_survey_review.py | 同网格异景、错序、分区归属和拟合检查 |
+| test_distance.py | 12 | test_radius_request.py、test_radius_alternatives.py、test_delegated_buffer.py | 距离与授权使用预设的说法 |
+| test_formats.py | 13 | test_formats.py、test_parcel_ids.py | 编号、字段作用域与默认值 |
+| test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
+| test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
+| test_grid_metadata.py | 2 | test_grid_metadata.py、test_strip_grid.py | 网格登记和块布局 |
+| test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py | 分带与登记范围 |
+| test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py | 文本编号、表格转义与原编号回读 |
+| test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py | 文件内容和批次预算 |
+| test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py | 文件角色及声明顺序 |
+| test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
+| test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py | 单景指数、掩膜与分母判断 |
+| test_ndvi_contract.py | 4 | test_ndvi_archive.py、test_ndvi_source_check.py | 逐像元对账及统计包 |
+| test_ndvi_delivery.py | 3 | test_ndvi_source_check.py、test_raster_review.py | 写出前后独立核对 |
+| test_ndvi_table.py | 2 | test_pixel_table.py、test_ndvi_archive.py | 有效性分区与百分比 |
+| test_pair_contract.py | 4 | test_pair_grid.py、test_pair_inspection.py | 检查两幅影像网格和校准 |
+| test_pair_inspection.py | 14 | test_pair_inspection.py、test_grid_metadata.py | 先核对再计算 |
+| test_pair_parameters.py | 5 | test_replay_fields.py、test_origins.py、test_change_direction.py | 定标、波段来源与变化方向 |
+| test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
+| test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py | 几何部件、孔洞及原始环序 |
+| test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
+| test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
+| test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py | 矛盾语句和范围限制，其他工艺逐步比对 |
+| test_plan_revision.py | 7 | test_revision_export.py、test_area_display.py、test_parallel_history.py | 修改与撤销，同单位修改有待确认 |
+| test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
+| test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py | 投影带号、轴方向和适用区域 |
+| test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py | 模型建议与输入边界 |
+| test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py | 缓冲范围与候选投影 |
+| test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
+| test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py | 单位和半径委托 |
+| test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py | 双期有效区和异常值 |
+| test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py | 用对话版本替代旧检查点 |
+| test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |
+| test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py | 编号和坐标列选择 |
+| test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
+| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py | 相同取值的不同来源与修改记录 |
+| test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py | 测量基准疑问与补充 |
+| test_survey_contract.py | 4 | test_survey_bundle.py、test_survey_review.py | 控制点拟合和独立检查 |
+| test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py | 源表顺序、角色样例与行定位 |
+| test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py | 高程基准和投影声明 |
+| test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
+| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py | 点组分布和外推 |
+| test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py | 投影代码与点组 |
+| test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py | 轴顺序和参考范围 |
+| test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
+| test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py | 差集回读和面积 |
+| test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py | 非距离量、距离和面积单位 |
+| test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
+| test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |
+| test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py | 像元中心与边界所有权 |
+| test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py | 窗口和地块覆盖率 |
+| test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |
+| test_zonal_plan.py | 10 | test_zonal_requests.py、test_zonal_gpkg.py、test_zonal_shp.py | 分区语句和地块来源 |

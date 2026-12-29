@@ -31,6 +31,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 <details>
 <summary>各版本功能和用法</summary>
 
+## 0.0.131 新增
+
+[后端测试对照清单](docs/migration/test-matrix.md) 按归档测试文件列出本仓库可回放的相关用例。运行 `python tools/check_backend_tests.py` 检查本地引用，提供可选的 `--archive <仓库目录>` 可额外对比盘点时固定的两个提交。工具只解析测试函数名。各项计算结果和未核实的差异见[迁移报告](docs/migration/report.md)。
+
 ## 0.0.130 新增
 
 ### 防止同时修改同一对话
