@@ -8,7 +8,7 @@ import shapely as sh  # type: ignore[import-untyped]
 from pyproj import Transformer
 from pyproj.exceptions import ProjError
 from sa_crs.guide import common, comparison, parameters
-from sa_crs.plane import check_extent, check_locations, expected_prefix, target, to_geo
+from sa_crs.plane import OutsideArea, check_extent, check_locations, expected_prefix, target, to_geo
 from sa_spec import area as areas
 from sa_spec import zh
 from sa_spec.models import (
@@ -210,7 +210,10 @@ def check_source(layer: Layer) -> None:
         if any(e // 1_000_000 != zone for e in bounds[::2]):
             template = zh.LAYER_ZONE if zone else zh.LAYER_NO_ZONE
             raise CoordinateIssue("prefix", template.format(name=layer.name, code=layer.code, zone=zone))
-    check_layer(layer.code, layer.items)
+    try:
+        check_layer(layer.code, layer.items)
+    except OutsideArea as exc:
+        raise DetailedIssue("crs", zh.LAYER_AREA.format(name=layer.name, code=layer.code)) from exc
 
 
 def check_layer(code: int, items: list[Any]) -> None:
@@ -241,7 +244,11 @@ def _project_checked(layers: list[Layer], requested: int | None) -> int:
         if layer.code != plane:
             converter = Transformer.from_crs(layer.code, plane, always_xy=True, allow_ballpark=False)
             layer.items = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]
-            check_layer(plane, layer.items)
+            try:
+                check_layer(plane, layer.items)
+            except OutsideArea as exc:
+                message = zh.LAYER_TARGET_AREA.format(name=layer.name, code=layer.code, target=plane)
+                raise DetailedIssue("crs", message) from exc
         if not all(g.is_valid for g in layer.items):
             raise Issue("geometry")
     return plane

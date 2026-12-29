@@ -61,9 +61,14 @@ def target(codes: list[int], east: float, north: float) -> int:
     return (32600 if north >= 0 else 32700) + min(60, floor((east + 180) / 6) + 1)
 
 
-class OutOfExtent(Issue):
-    def __init__(self, index: int):
+class OutsideArea(Issue):
+    def __init__(self) -> None:
         super().__init__("crs")
+
+
+class OutOfExtent(OutsideArea):
+    def __init__(self, index: int):
+        super().__init__()
         self.index = index
 
 
@@ -245,4 +250,4 @@ def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) 
         for n in bounds[1::2]:
             lon, lat = back.transform(e, n, errcheck=True)
             if not inside_area((area.west, area.south, area.east, area.north), lon, lat):
-                raise Issue("crs")
+                raise OutsideArea()
