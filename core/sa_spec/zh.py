@@ -211,6 +211,7 @@ BAND_ORIGINS = {
     "user": "你提供的层号",
     "wavelength": "文件内 Sentinel-2A 的中心波长和标签",
 }
+OVERVIEW_ONLY = "文件含缩略图。本次只使用原始分辨率的影像。"
 BAND_STATS = "统计使用原始像元值，排除无效值和文件声明的空值，未进行定标。"
 PAIR_CHECKED = (
     "读到 {controls} 个控制点和 {checks} 个检查点，已核对编号、角色、坐标与点位分布，未拟合参数。{scope}"

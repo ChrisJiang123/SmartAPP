@@ -18,7 +18,7 @@ from sa_crs.plane import check_extent
 from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, NdviQuery, Reply
 
-from sa_data.bands import band_report, open_scene, samples
+from sa_data.bands import band_report, open_scene, overview_notices, samples
 from sa_data.pixel_table import NDVI as COUNTS
 from sa_data.pixel_table import ndvi_table
 from sa_data.raster_review import verify_geotiff
@@ -74,7 +74,7 @@ def grid(page: tif.TiffPage) -> Grid:
     west, north = tie[3] - dx * tie[0], tie[4] + dy * tie[1]
     bounds = [west, north - h * dy, west + w * dx, north]
     try:
-        check_extent(code, tuple(bounds))
+        check_extent(code, tuple(bounds), raster=True)
     except (Issue, ProjError) as exc:
         raise Issue("grid") from exc
     return Grid(code, bounds, dx, dy)
@@ -252,7 +252,11 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         chosen = details["selected"]
         if not chosen:
             details.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
-            return Reply(result={"bands": details}, outcome="unchanged", notices=[zh.BAND_STATS])
+            return Reply(
+                result={"bands": details},
+                outcome="unchanged",
+                notices=[zh.BAND_STATS, *overview_notices(page)],
+            )
         red, nir = chosen["red_band"], chosen["nir_band"]
         a, b = calibration(page, red), calibration(page, nir)
         if a["unit"] != b["unit"]:
@@ -270,6 +274,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
             notices.append(zh.NDVI_DEFAULT)
         if not a["unit"]:
             notices.append(zh.NDVI_UNIT)
+        notices.extend(overview_notices(page))
         step(2)
         layers = {i: np.full((page.imagelength, page.imagewidth), np.nan) for i in (red, nir)}
         for index, y, x, block in samples(page, mask):

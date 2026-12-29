@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 from sa_spec import zh
 from sa_spec.models import BandQuery, File, Issue, Json, Reply
 
-from sa_data import band_labels
+from sa_data import band_labels, tiff_lzw
 from sa_data.band_preview import BandPreview
 
 # The block limit is from the archived GeoTIFF input checker, not a radiometric threshold.
@@ -68,7 +68,8 @@ def samples(
             raise Issue("raster_block")
         valid_mask = mask.asarray(maxworkers=1)
     missing = page.nodata if 42113 in page.tags else None
-    for data, position, _ in page.segments(maxworkers=1):
+    segments = tiff_lzw.blocks(page, MAX_BLOCK) if page.compression == 5 else page.segments(maxworkers=1)
+    for data, position, _ in segments:
         if data is None:
             raise Issue("raster")
         sample, _, y, x, _ = position
@@ -204,6 +205,51 @@ def band_report(
     }
 
 
+def _full_resolution(tiff: tif.TiffFile) -> tuple[tif.TiffPage, tif.TiffPage | None]:
+    base = tiff.pages[0]
+    if not isinstance(base, tif.TiffPage) or base.subfiletype or base.subifds:
+        raise Issue("raster")
+    mask = None
+    images: set[tuple[int, int]] = set()
+    masks: set[tuple[int, int]] = set()
+    full = (base.imagelength, base.imagewidth)
+    for page in tiff.pages:
+        if page.index == 0:
+            continue
+        if not isinstance(page, tif.TiffPage) or page.subifds:
+            raise Issue("raster")
+        kind = int(page.subfiletype)
+        shape = (page.imagelength, page.imagewidth)
+        if kind in (4, 5):
+            if page.dtype != np.dtype(bool) or page.shape != shape:
+                raise Issue("raster")
+            if kind == 4:
+                if shape != full or mask is not None:
+                    raise Issue("raster")
+                mask = page
+                continue
+            sizes = masks
+        elif kind == 1 and page.samplesperpixel == base.samplesperpixel and page.dtype == base.dtype:
+            sizes = images
+        else:
+            raise Issue("raster")
+        h, w = shape
+        if not 0 < h <= full[0] or not 0 < w <= full[1] or shape == full or shape in sizes:
+            raise Issue("raster")
+        sizes.add(shape)
+    if masks and (mask is None or not masks <= images):
+        raise Issue("raster")
+    return base, mask
+
+
+def overview_notices(page: tif.TiffPage) -> list[str]:
+    return (
+        [zh.OVERVIEW_ONLY]
+        if any(isinstance(p, tif.TiffPage) and p.is_reduced for p in page.parent.pages)
+        else []
+    )
+
+
 @contextmanager
 def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.TiffPage | None]]:
     if len(files) != 1 or not files[0].name.lower().endswith((".tif", ".tiff")):
@@ -211,17 +257,7 @@ def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.Tif
     try:
         raw = base64.b64decode(files[0].content, validate=True)
         with BytesIO(raw) as stream, tif.TiffFile(stream, _multifile=False) as tiff:
-            if len(tiff.pages) not in (1, 2):
-                raise Issue("raster")
-            mask = None
-            if len(tiff.pages) == 2:
-                second = tiff.pages[1]
-                if not isinstance(second, tif.TiffPage) or not second.is_mask:
-                    raise Issue("raster")
-                mask = second
-            page = tiff.pages[0]
-            if not isinstance(page, tif.TiffPage):
-                raise Issue("raster")
+            page, mask = _full_resolution(tiff)
             yield raw, page, mask
     except Issue:
         raise
@@ -244,7 +280,10 @@ def inspect_bands(q: BandQuery, files: list[File], step: Callable[[int], None]) 
     step(0)
     with open_scene(files) as (raw, page, mask):
         report = band_report(q, page, step, mask)
+        notes = overview_notices(page)
     report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
     return Reply(
-        result=report, outcome="unchanged", notices=[] if report["selected"] else [zh.BAND_STATS]
+        result=report,
+        outcome="unchanged",
+        notices=notes + ([] if report["selected"] else [zh.BAND_STATS]),
     )

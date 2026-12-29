@@ -84,11 +84,36 @@ def check_locations(code: int, east: list[float], north: list[float]) -> tuple[l
     return east, north
 
 
-def check_extent(code: int, bounds: tuple[float, ...]) -> None:
+def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
+    """Validate the projected raster extent against its registered origin."""
+    if not isfinite(west) or not isfinite(east) or not west < east:
+        raise Issue("grid")
+    prefix = expected_prefix(code)
+    if prefix is None:
+        return
+    # EPSG parameters 8802/8806, also checked by the archived three-degree reader.
+    op = crs.coordinate_operation
+    if op is None:
+        raise Issue("grid")
+    entries = [(p.code, float(p.value)) for p in op.params if p.code in {"8802", "8806"}]
+    width = 6 if code < 4513 else 3
+    first = 4491 if code <= 4501 else 4502 if code <= 4512 else 4513 if code <= 4533 else 4534
+    expected = {"8802": 75 + (code - first) * width, "8806": prefix * 1_000_000 + 500_000}
+    if len(entries) != 2 or dict(entries) != expected:
+        raise Issue("grid")
+    if not prefix * 1_000_000 <= west < east < (prefix + 1) * 1_000_000:
+        raise Issue("grid")
+
+
+def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) -> None:
     if code == 3857:
         check_locations(code, list(bounds[::2]), list(bounds[1::2]))
         return
     crs = CRS.from_epsg(code)
+    if raster:
+        check_grid_range(crs, code, bounds[0], bounds[2])
+        if not bounds[1] < bounds[3]:
+            raise Issue("grid")
     area = crs.area_of_use
     if area is None or not all(isfinite(v) for v in bounds):
         raise Issue("crs")

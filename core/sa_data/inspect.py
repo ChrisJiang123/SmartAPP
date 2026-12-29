@@ -10,7 +10,7 @@ from sa_spec import zh
 from sa_spec.models import BandQuery, CoordinateIssue, DetailedIssue, File, Issue, Json, Reply, Strict
 from shapely.errors import GEOSException  # type: ignore[import-untyped]
 
-from sa_data.bands import band_report, open_scene
+from sa_data.bands import band_report, open_scene, overview_notices
 from sa_data.geopackage import overview
 from sa_data.ndvi import grid
 from sa_data.parcel_geometry import overlap
@@ -22,6 +22,7 @@ def inspect_raster(files: list[File], step: Callable[[int], None]) -> Reply:
     issues: list[str] = []
     notes: list[str] = []
     with open_scene(files) as (raw, page, mask):
+        notes.extend(overview_notices(page))
         report = band_report(BandQuery(), page, step, mask, inspection=True)
         report.update(sha256=hashlib.sha256(raw).hexdigest(), name=files[0].name)
         w, h, count = page.imagewidth, page.imagelength, page.samplesperpixel

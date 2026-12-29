@@ -6,7 +6,7 @@ from pathlib import PurePath
 from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Reply, Strict
 
-from sa_data.bands import open_scene
+from sa_data.bands import open_scene, overview_notices
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
 from sa_data.inspect import examine
 from sa_data.ndvi import grid
@@ -66,6 +66,8 @@ def inspect_group(kind: str, files: list[File]) -> Json:
         if kind == "tiff":
             # Dropping a file should never decompress a whole scene.
             with open_scene(files) as (_, page, _mask):
+                if notices := overview_notices(page):
+                    out["notes"] = notices
                 out.update(count=page.samplesperpixel, width=page.imagewidth, height=page.imagelength)
                 frame = grid(page)
                 out.update(crs=frame.code, bounds=frame.extent)

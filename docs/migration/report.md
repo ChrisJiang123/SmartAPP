@@ -123,13 +123,14 @@
 | 导出、本机设置和 ZIP 错误恢复 | 0.0.114 首批 | tests/desktop.mjs 逐个核对五种编号在对话表格中不变，直接导出的 CSV 可还原，见本机 csv-identifiers 截图。 tests/test_preference_fields.py 覆盖普通和转义重名、写权限、联网许可和凭据操作，tests/write-access.cjs 验证拦截并保留旧版有效设置。 tests/test_preference_recovery.py 用四种损坏配置核对读取无写入、不用模型、重置后能做本机查询。桌面回归核对重名写权限的提示、恢复和选择后的落盘值。 tests/test_archive_recovery.py 复现首次解压报错后对话未结束，覆盖五类异常、重开、替换附件与再修改。 |
 | 面积修改与覆盖包 | 0.0.115 首批 | tests/test_area_roles.py 覆盖长度误填、多条件修改、原版本与撤销。归档 B 的单独半径指令和面积单位指令可识别，明确附带打包的五条另行核对。 tests/test_revision_export.py 检查五种边改边导出、下载、重开、回退、打包错误及额外条件拒绝。归档 B 的 test_core_revision.py 中 8 条半径修改、12 条面积修改、45 条应拒绝的指令按原参数和导出标记核对，详见本机 out/revision-0118.json。 |
 | 数字边界与双波段核对 | 0.0.116 首批 | tests/test_grid_metadata.py 复建归档 B 的长方形像元样例，对照 DN 与 K 两层的空间范围、定标、相互独立的结果。无效参数在开图前拒绝，越界和定标等错误核对实际内存流已关闭。不保存原影像中的描述文本。 tests/test_survey_code_boundaries.py 核对归档 B 中五种有效声明和三十个不完整或含糊的声明，另测全角、制表符、断开编号与追问后改正。仅核对当前对话中的参数，未导入旧方案。 tests/test_numeric_boundaries.py 核对 17 种不应执行的拆分、6 条有效句，以及修改现有结果和预检后的接续。 |
+| 压缩影像与原图取景 | 0.0.117 首批 | tests/test_strip_grid.py 检查 64 个三度带和六度带，另核对定义矛盾及坐标舍入造成的零宽高。对归档 B 投影网格核对程序逐一输入三度带 4200 组边界，252 组通过、3948 组拒绝，结果一致。见本机 out/registered-grid-0122.json。 依据 [TIFF 6.0 第 13 至 15 节](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf#page=57) 校验每个块。tests/test_tiff_lzw.py 覆盖字典重置、变长码、长度错误、两种字节序和波段组织。独立使用 Rasterio 1.5.2 生成 28 份影像，逐像元核对植被指数，778316 个位置均匹配。原图和对账摘要只在本机，见 out/lzw-0123.json。 按 [TIFF 6.0 NewSubfileType](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf#page=36) 区分原图、缩略图与掩膜，tests/test_tiff_overviews.py 覆盖顺序改变、两期比较、波段统计及异常目录。用 Rasterio 独立生成 8 份 GTiff、COG 样例，覆盖 LZW、Deflate 和有无掩膜，逐像元核对 851992 个位置，639479 个有效值及其余无效位置均吻合。本机摘要见 out/pyramid-0124.json。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
 
 - 沿用归档 B 的 M0-02，对声明为 Sentinel-2A 的文件按 [Copernicus 波段表](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html#available-bands-and-data) 的对应值做精确匹配。B04 为 664.6 nm，B08 为 832.8 nm，内嵌 eo:bands 的单位为微米。未对其他平台套用该映射。
 - 按原版 test_band_guide.py 的合成方法用 Rasterio 生成 15 份 GeoTIFF，均不提交。3 种 B04 层序 1、3、4 对应 B08 层序 2、2、1。中文、英文、标签字段和内嵌元数据 4 组均识别为红光 2、近红外 1。7 组歧义或冲突不自动选层。掩膜与空值样例第一层有效 256 个，最小 4，最大 259，均值 131.5，第二层无有效像元。首次 13 组通过，修复双重转义及掩膜页后 15 组通过。结果见本机 out/band-legacy.json。
-- 沿用归档 geotiff 的 64 MiB 分块内存限制，本次还对展开后的布尔掩膜使用同一内存上限。当前仅读一幅多样本二维影像及可选的一幅同尺寸掩膜，支持未压缩和 Deflate 测试文件。输入原件整体保存在项目中，未满足大文件分块要求。
+- 沿用归档 geotiff 的 64 MiB 分块内存限制，本次还对展开后的布尔掩膜使用同一内存上限。当前仅读一幅多样本二维影像及可选的一幅同尺寸掩膜，支持未压缩、Deflate 和符合上述条件的 LZW 测试文件。输入原件整体保存在项目中，未满足大文件分块要求。
 - 桌面用例见 tests/desktop.mjs 和本机 out/installed/bands.png、band-stats.png。统计按原始像元值计算，查询编号只返回编号位置，未将未知传感器的波段编号推定为光谱用途。
 
 ## 单景植被指数对账

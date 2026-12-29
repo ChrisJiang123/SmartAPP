@@ -23,7 +23,7 @@ from sa_spec.models import (
     ZonalQuery,
 )
 
-from sa_data.bands import MAX_BLOCK, metadata, open_scene, samples
+from sa_data.bands import MAX_BLOCK, metadata, open_scene, overview_notices, samples
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
 from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
@@ -186,7 +186,7 @@ def selected_pair(
         metadata(page, False)
     ca, cb = calibration(a, band, pair=True), calibration(b, band, pair=True)
     check_pair_calibration(ca, cb, band)
-    notes: list[str] = []
+    notes = overview_notices(a) or overview_notices(b)
     if same:
         notes.append(zh.CHANGE_SAME)
     if (
