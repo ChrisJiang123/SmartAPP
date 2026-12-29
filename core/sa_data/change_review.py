@@ -89,13 +89,19 @@ def check_zones(z: ZipFile, zones: Json) -> None:
 
 
 def verify_change(
-    buffer: BytesIO, digests: dict[str, bytes], stats: Json, zones: Json | None, validity: Json
+    buffer: BytesIO,
+    digests: dict[str, bytes],
+    stats: Json,
+    zones: Json | None,
+    validity: Json,
+    examples: dict[str, str],
 ) -> None:
     expected = ["change.tif", "difference.tif", "pixels.csv", "validity.csv"]
     if zones is not None:
         expected.extend(["zonal.csv", "zonal_balance.csv"])
-        if zones.get("parcelExample"):
-            expected.append("sample.txt")
+    warning = zh.change_example(examples, bool(zones and zones.get("parcelExample")))
+    if warning:
+        expected.append("sample.txt")
     try:
         with ZipFile(buffer) as z:
             if sorted(z.namelist()) != sorted(expected):
@@ -124,9 +130,7 @@ def verify_change(
             )
             if zones is not None:
                 check_zones(z, zones)
-                if zones.get("parcelExample") and z.read("sample.txt") != zh.PARCEL_EXAMPLE.encode(
-                    "utf-8-sig"
-                ):
-                    raise Issue("integrity")
+            if warning and z.read("sample.txt") != warning.encode("utf-8-sig"):
+                raise Issue("integrity")
     except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError) as exc:
         raise Issue("integrity") from exc

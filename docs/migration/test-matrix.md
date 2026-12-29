@@ -20,7 +20,7 @@
 | test_buffer_contract.py | 6 | test_buffer_archive.py、test_coverage_export.py、test_buffer_parts.py | 交切、相切、带孔和多部件图层，边界与汇总回读，工艺合同待办 |
 | test_buffer_delivery.py | 3 | test_buffer_archive.py、test_uncovered_review.py、test_layer_binding.py | 输出回读和版本错配 |
 | test_change_contract.py | 5 | test_change_validity.py、test_pixel_table.py | 有效像元分类与面积 |
-| test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py | 计算、定标、分类和归档回读 |
+| test_change_delivery.py | 3 | test_change_source_check.py、test_change_readback.py、test_change_example.py | 计算、定标、分类、示例影像与归档回读 |
 | test_coordinate_extent.py | 4 | test_layer_bounds.py、test_point_extents.py、test_registered_grid.py | 投影坐标量级、跨日界线和登记范围 |
 | test_coordinate_review.py | 4 | test_crs_roles.py、test_survey_unverified.py | 双重用途声明及测量基准 |
 | test_core_formats.py | 5 | test_formats.py、test_identifier_delivery.py、test_collection_roles.py | 数据结构、重复字段与编号往返 |

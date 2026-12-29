@@ -1,7 +1,7 @@
 import type {Geometry} from 'geojson'
 export type Row = {id:string; area:number; distance:number; covered?:number; remaining?:number}
 type Base = {
-  count:number; crs:number; version:number; parent:number; demo:boolean;siteExample?:boolean; parcelExample?:boolean; notices:string[]; dataset:string
+  count:number; crs:number; version:number; parent:number; demo:boolean;siteExample?:boolean; parcelExample?:boolean; sampleScenes?:Record<string,string>; notices:string[]; dataset:string
 }
 export type LocalGrid={gaussian_height?:number; gaussian_latitude?:number; scale_factor?:number; central?:number; false_east?:number; false_north?:number}
 export type PointMap=Omit<Base,'crs'> & {
@@ -46,7 +46,7 @@ export type ParameterOrigin={
 }
 export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
-  version:number; parent:number; dataset:string; command:string; crs:number|null; customWkt?:string; sourceCrs:number|null; demo:boolean; siteExample?:boolean; parcelExample?:boolean
+  version:number; parent:number; dataset:string; command:string; crs:number|null; customWkt?:string; sourceCrs:number|null; demo:boolean; siteExample?:boolean; parcelExample?:boolean; sampleScenes?:Record<string,string>
   params:LocalGrid & {title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; width?:number; meridian?:number; prefix?:boolean}
   sources:{name:string; shapeReading?:{encoding:string;origin:'cpg'|'detected'|'user';count:number;epsg:number;parts:string[]}; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }

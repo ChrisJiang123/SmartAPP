@@ -552,8 +552,13 @@ class Service:
                 )
                 if "zonal" in out:
                     entry["answer"] += zh.ZONAL_SUMMARY.format(**out["zonal"])
-                    if out.get("parcelExample"):
-                        entry["answer"] = zh.PARCEL_EXAMPLE_SHORT + entry["answer"]
+                if out.get("sampleScenes"):
+                    warning = (
+                        zh.ZONAL_EXAMPLE_SHORT if out.get("parcelExample") else zh.SCENE_EXAMPLE_SHORT
+                    )
+                    entry["answer"] = warning + entry["answer"]
+                elif out.get("parcelExample"):
+                    entry["answer"] = zh.PARCEL_EXAMPLE_SHORT + entry["answer"]
                 opts.update(files=job.files, output=out, command=route)
             elif plan.action == "ndvi":
                 images = job.files

@@ -120,7 +120,8 @@ export const t={
   water:'水源',parcels:'地块',zone:'距离范围',hit:'入选地块',m:'米',km:'千米',m2:'平方米',
   title:'地块明细',id:'地块编号',distance:'最近距离（米）',area:'整块面积（平方米）',none:'范围内没有地块。',
   explore:'探索预览',
-  exampleLabel:(points?:boolean,parcels?:boolean)=>{
+  exampleLabel:(points?:boolean,parcels?:boolean,scenes?:Record<string,string>)=>{
+    if(scenes)return parcels?'含示例影像和地块，仅供演示':'含示例影像，仅供演示'
     if(points&&parcels)return '地块和目标点与示例一致，仅供演示'
     if(points)return '目标点与示例一致，仅供演示'
     if(parcels)return '地块与示例一致，仅供演示'

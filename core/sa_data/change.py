@@ -30,6 +30,7 @@ from sa_data.ndvi import Grid, Values, calibration, geotiff, grid, png_preview
 from sa_data.pair_review import reference
 from sa_data.pixel_table import PAIR, change_table
 from sa_data.raster_review import write_checked
+from sa_data.sample_raster import pair_examples
 from sa_data.shp import normalize
 from sa_data.zonal import Zonal, balance_rows, csv_rows
 from sa_data.zone_review import ZoneReview
@@ -104,6 +105,7 @@ def archive(
     stats: Json,
     zones: Json | None,
     validity: Json,
+    examples: dict[str, str],
 ) -> tuple[str, int]:
     checked = 0
     buffer = BytesIO()
@@ -112,8 +114,9 @@ def archive(
         if zones is not None:
             bundle.writestr(ZipInfo("zonal.csv"), csv_rows(zones))
             bundle.writestr(ZipInfo("zonal_balance.csv"), balance_rows(zones))
-            if zones.get("parcelExample"):
-                bundle.writestr(ZipInfo("sample.txt"), zh.PARCEL_EXAMPLE.encode("utf-8-sig"))
+        warning = zh.change_example(examples, bool(zones and zones.get("parcelExample")))
+        if warning:
+            bundle.writestr(ZipInfo("sample.txt"), warning.encode("utf-8-sig"))
         for name, data, missing, description in (
             ("change.tif", classes, "255", "0 stable, 1 increase, 2 decrease, 255 invalid"),
             ("difference.tif", delta, "nan", "(after - before) * common_scale"),
@@ -141,7 +144,7 @@ def archive(
         rows = [",".join(fields)]
         rows.extend(",".join(str(row[key]) for key in fields) for row in validity["rows"])
         bundle.writestr(ZipInfo("validity.csv"), "\r\n".join(rows) + "\r\n")
-    verify_change(buffer, digests, stats, zones, validity)
+    verify_change(buffer, digests, stats, zones, validity, examples)
     return base64.b64encode(buffer.getvalue()).decode(), checked
 
 
@@ -311,6 +314,9 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         notes.extend(vector_notes)
         check_layers(a.imagewidth, a.imagelength, change=True)
         before, after = read_band(a, ma, q.band), read_band(b, mb, q.band)
+        examples = pair_examples(before, after)
+        if examples:
+            notes.append(zh.change_example(examples, False))
         review = ZoneReview(zones) if zones else None
         evidence = reference(before, after, ca["scale"], q.threshold, step, review)
         delta, classes, stats = compare(before, after, ca["scale"], q.threshold, step, zones)
@@ -339,14 +345,16 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         colors[:3] = [[192, 201, 202, 255], [208, 99, 40, 255], [36, 110, 167, 255]]
         preview = png_preview(colors[classes[::stride, ::stride]])
         step(3)
-        payload, checked = archive(delta, classes, left, q, stats, partition, validity)
+        payload, checked = archive(delta, classes, left, q, stats, partition, validity, examples)
         rates, metrics = evidence.metrics(stats, validity, pixel_area, ca["scale"])
         return Reply(
             outcome="changed",
             notices=notes,
             result={
                 "analysis": "change",
-                **({"parcelExample": True, "demo": True} if zones and zones.parcel_example else {}),
+                **({"parcelExample": True} if zones and zones.parcel_example else {}),
+                **({"sampleScenes": examples} if examples else {}),
+                **({"demo": True} if examples or (zones and zones.parcel_example) else {}),
                 **({"shapeReadings": shape_readings} if shape_readings else {}),
                 "query": q.model_dump(),
                 "crs": left.code,

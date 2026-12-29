@@ -39,6 +39,17 @@ PARCEL_CHECK_NAME = "地块检查"
 PARCEL_CHECK_DESCRIPTION = "读取选定图层，检查编号、边界、坐标和地块间重叠，不创建成果版本。"
 PARCEL_CHECKED = "已核对 {count} 个地块的边界和编号，未发现内部重叠。坐标系为 EPSG:{code}。"
 PARCEL_EXAMPLE = "地块的编号和边界与归档示例一致，本次结果仅供演示。"
+SCENE_EXAMPLE_SHORT = "含示例影像，仅供演示。"
+ZONAL_EXAMPLE_SHORT = "含示例影像和地块，仅供演示。"
+
+
+def change_example(roles: dict[str, str], parcels: bool) -> str:
+    period = {"before": "前期", "after": "后期"}
+    parts = [f"本次{period[k]}对应归档{period[roles[k]]}示例影像" for k in period if k in roles]
+    text = "，".join(parts) + "，仅供演示。" if parts else ""
+    return text + (PARCEL_EXAMPLE if parcels else "")
+
+
 PARCEL_EXAMPLE_SHORT = "地块与示例一致，仅供演示。"
 VECTOR_EXAMPLE_SHORT = "地块和目标点与示例一致，仅供演示。"
 SITE_EXAMPLE = "目标点的编号和坐标与归档示例一致，本次结果仅供演示。"
