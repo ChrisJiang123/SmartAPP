@@ -16,6 +16,7 @@ import test_gis
 import test_gpkg_extents
 import test_gpkg_parcels
 import test_grid_metadata
+import test_grid_percentage
 import test_helmert
 import test_ndvi
 import test_pair_grid
@@ -62,6 +63,7 @@ def inputs() -> Json:
             ]
         ),
         "raster": test_ndvi.desktop_scene().model_dump(),
+        "rareInvalid": test_grid_percentage.rare_red_invalid().model_dump(),
         "fineGrid": test_strip_grid.scaled(0.0001, 0.0001).model_dump(),
         "unlabelled": test_ndvi.scene(labels=("", "")).model_dump(),
         "misaligned": records(test_pair_grid.misaligned()),

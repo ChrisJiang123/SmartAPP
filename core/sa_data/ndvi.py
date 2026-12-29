@@ -22,7 +22,7 @@ from sa_data import sample_raster
 from sa_data.bands import band_report, check_layers, open_scene, overview_notices, samples
 from sa_data.ndvi_review import verify_index
 from sa_data.pixel_table import NDVI as COUNTS
-from sa_data.pixel_table import area_losses, ndvi_table, pixel_report
+from sa_data.pixel_table import ndvi_table, pixel_report, rounding_losses
 from sa_data.raster_review import write_checked
 
 type Values = NDArray[np.float64]
@@ -380,7 +380,7 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         if stats["outside"]:
             notices.append(zh.NDVI_OUTSIDE.format(count=stats["outside"]))
         small, display, losses = display_sample(pixels)
-        losses.extend(area_losses(validity, plane.dx * plane.dy))
+        losses.extend(rounding_losses(validity, plane.dx * plane.dy))
         if display and not np.isfinite(small).any():
             display["previewWarning"] = "empty"
             losses.append(zh.RASTER_SAMPLE_EMPTY)

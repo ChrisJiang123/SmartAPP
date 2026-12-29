@@ -693,7 +693,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
                       <caption>{{t.gridTotal(current.validity.total,current.validity.nodata)}}<div v-if="current.readback" class="readback">{{t.checkedGrids(current.readback.grids,current.readback.pixels)}}</div></caption>
                       <thead><tr><th>{{t.gridClass}}</th><th>{{t.gridPixels}}</th><th>{{t.gridArea}}</th><th>{{t.gridShare}}</th></tr></thead>
                       <tbody><tr v-for="row in current.validity.rows" :key="row.class">
-                        <td>{{rasterLabels[row.class]}}</td><td>{{row.pixels}}</td><td>{{t.gridAreaValue(row.pixels,row.area_m2)}}</td><td>{{row.grid_percent}}%</td>
+                        <td>{{rasterLabels[row.class]}}</td><td>{{row.pixels}}</td><td>{{t.gridAreaValue(row.pixels,row.area_m2)}}</td><td>{{t.gridShareText(row.pixels,current.validity.total,row.grid_percent,current.analysis==='ndvi')}}</td>
                       </tr></tbody>
                     </table>
                   </div>

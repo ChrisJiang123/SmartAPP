@@ -2610,6 +2610,17 @@ try{
     await page.getByText(/六位小数.*像元数/).waitFor()
     checks.push({fineGridArea:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag([desktopInputs.rareInvalid])
+    await say('算一下这张影像的植被指数，出张图')
+    await ready(1)
+    await page.locator('.table summary').click()
+    const shares=await page.locator('.validity tbody tr td:last-child').allTextContents()
+    assert.deepEqual(shares,['>99.9999%','<0.0001%','0%','0%','0%','0%'])
+    checks.push({rareInvalidShare:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
