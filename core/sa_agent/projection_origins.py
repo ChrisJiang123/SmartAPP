@@ -4,10 +4,10 @@ import re
 
 from sa_spec import zh
 from sa_spec.models import File, Json
+from sa_spec.phrases import fragments
 from sa_spec.provenance import resolved_params, verify_origins
 
 from sa_agent.coordinates import CENTRE, LOCAL_FIELDS, PREFIX, SIX, STRIP, ZONE
-from sa_agent.origins import fragments
 
 
 def quote(word: str, offsets: list[int], m: re.Match[str]) -> str:

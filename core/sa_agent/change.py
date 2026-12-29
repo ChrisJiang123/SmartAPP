@@ -6,12 +6,10 @@ from decimal import Decimal
 from sa_crs.plane import to_geo
 from sa_spec import zh
 from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
+from sa_spec.phrases import BAND, LIMIT
 
 from sa_agent.analysis_conditions import change_terms
 
-# A bare band number must start a clause. Never take a suffix of a code or threshold.
-BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
-LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"
 SCENE = (
     r"(?:前后两期|两期|双时相)(?:同网格|单波段|多波段)?(?:遥感)?"
     r"(?:影像|栅格|geotiff|片子)?(?:的)?"

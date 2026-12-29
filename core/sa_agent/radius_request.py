@@ -6,9 +6,9 @@ from decimal import Decimal
 from sa_spec import zh
 from sa_spec.buffer_preset import REQUEST_PRESET
 from sa_spec.models import BUFFER_MAX, BUFFER_MIN, Issue
+from sa_spec.phrases import fragments
 
 from sa_agent.distance import NUMBER, RAW_DISTANCE, normalize
-from sa_agent.origins import fragments
 
 LENGTH = rf"(?:\d+(?:\.\d+)?万米|{RAW_DISTANCE})"
 PAIR = re.compile(rf"(?<![\d.])({LENGTH})(?:或者|还是|或|/|、|和)({LENGTH})")

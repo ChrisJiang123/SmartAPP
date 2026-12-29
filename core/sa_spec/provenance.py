@@ -7,6 +7,7 @@ from pydantic import Field, ValidationError
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
+from sa_spec.phrases import confirms_number
 
 
 class Delegation(Strict):
@@ -66,7 +67,11 @@ def verify_origins(
             if not item.turn or item.turn > cutoff or not item.quote or item.reason:
                 raise Issue("integrity")
             raw = entries[item.turn - 1].get("user")
-            if not isinstance(raw, str) or item.quote not in raw:
+            if (
+                not isinstance(raw, str)
+                or item.quote not in raw
+                or not confirms_number(name, value, item.quote, raw)
+            ):
                 raise Issue("integrity")
         elif not item.reason or item.quote or item.turn:
             raise Issue("integrity")

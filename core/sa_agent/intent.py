@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from sa_crs.roles import split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json
+from sa_spec.phrases import fragments
 
 from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
-from sa_agent.origins import fragments
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation

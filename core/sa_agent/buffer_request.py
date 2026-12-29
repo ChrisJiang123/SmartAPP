@@ -7,11 +7,11 @@ from sa_crs.roles import VECTOR_EPSG, split_vector
 from sa_spec import zh
 from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
 from sa_spec.models import Issue, Json
+from sa_spec.phrases import fragments
 
 from sa_agent import area_units, radius_request
 from sa_agent.analysis_conditions import buffer_terms
 from sa_agent.distance import RAW_DISTANCE, normalize
-from sa_agent.origins import fragments
 
 DISTANCE = r"\d+(?:\.\d+)?米"
 RADIUS_REVISION = re.compile(

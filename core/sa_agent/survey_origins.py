@@ -4,9 +4,9 @@ import re
 
 from sa_spec import zh
 from sa_spec.models import File, Json
+from sa_spec.phrases import fragments
 from sa_spec.provenance import verify_origins
 
-from sa_agent.origins import fragments
 from sa_agent.spatial_request import CODE as ROLE_CODE
 from sa_agent.spatial_request import METHODS, MODEL
 from sa_agent.survey_request import CODE, DATUM

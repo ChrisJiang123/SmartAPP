@@ -5,10 +5,9 @@ import unicodedata
 
 from sa_spec import zh
 from sa_spec.models import Json
+from sa_spec.phrases import BAND, LIMIT, fragments
 from sa_spec.provenance import verify_origins
 
-from sa_agent.change import BAND, LIMIT
-from sa_agent.origins import fragments
 from sa_agent.vegetation import BAND as VEGETATION_BAND
 from sa_agent.vegetation import INDEX, REVIEW
 
