@@ -68,7 +68,7 @@
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py | 回滚、复用、并发与项目审计 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py | 编号和坐标列选择 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
-| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py | 相同取值的不同来源与修改记录 |
+| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py | 预设半径的授权依据和同值修改 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py | 测量基准疑问与补充 |
 | test_survey_contract.py | 4 | test_survey_bundle.py、test_survey_review.py | 控制点拟合和独立检查 |
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py | 源表顺序、角色样例与行定位 |

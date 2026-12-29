@@ -5,6 +5,7 @@ import re
 from sa_crs.plane import require_transform, to_geo
 from sa_crs.roles import VECTOR_EPSG, split_vector
 from sa_spec import zh
+from sa_spec.buffer_preset import BUFFER_PRESET, REQUEST_PRESET
 from sa_spec.models import Issue, Json
 
 from sa_agent import area_units, radius_request
@@ -94,10 +95,10 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     previous = old.get("bufferRequest")
     if previous:
         q = dict(previous)
-        if radius_request.REQUEST_PRESET.fullmatch(text) or text == fragments(zh.PRESET_OPTION)[0]:
+        if REQUEST_PRESET.fullmatch(text) or text == fragments(zh.PRESET_OPTION)[0]:
             if "radius" in q:
                 raise Issue("radius_conflict")
-            q["radius"] = radius_request.BUFFER_PRESET
+            q["radius"] = BUFFER_PRESET
             return _validate(q)
         role = VECTOR_EPSG.fullmatch(text)
         if role:
@@ -194,7 +195,7 @@ def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
     if re.search(r"你(?:来)?定", rest):
         rest, authorized = radius_request.delegation(rest)
         if authorized:
-            q["radius"] = radius_request.BUFFER_PRESET
+            q["radius"] = BUFFER_PRESET
         else:
             q["radiusChoices"] = [zh.PRESET_REPLY]
     pair = radius_request.PAIR.search(rest)

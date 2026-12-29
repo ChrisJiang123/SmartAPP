@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 
 from sa_spec import zh
+from sa_spec.buffer_preset import REQUEST_PRESET
 from sa_spec.models import BUFFER_MAX, BUFFER_MIN, Issue
 
 from sa_agent.distance import NUMBER, RAW_DISTANCE, normalize
@@ -13,13 +14,6 @@ LENGTH = rf"(?:\d+(?:\.\d+)?万米|{RAW_DISTANCE})"
 PAIR = re.compile(rf"(?<![\d.])({LENGTH})(?:或者|还是|或|/|、|和)({LENGTH})")
 TERM = r"(?:缓冲(?:区的?)?)?(?:半径|距离)(?:为|是|取|设为|:)?"
 BARE = re.compile(rf"(?:{TERM}|周边|周围|附近|缓冲区?)({NUMBER})(?=$|[,。;、]|的?缓冲|做|范围内|与|并)")
-
-
-# Archived buffer template, in metres. Only used when a radius is delegated.
-BUFFER_PRESET = 300.0
-_DELEGATE = r"(?:由|请)?你(?:来)?定"
-_RADIUS = r"(?:缓冲(?:区的?)?)?(?:半径|距离)"
-REQUEST_PRESET = re.compile(rf"(?:{_RADIUS}:?{_DELEGATE}|{_DELEGATE}{_RADIUS})")
 
 
 def delegation(rest: str) -> tuple[str, bool]:

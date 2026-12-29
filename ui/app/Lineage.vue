@@ -47,6 +47,7 @@ function parameters(node:HistoryNode) {
           <span> · {{t.originSource[item.source]}}</span>
           <p v-if="item.turn">{{t.turnNumber(item.turn)}}　“{{item.quote}}”</p>
           <p v-else>{{item.reason}}</p>
+          <p v-if="item.delegation">{{t.delegatedBy}} · {{t.turnNumber(item.delegation.turn)}}　“{{item.delegation.quote}}”</p>
         </div>
       </details>
       <details v-if="rows[i-1]?.dataset!==row.dataset" @toggle="$emit('resize')">

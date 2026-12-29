@@ -41,6 +41,7 @@ export type MapData = PointMap | NdviMap | ChangeMap | SurveyMap | Base & {
   water:Geometry[]; zone:Geometry
 }
 export type ParameterOrigin={
+  delegation?:{quote:string;turn:number}
   value:string|number|boolean;source:'user'|'inferred'|'default'|'unknown';quote?:string;turn?:number;reason?:string
 }
 export type HistoryNode = {

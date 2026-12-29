@@ -22,7 +22,7 @@ const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLText
 const wide=window.matchMedia('(min-width:1081px)')
 function adapt(){drawer.value=wide.matches;settings.value=false;search.value=false}
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
-const query=ref(''), text=ref(''), error=ref(''), sending=ref(false), reading=ref(false)
+const query=ref(''), text=ref(''), error=ref(''), sending=ref(''), reading=ref(false)
 const chats=ref<Chat[]>([]), files=shallowRef<Upload[]>([])
 type AttachmentOverview={summary:string;issues:string[];layers:{name:string;summary:string;issues:string[]}[]}
 const overview=shallowRef<AttachmentOverview>()
@@ -61,8 +61,12 @@ function areaValue(squareMetres?:number){
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
-const blank=computed(()=>!entries.value.length && !busy.value && !sending.value)
-const filtered=computed(()=>chats.value.filter(c=>c.label && c.label.toLowerCase().includes(query.value.toLowerCase())))
+const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
+const searchKey=(value:string)=>value.normalize('NFKC').trim().toLowerCase()
+const filtered=computed(()=>{
+  const key=searchKey(query.value)
+  return chats.value.filter(c=>c.label&&searchKey(c.label).includes(key))
+})
 const parcelId=ref<string>()
 const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length===2)
 const hint=computed(()=>busy.value?t.steer:paired.value?(files.value.length===2?t.pairHint:t.zonalHint):current.value?.analysis==='change'?t.changeHint:last.value?.bands?.canChoose?t.bandHint:last.value?.choiceKind==='source_epsg'?t.sourceHint:last.value?.options?t.ask:blank.value?t.first:(current.value?.analysis==='ndvi'||current.value?.analysis==='survey')?t.ndviHint:current.value?.analysis==='projection'?(current.value.crs===null?t.customHint:current.value.crs===3857?t.webHint:t.utmZone(current.value.crs)?t.utmHint:current.value.crs===4326?(t.utmZone(current.value.sourceCrs)?t.utmGeoHint:t.webGeoHint):current.value.unit==='degree'?t.geoHint:t.projectionHint):current.value?t.next:t.again)
@@ -80,7 +84,31 @@ function ago(stamp:number){
   if(mins<1440)return Math.floor(mins/60)+t.hourAgo
   return Math.floor(mins/1440)+t.dayAgo
 }
+const searchIndex=ref(0)
+const highlighted=computed(()=>expanded.value?filtered.value[searchIndex.value]:undefined)
+watch(query,()=>{searchIndex.value=0;expanded.value=true})
+watch(filtered,rows=>{if(searchIndex.value>=rows.length)searchIndex.value=0})
+function searchKeys(event:KeyboardEvent){
+  if(event.isComposing||event.keyCode===229){
+    event.stopPropagation()
+    return
+  }
+  if(event.key==='Enter'){
+    event.preventDefault()
+    if(highlighted.value)void select(highlighted.value.id)
+    return
+  }
+  if(!['ArrowDown','ArrowUp'].includes(event.key)||!filtered.value.length)return
+  event.preventDefault()
+  expanded.value=true
+  const count=filtered.value.length
+  searchIndex.value=(searchIndex.value+(event.key==='ArrowUp'?-1:1)+count)%count
+  nextTick(()=>{
+    if(highlighted.value)document.getElementById('match-'+highlighted.value.id)?.scrollIntoView({block:'nearest'})
+  })
+}
 function find(){
+  searchIndex.value=0
   drawer.value=true
   expanded.value=true
   search.value=true
@@ -129,6 +157,36 @@ function resize(){
     input.value.style.height=input.value.scrollHeight+'px'
   }
 }
+type Draft={text:string;files:Upload[];error:string}
+// Unsent files stay in this window only. Never serialize them into chat history.
+const drafts=new Map<string,Draft>()
+let session=0,listTicket=0
+function rememberDraft(){
+  const id=state.value?.id
+  if(!id)return
+  if(text.value||files.value.length)drafts.set(id,{text:text.value,files:files.value,error:error.value})
+  else drafts.delete(id)
+}
+function resumeDraft(id:string){
+  const draft=drafts.get(id)
+  if(!draft)return
+  drafts.delete(id)
+  text.value=draft.text
+  files.value=draft.files
+  error.value=draft.error
+}
+function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string){
+  // A delayed failure belongs to the conversation that submitted it, even after navigation.
+  if(id===state.value?.id){
+    error.value=message
+    if(!text.value&&!files.value.length){
+      edit(sentence)
+      files.value=uploads
+    }
+  }else if(!drafts.has(id)){
+    drafts.set(id,{text:sentence,files:uploads,error:message})
+  }
+}
 let readTicket=0
 function reset(){
   ++readTicket
@@ -170,12 +228,19 @@ async function select(id?:string,index?:number){
       history.value.push(s.id)
       position.value=history.value.length-1
     }
-    reset();full.value=false;accept(s,true)
-  }catch{error.value=t.fail}
+    rememberDraft()
+    reset()
+    resumeDraft(s.id)
+    full.value=false
+    accept(s,true)
+  }catch{if(ticket===generation)error.value=t.fail}
 }
 function discardHistory(){
   // The desktop shell blocks navigation, including reload. Reset the entire session here.
   window.clearTimeout(timer)
+  session++
+  listTicket++
+  drafts.clear()
   state.value=undefined
   chats.value=[]
   history.value=[]
@@ -185,7 +250,12 @@ function discardHistory(){
   void select()
 }
 async function list(){
-  chats.value=await api<Chat[]>('chats')
+  const ticket=++listTicket
+  const rows=await api<Chat[]>('chats')
+  if(ticket!==listTicket)return
+  chats.value=rows
+  const live=new Set(rows.map(c=>c.id))
+  for(const id of drafts.keys())if(!live.has(id))drafts.delete(id)
 }
 async function menu(){
   drawer.value=!drawer.value;settings.value=false
@@ -196,30 +266,29 @@ async function menu(){
 let requests=Promise.resolve()
 function say(sentence=text.value){
   if(!sentence.trim()||!state.value||reading.value)return
-  const id=state.value.id,uploads=files.value,seen=state.value.entries.length
+  const id=state.value.id,uploads=files.value,seen=state.value.entries.length,scope=session
   text.value=''
   files.value=[]
   nextTick(()=>{resize();input.value?.focus()})
   // Serialize submissions while leaving the composer available for an immediate correction.
   requests=requests.then(async()=>{
-    if(id!==state.value?.id)return
+    if(scope!==session)return
+    if(id!==state.value?.id){
+      recoverDraft(id,sentence,uploads,t.unsentDraft)
+      return
+    }
     const ticket=++generation
-    sending.value=true
+    sending.value=id
     try{
       const result=await api<State>('chats/'+id+'/say',{text:sentence.trim(),files:uploads,seen})
       if(generation===ticket){
         error.value=''
         accept(result)
-        if(result.warning){
-          if(!text.value)edit(sentence)
-          if(!files.value.length)files.value=uploads
-        }
       }
+      if(result.warning&&scope===session)recoverDraft(id,sentence,uploads,result.warning)
     }catch{
-      error.value=t.fail
-      if(!text.value)edit(sentence)
-      if(!files.value.length)files.value=uploads
-    }finally{sending.value=false}
+      if(scope===session)recoverDraft(id,sentence,uploads,t.fail)
+    }finally{sending.value=''}
   })
 }
 async function stop(){
@@ -268,7 +337,7 @@ function edit(value:string){
 function escape(){
   if(full.value)full.value=false
   else if(settings.value)settings.value=false
-  else if(search.value){search.value=false;query.value=''}
+  else if(search.value){search.value=false;query.value='';nextTick(()=>input.value?.focus())}
   else if(window.innerWidth<=1080 && drawer.value)drawer.value=false
   else if(files.value.length)files.value=[]
   else close()
@@ -296,7 +365,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       <button data-control="chat_item" :title="t.back" :aria-label="t.back" :disabled="position<=0" @click="navigate(-1)"><Icon name="back"/></button>
       <button data-control="chat_item" :title="t.forward" :aria-label="t.forward" :disabled="position>=history.length-1" @click="navigate(1)"><Icon name="forward"/></button>
     </div>
-    <div class="threadTitle" v-if="!blank"><b>{{title}}</b><small :title="workspace">{{workspace}}</small></div>
+    <div class="threadTitle" v-if="!blank"><b :title="title">{{title}}</b><small :title="workspace">{{workspace}}</small></div>
     <div class="windowActions" v-if="!full">
       <button data-control="attach" class="fileOpen" :title="t.openData" @click="picker?.click()"><Icon name="folder"/>{{t.load}}</button>
       <button v-if="current" data-control="result_open" :title="t.results" @click="preview?close():display(state!)"><Icon name="panel"/></button>
@@ -306,14 +375,18 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
     <aside class="drawer">
       <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
-      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" :placeholder="t.search" @keydown.enter="filtered[0] && select(filtered[0].id)"/></label>
+      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" :placeholder="t.search" :aria-label="t.search"
+        role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
+        :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @keydown="searchKeys"/></label>
       <button data-control="suggestion" @click="say(t.suggestions[0])"><Icon name="spark"/>{{t.suggestions[0]}}</button>
       <div class="sectionHeading">{{t.project}}</div>
       <button class="folder" data-control="chat_item" :aria-expanded="expanded" @click="expanded=!expanded">
         <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
       </button>
-      <div class="recent" v-if="expanded">
-        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.label" :class="{selected:c.id===state?.id}" @click="select(c.id)">
+      <div class="recent" v-if="expanded" id="chat-matches" :role="search?'listbox':undefined" :aria-label="search?t.search:undefined">
+        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.label" :id="'match-'+c.id"
+          :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
+          :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id)">
           <span>{{c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
         <small v-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>

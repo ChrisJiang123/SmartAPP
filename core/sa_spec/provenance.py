@@ -4,10 +4,18 @@ from typing import Literal
 
 from pydantic import Field, ValidationError
 
+from sa_spec import zh
+from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
 from sa_spec.models import Issue, Json, Strict
 
 
+class Delegation(Strict):
+    quote: str = Field(min_length=1)
+    turn: int = Field(ge=1)
+
+
 class Attribution(Strict):
+    delegation: Delegation | None = None
     value: str | float | int | bool
     source: Literal["user", "inferred", "default", "unknown"]
     quote: str | None = Field(default=None, min_length=1)
@@ -25,6 +33,18 @@ def verify_origins(origins: Json, params: Json, entries: list[Json]) -> None:
             raise Issue("integrity") from exc
         if item.value != value or type(item.value) is not type(value):
             raise Issue("integrity")
+        if proof := item.delegation:
+            if (
+                name != "radius"
+                or item.source != "default"
+                or value != BUFFER_PRESET
+                or item.reason != zh.BUFFER_PRESET
+                or proof.turn > len(entries)
+            ):
+                raise Issue("integrity")
+            statement = entries[proof.turn - 1].get("user")
+            if not isinstance(statement, str) or delegation_clause(statement) != proof.quote:
+                raise Issue("integrity")
         if item.source == "user":
             if not item.turn or item.turn > len(entries) or not item.quote or item.reason:
                 raise Issue("integrity")
