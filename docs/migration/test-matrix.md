@@ -81,7 +81,7 @@
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py、test_survey_attribution.py | 高程基准、转换方法和源点与参考点投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
 | test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py | 点组分布、三维位置、参数符号和微小外推距离 |
-| test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py | 投影代码与点组 |
+| test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py、test_survey_reentry.py | 投影代码、单独重填及点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py、test_pair_columns.py、test_survey_closed_form.py | 轴顺序、参考范围和两组原表列映射，保存后重新核对 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
 | test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py | 差集回读和面积 |

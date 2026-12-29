@@ -43,7 +43,7 @@ from sa_agent.raster_origins import band_origins, request_origins
 from sa_agent.spatial_request import missing as missing_spatial
 from sa_agent.survey_basis import question as basis_question
 from sa_agent.survey_origins import survey_origins
-from sa_agent.survey_request import survey_request, uncertain_basis
+from sa_agent.survey_request import reenter_projection, survey_request, uncertain_basis
 
 
 def area_text(area: float) -> str:
@@ -375,6 +375,9 @@ class Service:
                 previous = {"zonalPending": last["zonalPending"]}
             if not job.files and state["pending"] and last.get("spatialPending"):
                 previous = {"spatialPending": last["spatialPending"]}
+            replacement = None
+            if len(words) == 1 and len(job.files) == 1 and job.files[0].name.lower().endswith(".csv"):
+                replacement = reenter_projection(words[0])
             if retrying and last.get("gisRetry"):
                 retry = last["gisRetry"]
                 if retry["action"] not in ("query", "buffer", "change", "ask_grid"):
@@ -383,7 +386,7 @@ class Service:
             elif retrying and "variant" in last.get("surveyParams", {}):
                 plan = Intent("survey", last["surveyParams"])
             else:
-                plan = self.planner(words[0], previous, bool(job.files))
+                plan = self.planner(replacement or words[0], previous, bool(job.files))
             for extra in [] if retrying and last.get("gisRetry") else words[1:]:
                 context = (
                     {"pairPending": plan.query}
@@ -1084,7 +1087,7 @@ class Service:
                 elif plan.action == "survey":
                     if "variant" not in plan.query:
                         for word in words:
-                            if issue := basis_question(word):
+                            if issue := basis_question(replacement or word):
                                 uncertain.update(issue["missing"])
                                 if not retrying:
                                     entry.setdefault("basisQuestions", []).append(issue)

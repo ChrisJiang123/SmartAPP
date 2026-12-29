@@ -1,6 +1,7 @@
 """Explicitly scoped control/check-point questions and their common reference frame."""
 
 import re
+import unicodedata
 
 from sa_crs.plane import to_geo
 from sa_spec.models import Issue, Json
@@ -19,6 +20,37 @@ DISTRIBUTION = re.compile(
     r"(?:请|帮我)?(?:核对|看看|检查一下|查看)?(?:哪些)?(?:独立)?检查点(?:是否|都|是不是)?"
     r"在控制点凸包(?:范围)?(?:内|外)(?:吗)?[?]?"
 )
+
+
+def reenter_projection(text: str) -> str | None:
+    """Mark one isolated malformed declaration for re-entry, never correct its digits."""
+    parts = re.split(r"([，,；;、。])", text)
+    if len(parts) < 5:
+        return None
+    found = None
+    for i in range(0, len(parts), 2):
+        token = unicodedata.normalize("NFKC", parts[i]).strip().lower()
+        match = re.fullmatch(
+            r"(?:(?:平面|共同|计算)?投影\s*)?epsg\s*:?\s*([0-9 ]*(?:\.\s*[0-9]+)?)", token
+        )
+        if match:
+            code = match[1].strip()
+            if re.fullmatch("[1-9][0-9]{3,5}", code) or re.search(r"[0-9]{4,} +[0-9]{4,}", code):
+                return None
+        elif not re.fullmatch(r"(?:(?:计算|平面|共同)?投影|坐标系)\s*(?:是|为|:)\s*[0-9]{0,5}", token):
+            continue
+        if found is not None:
+            return None
+        found = i
+    if found is None:
+        return None
+    parts[found] = "投影待核实"
+    revised = "".join(parts)
+    try:
+        known = survey_request(revised)
+    except Issue:
+        return None
+    return revised if known and set(known) == {"datum"} else None
 
 
 def survey_request(text: str) -> Json | None:
