@@ -14,6 +14,14 @@
 
 开发环境运行 `python tests/replay_questions.py --archive <仓库目录>` 复核投影、测量声明和重开后的补答。将项目根目录和 core 加入 PYTHONPATH。程序只读取三份固定归档中的字面量，输入文件在测试中合成。逐项核实 91 组对话，34 组在第一次提问后重开，11 组整句完成，46 组拒绝。不把它们计入原版整套复跑。
 
+### 补充核对
+
+`tests/replay_professional.py` 单独复跑归档 B 的 test_professional.py，未计入下表的 78 份文件。该文件含 9 个测试函数，展开参数后共 27 项。与前面的整套导入路径替换分开计数。
+
+在包含项目开发依赖、Rasterio 和 Pyogrio 的独立环境中，将项目根目录和 core 加入 PYTHONPATH，运行 `python tests/replay_professional.py --archive <只读仓库目录>`。程序比对六个文件的固定摘要，提取生成合成输入所需的函数、常量和原测试。临时目录在复跑后释放。
+
+原来的计划编译替换为归档示例中的参数。原点表按生成函数中明确的东、北次序读取。三个计算入口调用当前命令注册表，适配参数及输出字段，保留所有测试体、参数组和原容差。检查重复水源的去重面积、空覆盖层、坐标方向、GeoPackage 回读、两期变化和差值 TIFF、带概览的 COG、独立检查点误差与异常输入。未覆盖计划编译、原客户端或正式交付审查。普通开发环境只运行 test_professional_replay.py 检查适配层。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
