@@ -8,6 +8,7 @@ from sa_spec import zh
 from sa_spec.models import Issue, Json
 
 from sa_agent import area_units, radius_request
+from sa_agent.analysis_conditions import buffer_terms
 from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.origins import fragments
 
@@ -66,6 +67,7 @@ def export_revision(text: str, old: Json) -> Json | None:
 
 
 def declared_buffer(text: str, old: Json) -> tuple[str, Json] | None:
+    text = buffer_terms(text)
     # Reject a length bound to area before the general parser extracts a radius.
     if re.search(
         rf"面积(?:显示)?(?:单位)?(?:修改为|调整为|调整到|改成|改为|改到|设为|设置为|换成|调到|改用|用|为|是|:){RAW_DISTANCE}",

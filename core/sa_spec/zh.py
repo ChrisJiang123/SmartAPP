@@ -1,5 +1,9 @@
 """简体中文。"""
 
+CHANGE_DIRECTION_ONLY = "当前按绝对差同时统计增加和减少，不能只算“{term}”。"
+CHANGE_INVALID_INCLUDED = "变化面积只统计两期共同有效的像元，“{term}”单独列出。"
+BUFFER_SURFACE = "当前缓冲区计算使用投影平面面积，无法按“{term}”量算。"
+BUFFER_REQUIRE_AREAS = "当前结果同时列出覆盖面积和未覆盖面积，不能按“{term}”省去其中一项。"
 FEATURE_ERROR = "{name} 第 {position} 个要素。{reason}"
 FACE_EMPTY = "面为空或缺少坐标，请检查原始图层。"
 FACE_PART = "第 {part} 部分的"

@@ -12,6 +12,7 @@ from sa_spec.models import (
     BufferQuery,
     ChangeQuery,
     CustomQuery,
+    DetailedIssue,
     File,
     GeographicQuery,
     HelmertQuery,
@@ -1205,7 +1206,11 @@ class Service:
         except Cancelled:
             return
         except Issue as exc:
-            entry["answer"] = zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            entry["answer"] = (
+                exc.notice
+                if isinstance(exc, DetailedIssue)
+                else zh.ERRORS.get(str(exc), zh.ERRORS["failed"])
+            )
             if (
                 str(exc) == "grid_roles"
                 and len(job.words) == 1

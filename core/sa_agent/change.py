@@ -5,6 +5,8 @@ import re
 from sa_crs.plane import to_geo
 from sa_spec.models import Issue, Json
 
+from sa_agent.analysis_conditions import change_terms
+
 # A bare band number must start a clause. Never take a suffix of a code or threshold.
 BAND = r"(?:第([1-9]\d{0,4})(?:层|波段)|波段([1-9]\d{0,4})|(?:^|(?<=,))([1-9]\d{0,4})波段)"
 LIMIT = r"(?:(?:绝对)?差值?|变化)?阈值(?:设置为|设为|为|取|是|改成|改为|:)?(\d+(?:\.\d+)?)"
@@ -55,6 +57,7 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         return previous | {"threshold": float(update[1])}
     if "阈值" not in text:
         return None
+    text = change_terms(text)
     bands = list(re.finditer(BAND, text))
     limits = list(re.finditer(LIMIT, text))
     if len(bands) != 1 or len(limits) != 1:

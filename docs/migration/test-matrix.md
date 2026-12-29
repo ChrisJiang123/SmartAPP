@@ -55,7 +55,7 @@
 | test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py | 几何部件、孔洞及原始环序 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
 | test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
-| test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py | 矛盾语句和范围限制，其他工艺逐步比对 |
+| test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
 | test_plan_revision.py | 7 | test_revision_export.py、test_area_display.py、test_parallel_history.py | 修改与撤销，同单位修改有待确认 |
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
 | test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py | 投影带号、轴方向和适用区域 |
