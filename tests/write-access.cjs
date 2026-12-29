@@ -63,3 +63,21 @@ fs.renameSync(path.join(project,'deliverables'),path.join(project,'delivered'))
 fs.symlinkSync(downloads,path.join(project,'deliverables'),'junction')
 assert.deepEqual(attempt({project}),denied)
 assert.deepEqual(fs.readdirSync(downloads),[])
+
+for(const raw of [
+  '{"writeMode":"ask","writeMode":"full"}',
+  '{"writeMode":"ask","write\\u004dode":"full"}',
+  '{"policy":"local","provider":"glm","policy":"D0","writeMode":"full"}',
+  '{"provider":[],"writeMode":"full"}',
+  '{"policy":"unknown","writeMode":"full"}',
+  '{"forget":true,"writeMode":"full"}',
+  '{"key":"invalid","writeMode":"full"}',
+  '{"nested":{"writeMode":"ask"},"writeMode":"full"}'
+]){
+  fs.writeFileSync(prefs,raw)
+  assert.deepEqual(attempt(),denied)
+}
+fs.writeFileSync(prefs,'{"provider":"local","policy":"local"}')
+assert.equal(attempt().prompt,path.join(downloads,'结果.csv'))
+fs.writeFileSync(prefs,'{"write\\u004dode" : "full", "provider": "local", "policy":"D0"}')
+assert.equal(path.dirname(attempt().target),downloads)

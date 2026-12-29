@@ -275,6 +275,7 @@ class Service:
             return reply
 
         current = state["current"]
+        last = state["entries"][-1] if state["entries"] else {}
         origins: Json = {}
         retrying = False
         try:
@@ -286,7 +287,6 @@ class Service:
                 entry["archiveNote"] = " ".join(batch.notices)
             previous = current["query"] if current and not state["pending"] else None
             words = job.words
-            last = state["entries"][-1] if state["entries"] else {}
             retrying = bool(
                 state["pending"]
                 and not job.files

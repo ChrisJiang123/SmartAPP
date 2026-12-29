@@ -7,6 +7,7 @@ import pywintypes  # type: ignore[import-untyped]
 import win32cred  # type: ignore[import-untyped]
 from pydantic import Field, SecretStr
 from sa_spec.models import Json, Strict
+from sa_spec.settings import read_settings
 
 TARGET = "SmartApp/GLM/standard"
 
@@ -37,11 +38,14 @@ class Vault:
 
     def get(self) -> Json:
         with self.lock:
-            prefs = (
-                Preferences.model_validate_json(self.path.read_text("utf-8"))
-                if self.path.is_file()
-                else Preferences()
-            )
+            try:
+                stored = read_settings(self.path.read_bytes())
+            except FileNotFoundError:
+                stored = {}
+            # Credentials and requests to delete them exist only in incoming requests.
+            if stored.keys() - {"provider", "policy", "writeMode"}:
+                raise ValueError
+            prefs = Preferences.model_validate(stored)
             return {
                 "provider": prefs.provider,
                 "policy": prefs.policy,

@@ -14,9 +14,9 @@ from sa_gateway.vault import Preferences, Vault
 from sa_runtime.planner import Planner
 from sa_spec import zh
 from sa_spec.models import MAX_FILES, File, Issue, Json, Strict
+from sa_spec.settings import read_settings
 from sa_tools.open_project import open_existing, retention_file
 from sa_tools.project import Project, ProjectRef
-from sa_tools.records import read_settings
 from sa_tools.registry import execute
 from sa_tools.retention import Retention, RetentionChoice
 
@@ -90,11 +90,25 @@ def create_app(
     def project_info() -> Json:
         return {"name": selected.path.parent.stem}
 
-    @app.get("/api/preferences")
-    def preferences() -> Json:
-        return vault.get()
+    async def unique_settings(request: Request) -> None:
+        # Reject duplicate keys before interpreting an opt-in or consuming its review ticket.
+        try:
+            read_settings(await request.body())
+        except ValueError as exc:
+            raise HTTPException(422) from exc
 
-    @app.post("/api/preferences")
+    @app.get("/api/preferences")
+    def preferences(recovery: bool = False) -> Json:
+        try:
+            return vault.get()
+        except ValueError as exc:
+            if recovery:
+                return {"invalid": True}
+            raise HTTPException(409) from exc
+        except OSError as exc:
+            raise HTTPException(409) from exc
+
+    @app.post("/api/preferences", dependencies=[Depends(unique_settings)])
     def save_preferences(prefs: Preferences) -> Json:
         try:
             return vault.save(prefs)
@@ -108,13 +122,6 @@ def create_app(
     @app.get("/api/records/retention")
     def retention_status() -> Json:
         return retention.status()
-
-    async def unique_settings(request: Request) -> None:
-        # Reject duplicate keys before interpreting an opt-in or consuming its review ticket.
-        try:
-            read_settings(await request.body())
-        except ValueError as exc:
-            raise HTTPException(422) from exc
 
     @app.post("/api/records/retention", dependencies=[Depends(unique_settings)])
     def configure_retention(choice: RetentionChoice) -> Json:

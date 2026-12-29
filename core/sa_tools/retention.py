@@ -6,9 +6,9 @@ from uuid import uuid4
 
 from pydantic import Field
 from sa_spec.models import Issue, Json, Strict
+from sa_spec.settings import read_settings
 
 from sa_tools.project import ProjectRef
-from sa_tools.records import read_settings
 from sa_tools.registry import execute
 
 

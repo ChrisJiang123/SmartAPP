@@ -120,6 +120,7 @@
 | 坐标系说法和选项回放 | 0.0.112 首批 | tests/test_crs_roundtrip_requests.py 逐句使用既有词表。51 句直接转换，11 句先追问再按选项转换。逐一核实坐标系、输入来源、历史以及相对 PROJ 的 0.1 毫米上限。另见 tests/test_projection_preflight.py、tests/test_replay_coordinates.py。 |
 | GeoPackage 面的字节顺序 | 0.0.113 首批 | tests/test_gpkg_binary.py 对照八种组合，以 data.check 检查图层，并核对地块查询与缓冲区的全部地块几何、编号和面积行。源文件的比对摘要不变。 |
 | 跨机重开 | T02.03 | [Windows 作业 52415047726](https://github.com/ChrisJiang123/SmartAPP/actions/runs/52415047726) 的第二台运行机重开合成项目，核对输入摘要、指定版本压缩包、重做、续改及对话审计。仅限自动测试环境。 |
+| 导出、本机设置和 ZIP 错误恢复 | 0.0.114 首批 | tests/desktop.mjs 逐个核对五种编号在对话表格中不变，直接导出的 CSV 可还原，见本机 csv-identifiers 截图。 tests/test_preference_fields.py 覆盖普通和转义重名、写权限、联网许可和凭据操作，tests/write-access.cjs 验证拦截并保留旧版有效设置。 tests/test_preference_recovery.py 用四种损坏配置核对读取无写入、不用模型、重置后能做本机查询。桌面回归核对重名写权限的提示、恢复和选择后的落盘值。 tests/test_archive_recovery.py 复现首次解压报错后对话未结束，覆盖五类异常、重开、替换附件与再修改。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

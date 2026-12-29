@@ -82,7 +82,10 @@ class Planner:
         intent = parse(text, previous, attachments)
         if intent.action != "query" or not self.vault.path.exists():
             return intent
-        prefs = self.vault.get()
+        try:
+            prefs = self.vault.get()
+        except (ValueError, OSError) as exc:
+            raise Issue("preferences") from exc
         if prefs["provider"] != "glm":
             return intent
         if not prefs["configured"] or prefs["policy"] != "D0":

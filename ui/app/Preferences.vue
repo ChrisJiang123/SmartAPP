@@ -6,10 +6,27 @@ import RecordSettings from './RecordSettings.vue'
 type Prefs={provider:'glm'|'local';policy:'D0'|'local';configured:boolean;writeMode:'ask'|'project'|'full'}
 const emit=defineEmits<{change:[value:Prefs];cleared:[]}>()
 const prefs=ref<Prefs>()
+const invalid=ref(false)
+async function restore(event:Event){
+  const writeMode=(event.target as HTMLSelectElement).value
+  if(saving.value||!invalid.value||!Object.hasOwn(t.writeModes,writeMode))return
+  saving.value=true
+  error.value=false
+  try{
+    prefs.value=await api<Prefs>('preferences',{provider:'local',policy:'local',writeMode})
+    invalid.value=false
+    emit('change',prefs.value)
+  }catch{error.value=true;(event.target as HTMLSelectElement).value=''}
+  finally{saving.value=false}
+}
 const error=ref(false),saving=ref(false)
 const key=ref('')
 onMounted(async()=>{
-  try{prefs.value=await api<Prefs>('preferences')}catch{error.value=true}
+  try{
+    const status=await api<Prefs|{invalid:true}>('preferences?recovery=true')
+    if('invalid' in status)invalid.value=true
+    else prefs.value=status
+  }catch{error.value=true}
 })
 async function save(forget=false){
   if(!prefs.value || saving.value)return
@@ -25,7 +42,14 @@ async function save(forget=false){
 </script>
 <template>
   <div class="preferences">
-    <template v-if="prefs">
+    <template v-if="invalid">
+      <small role="alert">{{t.restoreSettings}}</small>
+      <label>{{t.writeLabel}} <select data-control="settings" :aria-label="t.writeLabel" :disabled="saving" @change="restore">
+        <option value="" disabled selected>{{t.restoreChoice}}</option>
+        <option v-for="(name,mode) in t.writeModes" :value="mode" :key="mode">{{name}}</option>
+      </select></label>
+    </template>
+    <template v-else-if="prefs">
       <label>{{t.model}} <select data-control="settings" :disabled="saving" v-model="prefs.provider" @change="key='';save()">
         <option value="local">{{t.offline}}</option><option value="glm">{{t.cloud}}</option>
       </select></label>

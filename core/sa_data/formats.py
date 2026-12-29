@@ -7,18 +7,23 @@ import math
 from collections.abc import Iterable
 from typing import Any, Never, overload
 
+from sa_spec.settings import DuplicateField, unique_object
 
-class DuplicateField(ValueError):
-    """同一 JSON 对象含重复字段。异常不携带输入内容。"""
-
-
-def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """解码后按对象核对名称，包括使用转义写出的同名字段。"""
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise DuplicateField
-    return obj
-
+__all__ = [
+    "CSV_ID_METHOD",
+    "DuplicateField",
+    "IdentifierTypeError",
+    "InvalidCollection",
+    "InvalidGeoJSON",
+    "InvalidIdentifier",
+    "InvalidProperties",
+    "check_id",
+    "csv_bytes",
+    "csv_cell",
+    "decode_geojson",
+    "needs_escape",
+    "unique_object",
+]
 
 CSV_ID_METHOD = "csv-id/1"
 

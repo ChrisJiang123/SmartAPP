@@ -1,28 +1,16 @@
 """Inspect and clear only the managed conversation tables of an open desktop project."""
 
 import hashlib
-import json
 import sqlite3
 import time
 from collections.abc import Callable
 from contextlib import closing
 
-from sa_data.formats import unique_object
 from sa_spec.models import Issue, Json, Reply, Strict
 
 from sa_tools.project import ProjectRef, encode, record_identity
 
 TABLES = ("redo", "actions", "versions", "source_hashes", "inputs", "rasters", "vector_exports", "chats")
-
-
-def read_settings(raw: bytes) -> Json:
-    try:
-        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
-    except RecursionError as exc:
-        raise ValueError from exc
-    if not isinstance(data, dict):
-        raise Issue("params")
-    return data
 
 
 def snapshot(db: sqlite3.Connection) -> Json:

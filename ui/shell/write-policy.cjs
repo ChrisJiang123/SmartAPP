@@ -7,11 +7,16 @@ function modeAt(data){
   let text
   try{text=fs.readFileSync(path.join(data,'preferences.json'),'utf8')}
   catch(error){if(error.code==='ENOENT')return 'ask';throw error}
-  const prefs=JSON.parse(text)
+  const prefs=JSON.parse(text.replace(/^\uFEFF/,''))
   if(!prefs||typeof prefs!=='object'||Array.isArray(prefs))throw Error('preferences')
-  if(!Object.hasOwn(prefs,'writeMode'))return 'ask'
-  if(!['ask','project','full'].includes(prefs.writeMode))throw Error('mode')
-  return prefs.writeMode
+  const allowed={provider:['local','glm'],policy:['local','D0'],writeMode:['ask','project','full']}
+  for(const [key,value] of Object.entries(prefs))
+    if(!Object.hasOwn(allowed,key)||!allowed[key].includes(value))throw Error('preferences')
+  // Only a flat map of strings is valid. Count original pairs before accepting
+  // JSON.parse's last value for a key (including keys written with escapes).
+  if((text.match(/"(?:[^"\\]|\\.)*"\s*:/g)||[]).length!==Object.keys(prefs).length)
+    throw Error('preferences')
+  return prefs.writeMode??'ask'
 }
 
 function audit(data,mode,state,kind,reason){

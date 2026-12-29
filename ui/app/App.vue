@@ -3,7 +3,7 @@ import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch} 
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
 import {t} from './zh'
-import {download,downloadChecks} from './export'
+import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,readAttachments} from './attachments'
 import Icon from './Icon.vue'
 import MapPane from '../preview/MapPane.vue'
@@ -267,7 +267,14 @@ function escape(){
 onMounted(async()=>{
   wide.addEventListener('change',adapt)
   window.addEventListener('keydown',shortcuts)
-  try{workspace.value=(await api<{name:string}>('project')).name;await list();await select(chats.value[0]?.id);prefs.value=await api('preferences')}
+  try{
+    workspace.value=(await api<{name:string}>('project')).name
+    await list()
+    await select(chats.value[0]?.id)
+    const status=await api<typeof prefs.value|{invalid:true}>('preferences?recovery=true')
+    if('invalid' in status)error.value=t.invalidSettings
+    else prefs.value=status
+  }
   catch{error.value=t.fail}
 })
 onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
@@ -304,7 +311,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
       </div>
       <div class="settingsFoot">
         <button data-control="settings" :class="{selected:settings}" @click="preferences"><Icon name="settings"/>{{t.settings}}</button>
-        <Preferences v-if="settings" @change="prefs=$event" @cleared="discardHistory"/>
+        <Preferences v-if="settings" @change="prefs=$event;if(error===t.invalidSettings)error=''" @cleared="discardHistory"/>
       </div>
     </aside>
   </div>
@@ -351,6 +358,7 @@ onBeforeUnmount(()=>{wide.removeEventListener('change',adapt);generation++;windo
                     </div>
                   </div>
                 </div>
+                <p class="csvNotice" v-if="needsCsvNotice(current)">{{t.csvNotice}}</p>
                 <SurveyResults v-if="current.analysis==='survey'" :data="current" @resize="bottom"/>
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>

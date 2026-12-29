@@ -67,7 +67,19 @@ async function drag(items){
 try{
   await start()
   await shot('empty')
+  const prefsFile=join(root,'projects','preferences.json')
+  const conflict='{"writeMode":"ask","writeMode":"full","policy":"D0"}'
+  await writeFile(prefsFile,conflict)
   await page.locator('.settingsFoot [data-control=settings]').first().click()
+  await page.locator('.preferences [role=alert]').filter({hasText:'暂停自动导出'}).waitFor()
+  assert.equal(await readFile(prefsFile,'utf8'),conflict)
+  assert.equal(await page.getByLabel('文件写入').inputValue(),'')
+  await shot('preferences-recovery')
+  const recover=page.waitForResponse(r=>r.url().endsWith('/api/preferences')&&r.request().method()==='POST')
+  await page.getByLabel('文件写入').selectOption('ask')
+  assert((await recover).ok())
+  await page.locator('.preferences [role=alert]').waitFor({state:'hidden'})
+  assert.deepEqual(JSON.parse(await readFile(prefsFile,'utf8')),{writeMode:'ask',policy:'local',provider:'local'})
   await page.locator('.preferences select').first().waitFor()
   assert.equal(await page.locator('.preferences select').first().inputValue(),'local')
   assert.equal(await page.getByLabel('文件写入').inputValue(),'ask')
@@ -1317,6 +1329,24 @@ try{
   await page.locator('.mapname').filter({hasText:'异地复核区'}).waitFor()
   await shot('moved-project')
   checks.push({movedProject:true,editedCopy:true})
+  await page.locator('[data-control=new_chat]').click()
+  await page.locator('main.blank').waitFor()
+  const identifiers=["=10","'=10","''=10","001",'含,"号']
+  await drag([{name:'特殊编号.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
+      features:positions.map((coordinates,i)=>({type:'Feature',id:identifiers[i],properties:{},geometry:{type:'Point',coordinates}}))
+  })}])
+  await say('这批坐标转成 2000 三度带 114 度')
+  await ready(1)
+  const exportedIds=(await readCsv()).split('\r\n').slice(1)
+  assert.equal(exportedIds.length,identifiers.length)
+  const prefixes=["'=10","''=10","'''=10","001",'含,""号']
+  assert(exportedIds.every((line,i)=>line.startsWith('"'+prefixes[i]+'",')))
+  await page.locator('.csvNotice').filter({hasText:'单引号'}).waitFor()
+  await page.locator('.table summary').click()
+  assert.deepEqual(await page.locator('tbody td:first-child').allTextContents(),identifiers)
+  await shot('csv-identifiers')
+  checks.push({preservedIds:true})
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

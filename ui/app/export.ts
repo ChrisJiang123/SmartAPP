@@ -1,9 +1,14 @@
 import {t} from './zh'
 import {fitLabels} from './surveyFields'
 import type {MapData} from './types'
+const escaped=(value:string)=>/^\s*[=+\-@']/.test(value)
+export function needsCsvNotice(data:MapData){
+  if(data.analysis==='ndvi'||data.analysis==='change')return false
+  return data.rows.some(row=>escaped(row.id))||('parcels' in data&&escaped(data.query.title))
+}
 function cell(value:string|number){
   if(typeof value==='number')return '"'+String(value)+'"'
-  const safe=/^[\s]*[=+\-@']/.test(value)?"'"+value:value
+  const safe=escaped(value)?"'"+value:value
   return '"'+safe.replaceAll('"','""')+'"'
 }
 function save(file:Blob,name:string){

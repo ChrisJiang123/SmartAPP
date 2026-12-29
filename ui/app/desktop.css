@@ -45,6 +45,7 @@ textarea::placeholder{color:var(--mute)}
 .context{font-size:12px;color:var(--mute);gap:17px;padding:8px 9px 0}
 .context span{gap:5px}
 .context svg{width:14px;height:14px}
+.csvNotice{margin:0;padding:8px 12px;color:var(--mute);font-size:13px;line-height:1.55;border-top:1px solid var(--line)}
 .location{margin-left:auto;min-width:0;max-width:50%}
 .location bdi,.drawer .folder span,.threadTitle small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer .folder svg,.location svg{flex:none}
