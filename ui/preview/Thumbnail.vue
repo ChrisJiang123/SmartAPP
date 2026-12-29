@@ -1,20 +1,28 @@
 <script setup lang="ts">
-import {onMounted,ref,watch} from 'vue'
+import {computed,onMounted,ref,watch} from 'vue'
 import type {MapData} from '../app/types'
 import {pointRole,pointColors} from './pointStyle'
 import type {Geometry} from 'geojson'
 const props=defineProps<{data:MapData}>()
+const raster=computed(()=>props.data.analysis==='ndvi'||props.data.analysis==='change')
 const el=ref<HTMLCanvasElement>()
 function render(){
   const c=el.value!.getContext('2d')!
   const d=props.data
   if(d.analysis==='ndvi'||d.analysis==='change'){
+    c.resetTransform()
+    c.clearRect(0,0,c.canvas.width,c.canvas.height)
     const img=new Image()
     img.onload=()=>{
-      if(props.data.analysis!==d.analysis||props.data.rasterId!==d.rasterId)return
-      c.resetTransform();c.clearRect(0,0,224,164)
-      const s=Math.min(224/d.width,164/d.height)
-      c.drawImage(img,(224-d.width*s)/2,(164-d.height*s)/2,d.width*s,d.height*s)
+      if(props.data!==d)return
+      // Match the map's projected footprint and keep the original classes and NoData edges.
+      const [west,south,east,north]=d.extent
+      const w=east-west,h=north-south
+      const {width,height}=c.canvas
+      const scale=Math.min(width/w,height/h)
+      const dx=Math.max(1,Math.round(w*scale)),dy=Math.max(1,Math.round(h*scale))
+      c.imageSmoothingEnabled=false
+      c.drawImage(img,Math.floor((width-dx)/2),Math.floor((height-dy)/2),dx,dy)
     }
     img.src=d.preview
     return
@@ -75,6 +83,11 @@ function render(){
     if(g.type==='Point'){c.beginPath();c.arc(g.coordinates[0],g.coordinates[1],4/ratio,0,2*Math.PI);c.fill()}
   }
 }
-onMounted(render);watch(()=>props.data,render)
+onMounted(render);watch(()=>props.data,render,{flush:'post'})
 </script>
-<template><canvas width="224" height="164" ref="el" class="thumb"></canvas></template>
+<template>
+  <canvas width="224" :height="raster?168:164" ref="el" class="thumb" :class="{raster}"></canvas>
+</template>
+<style scoped>
+.thumb.raster{object-fit:contain;image-rendering:pixelated}
+</style>

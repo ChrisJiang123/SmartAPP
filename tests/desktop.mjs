@@ -2482,6 +2482,41 @@ try{
     await page.locator('textarea').fill('')
     checks.push({interruptedFiles:true})
   }
+  {
+    const [wide,tall,early,late]=desktopInputs.rectangular
+    for(const [batch,aspect,name] of [
+      [[wide],2,'thumb-wide'],[[tall],0.5,'thumb-tall'],[[early,late],3,'thumb-change']
+    ]){
+      await page.locator('textarea').fill('核对下一幅影像')
+      await page.locator('[data-control=new_chat]').click()
+      await page.waitForFunction(()=>document.querySelector('textarea').value==='')
+      await drag(batch)
+      await say(batch.length===2?'比较两期影像，第2波段，阈值5':'计算NDVI')
+      await ready(1)
+      const thumb=page.locator('canvas.thumb')
+      await page.waitForFunction(()=>{
+        const c=document.querySelector('canvas.thumb')
+        return c?.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]
+      })
+      const pixels=await thumb.evaluate(c=>{
+        const {width:w,height:h}=c
+        const image=c.getContext('2d').getImageData(0,0,w,h)
+        let x0=w,x1=-1,y0=h,y1=-1
+        const colors=new Set()
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const i=4*(y*w+x)
+          if(!image.data[i+3])continue
+          x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)
+          colors.add(image.data.slice(i,i+4).join(','))
+        }
+        return {width:x1-x0+1,height:y1-y0+1,colors:colors.size}
+      })
+      assert.equal(pixels.colors,batch.length===2?1:3)
+      assert(Math.abs(pixels.width/aspect-pixels.height)<=1,JSON.stringify(pixels))
+      await shot(name)
+    }
+    checks.push({projectedThumbnails:3})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

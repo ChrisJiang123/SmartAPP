@@ -15,6 +15,7 @@ import test_geopackage
 import test_gis
 import test_gpkg_extents
 import test_gpkg_parcels
+import test_grid_metadata
 import test_helmert
 import test_ndvi
 import test_pair_grid
@@ -23,6 +24,7 @@ import test_parcel_ids
 import test_shp
 import test_site_columns
 import test_six_degree
+import test_strip_grid
 import test_survey
 import test_survey_distribution
 import test_zonal
@@ -64,6 +66,14 @@ def inputs() -> Json:
         "misaligned": records(test_pair_grid.misaligned()),
         "pair": records(test_change.demo()),
         "sparsePair": records([first, last]),
+        "rectangular": records(
+            [
+                test_strip_grid.scaled(20, 10),
+                test_strip_grid.scaled(10, 20),
+                test_grid_metadata.thermal(90),
+                test_grid_metadata.thermal(110),
+            ]
+        ),
         "survey": survey.replace("\n", os.linesep),
         "commonPoints": points.replace("\n", os.linesep),
         "gpkgFixture": test_geopackage.package().model_dump(),
