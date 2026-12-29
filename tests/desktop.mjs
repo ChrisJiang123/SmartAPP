@@ -2459,6 +2459,29 @@ try{
     assert.match(await page.locator('.response > p').last().innerText(),/^地块内变化面积为/)
     checks.push({pairQuestions:true})
   }
+  {
+    const swapped=join(root,'更换附件.smartapp')
+    execFileSync(resolve('.venv/Scripts/python.exe'),['-c',[
+      'import sys',
+      'from pathlib import Path',
+      'sys.path.insert(0,"tests")',
+      'from test_input_steering import Service,Project,replace',
+      'svc=Service(Project(Path(sys.argv[1])))',
+      'assert replace(svc,svc.db.create())["current"]["analysis"]=="ndvi"',
+    ].join('\n'),swapped],{env,encoding:'utf8'})
+    await app.close()
+    await start(swapped)
+    await ready(1)
+    await page.getByText('收到新附件，已停止之前的请求。').waitFor()
+    assert.match(await page.locator('article .me').first().innerText(),/阈值改成6/)
+    assert.doesNotMatch(await page.locator('article .me').last().innerText(),/阈值/)
+    assert.equal(await page.locator('[data-control=edit_message]').count(),1)
+    await page.locator('[data-control=edit_message]').click()
+    assert.equal(await page.locator('textarea').inputValue(),'计算NDVI')
+    await shot('interrupted-files')
+    await page.locator('textarea').fill('')
+    checks.push({interruptedFiles:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

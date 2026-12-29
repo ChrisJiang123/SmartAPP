@@ -141,6 +141,13 @@ class Job:
     total: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
     plan: Intent | None = None
+    interrupted: list[str] = field(default_factory=list)
+
+    def message(self) -> Json:
+        message: Json = {"user": "\n".join(self.words)}
+        if self.interrupted:
+            message["interrupted"] = self.interrupted.copy()
+        return message
 
 
 class Service:
@@ -203,7 +210,7 @@ class Service:
             job = self.jobs.pop(key, None)
             if job:
                 job.stopped.set()
-                self._save(key, job, {"user": "\n".join(job.words), "answer": zh.ERRORS["stopped"]}, {})
+                self._save(key, job, job.message() | {"answer": zh.ERRORS["stopped"]}, {})
 
     def submit(
         self,
@@ -236,8 +243,12 @@ class Service:
                     self.jobs.pop(key, None)
                     self.conflicts.add(key)
                     return None
-                job.words = [*prior.words, text]
-                if not files:
+                # A new batch starts its own request, even when the previous save is still pending.
+                if files:
+                    job.interrupted = [*prior.interrupted, *prior.words]
+                else:
+                    job.interrupted = prior.interrupted.copy()
+                    job.words = [*prior.words, text]
                     job.files = bind_files(prior.files)
                     job.text = "，".join(job.words)
             if seen is not None:
@@ -295,7 +306,8 @@ class Service:
                 if not job.steps or job.steps[-1] != steps[i]:
                     job.steps.append(steps[i])
 
-        entry: Json = {"user": "\n".join(job.words), "files": [f.name for f in job.files]}
+        entry = job.message()
+        entry["files"] = [f.name for f in job.files]
         opts: Json = {}
 
         def command(name: str, params: Json, inputs: list[File]) -> Reply:

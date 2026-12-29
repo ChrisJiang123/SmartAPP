@@ -34,7 +34,7 @@
 | test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py | 引号、空行和源表位置 |
 | test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py、test_attachment_errors.py | 读入说明、错误总数和原始行列 |
 | test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |
-| test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py、test_input_snapshot.py、test_project_sources.py | 附件角色、版本、输入记录及 ZIP 来源，接续修改与进度回调之间的输入隔离 |
+| test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py、test_input_snapshot.py、test_project_sources.py、test_input_steering.py | 附件角色、版本、输入记录及 ZIP 来源，接续修改与进度回调之间的输入隔离 |
 | test_delivery_review.py | 14 | test_ndvi_source_check.py、test_change_source_check.py、test_zonal_source_check.py、test_survey_review.py | 同网格异景、错序、分区归属和拟合检查 |
 | test_distance.py | 12 | test_radius_request.py、test_radius_alternatives.py、test_delegated_buffer.py | 距离与授权使用预设的说法 |
 | test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py | 编号、字段作用域、来源计数与默认位置 |

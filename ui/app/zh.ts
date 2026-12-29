@@ -148,6 +148,7 @@ export const t={
   sources:'原始文件',bytes:'字节',history:'成果来源',earlier:'早期操作',cm:'中央经线',prefix:'加带号',noPrefix:'不加带号',
   operations:{'gis.near':'周边地块','gis.buffer':'缓冲区分析','map.rename':'修改标题','crs.geographic':'经纬度反算','crs.web':'网页点坐标转换','crs.utm':'UTM 点坐标转换','crs.custom':'自定义三度带','crs.project':'高斯投影','rs.ndvi':'计算 NDVI','rs.change':'两期影像变化','rs.zonal':'按地块统计变化','survey.helmert':'三维公共点拟合','survey.fit':'平面四参数'} as Record<string,string>,
   axisEN:'X 东、Y 北',axisNE:'X 北、Y 东',
+  interruptedFiles:'收到新附件，已停止之前的请求。',
   again:'再说一句，或拖入新的数据',reset:'已清空附件',table:'查看表格',previous:'查看当时的结果',
   east:'东侧',west:'西侧',all:'全部',fileTypes:'请拖入 TIFF 影像、CSV 点表、GeoJSON、GeoPackage 或 SHP 文件组。按 Esc 可清空附件。'
 }

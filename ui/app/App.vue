@@ -567,6 +567,10 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
     <div ref="log" class="log" aria-live="polite" v-if="!blank">
       <div class="conversation">
         <article v-for="(entry,i) in entries" :key="state!.id+'-'+i">
+          <template v-if="entry.interrupted?.length">
+            <div class="me"><div>{{entry.interrupted.join('\n')}}</div></div>
+            <section class="response"><small>{{t.interruptedFiles}}</small></section>
+          </template>
           <div class="me">
             <button v-if="entry===last" data-control="edit_message" class="icon edit" :aria-label="t.edit" @click="editMessage(entry.user)"><Icon name="edit"/></button>
             <div><small v-if="entry.files?.length">{{entry.files.join(' · ')}}</small>{{entry.user}}</div>
