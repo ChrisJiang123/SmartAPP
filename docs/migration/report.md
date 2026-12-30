@@ -491,6 +491,7 @@
 | 比例核对和恢复 | 0.0.388 首批 | tests/test_scale_recovery.py 和 tests/desktop.mjs 复查行列提示、原图、下载、修改和恢复。 |
 | 旧影像分类分界 | 0.0.389 首批 | tests/test_threshold_history.py 校验正负比例、混合整数、跨块像元、无效区和内存不足。 |
 | 不同版本的阈值 | 0.0.390 首批 | tests/test_threshold_audit.py 核对同一数据、层和阈值的复查复用范围与项目快照。 |
+| 旧图分类复查 | 0.0.391 首批 | tests/test_threshold_downloads.py 比对两个版本的分类图和下载。tests/desktop.mjs 核对提示和重做。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

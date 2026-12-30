@@ -14,7 +14,7 @@ from test_scale_threshold import scaled_pair
 from test_threshold_history import finding
 
 
-def previous(path):
+def previous(path, *, prompt="比较两期影像，第 1 波段，阈值 1"):
     app = Service(Project(path))
     key = app.db.create()
     # The original text rounded to 1 in the old computation. Store the raw
@@ -23,7 +23,7 @@ def previous(path):
     assert not record.error and record.result["stats"]["area"] == 100
     app.db.save(
         key,
-        {"user": "比较两期影像，第 1 波段，阈值 1", "answer": "先前结果"},
+        {"user": prompt, "answer": "先前结果"},
         expected=ChatPosition(0, 0, None),
         files=scaled_pair(1, "0.99999999999999999"),
         output=record.result | {"notices": record.notices, "losses": record.losses, "demo": False},

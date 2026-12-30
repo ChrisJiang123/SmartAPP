@@ -2647,6 +2647,8 @@ try{
       'from test_input_steering import Service,Project,replace',
       'from test_coefficient_audit import prior as prior_coefficients',
       'prior_coefficients(Path(sys.argv[1]))',
+      'from test_threshold_audit import previous as previous_threshold',
+      'previous_threshold(Path(sys.argv[1]),prompt="比例阈值复查样例，第 1 波段，阈值 1")',
       'from test_difference_audit import previous',
       'previous(Path(sys.argv[1]),prompt="差值复查样例，第 1 波段，阈值 1")',
       'from test_integer_audit import prior',
@@ -2809,6 +2811,27 @@ try{
     await page.locator('.mapname').filter({hasText:/第 2 版.*第 1 层/}).waitFor()
     await shot('previous-calibration-current')
     checks.push({reviewCoefficients:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'比例阈值复查样例'}).click()
+    await page.locator('.response > p').filter({hasText:'先前结果'}).waitFor()
+    await ready(1)
+    await say('阈值改成 2')
+    await ready(2)
+    await say('撤销')
+    await page.locator('.mapname').filter({hasText:/第 1 版.*阈值 1/}).waitFor()
+    await say('核对本次对话')
+    const entry=page.locator('.response').filter({hasText:'部分旧版影像需复核'})
+    await entry.first().waitFor()
+    const warnings=await entry.first().locator('.problems li').allTextContents()
+    assert.equal(warnings.length,1)
+    assert.match(warnings[0],/第 1 版.*两期影像.*第 1 层.*比例.*阈值.*第 2 行.*第 2 列/)
+    assert.doesNotMatch(warnings[0],/\.tif|99999/)
+    await shot('threshold-history')
+    await say('重做')
+    await page.locator('.mapname').filter({hasText:/第 2 版.*阈值 2/}).waitFor()
+    await shot('threshold-current')
+    checks.push({reviewThreshold:true})
   }
   {
     const [wide,tall,early,late]=desktopInputs.rectangular

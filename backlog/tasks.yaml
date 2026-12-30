@@ -3858,7 +3858,8 @@ tasks:
   not_doing:
   - 不重写历史结果、原件或附件，不更改阈值，不自动发布重算结果
   - 不把读取失败当成没有问题，不给出测量安全结论
-  status: doing
+  status: done
+  evidence: [docs/tasks/T48-report.md, tests/test_threshold_audit.py, tests/test_threshold_history.py]
   steps:
   - id: T48.01
     title: 从历史原件核对每个有效整数差值
@@ -3885,4 +3886,5 @@ tasks:
     - 旧项目复查、地图截图与历史下载对比
     accept:
     - 已知错分的版本有提示，对照版本不误报，查看后可接着编辑
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/test_threshold_downloads.py, docs/tasks/T48-report.md]
