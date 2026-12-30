@@ -271,10 +271,19 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         raw,
     ):
         return Intent("check", {})
-    if re.fullmatch("重做|恢复上一操作|取消撤销|恢复刚才的修改", raw):
-        return Intent("redo", {})
-    if re.fullmatch("撤回|撤销|退回去|退回|回到上一版|退回上一版|上一版|不对,?退回去", raw):
-        return Intent("undo", {})
+    redo = re.fullmatch("重做|恢复上一操作|取消撤销|恢复刚才的修改", raw)
+    undo = re.fullmatch(
+        r"(?:不对[,。]?)?请?(?:帮我)?再?"
+        r"(?:撤[回销](?:上一步|(?:刚才|上次|上一条|上一步)的?修改)?"
+        r"|(?:回到|退回|恢复到)?上一版|退回去?)[.]?",
+        raw,
+    )
+    if redo or undo:
+        if has_files:
+            raise Issue("history_files")
+        return Intent("redo" if redo else "undo", {})
+    if re.search("撤销|撤回|重做", raw):
+        raise Issue("scope")
     sample = bool(re.search("示例|样例|演示数据", raw))
     if sample and has_files:
         raise Issue("scope")
