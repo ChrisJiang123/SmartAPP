@@ -741,35 +741,43 @@ class Project:
         return self.vector_file(key, version, coverage=False)
 
     def vector_file(self, key: str, version: int, *, coverage: bool) -> bytes:
-        with closing(self.connect()) as db:
-            row = db.execute(
-                """SELECT f.sha256,f.content,c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat JOIN vector_exports f
-                ON json_extract(v.result,'$.gpkgId')=f.sha256
-                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')='buffer'
-                AND COALESCE(json_extract(v.result,'$.query.export_coverage'),0)=?""",
-                (key, version, coverage),
-            ).fetchone()
-            if row is None:
-                raise KeyError(version)
-            check_download(row["entries"], version, row["dataset"], row["result"])
-            data = bytes(row["content"])
-            if hashlib.sha256(data).hexdigest() != row["sha256"]:
-                raise Issue("integrity")
-            return data
+        return self._layer_file(key, version, "buffer", coverage)
 
     def raster(self, key: str, version: int, *, archive: bool = False) -> bytes:
+        return self._layer_file(key, version, "change" if archive else "ndvi")
+
+    def _layer_file(self, key: str, version: int, analysis: str, coverage: bool = False) -> bytes:
         with closing(self.connect()) as db:
+            # Parse once, before selecting a file. Keep the record and its
+            # payload together even if another window changes the project.
+            db.execute("BEGIN")
             row = db.execute(
-                """SELECT r.sha256,r.content,c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat JOIN rasters r
-                ON json_extract(v.result,'$.rasterId')=r.sha256
-                WHERE v.chat=? AND v.num=? AND json_extract(v.result,'$.analysis')=?""",
-                (key, version, "change" if archive else "ndvi"),
+                """SELECT c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat
+                WHERE v.chat=? AND v.num=?""",
+                (key, version),
             ).fetchone()
             if row is None:
                 raise KeyError(version)
-            check_download(row["entries"], version, row["dataset"], row["result"])
-            data = bytes(row["content"])
-            if hashlib.sha256(data).hexdigest() != row["sha256"]:
+            result = check_download(row["entries"], version, row["dataset"], row["result"])
+            if result.get("analysis") != analysis:
+                raise KeyError(version)
+            if analysis == "buffer":
+                if bool(result["query"].get("export_coverage")) != coverage:
+                    raise KeyError(version)
+                if "gpkgId" not in result and not (coverage or result["query"].get("export_uncovered")):
+                    raise KeyError(version)
+                table, digest = "vector_exports", result.get("gpkgId")
+            else:
+                table, digest = "rasters", result.get("rasterId")
+            if not isinstance(digest, str):
+                raise Issue("integrity")
+            layer = db.execute(
+                f"SELECT content FROM {table} WHERE sha256=? AND typeof(content)='blob'", (digest,)
+            ).fetchone()
+            if layer is None:
+                raise Issue("integrity")
+            data = bytes(layer["content"])
+            if hashlib.sha256(data).hexdigest() != digest:
                 raise Issue("integrity")
             return data
 

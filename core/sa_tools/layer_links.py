@@ -147,13 +147,16 @@ def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result:
         raise Issue("integrity")
 
 
-def check_download(entries: str, number: int, dataset: str, record: str) -> None:
-    # The same JOIN selects the saved measurement and its layer by role and digest.
+def check_download(entries: str, number: int, dataset: str, record: str) -> Json:
     try:
-        receipts = layer_receipts(read_record(entries))
+        turns = read_record(entries)
+        if not isinstance(turns, list):
+            raise Issue("integrity")
+        receipts = layer_receipts(turns)
         result = read_record(record)
         if not isinstance(result, dict) or not isinstance(result.get("query"), dict):
             raise Issue("integrity")
         check_layer(receipts, number, dataset, result)
+        return result
     except (ValueError, TypeError, RecursionError) as exc:
         raise Issue("integrity") from exc
