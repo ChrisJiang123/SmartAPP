@@ -377,9 +377,10 @@ def zonal_all(area_text: str, unobserved: int, statuses: set[str]) -> str:
 RASTER_STEPS = ["读取影像与空间参考", "核对波段并统计有效像元", "汇总影像预检结果"]
 RASTER_SIZE = "这份 TIFF 有 {count} 层，宽 {width}、高 {height} 像元。"
 RASTER_PERIOD = ("前期影像", "后期影像")
+RASTER_PERIOD_PIXELS = "{period}的{detail}"
 RASTER_PERIOD_ERROR = "{period}的定位信息有问题。{detail}"
 RASTER_POSITION_MISSING = "缺少影像定位标签，请从原始数据导出带投影和像元大小的 GeoTIFF。"
-RASTER_INTEGER = "第 {band} 层有整数转为计算用的小数时会失去精度。为免漏算变化，请核对原始像元值和单位。"
+RASTER_INTEGER = "第 {band} 层有整数转为计算用的小数时会失去精度。请核对原始像元值和单位后再计算。"
 RASTER_NODATA = "“{name}”的无数据值标记重复或无法按像元类型读取。请在原始影像中核对无数据值后重新导出。"
 RASTER_GRID_FIELDS = {274: "方向", 33550: "像元大小", 33922: "定位点", 34735: "坐标系"}
 RASTER_DUPLICATE = "影像的{field}标签重复，请核对原始资料并重新导出一份定位信息明确的影像。"

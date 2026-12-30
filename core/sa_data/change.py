@@ -41,12 +41,17 @@ def check_storage(page: tif.TiffPage) -> None:
     check_block(page)
 
 
-def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
+def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int, period: str) -> Values:
     check_storage(page)
     result = np.full((page.imagelength, page.imagewidth), np.nan)
-    for _, y, x, cells in samples(page, mask, bands=(band,)):
-        h, w = cells.shape
-        result[y : y + h, x : x + w] = cells
+    try:
+        for _, y, x, cells in samples(page, mask, bands=(band,)):
+            h, w = cells.shape
+            result[y : y + h, x : x + w] = cells
+    except DetailedIssue as exc:
+        raise DetailedIssue(
+            str(exc), zh.RASTER_PERIOD_PIXELS.format(period=period, detail=exc.notice)
+        ) from exc
     return result
 
 
@@ -416,7 +421,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
             notes.extend(zones.notes)
         notes.extend(vector_notes)
         check_layers(a.imagewidth, a.imagelength, change=True)
-        before, after = read_band(a, ma, q.band), read_band(b, mb, q.band)
+        before = read_band(a, ma, q.band, zh.RASTER_PERIOD[0])
+        after = read_band(b, mb, q.band, zh.RASTER_PERIOD[1])
         examples = pair_examples(before, after)
         if examples:
             notes.append(zh.change_example(examples, False))

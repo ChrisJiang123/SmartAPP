@@ -3199,7 +3199,8 @@ tasks:
     - 分期提示和遮罩、波段选择、分块读取测试
     accept:
     - 按实际参与运算的有效像元核对，未选波段或被遮挡的值不影响其他结果
-    status: todo
+    status: done
+    evidence: [tests/test_integer_periods.py, core/sa_data/change.py]
   - id: T33.03
     title: 从错误提示到重算检查地图和源数据
     covers: [K11-04, RS-D04, K18-03]
