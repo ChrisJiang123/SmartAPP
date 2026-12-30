@@ -3273,7 +3273,8 @@ tasks:
   not_doing:
   - 不增加控件，不隐藏具体错误和追溯限制
   - 不自动更改历史结果、输入资料或阈值
-  status: doing
+  status: done
+  evidence: [docs/tasks/T35-report.md, tests/desktop.mjs, tests/test_retained_result.py]
   steps:
   - id: T35.01
     title: 让旧版核对回复先交代结论
@@ -3300,4 +3301,5 @@ tasks:
     - 桌面对话截图、核对明细与重交提示
     accept:
     - 有错误时提示重交，新附件优先，计算完成后恢复修改提示
-    status: todo
+    status: done
+    evidence: [tests/test_replacement_followup.py, tests/desktop.mjs, docs/tasks/T35-report.md]

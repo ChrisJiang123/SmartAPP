@@ -57,6 +57,7 @@ export const t={
   fitLabels:{translationE:'东平移（米）',translationN:'北平移（米）',scale:'尺度',angle:'旋转角（度）',dh:'另计高程平移（米）'},
   fitStats:{controlRmse:'控制点平面 RMSE（米）',checkRmse:'检查点平面 RMSE（米）',controlHeight:'控制点高程 RMSE（米）',checkHeight:'检查点高程 RMSE（米）'},
   residualCsv:'探索预览-四参数检核',heightDatum:'高程基准',controlCount:(m:number,n:number)=>m+' 个控制点 · '+n+' 个检查点',
+  retainedHint:'请核对影像后重新添加文件',
   changeHint:'说说要把阈值改成多少，或输入“查看来源”',changeZip:'导出变化图和表格',changed:(n:number)=>n.toLocaleString()+' 个变化像元',
   yes:'是',no:'否',
   archive:'压缩包',member:'文件路径',

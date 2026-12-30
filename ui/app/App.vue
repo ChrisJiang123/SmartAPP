@@ -134,6 +134,7 @@ const hint=computed(()=>{
   if(blank.value)return t.first
   const result=current.value
   if(!result)return t.again
+  if(entry?.retainedVersion===result.version&&!state.value?.pending)return t.retainedHint
   if(result.analysis==='change')return t.changeHint
   if(result.analysis==='ndvi'||result.analysis==='survey')return t.ndviHint
   if(result.analysis==='buffer')return t.bufferHint
