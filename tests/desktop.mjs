@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {closeWindow} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
@@ -17,6 +18,12 @@ const files=desktopInputs.files
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
 let app,page
+let closedWindows=0
+async function finishWindow(){
+  await closeWindow(app,page,closedWindows+1)
+  closedWindows++
+  app=undefined
+}
 const start=async(project)=>{
   const launch=installed?{executablePath:installed,args:['--user-data-dir='+root]}:{args:['.']}
   if(project)launch.args.push('--project',project)
@@ -203,7 +210,7 @@ try{
   assert.match(await page.locator('.mapname').innerText(),/500/)
   assert((await page.locator('tbody tr').count())<first)
   await shot('east')
-  await app.close()
+  await finishWindow()
   const movedProject=join(root,'异地副本','河岸 复核.smartapp')
   await cp(join(root,'projects','SmartApp.smartapp'),movedProject,{recursive:true})
   await start()
@@ -1426,7 +1433,7 @@ try{
   assert.equal(await page.locator('.preview').count(),0)
   assert.equal(await page.locator('article').count(),0)
   assert((await readdir(join(root,'projects','SmartApp.smartapp','deliverables'))).some(f=>f.endsWith('.csv')))
-  await app.close()
+  await finishWindow()
   await start()
   await page.getByText('暂无对话').waitFor()
   assert.equal(await page.locator('article').count(),0)
@@ -1436,7 +1443,7 @@ try{
   await page.getByRole('button',{name:'关闭自动清理'}).click()
   await page.getByText('自动清理已关闭。').waitFor()
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
-  await app.close()
+  await finishWindow()
   await start(movedProject)
   await page.locator('.drawer .folder').filter({hasText:'河岸 复核'}).waitFor()
   await page.locator('.card').waitFor()
@@ -2501,7 +2508,7 @@ try{
       'svc=Service(Project(Path(sys.argv[1])))',
       'assert replace(svc,svc.db.create())["current"]["analysis"]=="ndvi"',
     ].join('\n'),swapped],{env,encoding:'utf8'})
-    await app.close()
+    await finishWindow()
     await start(swapped)
     await ready(1)
     await page.getByText('收到新附件，已停止之前的请求。').waitFor()
@@ -3090,6 +3097,10 @@ try{
     const screenshot=await readFile(join(resultDir,tag+'.png'))
     assert.equal(screenshot.readUInt32BE(0),0x89504e47)
   }
+  await finishWindow()
+  assert.deepEqual(errors,[])
+  assert.equal(closedWindows,5)
+  checks.push({closedWindows})
   await writeFile(join(resultDir,'desktop.json'),JSON.stringify({task,t02,time:new Date(),checks,errors,passed:true}))
   console.log('Desktop + navigation + five dialogue scenarios OK',checks)
 } catch(e){
