@@ -3876,7 +3876,8 @@ tasks:
     - 按阈值、图层和原件区分的历史复查与问题提示
     accept:
     - 换标题复用检查，不同阈值不混用，复查不改动成果与撤销记录
-    status: todo
+    status: done
+    evidence: [tests/test_threshold_audit.py, core/sa_tools/audit.py]
   - id: T48.03
     title: 安装版重开旧项目并核对下载
     covers: [K11-04, K01-05, K18-03]

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import closing
 from typing import Literal
 
-from sa_spec.models import Issue, Json, Reply, Strict
+from sa_spec.models import PAIR_MAX, PAIR_MIN, Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
 from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
@@ -65,7 +65,7 @@ def _check(
         raise Issue("integrity")
     inputs: dict[str, list[Json]] = {}
     readings: dict[str, list[Json]] = {}
-    source_cache: dict[tuple[str, str, tuple[int, ...]], list[Json]] = {}
+    source_cache: dict[tuple[str, str, tuple[int, ...], float | None], list[Json]] = {}
     raster_review: list[Json] = []
     file_count = 0
     rasters: set[str] = set()
@@ -108,13 +108,21 @@ def _check(
             chosen = tuple(
                 number for name in keys_for_image if type(number := result["query"].get(name)) is int
             )
-            identity = dataset, analysis, chosen
+            threshold = None
+            if analysis == "change":
+                recorded = result["query"].get("threshold")
+                if type(recorded) not in (int, float) or not PAIR_MIN <= recorded <= PAIR_MAX:
+                    raise Issue("integrity")
+                threshold = float(recorded)
+            identity = dataset, analysis, chosen, threshold
             if identity not in source_cache:
                 files, sources = checked_inputs(db, dataset)
                 if dataset not in inputs:
                     file_count += len(sources)
                     inputs[dataset] = sources
-                source_cache[identity] = review_headers(analysis, files, selected=chosen, step=step)
+                source_cache[identity] = review_headers(
+                    analysis, files, selected=chosen, threshold=threshold, step=step
+                )
                 del files
             raster_review.extend({"version": n, **issue} for issue in source_cache[identity])
         elif dataset not in inputs:
