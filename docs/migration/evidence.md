@@ -12,7 +12,7 @@
 | bench/ | 原样例 | tests/replay_pinned_samples.py | — | 按归档样本核对 12 组坐标和 150 句指令，重开当前项目，未载入旧评测运行器。 |
 | examples/ | 原样例 | tests/replay_pinned_samples.py | — | 转换两份归档点表和地块，未导入旧项目和合同。 |
 | core/sg_agent/area_units.py | 原测试 | tools/replay_migrated.py | 5 | 原单位解析和修改断言。重复指定单位时的版本行为待决定。 |
-| core/sg_agent/checkpoints.py | 当前检查 | inventory | — | 新项目检查点、分支、回溯及恢复，旧版存储结构不兼容。 |
+| core/sg_agent/checkpoints.py | 原样例 | tests/replay_checkpoint_history.py | 5 | 连续修改、撤销、拒绝与独立前序版本。另测原撤销表达式。未复用旧版令牌和项目库。 |
 | core/sg_agent/distance.py | 原测试 | tools/replay_migrated.py | — | 原单位和修订测试中的距离换算。 |
 | core/sg_agent/revision.py | 原测试 | tools/replay_migrated.py | 5 | 复跑原修订解析，重复单位的保存方式单列。 |
 | core/sg_crs/projected.py | 原测试 | tools/replay_migrated.py | — | 原投影检查断言。投影精度另按 PROJ 核对。 |

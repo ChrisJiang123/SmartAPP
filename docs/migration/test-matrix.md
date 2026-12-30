@@ -16,7 +16,7 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 26 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 27 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
 
 ## 地理数据库目录
 
@@ -47,6 +47,10 @@
 ## 导出文件逐项复查
 
 `python tests/replay_export_review.py --archive <只读仓库目录>` 复查五份合成的任务结果。对 17 个实际文件逐个比对长度和摘要，在临时环境加入归档复查所需的方案、说明和清单，执行归档的压缩包检查。逐个改尾字节、截短、置空、漏放，再对每包多放一项。至少一项没被发现就失败。临时添加的三类元数据不进入用户结果。原检查函数只复核文件，不说明旧项目文件能直接打开。
+
+## 连续撤销和重开
+
+`python tests/replay_checkpoint_history.py --archive <只读仓库目录>` 从归档测试取半径和面积单位的交替修改、拒绝修改和独立前序版本场景。逐项对照原撤销表达式接受的 4800 种字面组合，包括全半角标点。用当前项目重开，核对撤销后的结果、重新执行记录和导出状态。另有 12 个拒绝样例，其中重复设置同一单位的结果见待决定事项 5。没有移植原项目存储方式和会话令牌。
 
 ## 记录范围
 
@@ -158,7 +162,7 @@
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
 | test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py、test_validity_replay.py | 双期有效区、变化率分母和有效性表复核 |
-| test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py、test_restore_checks.py、test_preview_verification.py、test_buffer_site_labels.py | 核对恢复目标、旧版预览、前后对比记录及相同半径下的不同缓冲对象 |
+| test_revision_checkpoints.py | 9 | test_parallel_history.py、test_visible_turns.py、test_version_branches.py、test_restore_checks.py、test_preview_verification.py、test_buffer_site_labels.py、test_undo_phrases.py、test_checkpoint_replay.py | 核对恢复目标、旧版预览、前后对比记录及相同半径下的不同缓冲对象 |
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py、test_layer_record.py、test_lineage_files.py、test_rename_layer.py、test_version_identity.py、test_source_upgrade.py、test_saved_chat.py、test_bundle_readback.py、test_export_review.py | 回滚、复用、并发、改标题、原件登记升级、对话记录及图层复核 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py、test_site_example.py | 编号和坐标列选择及示例标注 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |

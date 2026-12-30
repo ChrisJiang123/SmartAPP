@@ -23,7 +23,8 @@ def test_K18_02_K18_03_each_route_has_a_check_and_comparison_scope():
     assert len(rows) == len(claims) == 47
     assert {r["original"]: r["command"] for r in rows} == {c.original: c.command for c in claims}
     assert all(r["checksPassed"] and r["scope"] and set(r["checks"]) <= set(checks) for r in rows)
-    assert set(Counter(r["method"] for r in rows)) == {"原测试", "原算法", "原样例", "当前检查", "清单"}
+    assert set(Counter(r["method"] for r in rows)) == {"原测试", "原算法", "原样例", "清单"}
+    assert all(set(r["checks"]) - {"inventory", "dialogues"} for r in rows)
     assert {q for row in rows for q in row["questions"]} == {5, 6, 7}
     assert not any("equivalent" in row for row in rows)
     assert all(
