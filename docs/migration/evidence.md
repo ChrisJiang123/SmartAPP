@@ -33,7 +33,7 @@
 | smartgis/formats.py | 原样例 | tests/replay_professional.py | — | 采用原数据生成器和指定的独立读回断言。 |
 | smartgis/geopackage.py | 原测试 | tests/replay_geopackage.py | — | 目录和选层、编号字段及文件错误。 |
 | smartgis/geotiff.py | 原样例 | tests/replay_pair.py | — | 两期网格与定标元数据，不含其他栅格组织。 |
-| smartgis/input_files.py | 当前检查 | inventory | — | 当前 ZIP 解包、用户指定文件角色及原件记录。 |
+| smartgis/input_files.py | 原算法 | tests/replay_inputs.py | — | 对照归档解码后的原件长度、内容和错误拒绝，另检查附件角色。 |
 | smartgis/ndvi.py | 原测试 | tests/replay_index.py | — | 原单景有效性和指数断言与窗口统计。 |
 | smartgis/ndvi_table.py | 原测试 | tools/replay_migrated.py | — | 复跑原指数表格测试。 |
 | smartgis/pair_grid.py | 原样例 | tests/replay_pair.py | — | 原两期输入的网格和定标冲突。 |

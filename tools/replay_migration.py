@@ -18,6 +18,7 @@ ARCHIVE_CHECKS = (
     "tests/replay_professional.py",
     "tests/replay_plane.py",
     "tests/replay_projection_guide.py",
+    "tests/replay_inputs.py",
     "tests/replay_point_table.py",
     "tests/replay_survey_table.py",
     "tests/replay_balance.py",

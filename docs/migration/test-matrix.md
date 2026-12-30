@@ -16,7 +16,7 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 21 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 22 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
 
 ## 地理数据库目录
 
@@ -27,6 +27,10 @@
 ## 测量点对表
 
 `python tests/replay_survey_table.py --archive <只读仓库目录>` 固定归档 B 的点对读取器、表格读取器和编号校验器。使用 32 种列序、三种换行，核对正倒序两种输入的八列数值、原始列序、控制点与检查点分组及编号。另有 96 组错误记录，核对错误总数、前八个物理行号和列号。包含引号内换行与重复的源点和参考点。另用 32 种列序逐一核对角色拼写、空白、点号及坐标同时出错时首先报告的字段。本次指定 UTF-8、X 为东坐标、Y 为北坐标。未声明轴角色时先追问。旧窗口的一万条限制不带入，工作集检查另见 `test_survey_memory.py`。
+
+## 附件传输核对
+
+`python tests/replay_inputs.py --archive <只读仓库目录>` 核对原件读取算法与传输测试文件的摘要。按原解码器检查三份文件的 512 组长度、1 到 256 字节和两处分块边界附近六个长度、八种错误编码，以及解码长度不符的三种情形。逐个比对原件字节和分块解码结果。原测试中的单份和总计字节上限只在核对程序中使用。当前产品按可用内存核对批次，文件角色按注册命令匹配，不复用旧版确认流程。
 
 ## 记录范围
 
@@ -115,7 +119,7 @@
 | test_grid_metadata.py | 2 | test_grid_metadata.py、test_pair_replay.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py、test_zone_rasters.py | 分带与登记范围，影像预检及输出投影和像元 |
 | test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py、test_coverage_reimport.py | 文本编号、表格转义、第 101 行错误拦截、覆盖面下载后按原号重导与完整表格比对 |
-| test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py、test_input_lengths.py | 逐块核实长度，复测 256 种原件长度、8 种非法编码及三件套 512 组大小。批次按可用内存复核，未沿用旧固定上限。旧版角色和样例选择机制不同，未计作逐项一致 |
+| test_input_contract.py | 5 | test_file_encoding.py、test_encoded_batch.py、test_input_lengths.py、test_input_file_replay.py | 逐块核实长度，复测 256 种原件长度、8 种非法编码及三件套 512 组大小。批次按可用内存复核，未沿用旧固定上限。旧版角色和样例选择机制不同，未计作逐项一致 |
 | test_input_roles.py | 6 | test_archive_choices.py、test_geojson_roles.py、test_cross_sample.py | 文件角色、声明顺序及跨任务使用示例波段 |
 | test_json_fields.py | 2 | test_formats.py、test_geojson_roles.py | 逐对象检查同名字段 |
 | test_ndvi.py | 23 | test_ndvi.py、test_raster_review.py、test_raster_preview_grid.py、test_partial_band_requests.py、test_ndvi_replay.py、test_ndvi_refusal.py、test_ndvi_inspection.py | 单景指数、角色补答、掩膜、分母、中心抽样与原网格导出核对 |
