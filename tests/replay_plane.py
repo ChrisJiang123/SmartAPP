@@ -5,10 +5,13 @@ import base64
 import hashlib
 import json
 from collections.abc import Callable
+from copy import deepcopy
 from pathlib import Path
 
 from replay_change import run as run_tests
 from replay_professional import DIGESTS, select
+from replay_survey_delivery import check as check_delivery
+from replay_survey_delivery import prepare as prepare_delivery
 from replay_survey_review import check_export
 from replay_survey_review import prepare as prepare_review
 from sa_agent.work import Service
@@ -71,16 +74,18 @@ def compare(
     size: int,
     reference: Callable[..., tuple[Json, Json]],
     verify: Callable[..., None],
+    validate: Callable[..., object],
 ) -> None:
     # Only these deterministic, projected metre coordinates are fed to the numeric kernel.
     rows = []
     for i in range(size):
         rows.extend([[f"N{i}-{key}", role, *point] for key, role, *point in network(seed + i)])
     groups = {role: [(k, v) for k, kind, *v in rows if kind == role] for role in ("control", "check")}
-    summary, files = reference(groups, Q)
+    original, files = reference(groups, Q)
+    summary = deepcopy(original["statistics"])
     expected = json.loads(files["transform.json"])
     formula = expected.pop("formula")
-    hull = summary.pop("hull")
+    hull = original["preview"]["control_hull"]
     assert summary.pop("parameters") == json.loads(files["transform.json"])
     assert summary["control_hull"].pop("coordinate_space") == "source_xy"
     app = Service(Project(root / "测区.smartapp"))
@@ -93,7 +98,9 @@ def compare(
         "statistics": summary,
     }
     reply = execute("survey.archive", {}, [], workspace=ProjectRef(app.db.path, key))
-    transform, errors, distances = unpack(base64.b64decode(reply.result["archive"], validate=True))
+    raw = base64.b64decode(reply.result["archive"], validate=True)
+    check_delivery(validate, original, groups, raw)
+    transform, errors, distances = unpack(raw)
     check_export(verify, groups, state["current"], errors, distances)
     assert transform.pop("input_columns") == state["current"]["inputColumns"]
     assert transform == {**expected, "formula": formula}
@@ -126,12 +133,11 @@ from replay_plane import compare
 Problem=ValueError
 def validate_coordinates(groups,p):
     return []
-def output(metrics,quality,view,columns,rows,statistics):
-    return dict(statistics,hull=view["control_hull"])
 def csv_bytes(labels,rows):
     return list(rows)
 """,
             prepare_review(read),
+            prepare_delivery(read),
             *select(sources["smartgis/survey_points.py"], ("group_items",)),
             *select(
                 sources["smartgis/survey.py"], ("_coordinate_arrays", "_distribution", "analyze_points")
@@ -139,7 +145,7 @@ def csv_bytes(labels,rows):
             """
 @pytest.mark.parametrize("seed,size",[(seed,1) for seed in range(64)]+[(100,2),(200,37),(300,38),(400,126)])
 def test_plane(tmp_path,seed,size):
-    compare(tmp_path, seed,size,analyze_points,verify)
+    compare(tmp_path, seed,size,analyze_points,verify,_survey)
 """,
         ]
     )

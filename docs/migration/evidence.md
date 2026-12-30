@@ -27,7 +27,7 @@
 | smartgis/change_table.py | 原测试 | tests/replay_change.py | — | 原变化表断言，独立回读面积和像元数。 |
 | smartgis/crs_roles.py | 原测试 | tools/replay_migrated.py | — | 复跑坐标系角色声明。 |
 | smartgis/csv_reading.py | 原算法 | tests/replay_point_table.py | — | 原编码解析器的文本摘要、转码、歧义及拒绝。 |
-| smartgis/delivery.py | 当前检查 | inventory | — | 当前测绘检查包回读。正式交付合同另做。 |
+| smartgis/delivery.py | 原算法 | tests/replay_plane.py | — | 原核对函数逐一读取当前四参数检查包中的三份文件。正式交付合同另做。 |
 | smartgis/distance.py | 原样例 | tools/replay_parameters.py | — | 原距离参数、拒绝和追问。 |
 | smartgis/engine.py | 当前检查 | inventory | — | 当前本地项目的执行、撤销和重开。旧对话循环不搬。 |
 | smartgis/formats.py | 原样例 | tests/replay_professional.py | — | 采用原数据生成器和指定的独立读回断言。 |
