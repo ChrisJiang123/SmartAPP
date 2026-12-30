@@ -3,11 +3,14 @@
 import argparse
 import base64
 import hashlib
+import json
 from collections.abc import Callable
 from pathlib import Path
 
 from replay_change import run as run_tests
 from replay_professional import DIGESTS, select
+from replay_survey_review import check_export
+from replay_survey_review import prepare as prepare_review
 from sa_agent.work import Service
 from sa_spec.models import Json
 from sa_tools.project import Project, ProjectRef
@@ -62,17 +65,23 @@ def projection(result: Json) -> Json:
     }
 
 
-def compare(root: Path, seed: int, size: int, reference: Callable[..., tuple[Json, Json]]) -> None:
+def compare(
+    root: Path,
+    seed: int,
+    size: int,
+    reference: Callable[..., tuple[Json, Json]],
+    verify: Callable[..., None],
+) -> None:
     # Only these deterministic, projected metre coordinates are fed to the numeric kernel.
     rows = []
     for i in range(size):
         rows.extend([[f"N{i}-{key}", role, *point] for key, role, *point in network(seed + i)])
     groups = {role: [(k, v) for k, kind, *v in rows if kind == role] for role in ("control", "check")}
     summary, files = reference(groups, Q)
-    expected = files["transform.json"].copy()
+    expected = json.loads(files["transform.json"])
     formula = expected.pop("formula")
     hull = summary.pop("hull")
-    assert summary.pop("parameters") == files["transform.json"]
+    assert summary.pop("parameters") == json.loads(files["transform.json"])
     assert summary["control_hull"].pop("coordinate_space") == "source_xy"
     app = Service(Project(root / "测区.smartapp"))
     key = app.db.create()
@@ -85,6 +94,7 @@ def compare(root: Path, seed: int, size: int, reference: Callable[..., tuple[Jso
     }
     reply = execute("survey.archive", {}, [], workspace=ProjectRef(app.db.path, key))
     transform, errors, distances = unpack(base64.b64decode(reply.result["archive"], validate=True))
+    check_export(verify, groups, state["current"], errors, distances)
     assert transform.pop("input_columns") == state["current"]["inputColumns"]
     assert transform == {**expected, "formula": formula}
     assert [
@@ -120,9 +130,8 @@ def output(metrics,quality,view,columns,rows,statistics):
     return dict(statistics,hull=view["control_hull"])
 def csv_bytes(labels,rows):
     return list(rows)
-def canonical(values):
-    return values
 """,
+            prepare_review(read),
             *select(sources["smartgis/survey_points.py"], ("group_items",)),
             *select(
                 sources["smartgis/survey.py"], ("_coordinate_arrays", "_distribution", "analyze_points")
@@ -130,7 +139,7 @@ def canonical(values):
             """
 @pytest.mark.parametrize("seed,size",[(seed,1) for seed in range(64)]+[(100,2),(200,37),(300,38),(400,126)])
 def test_plane(tmp_path,seed,size):
-    compare(tmp_path, seed,size,analyze_points)
+    compare(tmp_path, seed,size,analyze_points,verify)
 """,
         ]
     )

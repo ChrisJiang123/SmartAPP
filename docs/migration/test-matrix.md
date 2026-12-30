@@ -64,7 +64,7 @@
 
 同一独立环境运行 `python tests/replay_raster_validity.py --archive <只读仓库目录>`。程序逐一核对归档 B 的 test_raster_validity.py 及两份合成样例生成文件。复跑该测试文件中 5 个函数，分别经过 rs.change、rs.zonal 执行，使用原读取器核对导出影像。未复跑依赖旧项目清单和交付检查的另外 2 个函数。
 
-运行 `python tests/replay_plane.py --archive <只读仓库目录>` 核对 68 组平面控制网。只读取归档 B 中经摘要校验的数值和点组函数。使用本地生成的米制坐标，核对两组原点、旋转和尺度、高程平移、凸包、逐点有符号残差、外推距离、最大值及均方根误差，并核对当前导出包。未运行旧版坐标检查、存储或写出函数。
+运行 `python tests/replay_plane.py --archive <只读仓库目录>` 核对 68 组平面控制网。只读取归档 B 中经摘要校验的数值、点组、序列化与检查函数。使用本地生成的米制坐标，核对两组原点、旋转和尺度、高程平移、凸包、逐点有符号残差、外推距离、最大值及均方根误差，并核对当前导出包。另将新包的两张 CSV 与原始点组一起交给归档 B 的 survey_review.verify，复核控制范围、检查点逐行内外关系、距离和残差。每组再改变最后一条距离一个浮点间隔，核实归档校验器会拒绝。旧抽样规则仅用于核对临时数据，当前结果仍保留所有点。未运行旧版坐标检查、存储或写出函数。
 
 运行 `python tests/replay_pair.py --archive <只读仓库目录>`，需开发环境独立安装 Rasterio。用归档 B 的 image 生成双波段影像，读取其网格及定标函数作为参照。46 组包含选错波段、单位、比例、偏移、原点、前后期描述和是否附地块。只核对固定投影的两个位置，不执行旧版投影规划、存储和确认流程。预检只记录描述是否存在和是否一致，不保存用户自定义的描述原文。
 
@@ -144,7 +144,7 @@
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py、test_survey_table_replay.py、test_pair_role_fields.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py、test_survey_attribution.py | 高程基准、转换方法和源点与参考点投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
-| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py | 点组分布、三维位置、参数符号和微小外推距离 |
+| test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py、test_survey_check_replay.py | 点组分布、三维位置、参数符号和微小外推距离 |
 | test_survey_epsg.py | 5 | test_survey_code_boundaries.py、test_survey_extents.py、test_survey_reentry.py、test_planar_code_evidence.py | 投影代码、单独重填、基准年份与点组 |
 | test_survey_projection.py | 8 | test_survey_extent_fields.py、test_survey_extents.py、test_pair_columns.py、test_survey_closed_form.py | 轴顺序、参考范围和两组原表列映射，保存后重新核对 |
 | test_survey_prompt.py | 5 | test_survey_requests.py、test_survey_origins.py | 请求解析与来源 |
