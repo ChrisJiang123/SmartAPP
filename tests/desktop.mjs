@@ -2557,6 +2557,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_integer_audit import prior',
+      'prior(Path(sys.argv[1]),prompt="大整数影像对照，第 1 波段，阈值 5")',
       'from test_historical_review import earlier',
       'earlier(Path(sys.argv[1]))',
       'svc=Service(Project(Path(sys.argv[1])))',
@@ -2598,6 +2600,28 @@ try{
     await ready(2)
     await shot('historical-corrected')
     checks.push({historicalLabels:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'大整数影像对照'}).click()
+    await page.locator('.response > p').filter({hasText:'早期项目'}).waitFor()
+    await ready(1)
+    await say('核对本次对话')
+    const warning=page.locator('.response').filter({hasText:'部分旧版影像需复核'})
+    await warning.first().waitFor()
+    const details=await warning.first().locator('.problems li').allTextContents()
+    assert.equal(details.length,1)
+    assert.match(details[0],/第 1 版.*后期影像.*第 1 层.*整数.*精度/)
+    assert.doesNotMatch(await warning.first().innerText(),/原件\.tif|720575940379/)
+    await shot('integer-history')
+    await say('比较两期影像，第 2 波段，阈值 5')
+    await ready(2)
+    assert.match(await page.locator('.response > p').last().innerText(),/变化面积为 100 平方米/)
+    await say('核对本次对话')
+    await warning.nth(1).waitFor()
+    assert.deepEqual(await warning.nth(1).locator('.problems li').allTextContents(),details)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版.*第 2 层/s)
+    await shot('integer-history-selected')
+    checks.push({priorInteger:true})
   }
   {
     const [wide,tall,early,late]=desktopInputs.rectangular

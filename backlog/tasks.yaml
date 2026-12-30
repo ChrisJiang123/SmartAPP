@@ -3226,7 +3226,8 @@ tasks:
   not_doing:
   - 平常打开地图、查看版本或下载时不主动扫描像元
   - 不修改旧文件、不重算或覆盖历史成果，不引入精度阈值
-  status: doing
+  status: done
+  evidence: [docs/tasks/T34-report.md, tests/test_integer_archive.py, tests/desktop.mjs]
   steps:
   - id: T34.01
     title: 按保存的选层复核大整数表示
@@ -3253,4 +3254,5 @@ tasks:
     - 旧版项目和当前对照输入的安装复测
     accept:
     - 旧版档案仍可按原摘要下载，核对提示不改变当前地图和历史
-    status: todo
+    status: done
+    evidence: [tests/test_integer_archive.py, tests/desktop.mjs, docs/tasks/T34-report.md]

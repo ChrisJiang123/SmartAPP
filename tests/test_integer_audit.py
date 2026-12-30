@@ -23,7 +23,7 @@ def pair(delta):
     ]
 
 
-def prior(path):
+def prior(path, *, prompt=PROMPT):
     app = Service(Project(path))
     key = app.db.create()
     # Both 2**56 and 2**56 + 6 were read as 2**56 by the previous implementation.
@@ -31,7 +31,7 @@ def prior(path):
     assert not result.error and result.result["stats"]["area"] == 0
     app.db.save(
         key,
-        {"user": PROMPT, "answer": "早期项目"},
+        {"user": prompt, "answer": "早期项目"},
         expected=ChatPosition(0, 0, None),
         files=pair(6),
         output=result.result | {"notices": result.notices, "losses": result.losses, "demo": False},
