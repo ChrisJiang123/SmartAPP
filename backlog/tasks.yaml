@@ -3543,7 +3543,8 @@ tasks:
   not_doing:
   - 不跳过用户明确指定的投影检查，不新增命令表或常驻进程
   - 不把开发机耗时作为安装机承诺或通过门槛
-  status: doing
+  status: done
+  evidence: [docs/tasks/T41-report.md, tests/test_cli_catalog.py, tests/time_cli.py]
   steps:
   - id: T41.01
     title: 帮助在加载注册表和模型前返回
@@ -3570,4 +3571,5 @@ tasks:
     - 新进程对照记录与实际执行回归
     accept:
     - 同机交替运行，对照标准输出、错误状态和计算结果，说明适用范围
-    status: todo
+    status: done
+    evidence: [tests/time_cli.py, tests/test_cli_timings.py, docs/tasks/T41-report.md]
