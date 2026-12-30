@@ -1415,6 +1415,17 @@ class Service:
                 }
             if choice.get("layer"):
                 entry["pickLayer"] = choice["layer"]
+                if (
+                    retrying
+                    and choice.get("kind") == "gpkg_id"
+                    and last.get("choiceKind") == "gpkg_layer"
+                    and last.get("pickFile") == choice["name"]
+                    and choice["layer"] in last["choiceValues"]
+                ):
+                    # Only offer layers the user actually saw for this attachment.
+                    entry["otherLayers"] = [
+                        name for name in last["choiceValues"] if name != choice["layer"]
+                    ]
             options = choice["options"]
             entry.update(
                 answer={
@@ -1540,8 +1551,19 @@ class Service:
             rejected_id = None
             if retrying and last.get("choiceKind") == "gpkg_id" and str(exc) == "gpkg_identifier":
                 rejected_id = next((f.gpkg_id for f in job.files if f.name == last["pickFile"]), None)
+            change_layer = bool(
+                retrying
+                and last.get("choiceKind") == "gpkg_id"
+                and last.get("otherLayers")
+                and str(exc) == "gpkg_input"
+                and any(
+                    f.name == last["pickFile"] and f.gpkg_layer == last.get("pickLayer")
+                    for f in job.files
+                )
+            )
             if retrying and (
                 not job.files
+                or change_layer
                 or (rejected_id is not None and len(last["choiceValues"]) > 1)
                 or (
                     last.get("choiceKind") == "source_epsg"
@@ -1578,11 +1600,20 @@ class Service:
                             "pendingBuffer",
                             "gisRetry",
                             "pickLayer",
+                            "otherLayers",
                             "pendingOrigins",
                             "surveyParams",
                         }
                     }
                 )
+                if change_layer:
+                    alternatives = entry.pop("otherLayers")
+                    entry.update(
+                        answer=zh.GPKG_RETRY_LAYER.format(layer=entry.pop("pickLayer")),
+                        choiceKind="gpkg_layer",
+                        choiceValues=alternatives,
+                        options=[zh.GPKG_LAYER_OPTION.format(value=name) for name in alternatives],
+                    )
                 if rejected_id is not None:
                     retained = [
                         (field, option)

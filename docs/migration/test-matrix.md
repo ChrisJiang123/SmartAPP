@@ -120,7 +120,7 @@
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
 | test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py、test_geometry_reasons.py | 几何部件、孔洞、原始环序、合成地块来源及顶点错误原因 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
-| test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py、test_selected_parcel_replay.py | 按选择图层和字段定位异常 |
+| test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py、test_selected_parcel_replay.py、test_gpkg_layer_retry.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
 | test_plan_revision.py | 7 | test_revision_export.py、test_revised_units.py、test_parallel_history.py | 交替修改与撤销，重复指定单位时保留记录，差异待确认 |
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
