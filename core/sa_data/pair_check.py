@@ -8,7 +8,7 @@ import numpy as np
 from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply
 
-from sa_data.csv_points import MAX_LINE, RowErrors, read_line
+from sa_data.csv_points import MAX_LINE, RowErrors, alternate_reading, read_line
 from sa_data.survey import FIELDS, LEGACY, pair_table, prepare, survey_example, verify_pairs
 
 
@@ -102,7 +102,7 @@ def inspect_pairs(file: File, decoded: tuple[str, str], step: Callable[[int], No
         return Reply(error="survey_rows", notices=exc.notices)
     step(1)
     issues = layer["issues"]
-    notes = [zh.PAIR_CODING.format(**layer)]
+    notes = [zh.PAIR_CODING.format(**layer) + alternate_reading(file, *decoded)]
     notes.extend(pair_extents(layer))
     scope = zh.PAIR_SOURCE_ONLY if layer.get("crs") else zh.PAIR_UNKNOWN
     notes.append(scope)

@@ -32,6 +32,7 @@ from sa_data.csv_points import (
     MAX_NAME,
     CsvChoice,
     RowErrors,
+    alternate_reading,
     coordinate,
     decode_table,
     read_line,
@@ -381,7 +382,8 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         raise Issue("survey_header")
     step(0)
     f = files[0]
-    rows, encoding, mapping = pair_table(f)
+    decoded = decode_table(f)
+    rows, encoding, mapping = pair_table(f, decoded)
     code = q.epsg or f.source_epsg
     if code is None:
         raise CsvChoice("source_epsg", f.name, {})
@@ -443,6 +445,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         notes.append(zh.SURVEY_SPACE_VERIFIED)
     else:
         notes.append(zh.SURVEY_PLANE_VERIFIED)
+    notes[0] += alternate_reading(f, encoding, decoded[1])
     notes.append(zh.PAIR_COLUMNS.format(**mapping))
     notes.append(zh.SURVEY_REVIEWED.format(**stats))
     if stats["outside"]:

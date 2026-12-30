@@ -220,6 +220,16 @@ def encoding_preview(file: File, text: str) -> str:
     return encoding_sample(other, 60)
 
 
+def _exact_text(raw: bytes, codec: str) -> str | None:
+    try:
+        text = raw.decode(codec)
+        if "\ufffd" in text or "\0" in text or text.encode(codec) != raw:
+            return None
+    except UnicodeError:
+        return None
+    return text
+
+
 def decode_table(file: File) -> tuple[str, str]:
     try:
         raw = binary(file.content)
@@ -234,18 +244,9 @@ def decode_table(file: File) -> tuple[str, str]:
         codecs_to_test = ["utf-8-sig"]
     candidates: dict[str, str] = {}
     for codec in codecs_to_test:
-        try:
-            text = raw.decode(codec)
-            if (
-                text.encode(codec) != raw
-                or "\ufffd" in text
-                or "\0" in text
-                or text in candidates.values()
-            ):
-                continue
-        except UnicodeError:
-            continue
-        candidates[codec] = text
+        text = _exact_text(raw, codec)
+        if text is not None and text not in candidates.values():
+            candidates[codec] = text
     if not candidates:
         raise Issue("csv_encoding")
     if len(candidates) > 1:
@@ -266,6 +267,17 @@ def decode_table(file: File) -> tuple[str, str]:
         examples = {codec: encoding_preview(file, text) for codec, text in variants.items()}
         raise EncodingChoice(file.name, examples)
     return next(iter(candidates.items()))
+
+
+def alternate_reading(file: File, encoding: str, text: str) -> str:
+    # Preserve a choice after the prompt disappears. A BOM rules out other encodings.
+    if not file.codec or encoding == "utf-8-sig" or text.isascii():
+        return ""
+    other = "gb18030" if encoding == "utf-8" else "utf-8"
+    alternate = _exact_text(text.encode(encoding), other)
+    if alternate is None or alternate == text:
+        return ""
+    return zh.CSV_ALTERNATE_READING.format(other=other.upper())
 
 
 def coordinate(value: str, field: str) -> float:
@@ -421,6 +433,7 @@ def convert(
     unused = len(header) - 3 - int(columns.crs is not None)
     if unused:
         note += zh.CSV_IGNORED.format(count=unused)
+    note += alternate_reading(file, encoding, text)
     if digest is not None and digests is not None:
         digests.append(digest.record(file.name, text))
     if readings is not None:
