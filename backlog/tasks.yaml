@@ -3753,3 +3753,45 @@ tasks:
     - 退出设置后可以接着输入，原搜索词和草稿保持独立
     status: done
     evidence: [tests/desktop.mjs, ui/app/App.vue, docs/tasks/T45-report.md]
+- id: T46
+  title: 本机连接中断后正常退出和再打开
+  stage: S8
+  pack: core
+  goal: 关闭窗口时，即使有未读完的本机请求，后台服务也能正常退出。重新打开可以接着修改。
+  say:
+  - user: 用示例数据试试
+    expect: 生成地图，关闭时中断一次读取，本机服务正常退出
+  - user: 再打开，说“改成 800 米”，然后说“撤销”
+    expect: 更新同一项目并回到初始版本，窗口和服务均正常结束
+  deps:
+  - T45
+  not_doing:
+  - 不更改关窗时限和原有检查，不终止正常运行的后台，不改其他进程的事件循环
+  - 不以故障注入断定所有历史超时都是同一原因
+  status: doing
+  steps:
+  - id: T46.01
+    title: 复现并避免连接收尾异常阻塞服务退出
+    covers: [K11-04]
+    deliver:
+    - 独立进程的连接收尾故障测试和 Windows 本机服务修复
+    accept:
+    - 模拟本机连接重置，收到退出指令后在既定时间内以零退出
+    status: done
+    evidence: [tests/test_windows_disconnect.py, core/sa_server/__main__.py]
+  - id: T46.02
+    title: 在真实本机请求中验证中断后续读和关窗
+    covers: [K11-04]
+    deliver:
+    - 同一服务内提前结束读取、复读与退出检查
+    accept:
+    - 中断后仍能读取同一项目，退出消息与上级关闭通道两种情况均能结束
+    status: todo
+  - id: T46.03
+    title: 用已安装的服务验证读取中断和项目续改
+    covers: [K11-04]
+    deliver:
+    - 安装验证记录和重开项目的证据
+    accept:
+    - 安装版通过中断测试，同一项目重开、续改、撤销均有证据
+    status: todo

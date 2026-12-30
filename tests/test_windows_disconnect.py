@@ -4,7 +4,8 @@ import os
 import secrets
 import subprocess
 import sys
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -29,8 +30,10 @@ main()
 """
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows desktop service")
-def test_K11_04_disconnect_does_not_hold_the_desktop_open(tmp_path: Path) -> None:
+@contextmanager
+def service(
+    tmp_path: Path, args: list[str], explicit: bool
+) -> Iterator[tuple[str, int, dict[str, str]]]:
     ui = tmp_path / "ui"
     ui.mkdir()
     env = os.environ.copy()
@@ -43,7 +46,7 @@ def test_K11_04_disconnect_does_not_hold_the_desktop_open(tmp_path: Path) -> Non
     )
     secret = secrets.token_hex(32)
     with subprocess.Popen(
-        [sys.executable, "-c", RESET],
+        [sys.executable, *args],
         env=env,
         cwd=tmp_path,
         stdin=subprocess.PIPE,
@@ -58,19 +61,28 @@ def test_K11_04_disconnect_does_not_hold_the_desktop_open(tmp_path: Path) -> Non
             pipe.flush()
             origin = urlsplit(output.readline().strip())
             assert origin.hostname == "127.0.0.1" and origin.port
-            with closing(HTTPConnection(origin.hostname, origin.port, timeout=8)) as client:
-                client.request(
-                    "GET",
-                    "/api/chats",
-                    headers={"Authorization": "Bearer " + secret, "Connection": "close"},
-                )
-                response = client.getresponse()
-                assert response.status == 200
-                assert response.read() == b"[]"
-            pipe.write("shutdown\n")
-            pipe.flush()
+            headers = {"Authorization": "Bearer " + secret, "Origin": origin.geturl()}
+            yield origin.hostname, origin.port, headers
+            if explicit:
+                pipe.write("shutdown\n")
+                pipe.flush()
+            else:
+                pipe.close()
             assert server.wait(timeout=8) == 0
         finally:
             if server.poll() is None:
                 server.kill()
                 server.wait(timeout=8)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows desktop service")
+@pytest.mark.parametrize("explicit", [True, False])
+def test_K11_04_disconnect_does_not_hold_the_desktop_open(tmp_path: Path, explicit: bool) -> None:
+    with (
+        service(tmp_path, ["-c", RESET], explicit) as (host, port, headers),
+        closing(HTTPConnection(host, port, timeout=8)) as client,
+    ):
+        client.request("GET", "/api/chats", headers={**headers, "Connection": "close"})
+        response = client.getresponse()
+        assert response.status == 200
+        assert response.read() == b"[]"
