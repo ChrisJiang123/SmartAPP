@@ -174,6 +174,10 @@ def match_sources(files: list[File], raw: str) -> list[Json]:
 
 
 def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
+    return checked_inputs(db, dataset)[1]
+
+
+def checked_inputs(db: sqlite3.Connection, dataset: str) -> tuple[list[File], list[Json]]:
     data = db.execute(
         """SELECT i.files,s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
            WHERE i.id=?""",
@@ -181,7 +185,8 @@ def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     ).fetchone()
     if data is None:
         raise Issue("integrity")
-    return match_sources(stored_files(data["files"]), data["sources"])
+    files = stored_files(data["files"])
+    return files, match_sources(files, data["sources"])
 
 
 def shape_sources(

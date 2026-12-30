@@ -3072,3 +3072,46 @@ tasks:
     - 无效输入不产生结果，合法数据仍能出图，检查原件、修改前的版本和导出
     status: done
     evidence: [tests/desktop.mjs, tests/test_raster_replacement.py, docs/tasks/T30-report.md]
+- id: T31
+  title: 核对旧版影像的原件标签
+  stage: S8
+  pack: core
+  goal: 已存影像与摘要一致时，仍可发现旧计算所依赖的空值或定位信息需要复查。
+  say:
+  - user: 在旧项目中说“核对本次对话”
+    expect: 指出需要复核的版本、所属时段和原因，不透露原始文件内容
+  - user: 提交已纠正的两期影像并重新计算，再说“核对本次对话”
+    expect: 只标记旧版，保留新的地图和以前的记录
+  deps:
+  - T30
+  not_doing:
+  - 不修改历史文件、原件、面积和版本谱系
+  - 不把摘要一致当作影像数值正确的结论
+  - 不在普通轮询里反复读取影像
+  status: doing
+  steps:
+  - id: T31.01
+    title: 显式核对时按原件顺序检查影像头
+    covers: [K01-05, K18-03, RS-D04]
+    deliver:
+    - 历史影像的无数据值与空间定位检查及独立试验
+    accept:
+    - 核对时不解码像元，不写回项目，检查历史分支，文件摘要不符时仍单独拒绝
+    status: done
+    evidence: [tests/test_historical_rasters.py, tests/test_historical_review.py, core/sa_tools/audit.py, core/sa_tools/raster_sources.py]
+  - id: T31.02
+    title: 在对话中区分文件一致与标签可用
+    covers: [K01-04, K01-05, K18-03]
+    deliver:
+    - 明确标注需核对的版本和时段，保留正常对话行为
+    accept:
+    - 说明原因和处理办法，不输出文件名或标签原始值，后续修正不污染早期版本
+    status: todo
+  - id: T31.03
+    title: 用早期版本与新版本分别验证历史追溯
+    covers: [K01-05, K18-03, RS-D04]
+    deliver:
+    - 旧数据、重取结果与新数据的桌面对照
+    accept:
+    - 在旧项目复现，记录旧结果能否下载与应如何复核，明确历史数据的验证边界
+    status: todo

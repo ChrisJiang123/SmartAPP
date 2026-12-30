@@ -10,7 +10,8 @@ from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
 from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
-from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
+from sa_tools.project import ProjectRef, checked_inputs, checked_sources, verify_action, with_readings
+from sa_tools.raster_sources import review_headers
 from sa_tools.stored_json import read_record
 
 
@@ -64,6 +65,8 @@ def _check(
         raise Issue("integrity")
     inputs: dict[str, list[Json]] = {}
     readings: dict[str, list[Json]] = {}
+    header_cache: dict[tuple[str, str], list[Json]] = {}
+    raster_review: list[Json] = []
     file_count = 0
     rasters: set[str] = set()
     vectors: set[str] = set()
@@ -90,9 +93,6 @@ def _check(
             raise Issue("integrity")
         parents[n] = parent
         dataset = row["dataset"]
-        if dataset not in inputs:
-            inputs[dataset] = checked_sources(db, dataset)
-            file_count += len(inputs[dataset])
         result = read_record(row["result"])
         if (
             not isinstance(result, dict)
@@ -100,6 +100,22 @@ def _check(
             or "crs" not in result
         ):
             raise Issue("integrity")
+        analysis = result.get("analysis")
+        if not with_branches and analysis in ("ndvi", "change"):
+            # A title change may reuse a large scene. Cache only findings for
+            # this transaction, never full files, pixels or external paths.
+            identity = dataset, analysis
+            if identity not in header_cache:
+                files, sources = checked_inputs(db, dataset)
+                if dataset not in inputs:
+                    file_count += len(sources)
+                    inputs[dataset] = sources
+                header_cache[identity] = review_headers(analysis, files)
+                del files
+            raster_review.extend({"version": n, **issue} for issue in header_cache[identity])
+        elif dataset not in inputs:
+            inputs[dataset] = checked_sources(db, dataset)
+            file_count += len(inputs[dataset])
         verify_action(db, chat, row, result)
         check_layer(receipts, n, dataset, result)
         if bundle := _expected_bundle(result):
@@ -174,6 +190,7 @@ def _check(
     if with_branches:
         return {"branches": nodes, "branchParams": settings}
     return {
+        **({"rasterReview": raster_review} if raster_review else {}),
         **({"archiveReferences": references} if references else {}),
         "versions": len(parents),
         "batches": len(inputs),
