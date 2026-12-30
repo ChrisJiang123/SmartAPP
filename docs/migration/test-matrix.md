@@ -89,7 +89,7 @@
 | test_crs_prompt.py | 10 | test_crs_phrases.py、test_buffer_guide.py、test_projection_example.py | 常见说法、推荐条件及示例点标记 |
 | test_crs_roles.py | 7 | test_crs_roles.py、test_vector_directions.py | 源和计算投影分开处理 |
 | test_csv_contract.py | 10 | test_csv_points.py、test_site_columns.py、test_csv_previews.py、test_point_digests.py、test_site_reader_limits.py、test_point_replay.py | 列角色、编码和点号判读样例 |
-| test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py、test_csv_reading_notice.py、test_pair_reading.py、test_decoding_replay.py | 引号、空行、源表位置与选择编码后仍可按另一种编码无损读取的提示 |
+| test_csv_reading.py | 9 | test_csv_readings.py、test_original_row_positions.py、test_csv_reading_notice.py、test_pair_reading.py、test_decoding_replay.py、test_csv_encoding_diagnosis.py | 引号、空行、源表位置与选择编码后仍可按另一种编码无损读取的提示 |
 | test_csv_report.py | 5 | test_csv_readings.py、test_identifier_delivery.py、test_attachment_errors.py | 读入说明、错误总数和原始行列 |
 | test_delivery.py | 6 | test_coverage_export.py、test_identifier_delivery.py、test_portable_windows.py | 交付预检和项目副本，旧交付包格式不兼容 |
 | test_delivery_inputs.py | 3 | test_encoded_batch.py、test_layer_binding.py、test_input_snapshot.py、test_project_sources.py、test_input_steering.py | 附件角色、版本、输入记录及 ZIP 来源，接续修改与进度回调之间的输入隔离 |

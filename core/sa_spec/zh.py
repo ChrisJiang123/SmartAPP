@@ -172,6 +172,14 @@ CSV_AXIS = "{name} 使用 X、Y 两列。哪一列是东坐标或经度？"
 CSV_AXIS_OPTIONS = {"EN": "X 是东坐标，Y 是北坐标", "NE": "X 是北坐标，Y 是东坐标"}
 CSV_SOURCE = "{name} 没有标注原始坐标系。请按原始资料填写 EPSG 编号。"
 CSV_DETAIL = "第 {line} 行，{reason}"
+CSV_WIDE = "文件头标明编码为 {encoding}。请在原软件中另存一份 UTF-8 编码的 CSV 再拖入。"
+CSV_BOM_CONFLICT = "文件带有 UTF-8 标记，与所选的 {encoding} 编码不符。请核对原件后按 UTF-8 重新导入。"
+CSV_BOM_INVALID = "文件带有 UTF-8 标记，但内容无法按该编码无损读取。请从原始数据重新导出。"
+CSV_NUL = (
+    "文件中含有空字节，无法按当前支持的编码读取。请核对原件是否为文本表格，另存一份 UTF-8 编码的 CSV。"
+)
+CSV_LOSS = "按当前编码读到了替换字符，点号或文字可能已丢失。请从原始数据重新导出一份 UTF-8 编码的 CSV。"
+CSV_CODEC_INVALID = "文件无法按所选的 {encoding} 编码无损读取。请核对原始编码或另存为 UTF-8 编码的 CSV。"
 CSV_ALTERNATE_READING = "{other} 也能读取这份文件，但文字不同。请核对所选编码下的点号和中文。"
 CSV_IGNORED = "另有 {count} 列未用于坐标计算，原表已保留。"
 CSV_LOAD = (

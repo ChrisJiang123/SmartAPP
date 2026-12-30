@@ -230,17 +230,38 @@ def _exact_text(raw: bytes, codec: str) -> str | None:
     return text
 
 
+def decoding_failure(raw: bytes, codec: str | None) -> str:
+    if b"\0" in raw:
+        return zh.CSV_NUL
+    marked = raw.startswith(codecs.BOM_UTF8)
+    selected = "utf-8-sig" if marked else codec
+    if selected:
+        try:
+            if "\ufffd" in raw.decode(selected):
+                return zh.CSV_LOSS
+        except UnicodeError:
+            pass
+    if marked:
+        return zh.CSV_BOM_INVALID
+    if codec:
+        return zh.CSV_CODEC_INVALID.format(encoding=codec.upper())
+    return zh.ERRORS["csv_encoding"]
+
+
 def decode_table(file: File) -> tuple[str, str]:
     try:
         raw = binary(file.content)
     except ValueError as exc:
         raise Issue("csv_encoding") from exc
-    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_BE)):
-        raise Issue("csv_encoding")
+    # The UTF-32 LE signature starts with the UTF-16 LE signature.
+    if raw.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        raise DetailedIssue("csv_encoding", zh.CSV_WIDE.format(encoding="UTF-32"))
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        raise DetailedIssue("csv_encoding", zh.CSV_WIDE.format(encoding="UTF-16"))
     codecs_to_test = [file.codec] if file.codec else ["utf-8", "gbk", "gb18030"]
     if raw.startswith(codecs.BOM_UTF8):
         if file.codec and file.codec != "utf-8":
-            raise Issue("csv_encoding")
+            raise DetailedIssue("csv_encoding", zh.CSV_BOM_CONFLICT.format(encoding=file.codec.upper()))
         codecs_to_test = ["utf-8-sig"]
     candidates: dict[str, str] = {}
     for codec in codecs_to_test:
@@ -248,7 +269,7 @@ def decode_table(file: File) -> tuple[str, str]:
         if text is not None and text not in candidates.values():
             candidates[codec] = text
     if not candidates:
-        raise Issue("csv_encoding")
+        raise DetailedIssue("csv_encoding", decoding_failure(raw, file.codec))
     if len(candidates) > 1:
         # A readable set of recognised column names can disambiguate a garbled header.
         plausible = {}
