@@ -6,7 +6,7 @@
 
 [按条目核实依据和限制](evidence.md)。复查组成功表示所列检查完成，原算法、原测试、原样例与当前入口的检查分别列明。
 
-下表列出截至 0.0.323 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 仍在进行。
+下表列出截至 0.0.328 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 已提交复核。四项差异见[待决定事项](../questions.md)第 5 至 8 项。
 
 | 检查对象 | 已经核对的内容 | 如何复查 |
 |---|---|---|
@@ -39,6 +39,8 @@
 | 项目读写 | 打开时核对版本，隔离损坏记录。在项目写入事务内复查结果、命令和对话。 | tests/test_live_version.py、tests/test_project_json.py、tests/test_project_commit.py |
 | 事务回读 | 写入后复查附件、源摘要、图层及重做队列，发现异常则回退。 | tests/test_input_commit.py、tests/test_commit_layers.py、tests/test_redo_commit.py |
 | 独立下载 | 核对指定版本的输入、命令、格式和内容。按当前项目结构复现部分历史作业故障。 | tests/test_layer_delivery.py、tests/test_download_sources.py、tests/replay_stored_versions.py |
+| 保存失败 | 区分记录不符、无法写入及并发更新。回执与输入对应。 | tests/test_unsaved_chat.py、tests/test_unsaved_correction.py、tests/desktop.mjs |
+| 投影适用范围 | 187 种投影各核实范围内外两点，另对照日界线与墨卡托边界。 | tests/replay_registered.py、tests/test_pacific_extent.py |
 | 导出复核 | 五类任务、17 份实际文件，核实 73 项损坏情形。 | tests/replay_export_review.py |
 | 撤销修改 | 4800 种字面组合、独立前序版本和 12 项拒绝样例。重复设置面积单位存在已知差异。 | tests/replay_checkpoint_history.py |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
@@ -426,6 +428,7 @@
 | 找回尚未保存的输入 | 0.0.325 首批 | test_unsaved_correction.py 在回滚后恢复写入，再发带原回执的修改，核对旧版不变，手动重试可以保存。桌面测试用延迟响应模拟回滚，核对草稿切换、附件和重试后的地图。 |
 | 投影适用范围 | 0.0.326 首批 | tests/replay_registered.py 读取原投影反算和矢量范围检查，加入 replay_projection_guide.py，合计 223 项。187 个范围内、187 个范围外及 10 个边界或日界线对照点判断一致。另 2 个 EPSG:3832 异常东坐标处理不同，保留当前检查，见第 8 项。 |
 | 墨卡托图层预检 | 0.0.327 首批 | test_pacific_extent.py 核对点和面的提示、目标投影不适用、改传及撤销。保持原有判定，另由安装版分别核对两侧越界东坐标及正负 179° 的正常点。 |
+| 迁移待复核 | 0.0.328 首批 | 试用说明、复核表和任务状态一并更新。五组对话十二张截图由安装测试复查，试用页单列 EPSG:3832 处理差异。已核对的功能范围见 evidence.md。状态为 review，未标记为完成。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

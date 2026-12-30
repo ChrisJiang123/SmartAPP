@@ -203,7 +203,7 @@ tasks:
   - 不搬任何界面
   - 不兼容旧项目格式，只转换样例
   - 不顺手加新功能
-  status: doing
+  status: review
   steps:
   - id: T02.01
     title: 按清单成批搬迁
@@ -220,8 +220,9 @@ tasks:
     - 每个能力都能用一句话调用，≥ 3 种说法
     - 新旧结果逐项一致，或写明原因由用户确认
     - 旧名扫描通过
-    status: doing
-    evidence: [docs/migration/report.md, docs/migration/coverage.md, tests/test_migration_evidence.py, tests/test_command_phrases.py, tests/test_partition.py, tests/test_replay_points.py, tests/test_replay_project.py, tests/test_replay_samples.py, tests/replay_samples.py, tests/replay_points.py, tests/test_replay_coordinates.py, tests/replay_coordinates.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_ndvi_archive.py, tests/test_change.py, tests/test_pair_grid.py, tests/test_pair_inspection.py, tests/test_pixel_table.py, tests/test_grid_partitions.py, tests/test_raster_review.py, tests/test_uncovered.py, tests/test_coverage_export.py, tests/test_buffer_archive.py, tests/test_identifier_delivery.py, tests/test_uncovered_review.py, tests/test_zonal.py, tests/test_zonal_coverage.py, tests/test_zonal_windows.py, tests/test_zonal_limits.py, tests/test_zonal_oracle.py]
+    status: review
+    note: 五组验收对话已在 Windows 安装后复核。迁移差异见 docs/questions.md 第 5 至 8 项，未确认前保留 review。归档复核方式和限制按文件列明。
+    evidence: [docs/tasks/T02-report.md, docs/migration/evidence.md, docs/migration/test-matrix.md, tools/replay_migration.py, tests/test_inventory_dialogues.py, tests/test_command_equivalence.py, tools/checkpoint.py, tests/desktop.mjs, docs/migration/report.md, docs/migration/coverage.md, tests/test_migration_evidence.py, tests/test_command_phrases.py, tests/test_partition.py, tests/test_replay_points.py, tests/test_replay_project.py, tests/test_replay_samples.py, tests/replay_samples.py, tests/replay_points.py, tests/test_replay_coordinates.py, tests/replay_coordinates.py, tests/test_inspect.py, tests/test_csv_points.py, tests/test_ndvi.py, tests/test_ndvi_archive.py, tests/test_change.py, tests/test_pair_grid.py, tests/test_pair_inspection.py, tests/test_pixel_table.py, tests/test_grid_partitions.py, tests/test_raster_review.py, tests/test_uncovered.py, tests/test_coverage_export.py, tests/test_buffer_archive.py, tests/test_identifier_delivery.py, tests/test_uncovered_review.py, tests/test_zonal.py, tests/test_zonal_coverage.py, tests/test_zonal_windows.py, tests/test_zonal_limits.py, tests/test_zonal_oracle.py]
   - id: T02.02
     title: 命令执行：撤销、权限、命令行
     covers:

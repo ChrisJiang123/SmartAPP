@@ -301,14 +301,15 @@ code{{font-size:12px}}.scores{{background:#f4f6f8;border-radius:8px;padding:10px
 }}
 </style>
 <header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
-<p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
+<p>Windows 未签名试用包 · 合成数据 · T02 待试用。运行上方安装包后打开 SmartApp。点截图可放大。</p>
 {"".join(items)}
 <footer>
 <section class="scores"><strong>本机评测</strong><p>{score}</p><p>{elapsed}</p></section>
 <h2>试用时请留意</h2>
 <p>只说“那个缓冲区”时，没有上文就需要补充半径。首页有常驻侧栏，整窗 {counts["windowControls"]} 个控件，
 对话区 {counts["conversationControls"]} 个。请试试首页、右侧地图和接着修改的流程。</p>
-<h2>需要决定的迁移规则</h2>
+<p>日界线两侧可分别计算。EPSG:3832 的东坐标超界时，当前先拦截，旧检查可能把它折回到别处。</p>
+<h2>优先核对的迁移规则</h2>
 <ol><li>地块内部重叠很小时，是否仍先拦截并核对？现在共边、共点可继续。</li>
 <li>缺少 id 时，能否用“编号”或名称作为地块编号？目前按这个顺序选取。</li>
 <li>重复指定面积单位，要保留这一步供撤销，还是只提示单位没变？目前保留。</li></ol>
