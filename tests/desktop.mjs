@@ -3344,6 +3344,30 @@ try{
     await shot('raster-replaced')
     checks.push({correctedTags:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [a,b,control,changed]=desktopInputs.integerPairs
+    const question='比较两期影像，第 1 波段，阈值 5'
+    const response=page.locator('.response > p').last()
+    await drag([a,b])
+    await say(question)
+    await response.filter({hasText:/后期影像.*第 1 层.*整数.*精度/}).waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('integer-warning')
+    await drag([control,changed])
+    await say(question)
+    await ready(1)
+    assert.match(await response.innerText(),/变化面积为 100 平方米.*增加 1 个像元/)
+    await shot('integer-control')
+    await drag([b,a])
+    await say(question)
+    await response.filter({hasText:/前期影像.*第 1 层.*整数.*精度/}).waitFor()
+    assert.equal(await page.locator('.card').count(),1)
+    assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
+    await shot('integer-preserved')
+    checks.push({integerPrecision:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

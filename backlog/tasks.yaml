@@ -3181,7 +3181,8 @@ tasks:
   not_doing:
   - 不自动更改比例、偏移、无数据值或比较阈值
   - 不修改既有结果或把核实精度当成精度达标证明
-  status: doing
+  status: done
+  evidence: [docs/tasks/T33-report.md, tests/desktop.mjs, tests/test_integer_resubmit.py]
   steps:
   - id: T33.01
     title: 比对有效像元转换前后的整数值
@@ -3208,4 +3209,5 @@ tasks:
     - 桌面对话、安装回放和试用说明
     accept:
     - 提示后可以重交影像，地图只显示经过本次核对的计算结果
-    status: todo
+    status: done
+    evidence: [tests/test_integer_resubmit.py, tests/desktop.mjs, docs/tasks/T33-report.md]

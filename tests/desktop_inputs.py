@@ -19,6 +19,7 @@ import test_gpkg_parcels
 import test_grid_metadata
 import test_grid_percentage
 import test_helmert
+import test_integer_raster
 import test_ndvi
 import test_pair_grid
 import test_parcel_geometry
@@ -103,6 +104,12 @@ def inputs() -> Json:
 
 def raster_rechecks() -> Json:
     return {
+        "integerPairs": records(
+            [
+                *test_integer_raster.images(2**56, 6, "uint64"),
+                *test_integer_raster.images(2**53, 6, "uint64"),
+            ]
+        ),
         "replacements": records([test_raster_nodata.raster(), *test_raster_replacement.replacements()]),
     }
 
