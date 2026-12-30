@@ -30,7 +30,14 @@ from sa_spec.models import (
     is_utm,
 )
 from sa_spec.provenance import resolved_params, verify_origins
-from sa_tools.project import ChatPosition, ChatReadError, Project, ProjectRef, record_identity
+from sa_tools.project import (
+    ChatPosition,
+    ChatReadError,
+    ChatWriteError,
+    Project,
+    ProjectRef,
+    record_identity,
+)
 from sa_tools.registry import execute, sample_files
 
 from sa_agent.gis_origins import gis_origins
@@ -156,7 +163,7 @@ class Service:
         self.db = db
         self.jobs: dict[str, Job] = {}
         self._completed: dict[str, tuple[int, str]] = {}
-        self.conflicts: set[str] = set()
+        self._unsaved: dict[str, tuple[str, str | None]] = {}
         self.lock = threading.RLock()
         self._review: tuple[str, str, tuple[int, int]] | None = None
         self.planner: Callable[[str, Json | None, bool], Intent] = parse
@@ -189,6 +196,7 @@ class Service:
             result = reply.result
             if revision is not None:
                 self._completed.clear()
+                self._unsaved.clear()
             if revision is None:
                 token = secrets.token_hex(32)
                 self._review = (token, result.pop("revision"), identity)
@@ -199,8 +207,11 @@ class Service:
         with self.lock:
             job = self.jobs.get(key)
             result = self.db.read(key, strict_result=strict_result)
-            if key in self.conflicts:
-                result["warning"] = zh.ERRORS["chat_changed"]
+            if failure := self._unsaved.get(key):
+                reason, receipt = failure
+                result["warning"] = zh.ERRORS[reason]
+                if receipt:
+                    result["unsavedReceipt"] = receipt
             result["busy"] = (
                 {"words": list(job.words), "steps": list(job.steps), "total": job.total} if job else None
             )
@@ -232,17 +243,17 @@ class Service:
                 and turns != seen
                 and (after is None or turns != seen + 1 or self._completed.get(key) != (seen, after))
             ):
-                self.conflicts.add(key)
+                self._unsaved[key] = ("chat_changed", None)
                 return None
             self._completed.pop(key, None)
             prior = self.jobs.get(key)
-            self.conflicts.discard(key)
+            self._unsaved.pop(key, None)
             job = Job(text, bind_files(files), [text], ChatPosition.from_state(state))
             if prior:
                 prior.stopped.set()
                 if prior.expected != job.expected:
                     self.jobs.pop(key, None)
-                    self.conflicts.add(key)
+                    self._unsaved[key] = ("chat_changed", None)
                     return None
                 # A new batch starts its own request, even when the previous save is still pending.
                 if files:
@@ -1727,11 +1738,8 @@ class Service:
             self.db.save(key, entry, expected=job.expected, **opts)
             if job.receipt and not job.stopped.is_set():
                 self._completed[key] = (job.expected.turns, job.receipt)
-        except ChatReadError:
-            # A retry cannot append safely to the same unreadable transcript.
-            self.conflicts.add(key)
         except Issue as exc:
-            if str(exc) != "chat_changed":
+            if not isinstance(exc, (ChatReadError, ChatWriteError)) and str(exc) != "chat_changed":
                 # Persist a failed result only if the same turn still owns the context.
                 try:
                     self.db.save(
@@ -1741,11 +1749,9 @@ class Service:
                         pending=bool(job.expected.pending),
                     )
                     return
-                except ChatReadError:
-                    self.conflicts.add(key)
-                    return
                 except Issue as error:
-                    if str(error) != "chat_changed":
-                        raise
-            # A stale answer must not take the place of the latest question.
-            self.conflicts.add(key)
+                    exc = error
+            # Remember only the cause and receipt in the submitting service.
+            # The text and files stay with the editor until the user retries.
+            reason = str(exc) if str(exc) in {"chat_changed", "write_failed"} else "save_mismatch"
+            self._unsaved[key] = (reason, job.receipt)

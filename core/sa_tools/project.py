@@ -5,7 +5,8 @@ import hashlib
 import json
 import sqlite3
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -118,6 +119,10 @@ class InputWrite:
                 digest.update(block)
         if digest.digest() != self.digest:
             raise Issue("integrity")
+
+
+class ChatWriteError(Issue):
+    """A failed transaction must not start another write to the same database."""
 
 
 class ChatReadError(Issue):
@@ -789,6 +794,15 @@ class Project:
                 raise Issue("redo")
             return int(row["num"])
 
+    @contextmanager
+    def _save_transaction(self) -> Iterator[sqlite3.Connection]:
+        try:
+            with closing(self.connect()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                yield db
+        except sqlite3.Error as exc:
+            raise ChatWriteError("write_failed") from exc
+
     def save(
         self,
         key: str,
@@ -803,8 +817,7 @@ class Project:
         redo: bool = False,
         command: str = "gis.near",
     ) -> None:
-        with closing(self.connect()) as db, db:
-            db.execute("BEGIN IMMEDIATE")
+        with self._save_transaction() as db:
             row = db.execute("SELECT * FROM chats WHERE id=?", (key,)).fetchone()
             if row is None:
                 raise Issue("chat_changed")
