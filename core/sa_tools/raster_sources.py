@@ -3,8 +3,8 @@
 from collections.abc import Callable
 from typing import Literal
 
-from sa_data.bands import IntegerPrecisionLoss, check_block, open_scene, samples
-from sa_data.ndvi import Grid, grid
+from sa_data.bands import IntegerPrecisionLoss, check_block, metadata, open_scene, samples
+from sa_data.ndvi import Calibration, Grid, calibration, grid
 from sa_data.pair_review import HistoricalDifference
 from sa_spec.models import DetailedIssue, File, Issue, Json
 
@@ -22,11 +22,12 @@ def review_headers(
     if len(images) != len(roles) or (analysis == "ndvi" and len(files) != 1):
         return [{"source": "batch", "reason": "inputs"}]
     issues: list[Json] = []
+    coefficients: list[Calibration] = []
     layers: list[tuple[str, File, bool]] = []
     grids: list[tuple[Grid, int, int]] = []
     for role, file in zip(roles, images, strict=True):
         try:
-            with open_scene([file]) as (_, page, mask):
+            with open_scene([file]) as (_, page, _mask):
                 layout = grid(page)
                 if selected is None:
                     continue
@@ -43,8 +44,21 @@ def review_headers(
                     or page.dtype.kind not in "iuf"
                 ):
                     raise Issue("raster")
+                # Inspect only the chosen bands. Validate the XML container
+                # before reading calibration, just as in a fresh computation.
+                metadata(page, False)
+                for band in selected:
+                    try:
+                        value = calibration(page, band)
+                    except Issue as exc:
+                        if str(exc) != "calibration":
+                            raise
+                        issues.append({"source": role, "reason": "calibration", "band": band})
+                    else:
+                        if analysis == "change":
+                            coefficients.append(value)
+                grids.append((layout, page.imagelength, page.imagewidth))
                 if page.dtype.kind in "iu":
-                    grids.append((layout, page.imagelength, page.imagewidth))
                     layers.append((role, file, page.dtype.itemsize == 8))
         except Issue as exc:
             if str(exc) == "grid":
@@ -54,19 +68,37 @@ def review_headers(
             else:
                 reason = "read"
             issues.append({"source": role, "reason": reason})
-    if not selected or not any(wide for _, _, wide in layers):
+    if not selected:
         return issues
+    if len(grids) == 2 and grids[0] != grids[1]:
+        issues.append({"source": "pair", "reason": "grid"})
+    if any(wide for _, _, wide in layers):
+        _review_integers(layers, grids, selected, step, issues)
 
+    # Resolve grid and sample errors first. Their correction can change
+    # which sources and which calibration values are comparable.
+    if not issues and len(coefficients) == 2:
+        before, after = coefficients
+        for key in ("scale", "offset"):
+            if before.declared[key] != after.declared[key]:
+                issues.append({"source": "pair", "reason": key, "band": selected[0]})
+    return issues
+
+
+def _review_integers(
+    layers: list[tuple[str, File, bool]],
+    grids: list[tuple[Grid, int, int]],
+    selected: tuple[int, ...],
+    step: Callable[[int], None],
+    issues: list[Json],
+) -> None:
     pair: HistoricalDifference | None = None
-    if len(grids) == 2:
-        if grids[0] != grids[1]:
-            issues.append({"source": "pair", "reason": "grid"})
-        else:
-            try:
-                _, height, width = grids[0]
-                pair = HistoricalDifference(height, width)
-            except (Issue, MemoryError):
-                issues.append({"source": "pair", "reason": "memory"})
+    if len(layers) == 2 and grids[0] == grids[1]:
+        try:
+            _, height, width = grids[0]
+            pair = HistoricalDifference(height, width)
+        except (Issue, MemoryError):
+            issues.append({"source": "pair", "reason": "memory"})
 
     for role, file, wide in layers:
         if not wide and pair is None:
@@ -96,4 +128,3 @@ def review_headers(
         issues.append(
             {"source": "pair", "reason": "difference", "band": selected[0], "row": row, "column": column}
         )
-    return issues

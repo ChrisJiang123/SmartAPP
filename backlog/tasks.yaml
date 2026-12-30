@@ -3618,3 +3618,45 @@ tasks:
     - 无法核对标定时保留原图和下载，重交正确的两期影像后可继续修改
     status: done
     evidence: [tests/test_coefficient_recovery.py, tests/desktop.mjs, docs/tasks/T42-report.md]
+- id: T43
+  title: 核对已保存影像原件的标定
+  stage: S8
+  pack: core
+  goal: 主动核对历史对话时发现原始标定问题，指明受影响的版本和选层。
+  say:
+  - user: 核对本次对话
+    expect: 若旧结果曾将不同偏移误当成相同，按版本和层号指出问题，不修改原下载
+  - user: 改用第 2 波段，撤回后核对本次对话，再重做
+    expect: 核对每一版当时选用的层，保留重做顺序，不把未选层问题归给当前结果
+  deps:
+  - T42
+  not_doing:
+  - 不将历史标定复查当作重新计算或成果合格判定
+  - 不把未使用的波段或单景两层比例不同误报为两期标定不一致
+  status: doing
+  steps:
+  - id: T43.01
+    title: 按所选波段检查原始文件的比例与偏移
+    covers: [K01-05, K18-03]
+    deliver:
+    - 历史影像标定、文件顺序和选层对照
+    accept:
+    - 文件头检查不额外解码普通影像，原有网格和整数异常优先处理
+    status: done
+    evidence: [tests/test_coefficient_history.py, core/sa_tools/raster_sources.py]
+  - id: T43.02
+    title: 按版本报告异常并核对重做顺序
+    covers: [K01-05, K18-03]
+    deliver:
+    - 多层项目、不同版本与跨版本下载比对
+    accept:
+    - 更换波段和标题后仍按当时的选层复核，重开和核对不改写下载
+    status: todo
+  - id: T43.03
+    title: 在桌面和安装环境复现旧项目复查
+    covers: [K01-05, K18-03, K09-09]
+    deliver:
+    - 旧版与当前版、保留下载和地图的复查记录
+    accept:
+    - 打开旧项目核对标定后能继续使用有效波段，保留各版的下载与地图
+    status: todo
