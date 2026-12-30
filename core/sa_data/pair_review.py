@@ -1,8 +1,10 @@
 """Check change rasters against the ordered inputs without keeping a third grid."""
 
 import hashlib
+import math
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from decimal import ROUND_CEILING, Context, Decimal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -88,6 +90,30 @@ class Evidence:
             raise Issue("raster_review")
 
 
+def integer_cutoff(scale: Decimal, limit: float) -> float:
+    """Smallest representable raw integer change meeting the recorded threshold."""
+    # An unsigned 64-bit value minus a signed 64-bit value has magnitude
+    # below 2**65. Keep every possible integral digit when rounding the
+    # quotient upward, even if the declared scale has many decimal places.
+    bound = 1 << 65
+    context = Context(prec=len(str(bound)), rounding=ROUND_CEILING)
+    ratio = context.divide(Decimal(str(limit)), scale.copy_abs())
+    if ratio > bound:
+        return math.inf
+    minimum = int(ratio.to_integral_value(rounding=ROUND_CEILING))
+    rounded = float(minimum)
+    # Above 2**53, a NumPy comparison with a Python int could silently
+    # round the boundary down. All raw differences here are exact integers.
+    return math.nextafter(rounded, math.inf) if rounded < minimum else rounded
+
+
+@dataclass(frozen=True)
+class IntegerCheck:
+    band: int
+    wide: bool
+    cutoff: float
+
+
 def lost_differences(before: Samples, after: Samples, raw: Samples) -> NDArray[np.bool_]:
     """Check valid integer pairs after lossless conversion and before calibration."""
     # Recover the smaller operand from the difference and the larger one.
@@ -144,7 +170,7 @@ def reference(
     step: Callable[[int], None],
     zones: ZoneReview | None = None,
     *,
-    integer_band: int | None = None,
+    integers: IntegerCheck | None = None,
 ) -> Evidence:
     # compare() will re-use the second input as scratch space. Bind class,
     # position and value first, using only the valid positions in each window.
@@ -174,19 +200,30 @@ def reference(
         with np.errstate(over="ignore", invalid="ignore"):
             a, b = left[valid], right[valid]
             diff = np.subtract(b, a)
-            if integer_band is not None:
+            if integers is not None and integers.wide:
                 position = loss_position(valid, lost_differences(a, b, diff))
                 if position is not None:
                     row, column = position
                     notice = zh.RASTER_DIFFERENCE.format(
-                        band=integer_band, row=tile[0].start + row + 1, column=tile[1].start + column + 1
+                        band=integers.band,
+                        row=tile[0].start + row + 1,
+                        column=tile[1].start + column + 1,
                     )
                     raise DetailedIssue("raster", notice)
+            expected_change = np.abs(diff) >= integers.cutoff if integers is not None else None
             diff *= scale
             del a, b
         if not np.isfinite(diff).all():
             raise Issue("pair_overflow")
         changed = np.abs(diff) >= limit
+        if integers is not None and expected_change is not None:
+            position = loss_position(valid, changed != expected_change)
+            if position is not None:
+                row, column = position
+                notice = zh.RASTER_SCALE_CLASS.format(
+                    band=integers.band, row=tile[0].start + row + 1, column=tile[1].start + column + 1
+                )
+                raise DetailedIssue("raster", notice)
         up = changed & (diff > 0)
         down = changed & ~up
         totals["increase"] += int(up.sum())

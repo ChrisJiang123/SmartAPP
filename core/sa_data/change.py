@@ -35,7 +35,7 @@ from sa_data.ndvi import (
     grid,
     png_preview,
 )
-from sa_data.pair_review import reference
+from sa_data.pair_review import IntegerCheck, integer_cutoff, reference
 from sa_data.pixel_table import PAIR, change_table, rounding_losses
 from sa_data.raster_review import write_checked
 from sa_data.sample_raster import pair_examples
@@ -50,11 +50,17 @@ def check_storage(page: tif.TiffPage) -> None:
     check_block(page)
 
 
-def wide_integer_pair(left: tif.TiffPage, right: tif.TiffPage) -> bool:
+def integer_check(
+    left: tif.TiffPage, right: tif.TiffPage, cal: Calibration, q: ChangeQuery
+) -> IntegerCheck | None:
     a, b = left.dtype, right.dtype
     if a is None or b is None:
         raise Issue("pair")
-    return a.kind in "iu" and b.kind in "iu" and max(a.itemsize, b.itemsize) == 8
+    if a.kind not in "iu" or b.kind not in "iu":
+        return None
+    return IntegerCheck(
+        q.band, max(a.itemsize, b.itemsize) == 8, integer_cutoff(cal.declared["scale"], q.threshold)
+    )
 
 
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int, period: str) -> Values:
@@ -253,7 +259,7 @@ def common_grid(a: tif.TiffPage, b: tif.TiffPage, step: Callable[[int], None]) -
 
 def selected_pair(
     a: tif.TiffPage, b: tif.TiffPage, band: int, same: bool, step: Callable[[int], None]
-) -> tuple[Grid, Json, Json, list[str]]:
+) -> tuple[Grid, Calibration, Calibration, list[str]]:
     left = common_grid(a, b, step)
     if band > min(a.samplesperpixel, b.samplesperpixel):
         raise Issue("band_range")
@@ -281,7 +287,7 @@ def selected_pair(
                     period, cal["scaleSource"] == "default", cal["offsetSource"] == "default"
                 )
             )
-    return left, ca, cb, notes
+    return left, first, second, notes
 
 
 def split_zonal(
@@ -378,7 +384,8 @@ def inspect_images(q: PairInspection, files: list[File], step: Callable[[int], N
                 },
                 notices=notices,
             )
-        grid_a, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        grid_a, first, second, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        ca, cb = first.record, second.record
         result: Json = {
             "band": q.band,
             "bandMetadata": pair_metadata(ca, cb),
@@ -418,7 +425,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         raise Issue("pair")
     step(0)
     with open_scene([files[0]]) as (raw_a, a, ma), open_scene([files[1]]) as (raw_b, b, mb):
-        left, ca, cb, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        left, first, second, notes = selected_pair(a, b, q.band, raw_a == raw_b, step)
+        ca, cb = first.record, second.record
         records = pair_metadata(ca, cb)
         notes.append(zh.PAIR_COMMON.format(scale=ca["scale"], offset=ca["offset"]))
         notes.insert(
@@ -449,9 +457,8 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         review = ZoneReview(zones) if zones else None
         # Signed and unsigned inputs can also be paired. Avoid integer subtraction
         # in either source type, which could wrap before any precision check.
-        wide = wide_integer_pair(a, b)
         evidence = reference(
-            before, after, ca["scale"], q.threshold, step, review, integer_band=q.band if wide else None
+            before, after, ca["scale"], q.threshold, step, review, integers=integer_check(a, b, first, q)
         )
         delta, classes, stats = compare(before, after, ca["scale"], q.threshold, step, zones)
         del before, after

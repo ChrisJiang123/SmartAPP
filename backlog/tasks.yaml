@@ -3798,3 +3798,45 @@ tasks:
     - 安装版通过中断测试，同一项目重开、续改、撤销均有证据
     status: done
     evidence: [tests/reopen-windows.mjs, tests/test_interrupted_reopen.py, docs/tasks/T46-report.md]
+- id: T47
+  title: 核对整数影像按比例换算后是否达到阈值
+  stage: S8
+  pack: core
+  goal: 比例换算的舍入改变分类时，指出具体位置并停止本次统计，避免多算或漏算面积。
+  say:
+  - user: 比较两期影像，第 1 波段，阈值 0.9
+    expect: 整数差为 3、比例为 0.3 的样例定位到第二行第二列，不输出错误的变化图
+  - user: 换成对照影像再比较，然后核对版本
+    expect: 差值达到阈值时统计变化面积，再次换入异常影像保留已有地图和下载
+  deps:
+  - T46
+  not_doing:
+  - 不修改业务阈值、原始标定或分类规则，不加入人为容差
+  - 不推断输入文字中未保存的小数位，不扩大到原始浮点波段或一般测量精度
+  status: doing
+  steps:
+  - id: T47.01
+    title: 比较原始十进制比例和计算分类
+    covers: [RS-D04, K18-03]
+    deliver:
+    - 全图和分区的精确整数分界，与独立有理数结果对照
+    accept:
+    - 计入与漏计两种错误都能拦截，分类一致的控制样例仍可生成成果
+    status: done
+    evidence: [tests/test_scale_threshold.py, core/sa_data/pair_review.py]
+  - id: T47.02
+    title: 检查跨块位置、有效区域与极大整数
+    covers: [RS-D04, K18-03]
+    deliver:
+    - 混合整数、负比例、选层和有效掩膜的边界试验
+    accept:
+    - 隐藏的像元和未选层不影响比较，分界上方和下方能分别核实
+    status: todo
+  - id: T47.03
+    title: 对话中定位差异并保留可用版本
+    covers: [K07-03, K11-04, RS-D04]
+    deliver:
+    - 安装版中换图、下载与恢复的试用记录
+    accept:
+    - 异常结果不进入版本，改用对照影像后可继续查看和修改
+    status: todo

@@ -405,6 +405,7 @@ RASTER_PERIOD = ("前期影像", "后期影像")
 RASTER_PERIOD_PIXELS = "{period}的{detail}"
 RASTER_PERIOD_ERROR = "{period}的定位信息有问题。{detail}"
 RASTER_POSITION_MISSING = "缺少影像定位标签，请从原始数据导出带投影和像元大小的 GeoTIFF。"
+RASTER_SCALE_CLASS = "第 {band} 层从左上角数第 {row} 行、第 {column} 列，按原始比例核对时，舍入会改变是否达到阈值的判断。未生成新的变化结果，请核对标定和单位。"
 RASTER_DIFFERENCE = "两期影像第 {band} 层的整数差值会失去精度。请核对从左上角数第 {row} 行、第 {column} 列的原始值和单位。"
 RASTER_INTEGER = "第 {band} 层有整数转为计算用的小数时会失去精度。请核对原始像元值和单位后再计算。"
 RASTER_NODATA = "“{name}”的无数据值标记重复或无法按像元类型读取。请在原始影像中核对无数据值后重新导出。"
