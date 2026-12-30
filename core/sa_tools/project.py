@@ -802,6 +802,7 @@ class Project:
                 if head:
                     ProjectRef(self.path, key).check_restore(db, head, parent=None)
                 entry["version"] = head
+            revision: tuple[object, ...] | None = None
             if output:
                 check_payload(output)
                 if "geopackage" in output:
@@ -822,10 +823,8 @@ class Project:
                 number = db.execute(
                     "SELECT coalesce(max(num),0)+1 FROM versions WHERE chat=?", (key,)
                 ).fetchone()[0]
-                db.execute(
-                    "INSERT INTO versions VALUES(?,?,?,?,?)",
-                    (key, number, head, dataset, encode(output)),
-                )
+                revision = (key, number, head, dataset, encode(output))
+                db.execute("INSERT INTO versions VALUES(?,?,?,?,?)", revision)
                 db.execute("INSERT INTO actions VALUES(?,?,?)", (key, number, command))
                 db.execute("DELETE FROM redo WHERE chat=?", (key,))
                 head = number
@@ -837,14 +836,29 @@ class Project:
                 if "bufferBundle" in entry and command == "gis.buffer":
                     entry["bufferBundle"]["version"] = head
             entries.append(entry)
-            db.execute(
-                "UPDATE chats SET label=?,touched=?,head=?,pending=?,entries=? WHERE id=?",
-                (
-                    row["label"] or entry["user"][:36],
-                    time.time_ns(),
-                    head,
-                    dataset if pending else None,
-                    encode(entries),
-                    key,
-                ),
+            saved = (
+                row["label"] or entry["user"][:36],
+                time.time_ns(),
+                head,
+                dataset if pending else None,
+                encode(entries),
+                key,
             )
+            db.execute("UPDATE chats SET label=?,touched=?,head=?,pending=?,entries=? WHERE id=?", saved)
+
+            # Read the final state while rollback is still possible. A statement
+            # count alone cannot tell whether a later write changed its values.
+            chat = db.execute(
+                "SELECT label,touched,head,pending,entries,id FROM chats WHERE id=?", (key,)
+            ).fetchone()
+            if chat is None or tuple(chat) != saved:
+                raise ChatReadError("integrity")
+            if revision is not None:
+                stored = db.execute(
+                    """SELECT v.chat,v.num,v.parent,v.dataset,v.result,a.command
+                    FROM versions v JOIN actions a ON a.chat=v.chat AND a.num=v.num
+                    WHERE v.chat=? AND v.num=?""",
+                    (key, head),
+                ).fetchone()
+                if stored is None or tuple(stored) != (*revision, command):
+                    raise Issue("integrity")
