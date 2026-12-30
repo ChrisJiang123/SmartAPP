@@ -14,6 +14,7 @@ import test_encoding_context
 import test_geopackage
 import test_gis
 import test_gpkg_extents
+import test_gpkg_layer_retry
 import test_gpkg_parcels
 import test_grid_metadata
 import test_grid_percentage
@@ -85,6 +86,7 @@ def inputs() -> Json:
         ).model_dump(),
         "gpkgBatch": records([test_gpkg_parcels.school()[0], test_gpkg_parcels.multiple()]),
         "badFields": test_gpkg_parcels.invalid_fields().model_dump(),
+        "damagedLayer": test_gpkg_layer_retry.damaged().model_dump(),
         "siteBatch": records([test_site_columns.sites(), test_site_columns.school()[1]]),
         "idSet": records(test_parcel_ids.numbered()),
         "crossingSet": records(test_parcel_geometry.crossing()),

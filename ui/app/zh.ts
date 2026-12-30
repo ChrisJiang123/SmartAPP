@@ -117,6 +117,8 @@ export const t={
   bandSettings:(n:number,scale:number,offset:number,unit:string|null,defaulted:boolean)=>
     `第 ${n} 层 · 缩放 ${scale} · 偏移 ${offset} · ${unit||'未声明单位'}${defaulted?' · 含默认值':''}`,
   red:'红光',nir:'近红外',role:'用途',bandCode:'查询编号',raw:'原始像元统计，已排除空值和非有限值',bandInfo:'波段信息',
+  gpkgLayerHint:'输入地块图层名，或从上方选择',
+  gpkgFieldHint:'输入地块编号字段名，或从上方选择',
   sourceHint:'请输入原始坐标系编号，例如 EPSG:4547',
   next:'接着说，比如“改成 800 米”',steer:'随时可以补充，按回车发出',ask:'直接回答，或选择上面的选项',
   suggestions:['用示例数据试试','示例只算东边','示例改成 800 米'],

@@ -28,6 +28,7 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "staleParcel",
         "gpkgBatch",
         "badFields",
+        "damagedLayer",
         "siteBatch",
         "idSet",
         "crossingSet",
@@ -38,6 +39,8 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "zippedInput",
         "tiny",
     }
+    assert data["damagedLayer"]["name"].endswith(".gpkg")
+    assert data["damagedLayer"]["content"] != data["gpkgBatch"][1]["content"]
     assert data["rareInvalid"]["name"].endswith(".tif")
     assert data["fineGrid"]["name"].endswith(".tif")
     assert len(data["rectangular"]) == 4

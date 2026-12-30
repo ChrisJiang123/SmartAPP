@@ -109,6 +109,8 @@ const hint=computed(()=>{
   const entry=last.value
   if(!files.value.length){
     if(state.value?.pending){
+      if(entry?.choiceKind==='gpkg_layer')return t.gpkgLayerHint
+      if(entry?.choiceKind==='gpkg_id')return t.gpkgFieldHint
       if(entry?.checkedVector)return entry.checkedVector.query.epsg==null?t.checkTarget:t.checkRevision
       const request=entry?.pairPending
       if(request?.needPairValues)return t.pairValues

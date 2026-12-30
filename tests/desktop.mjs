@@ -3109,6 +3109,35 @@ try{
     checks.push({pairDigest:true})
     await shot('pair-sources')
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [site]=desktopInputs.gpkgBatch
+    await drag([site,desktopInputs.damagedLayer])
+    await say('学校周边500米缓冲，面积按公顷显示')
+    const option=text=>page.locator('.options button').filter({hasText:text})
+    const placeholder=()=>page.locator('[data-control=input]').getAttribute('placeholder')
+    await option('使用图层“uncovered”').waitFor()
+    assert.match(await placeholder(),/图层名/)
+    await option('使用图层“uncovered”').click()
+    await option('使用编号“parcel_id”').waitFor()
+    assert.match(await placeholder(),/编号字段名/)
+    await option('使用编号“parcel_id”').click()
+    await page.locator('.problems li').filter({hasText:/第 2 行.*几何头/}).waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    assert.equal(await option('使用图层“uncovered”').count(),0)
+    assert.match(await placeholder(),/图层名/)
+    await shot('gpkg-layer-retry')
+    await option('使用图层“田块”').click()
+    await option('使用编号“宗地号”').waitFor()
+    assert.match(await placeholder(),/编号字段名/)
+    await say('宗地号')
+    await ready(1)
+    await page.locator('.response > p').filter({hasText:/覆盖 2 个地块.*2 公顷/}).waitFor()
+    assert.match(await readCsv(),/"地-001"/)
+    assert.doesNotMatch(await placeholder(),/图层名|编号字段名/)
+    checks.push({layerRetry:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
