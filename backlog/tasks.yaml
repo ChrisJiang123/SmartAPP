@@ -2968,7 +2968,8 @@ tasks:
     - 独立启动与重开检查，覆盖窗口关闭和请求中断
     accept:
     - 可区分窗口消失、主程序退出和本次服务退出，无法正常退出时须报告失败
-    status: todo
+    status: done
+    evidence: [tests/backend-exit.mjs, tests/backend-exit.test.mjs, tools/test_install.py, tests/test_installed_backend.py]
   - id: T28.03
     title: 对照同一项目连续关闭重开的结果
     covers: [K01-04, K01-05, K11-04]

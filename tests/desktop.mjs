@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash as captureHash } from 'node:crypto'
+import {observeBackend} from './backend-exit.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -18,11 +19,17 @@ const desktopInputs=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),
 const files=desktopInputs.files
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
-let app,page
+let app,page,backend
 let closedWindows=0
 async function finishWindow(){
-  await closeWindow(app,page,closedWindows+1)
+  await Promise.all([backend?.wait(),closeWindow(app,page,closedWindows+1)])
   closedWindows++
+  if(installed){
+    assert(backend)
+    checks.push({serviceClosed:closedWindows})
+    console.log('desktop '+closedWindows+' service exited 0')
+    backend=undefined
+  }
   app=undefined
 }
 const start=async(project)=>{
@@ -32,6 +39,7 @@ const start=async(project)=>{
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
   page=await app.firstWindow({timeout:18000})
   await observeClosure(app,closedWindows+1)
+  if(installed)backend=await observeBackend(app,installed)
   page.setDefaultTimeout(7500)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})

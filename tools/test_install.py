@@ -13,6 +13,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def verify_closure(checks: list[dict[str, object]]) -> None:
+    services = [r["serviceClosed"] for r in checks if "serviceClosed" in r]
+    windows = [r["closedWindows"] for r in checks if "closedWindows" in r]
+    if (
+        windows != [5]
+        or services != [1, 2, 3, 4, 5]
+        or any(type(value) is not int for value in (*services, *windows))
+    ):
+        raise ValueError("安装版的窗口或本机服务退出记录不完整")
+
+
 def main() -> None:
     os.chdir(ROOT)
     from tools.checkpoint import baseline, installed_page, preserve_review
@@ -44,6 +55,7 @@ def main() -> None:
     )
     proof = Path("out/installed/desktop.json")
     info = json.loads(proof.read_text())
+    verify_closure(info["checks"])
     info["productScan"] = names
     info["sha256"] = digest
     info["installer"] = setup.name
