@@ -2,7 +2,7 @@
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
-import {useChatSearch} from './chatSearch'
+import {useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
@@ -164,7 +164,7 @@ watch(query,()=>{searchIndex.value=0;expanded.value=true;openSearchHit=false})
 watch(searching,busy=>{
   if(busy||!openSearchHit)return
   openSearchHit=false
-  if(search.value&&document.activeElement===searchBox.value&&highlighted.value)void select(highlighted.value.id)
+  if(search.value&&document.activeElement===searchBox.value&&highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
 },{flush:'post'})
 watch(filtered,rows=>{if(searchIndex.value>=rows.length)searchIndex.value=0})
 function searchKeys(event:KeyboardEvent){
@@ -174,7 +174,7 @@ function searchKeys(event:KeyboardEvent){
   }
   if(event.key==='Enter'){
     event.preventDefault()
-    if(highlighted.value)void select(highlighted.value.id)
+    if(highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
     else if(searching.value)openSearchHit=true
     return
   }
@@ -396,7 +396,23 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   if(follow)bottom()
   schedulePoll(submitted?firstReadDelay:pollDelay)
 }
-async function select(id?:string,index?:number){
+function showMessage(hit:Hit,ticket:number){
+  // Resolve the saved turn after the restored draft and side map have both
+  // been laid out. Scrolling the log must leave the current map version alone.
+  nextTick(()=>{
+    const area=log.value
+    if(!area||ticket!==generation||state.value?.id!==hit.id)return
+    const article=area.querySelectorAll('article')[hit.turn-1]
+    const target=article?.querySelector<HTMLElement>(hit.part==='user'?'.promptText':'.answer')
+    if(!target||!target.textContent?.includes(hit.snippet.replace(/^…|…$/g,''))){
+      area.scrollTop=area.scrollHeight
+      return
+    }
+    const bounds=area.getBoundingClientRect(),box=target.getBoundingClientRect()
+    area.scrollTop+=box.top-bounds.top-Math.max(0,(bounds.height-box.height)/2)
+  })
+}
+async function select(id?:string,index?:number,hit?:Hit){
   const ticket=++generation
   // A drop made after navigation starts belongs to that destination. Never
   // let a second selection redirect those files into an unrelated draft.
@@ -416,7 +432,8 @@ async function select(id?:string,index?:number){
     reset(!!target.keepSidebar&&drawer.value&&(search.value||settings.value))
     resumeDraft(s.id)
     full.value=false
-    accept(s,{initial:true})
+    accept(s,{initial:true,follow:!hit})
+    if(hit)showMessage(hit,ticket)
     for(const read of target.reads)queueUpload(s.id,read)
     if(target.interrupted)error.value=t.dropInterrupted
   }catch(e){
@@ -684,7 +701,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       <div class="recent" v-if="expanded" id="chat-matches" :role="search?'listbox':undefined" :aria-label="search?t.search:undefined">
         <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||c.label" :id="'match-'+c.id"
           :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
-          :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id)">
+          :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id,undefined,c.hit)">
           <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine">{{c.hit.snippet}}</span></span>
           <span v-else>{{c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
@@ -708,7 +725,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
           </template>
           <div class="me">
             <button v-if="entry===last" data-control="edit_message" class="icon edit" :aria-label="t.edit" @click="editMessage(entry.user)"><Icon name="edit"/></button>
-            <div><small v-if="entry.files?.length">{{entry.files.join(' · ')}}</small>{{entry.user}}</div>
+            <div><small v-if="entry.files?.length">{{entry.files.join(' · ')}}</small><span class="promptText">{{entry.user}}</span></div>
           </div>
           <section class="response">
             <details class="step" v-if="entry.steps?.length && entry.notices">

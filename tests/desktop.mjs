@@ -4261,6 +4261,45 @@ try{
     assert.match(await page.locator('.mapname').innerText(),/第 1 版.*阈值 5/)
     checks.push({messageSearch:true})
   }
+  {
+    const editor=page.locator('textarea')
+    const field=page.locator('.search input')
+    const open=async words=>{
+      await page.keyboard.press('Control+k')
+      await field.fill(words)
+      await page.locator('.recent [aria-selected=true] .hitLine').waitFor()
+      await field.press('Enter')
+      await field.waitFor({state:'hidden'})
+    }
+    await open('宗地坐标系是')
+    await ready(2)
+    for(let v=3;v<=8;v++){
+      await say(v%2?'阈值改为10':'阈值改为4')
+      await ready(v)
+    }
+    await page.locator('.mapname').filter({hasText:/第 8 版.*阈值 4/}).waitFor()
+    const visible=selector=>page.evaluate(selector=>{
+      const area=document.querySelector('.log').getBoundingClientRect()
+      const box=document.querySelectorAll('article')[1].querySelector(selector).getBoundingClientRect()
+      return box.top>=area.top-1&&box.bottom<=area.bottom+1
+    },selector)
+    assert(!await visible('.me div'),'fixture must place the original reply above the fold')
+    await editor.fill('第八版的改图草稿')
+    await open('宗地坐标系是')
+    await ready(8)
+    assert(await visible('.me div'),'the matching message was left off screen')
+    assert.equal(await editor.inputValue(),'第八版的改图草稿')
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    assert.match(await page.locator('.mapname').innerText(),/第 8 版.*阈值 4/)
+    await shot('search-message-position')
+    await page.locator('.log').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    await open('地块内变化面积为 200 平方米')
+    await ready(8)
+    assert(await visible('.response .answer'),'the matching answer was left off screen')
+    assert.match(await page.locator('.mapname').innerText(),/第 8 版.*阈值 4/)
+    await shot('search-answer-position')
+    checks.push({searchPosition:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

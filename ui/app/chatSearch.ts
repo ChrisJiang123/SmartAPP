@@ -3,7 +3,7 @@ import type {Ref} from 'vue'
 import {api, type Chat} from './types'
 import {t} from './zh'
 
-type Hit={id:string;turn:number;part:'user'|'answer';snippet:string}
+export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string}
 type Result={hits:Hit[];partial:boolean}
 type Row=Chat&{hit?:Hit}
 

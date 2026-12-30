@@ -498,6 +498,7 @@
 | 搜索以前的消息 | 0.0.395 首批 | tests/test_conversation_search.py 对照短标题、全角补答、同名项目外数据和不可读记录。 |
 | 侧栏搜索原话 | 0.0.396 首批 | ui/app/chatSearch.ts 和 tests/test_conversation_search.py 复查片段与项目隔离。 |
 | 同名对话的地图续接 | 0.0.397 首批 | tests/test_search_resume.py、tests/desktop.mjs 和安装回放检查同名对话、原始地图和修改结果。 |
+| 从搜索定位到原话 | 0.0.398 首批 | tests/desktop.mjs 检查正文的实际位置、编辑焦点和第八版地图。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

@@ -3980,3 +3980,44 @@ tasks:
     - 输入全角或半角编号均能找回，选中后可以改阈值，旧版和另一个会话保持不变
     status: done
     evidence: [tests/test_search_resume.py, tests/desktop.mjs, docs/tasks/T50-report.md]
+- id: T51
+  title: 从搜索结果定位到原话并保留当前地图
+  stage: S8
+  pack: core
+  goal: 选中正文片段后能直接读到匹配的一句，同时保留最新成果、输入位置和未发送内容。
+  say:
+  - user: 将地块统计改到第八版，搜索第一版补过的“宗地坐标系是”，按回车
+    expect: 看得到原话，地图仍为第八版，草稿不变
+  - user: 搜索“地块内变化面积为 200 平方米”，选中答复
+    expect: 对话滚到第一版的答复，能分辨匹配范围，地图不回退
+  deps:
+  - T50
+  not_doing:
+  - 不自动修改版本、重算、提交草稿或新增控件，不在项目中保存搜索词
+  status: doing
+  steps:
+  - id: T51.01
+    title: 打开搜索结果时恢复原话所在位置
+    covers: [K07-12, K07-15]
+    deliver:
+    - 在现有会话内定位已保存的提问或答复
+    accept:
+    - 提问和答复都可定位，侧栏、地图和输入位置不会代替对话滚动
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]
+  - id: T51.02
+    title: 在大段内容中指出原文位置
+    covers: [K07-12]
+    deliver:
+    - 保持原文的可见标记和长消息定位
+    accept:
+    - 全角原话、数量排版和长文本都可辨认，复制内容不变
+    status: todo
+  - id: T51.03
+    title: 在不同窗口下核对匹配位置与撤销
+    covers: [K07-12, K07-15, K11-04]
+    deliver:
+    - 通过搜索找回原文并接着编辑的重开验证
+    accept:
+    - 选中旧消息不切换成果版本，修改和撤销仍以当前地图为准，切换会话时清掉标记
+    status: todo
