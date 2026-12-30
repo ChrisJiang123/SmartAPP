@@ -525,6 +525,9 @@ function upload(source:FileList|DataTransfer|null){
   if(picker.value)picker.value.value=''
   if(opening.value){opening.value.reads.push(read);return}
   if(!state.value){error.value=t.fileError;return}
+  // Focus at the user's drop, never when a background read completes.
+  // They may have moved on to typing in the sidebar by then.
+  if(!search.value&&!settings.value&&!full.value)input.value?.focus({preventScroll:true})
   queueUpload(state.value.id,read)
 }
 function queueUpload(id:string,read:BatchReader){
@@ -545,7 +548,6 @@ function queueUpload(id:string,read:BatchReader){
       if(!active())return
       if(state.value?.id===id){
         files.value=[...files.value,...data]
-        input.value?.focus()
       }else{
         const saved=draft()
         drafts.set(id,{...saved,files:[...saved.files,...data]})

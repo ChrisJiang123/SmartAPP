@@ -3663,3 +3663,45 @@ tasks:
     - 打开旧项目核对标定后能继续使用有效波段，保留各版的下载与地图
     status: done
     evidence: [tests/test_coefficient_downloads.py, tests/desktop.mjs, docs/tasks/T43-report.md]
+- id: T44
+  title: 保留 Windows 桌面当前输入位置
+  stage: S8
+  pack: core
+  goal: 读附件、恢复草稿和打开对话时，后台完成的操作不能把接下来输入的字带到其他位置。
+  say:
+  - user: 拖进地块文件，在读取结束前按 Ctrl+K，接着输入“历史地图”
+    expect: 新输入留在搜索框，附件和之前的草稿留在原对话
+  - user: 发出后开始搜索，随后消息提交失败
+    expect: 消息恢复为草稿，搜索仍能继续输入，不自动重发
+  deps:
+  - T43
+  not_doing:
+  - 不增设按钮、弹窗或外部服务
+  - 不将搜索词、设置和未提交的附件写进对话记录
+  status: doing
+  steps:
+  - id: T44.01
+    title: 读取附件时保留用户刚切换到的输入位置
+    covers: [K01-02, K11-07]
+    deliver:
+    - 延迟读取、搜索、设置与正常拖入的桌面测试
+    accept:
+    - 读取结束不改变搜索或设置焦点，关闭搜索后仍有原草稿和附件
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]
+  - id: T44.02
+    title: 后台恢复草稿时保留正在进行的输入
+    covers: [K11-07]
+    deliver:
+    - 提交失败时的输入位置和原文检查
+    accept:
+    - 恢复完整内容且不抢走当前输入位置
+    status: todo
+  - id: T44.03
+    title: 核对快速切换对话和侧栏时的输入去向
+    covers: [K11-03, K11-07]
+    deliver:
+    - 对话切换、搜索和深浅色桌面检查
+    accept:
+    - 使用快捷键进入搜索后，延迟打开对话不关闭搜索或改写已输入的字
+    status: todo

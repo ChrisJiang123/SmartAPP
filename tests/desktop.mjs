@@ -3855,6 +3855,62 @@ try{
     await shot('calibration-retry')
     checks.push({calibrationRetry:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const editor=page.locator('textarea')
+    const attachment=page.locator('.attachments button')
+    const holdDrop=async()=>{
+      await page.locator('main').evaluate((root,file)=>{
+        const original=File.prototype.arrayBuffer
+        const hold=new Promise(resolve=>{window.finishImport=resolve})
+        File.prototype.arrayBuffer=async function(){
+          File.prototype.arrayBuffer=original
+          window.importWaiting=true
+          await hold
+          return original.call(this)
+        }
+        window.importWaiting=false
+        const transfer=new DataTransfer()
+        transfer.items.add(new File([file.content],file.name))
+        root.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}))
+      },files[0])
+      await page.waitForFunction(()=>window.importWaiting)
+    }
+    await editor.fill('地块还没发')
+    await holdDrop()
+    await page.keyboard.press('Control+k')
+    const search=page.locator('.search input')
+    await search.fill('历史')
+    await page.evaluate(()=>window.finishImport())
+    await attachment.first().waitFor()
+    assert(await search.evaluate(el=>el===document.activeElement),'import stole search focus')
+    await page.keyboard.insertText('地图')
+    assert.equal(await search.inputValue(),'历史地图')
+    assert.equal(await editor.inputValue(),'地块还没发')
+    await shot('import-search')
+    await page.keyboard.press('Escape')
+    await search.waitFor({state:'hidden'})
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    assert.equal(await attachment.count(),1)
+    await attachment.first().click()
+    await holdDrop()
+    await page.locator('.settingsFoot [data-control=settings]').first().click()
+    const setting=page.locator('.preferences select').first()
+    await setting.focus()
+    await page.evaluate(()=>window.finishImport())
+    await attachment.first().waitFor()
+    assert(await setting.evaluate(el=>el===document.activeElement),'import stole settings focus')
+    assert.equal(await editor.inputValue(),'地块还没发')
+    await shot('import-settings')
+    await page.keyboard.press('Escape')
+    await setting.waitFor({state:'hidden'})
+    await attachment.first().click()
+    await drag([files[0]])
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    assert.equal((await attachment.first().innerText()).trim(),files[0].name)
+    checks.push({importFocus:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

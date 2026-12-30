@@ -1,9 +1,9 @@
 # 接力说明
 
-2026-12-31　T01 待试用，T02 待复核，T43 完成历史标定复查。先看 feedback.md 和 questions.md。
+2026-12-31　T01 待试用，T02 待复核，进行 T44。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.376 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.377 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -28,13 +28,11 @@ T32 输入提示随新附件和待确认信息更新。T33 按有效波段复核
 T34 核对原始波段整数，T35 保留可用地图并缩短失败说明。见 docs/tasks/T34-report.md 和 T35-report.md。
 T36 先看完整的新影像。查看旧版不切换编辑目标，见 docs/tasks/T36-report.md。
 T37 相减舍入可能误计一格，T38 核对历史差值。T39 图例与图头留白，T40 同网格显示类别差异。
-T41 查询和试跑跳过计算模块。T42 所选层数值与换图复查见 docs/tasks/T42-report.md。
-0.0.374 T43 按旧版所选层核对原件标定。下一步检查改名、跨版本下载与重做。
-0.0.375 T43.02 换层、改名和撤回后按版本复核。地块显隐后立即刷新地图命中判断。后续核对安装版显示与下载。
-0.0.376 T43 七份跨版本合成对话和多波段下载复查见 docs/tasks/T43-report.md。关窗再现连接重置。仅桌面本机 HTTP 服务改用 Selector 循环。
+T41 查询和试跑跳过计算模块。T42 原件标定与换图、T43 跨版本复查见 docs/tasks/T43-report.md。
+0.0.377 T44 读附件完成不再切换输入位置。下一步复查消息失败时的草稿恢复。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
-每次用 python tools/check_spec.py --next 和 --card <任务编号> 核对，改任务状态后 --render。
-0.0.375 已同步远端，Windows CI 52819395206 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+每次用 python tools/check_spec.py --next 和 --card T44 核对，改任务状态后 --render。
+0.0.376 已同步远端，Windows CI 52823718046 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
