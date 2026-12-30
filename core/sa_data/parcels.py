@@ -110,21 +110,33 @@ def check_coords(coords: object, depth: int, name: str, position: int, part: int
 
 
 def read_geometry(row: object, name: str, position: int) -> Any:
+    def problem(reason: str) -> DetailedIssue:
+        return DetailedIssue(
+            "geometry", zh.FEATURE_ERROR.format(name=name, position=position, reason=reason)
+        )
+
     try:
         if not isinstance(row, dict) or row.get("type") != "Feature":
             raise Issue("geometry")
-        geom = row.get("geometry")
+        if "geometry" not in row:
+            raise problem(zh.GEOMETRY_MISSING)
+        geom = row["geometry"]
+        if geom is None:
+            raise problem(zh.GEOMETRY_NULL)
         if not isinstance(geom, dict):
-            raise Issue("geometry")
+            raise problem(zh.GEOMETRY_OBJECT)
         kind = geom.get("type")
-        if not isinstance(kind, str):
-            raise Issue("geometry")
+        if not isinstance(kind, str) or not kind.strip():
+            raise problem(zh.GEOMETRY_KIND)
         if kind in ("Polygon", "MultiPolygon"):
             return polygon(geom, name, position)
         depth = {"Point": 0, "MultiPoint": 1, "LineString": 1, "MultiLineString": 2}.get(kind)
         if depth is None:
-            raise Issue("geometry")
-        check_coords(geom.get("coordinates"), depth, name, position)
+            raise problem(zh.GEOMETRY_UNSUPPORTED)
+        coords = geom.get("coordinates")
+        if coords is None or coords == []:
+            raise problem(zh.GEOMETRY_COORDS)
+        check_coords(coords, depth, name, position)
         item = shape(geom)
         if item.is_empty or not item.is_valid:
             raise Issue("geometry")
@@ -132,10 +144,7 @@ def read_geometry(row: object, name: str, position: int) -> Any:
     except DetailedIssue:
         raise
     except (ValueError, TypeError, OverflowError, sh.errors.GEOSException):
-        raise DetailedIssue(
-            "geometry",
-            zh.FEATURE_ERROR.format(name=name, position=position, reason=zh.ERRORS["geometry"]),
-        ) from None
+        raise problem(zh.ERRORS["geometry"]) from None
 
 
 def parse(file: File, *, parcel: bool | None = None) -> Layer:
