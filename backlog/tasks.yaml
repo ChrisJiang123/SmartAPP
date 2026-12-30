@@ -3831,7 +3831,8 @@ tasks:
     - 混合整数、负比例、选层和有效掩膜的边界试验
     accept:
     - 隐藏的像元和未选层不影响比较，分界上方和下方能分别核实
-    status: todo
+    status: done
+    evidence: [tests/test_scale_positions.py, tests/test_scale_threshold.py]
   - id: T47.03
     title: 对话中定位差异并保留可用版本
     covers: [K07-03, K11-04, RS-D04]
