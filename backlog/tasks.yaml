@@ -2934,3 +2934,46 @@ tasks:
     - HC-14
     note: 版本 1.0.0
     status: todo
+- id: T28
+  title: 复核 Windows 退出与重开
+  stage: S8
+  pack: core
+  goal: 关闭项目后应用和本机服务都能正常退出，重开还能接着修改。
+  say:
+  - user: “用示例数据试试”
+    expect: 显示第一版地图，正常关闭窗口
+  - user: 重开同一个项目，说“改成 800 米”
+    expect: 恢复原对话，显示修改后的地图，原件和前一版保留
+  deps:
+  - T02
+  not_doing:
+  - 不增加退出或重试按钮
+  - 不改正式验收的超时限制，不用强制关闭代替正常退出
+  - 不提前实现 T03 作业引擎
+  status: doing
+  steps:
+  - id: T28.01
+    title: 区分关窗、主程序退出和测试连接断开
+    covers: [K11-04]
+    deliver:
+    - Windows 桌面验证阶段记录和故障用例
+    accept:
+    - 成功时仍要求五次正常退出，故障时能检查最后阶段，不输出项目内容
+    status: done
+    evidence: [tests/desktop-exit.test.mjs, tests/desktop-exit.mjs, tests/desktop.mjs]
+  - id: T28.02
+    title: 检查服务退出和再次启动
+    covers: [K11-04, K01-01]
+    deliver:
+    - 独立启动与重开检查，覆盖窗口关闭和请求中断
+    accept:
+    - 可区分窗口消失、主程序退出和本次服务退出，无法正常退出时须报告失败
+    status: todo
+  - id: T28.03
+    title: 对照同一项目连续关闭重开的结果
+    covers: [K01-04, K01-05, K11-04]
+    deliver:
+    - 重开对话、版本和来源检查及本机对照记录
+    accept:
+    - 每次重开能追溯上一版，原始输入未被改写，报告列明可复现的异常
+    status: todo

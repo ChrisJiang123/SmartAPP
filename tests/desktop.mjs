@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash as captureHash } from 'node:crypto'
-import {closeWindow} from './desktop-exit.mjs'
+import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
@@ -30,8 +30,8 @@ const start=async(project)=>{
   if(project)launch.args.push('--project',project)
   app=await electron.launch({...launch,env,timeout:20000})
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
-  app.process().stderr?.on('data',data=>{if(data.toString().includes('Error'))console.log(data.toString().slice(-600))})
   page=await app.firstWindow({timeout:18000})
+  await observeClosure(app,closedWindows+1)
   page.setDefaultTimeout(7500)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
