@@ -236,6 +236,11 @@ class Service:
     ) -> tuple[str, int] | None:
         with self.lock:
             state = self.db.read(key, strict_result=strict_result)
+            # A queued correction refers to a request that could still have
+            # failed after its HTTP acknowledgement. Never apply it to the old map.
+            failed = self._unsaved.get(key)
+            if after is not None and failed and failed[1] == after:
+                return None
             # Only a receipt for this exact save can bridge one unseen turn.
             turns = len(state["entries"])
             if (

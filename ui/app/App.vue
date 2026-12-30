@@ -243,6 +243,24 @@ function resize(){
 type Draft={text:string;files:Upload[];error:string}
 // Unsent files stay in this window only. Never serialize them into chat history.
 const drafts=new Map<string,Draft>()
+// A receipt confirms acceptance, not a commit. Keep the submitted files in
+// this window until the matching background job has finished.
+type Submission={text:string;files:Upload[]}
+const inFlight=new Map<string,{receipt:string;turns:number;batch:Submission[]}>()
+const interrupted=new Map<string,number>()
+let submission=0
+function settle(value:LiveState){
+  if(value.busy)return
+  const id=value.id
+  const pending=inFlight.get(id)
+  if(!pending)return
+  if(value.unsavedReceipt===pending.receipt&&value.warning){
+    inFlight.delete(id)
+    if(lastSent?.id===id)lastSent=undefined
+    interrupted.set(id,submission)
+    for(const draft of pending.batch)recoverDraft(id,draft.text,draft.files,value.warning)
+  }else if(value.entries.length>pending.turns)inFlight.delete(id)
+}
 const pendingDrafts=shallowReactive(new Map<string,Draft[]>())
 const pendingCount=computed(()=>pendingDrafts.get(state.value?.id??'')?.length??0)
 function cycleDraft(){
@@ -346,6 +364,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   const changed=value.current?.version!==current.value?.version||
     value.before?.version!==state.value?.before?.version
   state.value=value
+  settle(response)
   if(initial || changed)display(value)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
@@ -389,6 +408,8 @@ function discardHistory(){
   reconnecting.value=false
   listTicket++
   drafts.clear()
+  inFlight.clear()
+  interrupted.clear()
   pendingDrafts.clear()
   opening.value=undefined
   readQueues.clear()
@@ -407,6 +428,8 @@ async function list(){
   chats.value=rows
   const live=new Set(rows.map(c=>c.id))
   for(const id of drafts.keys())if(!live.has(id))drafts.delete(id)
+  for(const id of inFlight.keys())if(!live.has(id))inFlight.delete(id)
+  for(const id of interrupted.keys())if(!live.has(id))interrupted.delete(id)
   for(const id of pendingDrafts.keys())if(!live.has(id))pendingDrafts.delete(id)
 }
 async function menu(){
@@ -423,6 +446,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
   // An action in the conversation uses that turn's data. An unrelated composer
   // attachment must never be silently submitted or removed by that action.
   const id=state.value.id,seen=state.value.entries.length,scope=session
+  const order=++submission
   const uploads=source==='composer'?files.value:[]
   if(source==='composer'){
     text.value=''
@@ -432,7 +456,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
   // Serialize submissions while leaving the composer available for an immediate correction.
   requests=requests.then(async()=>{
     if(scope!==session)return
-    if(opening.value||id!==state.value?.id){
+    if(opening.value||id!==state.value?.id||order<=(interrupted.get(id)??0)){
       recoverDraft(id,sentence,uploads,t.unsentDraft)
       return
     }
@@ -446,14 +470,23 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
       const result=await api<LiveState&{receipt?:string;acceptedAt?:number}>('chats/'+id+'/say',{
         text:sentence.trim(),files:uploads,seen:prior?.acceptedAt??seen,after:prior?.receipt,
       })
-      if(scope===session&&result.receipt&&result.acceptedAt!==undefined&&!result.warning){
-        lastSent={id,seen,acceptedAt:result.acceptedAt,receipt:result.receipt}
+      if(scope!==session)return
+      const {receipt,acceptedAt}=result
+      if(receipt&&acceptedAt!==undefined){
+        if(!result.warning)lastSent={id,seen,acceptedAt,receipt}
+        const previous=inFlight.get(id)
+        // Edits accepted at the same position share a single transaction.
+        const batch=previous?.turns===acceptedAt?previous.batch:[]
+        batch.push({text:sentence,files:uploads})
+        inFlight.set(id,{receipt,turns:acceptedAt,batch})
       }
       if(generation===ticket){
         error.value=''
         accept(result,{submitted:true})
+      }else settle(result)
+      if(result.warning&&(!receipt||result.unsavedReceipt!==receipt)){
+        recoverDraft(id,sentence,uploads,result.warning)
       }
-      if(result.warning&&scope===session)recoverDraft(id,sentence,uploads,result.warning)
     }catch(e){
       if(scope===session)recoverDraft(id,sentence,uploads,chatError(e))
       if(ticket===generation)schedulePoll()

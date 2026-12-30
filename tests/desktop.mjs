@@ -3186,6 +3186,60 @@ try{
     await caution.waitFor({state:'hidden'})
     checks.push({hiddenInvalidResult:true})
   }
+  {
+    // The POST has been accepted. Only a later read sees the failed commit.
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    const input=page.locator('textarea')
+    const warning=page.locator('.dock [role=alert]')
+    const single={name:'核对.csv',content:'编号,E,N\nA,500000,3000000'}
+    await drag([single])
+    await page.evaluate(()=>{
+      const original=window.fetch
+      const held=new Promise(resolve=>{window.releaseFailure=resolve})
+      const receipt='f'.repeat(32)
+      window.fetch=async(path,options)=>{
+        if(String(path).endsWith('/say')){
+          const previous=await (await original(path.slice(0,-4))).json()
+          const body=JSON.parse(options.body)
+          return Response.json({...previous,busy:{words:[body.text],steps:[],total:1},acceptedAt:1,receipt})
+        }
+        if(/^\/api\/chats\/[^/]+$/.test(String(path))){
+          window.fetch=original
+          window.readingFailure=true
+          await held
+          const previous=await (await original(path,options)).json()
+          return Response.json({...previous,warning:'刚才的请求未保存。项目记录核对失败，请检查备份。',unsavedReceipt:receipt})
+        }
+        return original(path,options)
+      }
+    })
+    try{
+      await say('查看这份表格')
+      await page.waitForFunction(()=>window.readingFailure===true)
+      await input.fill('下一条还没发')
+    }finally{await page.evaluate(()=>window.releaseFailure())}
+    await warning.filter({hasText:'未保存'}).waitFor({timeout:4500})
+    assert.equal(await input.inputValue(),'下一条还没发')
+    assert.equal(await page.locator('.attachments button').count(),0)
+    await input.press('Alt+ArrowUp')
+    assert.equal(await input.inputValue(),'查看这份表格')
+    const item=page.locator('.attachments button')
+    assert.equal(await item.count(),1)
+    assert.equal((await item.innerText()).trim(),single.name)
+    await shot('rollback-draft')
+    await item.click()
+    await input.fill('')
+    await input.press('Alt+ArrowUp')
+    assert.equal(await input.inputValue(),'下一条还没发')
+    assert.equal(await page.locator('.attachments button').count(),0)
+    await say('改为650米')
+    await ready(2)
+    assert.equal(await warning.count(),0)
+    checks.push({rollbackDraft:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
