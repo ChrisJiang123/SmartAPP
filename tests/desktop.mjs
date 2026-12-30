@@ -1371,6 +1371,34 @@ try{
   await parcelLayer.check()
   await page.locator('.preview .canvas').first().hover({position:{x:560,y:300}})
   await parcelRow.filter({hasText:'2'}).waitFor()
+  {
+    const observe=()=>page.evaluate(async()=>{
+      const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
+      const target=document.querySelector('.preview .canvas .ol-viewport')
+      const layer=document.querySelector('.layers input')
+      const read=()=>document.querySelector('table.zonal tr.focused td:first-child')?.innerText
+      const move=()=>{
+        const rect=target.getBoundingClientRect()
+        target.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:rect.left+560,
+          clientY:rect.top+300,pointerId:4,pointerType:'mouse',isPrimary:true}))
+      }
+      await frame();await frame()
+      layer.click()
+      await Promise.resolve();await Promise.resolve()
+      move()
+      await frame();await frame()
+      const first=read()
+      move()
+      await frame()
+      return {checked:layer.checked,first,second:read()}
+    })
+    const hidden=await observe()
+    const shown=await observe()
+    assert.equal(hidden.first,undefined)
+    assert.equal(hidden.second,undefined)
+    assert.equal(shown.first,'2')
+    assert.equal(shown.second,'2')
+  }
   checks.push({parcelStats:true,areaSum:area2})
   await say('阈值改为10')
   await ready(2)

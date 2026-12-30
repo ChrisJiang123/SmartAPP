@@ -3651,7 +3651,8 @@ tasks:
     - 多层项目、不同版本与跨版本下载比对
     accept:
     - 更换波段和标题后仍按当时的选层复核，重开和核对不改写下载
-    status: todo
+    status: done
+    evidence: [tests/test_coefficient_audit.py, tests/test_coefficient_history.py]
   - id: T43.03
     title: 在桌面和安装环境复现旧项目复查
     covers: [K01-05, K18-03, K09-09]

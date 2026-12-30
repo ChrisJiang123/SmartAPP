@@ -266,7 +266,13 @@ watch(()=>p.data,(next,previous)=>{
     split.value=initialSplit(next)
   mount()
 },{flush:'post'})
-watch(visible,()=>{parcelId.value=undefined;updateLayers()},{deep:true})
+watch(visible,()=>{
+  parcelId.value=undefined
+  updateLayers()
+  // Hit testing uses the last rendered layer set. A pointer can arrive
+  // before the next animation frame after hiding or showing the parcels.
+  if(p.data.analysis==='change')for(const map of maps)map.renderSync()
+},{deep:true})
 watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='parcels')layer.changed()})
 onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)})
 </script>
