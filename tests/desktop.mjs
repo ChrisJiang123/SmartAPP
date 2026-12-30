@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash as captureHash } from 'node:crypto'
 import {closeWindow} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -41,6 +42,8 @@ const start=async(project)=>{
   await page.locator('.drawer').waitFor()
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const captures=new Map()
+const checksum=bytes=>captureHash('sha256').update(bytes).digest('hex')
 async function shot(name){
   await page.evaluate(async()=>{
     const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
@@ -61,7 +64,8 @@ async function shot(name){
     assert(conversationControls<=6)
     assert.equal(await page.locator('.drawer:visible').count(),1)
   }
-  await page.screenshot({path:join(resultDir,name+'.png')})
+  const image=await page.screenshot({path:join(resultDir,name+'.png')})
+  captures.set(name,checksum(image))
   console.log(name,tags.length)
 }
 async function say(text){
@@ -3158,15 +3162,19 @@ try{
     coordinates:['projection'],encoding:['encoding','shape-source'],
     inspection:['inspect','inspect-choice','inspect-again'],buffer:['question','buffer']
   }
+  const screenshots={}
   for(const tag of Object.values(t02).flat()){
+    assert(captures.has(tag),'Missing capture in this run: '+tag)
     const screenshot=await readFile(join(resultDir,tag+'.png'))
     assert.equal(screenshot.readUInt32BE(0),0x89504e47)
+    assert.equal(checksum(screenshot),captures.get(tag),tag)
+    screenshots[tag]=captures.get(tag)
   }
   await finishWindow()
   assert.deepEqual(errors,[])
   assert.equal(closedWindows,5)
   checks.push({closedWindows})
-  await writeFile(join(resultDir,'desktop.json'),JSON.stringify({task,t02,time:new Date(),checks,errors,passed:true}))
+  await writeFile(join(resultDir,'desktop.json'),JSON.stringify({task,t02,screenshots,time:new Date(),checks,errors,passed:true}))
   console.log('Desktop + navigation + five dialogue scenarios OK',checks)
 } catch(e){
   if(page&&!page.isClosed()){

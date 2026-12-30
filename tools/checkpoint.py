@@ -1,5 +1,6 @@
 """Create an offline index of the five T02 scenarios after an installed desktop run."""
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,42 @@ CASES = {
 }
 
 
+def installed_page(folder: Path, proof: dict[str, Any]) -> str:
+    """Require each link in the installed review to match a capture from this run."""
+    records = proof.get("screenshots")
+    groups = proof.get("t02")
+    checks = proof.get("checks")
+    expected = {k for _, _, images in CASES.values() for k in images}
+    if not isinstance(groups, dict) or groups.keys() != CASES.keys():
+        raise ValueError("对话清单不完整")
+    if not isinstance(records, dict) or records.keys() != expected:
+        raise ValueError("缺少本次试用的截图记录")
+    if not isinstance(checks, list) or not all(isinstance(row, dict) for row in checks):
+        raise ValueError("缺少窗口记录")
+    closed = [r["closedWindows"] for r in checks if "closedWindows" in r]
+    if closed != [5] or type(closed[0]) is not int:
+        raise ValueError("尚未完成全部窗口检查")
+    for key, (_, _, pictures) in CASES.items():
+        tags = groups[key]
+        if (
+            not isinstance(tags, list)
+            or not all(isinstance(v, str) for v in tags)
+            or sorted(tags) != sorted(pictures)
+        ):
+            raise ValueError("对话截图清单不符")
+        for tag in pictures:
+            path = folder / (tag + ".png")
+            if not path.is_file():
+                raise ValueError("缺少对话截图 " + tag)
+            with path.open("rb") as stream:
+                if stream.read(8) != b"\x89PNG\r\n\x1a\n":
+                    raise ValueError("截图文件格式不符 " + tag)
+                stream.seek(0)
+                if hashlib.file_digest(stream, "sha256").hexdigest() != records[tag]:
+                    raise ValueError("截图与本次试用不符 " + tag)
+    return page(folder, proof)
+
+
 def page(folder: Path, proof: dict[str, Any]) -> str:
     installer = proof.get("installer", "")
     digest = proof.get("sha256", "")
@@ -48,7 +85,7 @@ def page(folder: Path, proof: dict[str, Any]) -> str:
         or not re.fullmatch(r"[a-f0-9]{64}", digest)
     ):
         raise ValueError("安装包或桌面验证记录不完整")
-    counts = next((c for c in proof.get("checks", []) if "windowControls" in c), {})
+    counts: dict[str, Any] = next((c for c in proof.get("checks", []) if "windowControls" in c), {})
     if not all(type(counts.get(k)) is int for k in ("windowControls", "conversationControls")):
         raise ValueError("缺少窗口检查记录")
     items = []
