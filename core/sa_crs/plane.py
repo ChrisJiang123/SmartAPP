@@ -1,10 +1,55 @@
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from math import floor, isfinite, pi
 
 from pyproj import CRS, Transformer
 from pyproj.exceptions import ProjError
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, Issue, is_utm
+
+
+@dataclass(slots=True)
+class _ExtentLookups:
+    definitions: dict[int, CRS] = field(default_factory=dict)
+    inverses: dict[tuple[int, int, bool], Transformer] = field(default_factory=dict)
+
+
+_current: ContextVar[_ExtentLookups | None] = ContextVar("extent_lookups", default=None)
+
+
+@contextmanager
+def extent_scope() -> Iterator[None]:
+    """Reuse only projection setup during one synchronous command, never its inputs."""
+    token = _current.set(_ExtentLookups())
+    try:
+        yield
+    finally:
+        _current.reset(token)
+
+
+def _area_crs(code: int) -> CRS:
+    scope = _current.get()
+    if scope is None:
+        return CRS.from_epsg(code)
+    if code not in scope.definitions:
+        scope.definitions[code] = CRS.from_epsg(code)
+    return scope.definitions[code]
+
+
+def _area_inverse(code: int, geo: int, *, forbid_ballpark: bool) -> Transformer:
+    scope = _current.get()
+    key = (code, geo, forbid_ballpark)
+    if scope is not None and key in scope.inverses:
+        return scope.inverses[key]
+    if forbid_ballpark:
+        back = Transformer.from_crs(code, geo, always_xy=True, allow_ballpark=False)
+    else:
+        back = Transformer.from_crs(code, geo, always_xy=True)
+    if scope is not None:
+        scope.inverses[key] = back
+    return back
 
 
 def to_geo(code: int) -> int:
@@ -109,7 +154,7 @@ def _locations(
     if not east or len(east) != len(north):
         raise Issue("crs")
     geo = vector_base(code) if vector else to_geo(code)
-    crs = CRS.from_epsg(code)
+    crs = _area_crs(code)
     if code == 3857 or code in VECTOR_MERCATOR:
         if crs.ellipsoid is None:
             raise Issue("crs")
@@ -122,7 +167,7 @@ def _locations(
     if area is None:
         raise Issue("crs")
     if code != geo:
-        back = Transformer.from_crs(code, geo, always_xy=True, allow_ballpark=False)
+        back = _area_inverse(code, geo, forbid_ballpark=True)
         east, north = back.transform(east, north, errcheck=strict)
     return east, north, (area.west, area.south, area.east, area.north)
 
@@ -200,7 +245,7 @@ def raster_parameters(code: int) -> dict[str, float]:
     """Read the EPSG operation used by the supported transverse Mercator grids."""
     units = {"8801": "degree", "8802": "degree", "8805": "unity", "8806": "metre", "8807": "metre"}
     try:
-        op = CRS.from_epsg(code).coordinate_operation
+        op = _area_crs(code).coordinate_operation
         if op is None:
             raise Issue("grid")
         values: dict[str, float] = {}
@@ -252,7 +297,7 @@ def check_grid_range(crs: CRS, code: int, west: float, east: float) -> None:
 
 
 def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) -> None:
-    crs = CRS.from_epsg(code)
+    crs = _area_crs(code)
     if raster:
         check_grid_range(crs, code, bounds[0], bounds[2])
         if not (isfinite(bounds[1]) and isfinite(bounds[3]) and bounds[1] < bounds[3]):
@@ -263,7 +308,7 @@ def check_extent(code: int, bounds: tuple[float, ...], *, raster: bool = False) 
     area = crs.area_of_use
     if area is None or not all(isfinite(v) for v in bounds):
         raise Issue("crs")
-    back = Transformer.from_crs(code, to_geo(code), always_xy=True)
+    back = _area_inverse(code, to_geo(code), forbid_ballpark=False)
     for e in bounds[::2]:
         for n in bounds[1::2]:
             lon, lat = back.transform(e, n, errcheck=True)

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
+from sa_crs.plane import extent_scope
 from sa_data.archive import unordered, unpack
 from sa_data.change import change, inspect_pair
 from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
@@ -613,6 +614,17 @@ def execute(
     step: Callable[[int], None] = lambda _: None,
     *,
     workspace: ProjectRef | None = None,
+) -> Reply:
+    with extent_scope():
+        return _execute(command, params, files, step, workspace)
+
+
+def _execute(
+    command: str,
+    params: Json,
+    files: list[File],
+    step: Callable[[int], None],
+    workspace: ProjectRef | None,
 ) -> Reply:
     try:
         query = validate(command, params)

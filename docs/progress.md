@@ -5,6 +5,9 @@
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
 | T02 后端迁移 | 2026-12-30 待复核 | `out/SmartApp-0.0.328-win-x64.exe` | [试用说明](tasks/T02-report.md) · [迁移对账](migration/report.md) |
 | T28 Windows 退出与重开 | 2026-12-30 复核完成 | `out/SmartApp-0.0.331-win-x64.exe` | [复核说明](tasks/T28-report.md) |
+| T29 地块与影像耗时 | 2026-12-30 进行中 | `out/SmartApp-0.0.332-win-x64.exe` | [试验方案](tasks/T29.md) |
+
+0.0.332 相同定义只准备一次，越界、精度和嵌套回放分开复核。5152 项测试及 26 个子用例通过。
 
 0.0.331 重开同一项目后按画面复查版本与来源，取消一次本机读取。5146 项测试及 26 个子用例通过。
 
