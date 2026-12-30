@@ -58,6 +58,41 @@ def compare(raw: bytes, codec: str, reference: Json) -> None:
         assert result.result["pointReadings"][0]["sha256"] == hashlib.sha256(raw).hexdigest()
 
 
+def reject_duplicate(raw: bytes, codec: str) -> None:
+    file = File(name="同名点.csv", content=base64.b64encode(raw).decode(), codec=codec)
+    for command, params in [("survey.fit", {"epsg": 4547, "datum": "椭球高"}), ("data.check", {})]:
+        response = execute(command, params, [file])
+        assert not response.result and response.error == "survey_rows"
+        (message,) = response.notices
+        assert "第 3 行" in message and "与第 2 行重复" in message
+
+
+def compare_decoding(raw: bytes, codec: str, survey: bool, reference: Json | None) -> None:
+    file = File(name="表格.csv", content=base64.b64encode(raw).decode(), codec=codec)
+    condition = ("survey.fit", {"epsg": 4547, "datum": "椭球高"}) if survey else ("data.check", {})
+    command, params = condition
+    actual = execute(command, params, [file])
+    if reference is None:
+        assert actual.error == "csv_encoding" and not actual.result
+        return
+    assert not actual.error and actual.result
+    if survey:
+        digest = actual.result["pairReading"]
+        encoding = digest["encoding"]
+        preview = execute("data.check", {}, [file])
+        assert preview.result["layers"][0]["pairReading"] == digest
+    else:
+        (digest,) = actual.result["pointDigests"]
+        (reading,) = actual.result["pointReadings"]
+        encoding = reading["encoding"]
+    assert encoding.upper() == reference["encoding"]
+    assert digest["utf8Bytes"] == reference["utf8_bytes"]
+    assert digest["utf8Sha256"] == reference["utf8_sha256"]
+    alternate = any("UTF-8 也能读取" in note for note in actual.notices)
+    assert alternate is reference["also_utf8"]
+    assert base64.b64decode(file.content) == raw
+
+
 def prepare(read: Callable[[str], bytes]) -> str:
     sources = {}
     for name, digest in HASHES.items():
@@ -79,7 +114,8 @@ def prepare(read: Callable[[str], bytes]) -> str:
 import hashlib
 import itertools
 from types import SimpleNamespace
-from replay_point_table import compare
+from replay_point_table import compare, compare_decoding, reject_duplicate
+from test_survey import survey_points
 class Problem(ValueError):
     pass
 class Labels:
@@ -159,6 +195,39 @@ def test_projection(order,sep,codec):
 @pytest.mark.parametrize("order",[(0,1,2,3),(3,0,1,2),(2,3,0,1),(1,2,3,0)])
 def test_original_positions(order,sep,codec):
     fixture(order,sep,codec,True)
+
+@pytest.mark.parametrize("is_survey",[False,True])
+@pytest.mark.parametrize("codec",["gbk","gb18030"])
+@pytest.mark.parametrize("sep",SEPARATORS)
+@pytest.mark.parametrize("label",["学校","水源","武昌","001","S-001",'"标志,001"',"𠮷"])
+def test_transcode(is_survey,codec,sep,label):
+    if is_survey:
+        text=survey_points().replace("000,control",label+",control",1).replace("\n",sep)
+    else:
+        text="id,E,N,EPSG"+sep+label+",+000500001.300,3.320002e6,4547"+sep
+    raw=text.encode("gb18030")
+    if label=="𠮷" and codec=="gbk":
+        with pytest.raises(Problem):
+            prepare(raw,codec,len(text.encode()))
+        compare_decoding(raw,codec,is_survey,None)
+        return
+    utf8,expected=prepare(raw,codec,len(text.encode()))
+    assert utf8==text.encode() and utf8.decode().encode(codec)==raw
+    if is_survey and label=="001":
+        # 001 is already the second control. Correct decoding cannot approve a repeated point.
+        reject_duplicate(raw,codec)
+    else:
+        compare_decoding(raw,codec,is_survey,expected)
+
+@pytest.mark.parametrize("is_survey",[False,True])
+@pytest.mark.parametrize("codec",["gbk","gb18030"])
+@pytest.mark.parametrize("raw",[codecs.BOM_UTF8+b"data","data".encode("utf-16"),
+                                 codecs.BOM_UTF32_BE+"data".encode("utf-32-be"),
+                                 b"data\xff"])
+def test_invalid_reading(is_survey,codec,raw):
+    with pytest.raises(Problem):
+        prepare(raw,codec,16*1024*1024)
+    compare_decoding(raw,codec,is_survey,None)
 """
 
 
