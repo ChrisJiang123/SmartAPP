@@ -3923,7 +3923,8 @@ tasks:
     - 不指定角色时的追问和跨次打开续答
     accept:
     - 未核实的编号不作为地块参数，补答只使用明确的编号，文件内有投影也不跳过歧义
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_clarification.py, core/sa_agent/change.py, core/sa_agent/work.py]
   - id: T49.03
     title: 在桌面核对地块原话和首版地图
     covers: [K11-04, K07-03]

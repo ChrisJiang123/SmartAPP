@@ -26,6 +26,7 @@ class Intent:
     options: tuple[str, ...] = ()
     buffer_zip: bool = False
     validity: bool = False
+    clarify_parcel: bool = False
 
 
 def direction_options(text: str) -> list[str]:
@@ -250,7 +251,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if "band" not in change or "threshold" not in change:
             return Intent("ask_change", change, validity=focus)
         if change.pop("needParcelSource", False):
-            return Intent("ask_zonal", change)
+            clarify = change.pop("clarifyParcel", False)
+            return Intent("ask_zonal", change, clarify_parcel=clarify)
         return Intent("change", change, validity=focus)
     if trace_request := lineage_request(clean):
         return trace_request

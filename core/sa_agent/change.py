@@ -7,7 +7,7 @@ from sa_crs.plane import require_zonal_projection
 from sa_crs.roles import has_alternative
 from sa_spec import zh
 from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
-from sa_spec.phrases import BAND, LIMIT, PARCEL_CRS, PARCEL_REPLY
+from sa_spec.phrases import BAND, LIMIT, PARCEL_CODE, PARCEL_CRS, PARCEL_REPLY
 
 from sa_agent.analysis_conditions import change_terms
 
@@ -25,6 +25,7 @@ ANALYSIS = (
 )
 
 
+UNASSIGNED_SOURCE = re.compile(r"(?:^|(?<=,))源(?:坐标系|投影)?(?:为|是)?:?" + PARCEL_CODE + r"(?=,|$)")
 ZONE_WORDS = (
     r"前后|两期|双期|双时相|同网格|单波段|多波段|遥感|影像|栅格|geotiff|共同有效区域|"
     r"按地块|按宗地|汇总|面积|统计|变化|像元数?|取|求|和|先|再|计算|比较|对比|"
@@ -261,14 +262,20 @@ def change_request(text: str, previous: Json | None) -> Json | None:
         if has_alternative(rest):
             raise DetailedIssue("scope", zh.PARCEL_PROJECTION_CHOICE)
         codes = re.findall(PARCEL_CRS, rest)
-        residual = re.sub(PARCEL_CRS, "", rest)
+        # Only set aside one intact source clause. Removing the band or threshold
+        # must never join digits or turn an embedded code into a separate clause.
+        unassigned = UNASSIGNED_SOURCE.findall(rest)
+        residual = re.sub(PARCEL_CRS, "", UNASSIGNED_SOURCE.sub("", rest))
         if (
-            len(codes) > 1
+            len(codes) + len(unassigned) > 1
+            or unassigned != UNASSIGNED_SOURCE.findall(text)
             or not re.search("两期|双期|双时相", residual)
             or re.sub(ZONE_WORDS, "", residual)
         ):
             raise Issue("scope")
         query: Json = {"band": band, "threshold": threshold}
+        if unassigned:
+            return query | {"needParcelSource": True, "clarifyParcel": True}
         if not codes:
             return query | {"needParcelSource": True}
         require_zonal_projection(int(codes[0]))

@@ -473,6 +473,7 @@ class Service:
                     updated.options,
                     plan.buffer_zip or updated.buffer_zip,
                     updated.validity,
+                    updated.clarify_parcel,
                 )
             resume_buffer = (
                 last.get("pendingBuffer")
@@ -500,7 +501,7 @@ class Service:
                 )
             ):
                 plan = Intent("ndvi", plan.query)
-            if plan.action == "ask_zonal":
+            if plan.action == "ask_zonal" and not plan.clarify_parcel:
                 attached = job.files
                 if not attached and state["pending"]:
                     attached, _ = self.db.files(state["pending"])
@@ -647,7 +648,8 @@ class Service:
             elif plan.action == "ask_zonal":
                 if not job.files and not state["pending"]:
                     raise Issue("zonal_input")
-                entry.update(answer=zh.ZONAL_SOURCE, zonalPending=plan.query, pendingOrigins=origins)
+                question = zh.ZONAL_ROLE if plan.clarify_parcel else zh.ZONAL_SOURCE
+                entry.update(answer=question, zonalPending=plan.query, pendingOrigins=origins)
                 opts.update(files=job.files, pending=True)
             elif plan.action == "inspect_pair":
                 images = job.files

@@ -284,6 +284,7 @@ ORIGIN_LEGACY = "旧版本未记录此参数的来源。"
 ZONAL_GPKG = "地块坐标系来自 GeoPackage 所选图层的空间参考记录，已核对 EPSG:{code} 定义。"
 ZONAL_PRJ = "地块坐标系取自同名 PRJ 文件，使用 EPSG:{code}。"
 ZONAL_NO_CRS = "{name} 未标注坐标系，本次按指定的地块源 EPSG:{code} 读取。请核对原始资料。"
+ZONAL_ROLE = "这个编号指的是影像还是地块？请查一下地块的原始资料，回复“地块源 EPSG”加编号。"
 ZONAL_SOURCE = "地块的源坐标系是什么？请按原始资料补充地块的 EPSG 编号。"
 ZONAL_PARTIAL = (
     "影像仅覆盖 {count} 个地块的部分面积，覆盖率按投影面积统计。请勿将观测结果外推到未覆盖的区域。"
