@@ -1,10 +1,12 @@
 """Install to an isolated directory. Validate packaged UI against the same dialogue."""
 
+import argparse
 import hashlib
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -16,6 +18,9 @@ def main() -> None:
     from tools.checkpoint import installed_page, preserve_review
     from tools.product_scan import installed
 
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--cases", type=Path, help="本机归档的对话评测题目")
+    args = cli.parse_args()
     version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
     setup = ROOT / f"out/SmartApp-{version}-win-x64.exe"
     with setup.open("rb") as file:
@@ -39,6 +44,22 @@ def main() -> None:
     info["productScan"] = names
     info["sha256"] = digest
     info["installer"] = setup.name
+    if args.cases:
+        benchmark = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "tests/installed_benchmark.py",
+                "--resources",
+                str(folder / "resources"),
+                "--cases",
+                str(args.cases),
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        )
+        stats = json.loads(benchmark.stdout)
+        info["benchmark"] = {**stats, "installerSha256": digest}
     report = installed_page(proof.parent, info)
     review = preserve_review(proof.parent, info)
     print("Review", review)

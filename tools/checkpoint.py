@@ -42,6 +42,43 @@ CASES = {
 }
 
 
+def assessment(proof: dict[str, Any]) -> str:
+    if "benchmark" not in proof:
+        return "本次未运行安装版对话评测。"
+    row = proof["benchmark"]
+    keys = {"total", "completed", "blocked"}
+    if (
+        not isinstance(row, dict)
+        or set(row) != keys | {"installerSha256", "casesSha256", "failedLines", "passed", "quality"}
+        or row["installerSha256"] != proof["sha256"]
+        or not isinstance(row["casesSha256"], str)
+        or not re.fullmatch("[a-f0-9]{64}", row["casesSha256"])
+        or row["passed"] is not True
+        or row["failedLines"] != []
+        or not all(type(row[k]) is int and row[k] >= 0 for k in keys)
+        or row["total"] != row["completed"] + row["blocked"]
+        or not row["completed"]
+    ):
+        raise ValueError("安装版对话评测记录无效")
+    quality = row["quality"]
+    metrics = {"labeled", "matched", "quotes", "classified", "unexpected"}
+    if (
+        not isinstance(quality, dict)
+        or set(quality) != metrics | {"passed"}
+        or quality["passed"] is not True
+        or not all(type(quality[k]) is int and quality[k] >= 0 for k in metrics)
+        or not 0 < quality["matched"] <= quality["labeled"]
+        or quality["matched"] + quality["quotes"] > quality["classified"]
+        or quality["unexpected"]
+    ):
+        raise ValueError("标注参数或来源记录不完整")
+    return (
+        f"安装版对话评测共 {row['total']} 组，完成 {row['completed']} 组，按预期拦截 {row['blocked']} 组。"
+        f"标注参数命中 {quality['matched']} / {quality['labeled']}。"
+        f"核对来源 {quality['classified']} 项，未说明来源 {quality['unexpected']} 项。"
+    )
+
+
 def installed_page(folder: Path, proof: dict[str, Any]) -> str:
     """Require each link in the installed review to match a capture from this run."""
     records = proof.get("screenshots")
@@ -92,6 +129,8 @@ def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
     receipt = {
         key: proof[key] for key in ("t02", "screenshots", "installer", "sha256", "passed", "errors")
     }
+    if "benchmark" in proof:
+        receipt["benchmark"] = proof["benchmark"]
     controls = next(c for c in proof["checks"] if "windowControls" in c)
     receipt["checks"] = [
         {k: controls[k] for k in ("conversationControls", "windowControls")},
@@ -155,7 +194,7 @@ footer{{padding-top:12px;font-size:13px;overflow-wrap:anywhere}}
 <header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
 <p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
 {"".join(items)}
-<footer><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
+<footer><p>{assessment(proof)}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
 当前版本保留常驻侧栏，试用反馈将用于确认后续布局。</p>
 <p>部分旧功能还在逐项比对。示例结果仅供核对，尚未通过正式交付验收。</p>
 <p>安装包 SHA-256 <code>{digest}</code></p></footer></html>
