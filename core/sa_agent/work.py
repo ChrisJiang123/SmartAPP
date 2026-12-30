@@ -886,7 +886,9 @@ class Service:
                                 version=warning["version"],
                                 source=zh.AUDIT_IMAGE_SOURCES[warning["source"]],
                                 reason=zh.AUDIT_IMAGE_REASONS[warning["reason"]].format(
-                                    band=warning.get("band")
+                                    band=warning.get("band"),
+                                    row=warning.get("row"),
+                                    column=warning.get("column"),
                                 ),
                             )
                             for warning in warnings

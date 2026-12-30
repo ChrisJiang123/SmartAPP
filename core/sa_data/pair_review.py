@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 from sa_spec import zh
 from sa_spec.models import DetailedIssue, Issue, Json
 
+from sa_data.bands import require_raster_memory
 from sa_data.result_archive import canonical
 from sa_data.zone_review import ZoneReview
 
@@ -98,6 +99,43 @@ def lost_differences(before: Samples, after: Samples, raw: Samples) -> NDArray[n
     return lost
 
 
+class HistoricalDifference:
+    """Keep a single selected layer in memory to align dissimilar TIFF segment layouts."""
+
+    def __init__(self, height: int, width: int):
+        require_raster_memory(height * width * np.dtype(np.float64).itemsize)
+        self.before: Samples = np.full((height, width), np.nan)
+        self.position: tuple[int, int] | None = None
+
+    def add(self, first: bool, y: int, x: int, cells: Samples, step: Callable[[int], None]) -> None:
+        h, w = cells.shape
+        stored = self.before[y : y + h, x : x + w]
+        if stored.shape != cells.shape:
+            raise Issue("raster")
+        if first:
+            stored[:] = cells
+            return
+        if self.position is not None:
+            return
+        for tile in windows(cells.shape, lambda _: step(1)):
+            left, right = stored[tile], cells[tile]
+            valid = np.isfinite(left) & np.isfinite(right)
+            a, b = left[valid], right[valid]
+            position = loss_position(valid, lost_differences(a, b, b - a))
+            if position is not None:
+                row, column = position
+                self.position = y + tile[0].start + row + 1, x + tile[1].start + column + 1
+                return
+
+
+def loss_position(valid: NDArray[np.bool_], lost: NDArray[np.bool_]) -> tuple[int, int] | None:
+    if not lost.any():
+        return None
+    # Restore skipped NoData positions before adding the tile's offset.
+    flat = int(np.flatnonzero(valid)[int(lost.argmax())])
+    return divmod(flat, int(valid.shape[1]))
+
+
 def reference(
     before: Samples,
     after: Samples,
@@ -137,11 +175,9 @@ def reference(
             a, b = left[valid], right[valid]
             diff = np.subtract(b, a)
             if integer_band is not None:
-                lost = lost_differences(a, b, diff)
-                if lost.any():
-                    # Restore skipped NoData positions before adding the tile's offset.
-                    flat = int(np.flatnonzero(valid)[int(lost.argmax())])
-                    row, column = divmod(flat, valid.shape[1])
+                position = loss_position(valid, lost_differences(a, b, diff))
+                if position is not None:
+                    row, column = position
                     notice = zh.RASTER_DIFFERENCE.format(
                         band=integer_band, row=tile[0].start + row + 1, column=tile[1].start + column + 1
                     )

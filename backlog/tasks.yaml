@@ -3393,3 +3393,45 @@ tasks:
     - 不能表示的差值不出现新地图，换用精确对照后显示正确变化
     status: done
     evidence: [tests/test_difference_recovery.py, tests/desktop.mjs, docs/tasks/T37-report.md]
+- id: T38
+  title: 在旧项目中查找整数相减造成的误计
+  stage: S8
+  pack: core
+  goal: 用原始影像核对历史波段，即使文件摘要相同也能查到原先计算时的差值精度问题。
+  say:
+  - user: 打开曾用大整数影像计算的项目，说“核对本次对话”
+    expect: 指出需复核的版本、波段和样例位置，不改已有地图与下载
+  - user: 用可精确计算的波段重算后，撤销、核对、重做
+    expect: 仅有问题的旧版被标注，重做仍回到正确版本
+  deps:
+  - T37
+  not_doing:
+  - 不把文件摘要当作运算精度证明，不自动改写历史统计
+  - 不额外读取普通小整数或浮点影像中的像元，不替用户改动定标或阈值
+  status: doing
+  steps:
+  - id: T38.01
+    title: 复核选中整数波段的原始差值
+    covers: [K18-03, K01-05, RS-D04]
+    deliver:
+    - 版本复核所用的有效像元检查与跨分块位置
+    accept:
+    - 按原图行列报告差值损失，仅检查可一一对应的像元，允许中途取消
+    status: done
+    evidence: [tests/test_prior_differences.py, core/sa_tools/raster_sources.py]
+  - id: T38.02
+    title: 核对多版本、内存不足和重做记录
+    covers: [K01-04, K01-05, K18-03]
+    deliver:
+    - 旧版误计、换层、重开、下载和资源受限时的证据
+    accept:
+    - 不能完成复核时明确说明，按版本报告，查看和下载都不改写历史
+    status: todo
+  - id: T38.03
+    title: 对照升级前后的项目与地图
+    covers: [K01-05, K11-04, K18-03]
+    deliver:
+    - 跨版本样例、试用说明和安装回放
+    accept:
+    - 核对对话后仍可切换版本，在原文件上重算或取回原版
+    status: todo

@@ -208,11 +208,19 @@ AUDIT_STEPS = ["读取对话版本", "核对已存数据和参数来源", "核�
 AUDIT_IMAGE_REVIEW = "部分旧版影像需复核，请核对原件后重新计算。"
 AUDIT_IMAGE_SUMMARY = "已核对本次对话的 {versions} 个版本，已存文件与记录的摘要一致。"
 AUDIT_IMAGE_DETAIL = "第 {version} 版的{source}{reason}。"
-AUDIT_IMAGE_SOURCES = {"image": "影像", "before": "前期影像", "after": "后期影像", "batch": "影像批次"}
+AUDIT_IMAGE_SOURCES = {
+    "image": "影像",
+    "before": "前期影像",
+    "after": "后期影像",
+    "batch": "影像批次",
+    "pair": "两期影像",
+}
 AUDIT_IMAGE_REASONS = {
     "nodata": "无数据值标记无法确认，真实的零值可能被当作空白",
     "grid": "定位信息无法确认，请核对投影、像元大小和定位点",
     "inputs": "与处理记录不符，请核对原件和选用的波段",
+    "difference": "第 {band} 层相减时会失去精度，请核对从左上角数第 {row} 行、第 {column} 列的整数差值",
+    "memory": "因可用内存不足未完成整数差值复核，请释放内存后重试",
     "integer": "第 {band} 层有整数在读入时会损失精度，请用原件复核对应结果",
     "read": "无法读取，请核对原件格式",
 }
