@@ -123,6 +123,19 @@ def test_record_diagnostics(order,sep):
         read_points(raw)
     assert error.value.report["total"]==12
     reject(raw,error.value.report)
+
+
+@pytest.mark.parametrize("order",ORDERS)
+def test_exact_role_before_point_name(order):
+    rows=fixture()
+    for name,role in (("","unknown"),("",""),("甲"," control"),("乙","check "),("丙","\tcheck"),("丁","control　")):
+        rows.append([name,role,*rows[0][2:]])
+    raw=encode(order,"\r\n",rows)
+    with pytest.raises(RowProblem) as error:
+        read_points(raw)
+    assert error.value.report["total"]==6
+    assert all(problem["field"]=="role" for problem in error.value.report["rows"])
+    reject(raw,error.value.report)
 """
 
 

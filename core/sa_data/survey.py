@@ -94,7 +94,15 @@ def survey_record(first: str, lines: Iterator[tuple[int, str]]) -> list[str]:
         fields = next(csv.reader(limited(), strict=True))
     except (csv.Error, StopIteration) as exc:
         raise Issue("quote") from exc
-    return [s if "\n" in s or "\r" in s else s.strip() for s in fields]
+    return fields
+
+
+class SavedPairTable(File):
+    """Internal input for rechecking original bytes with the previous role parsing rule."""
+
+
+def cell_text(text: str) -> str:
+    return text if "\n" in text or "\r" in text else text.strip()
 
 
 # Archive B, survey_points._coordinate. This is a CSV input limit, not a survey tolerance.
@@ -165,11 +173,17 @@ def pair_table(file: File, decoded: tuple[str, str] | None = None) -> tuple[list
                 raise DetailedIssue(
                     "survey_rows", zh.CSV_WIDTH.format(actual=len(fields), expected=len(columns))
                 )
-            name, role, *raw = [fields[j] for j in order]
-            if not name or len(name) > MAX_NAME or not name.isprintable():
-                raise DetailedIssue("survey_rows", zh.CSV_ID.format(field=labels[0], limit=MAX_NAME))
+            # Archive B checks the exact role before validating the ID. Report only
+            # this error when the same record contains multiple invalid fields.
+            role = fields[order[1]]
+            if isinstance(file, SavedPairTable):
+                role = cell_text(role)
             if role not in ("control", "check"):
                 raise DetailedIssue("survey_rows", zh.PAIR_ROLE.format(field=labels[1]))
+            name = cell_text(fields[order[0]])
+            if not name or len(name) > MAX_NAME or not name.isprintable():
+                raise DetailedIssue("survey_rows", zh.CSV_ID.format(field=labels[0], limit=MAX_NAME))
+            raw = (cell_text(fields[j]) for j in order[2:])
             e, n, h, re, rn, rh = (
                 pair_coordinate(value, field) for field, value in zip(labels[2:], raw, strict=True)
             )
@@ -460,7 +474,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
         result={
             "analysis": "survey",
             "exampleChecked": True,
-            **({} if spatial else {"residualFormat": "scalar"}),
+            **({} if spatial else {"residualFormat": "scalar", "roleFormat": "exact"}),
             "inputColumns": mapping,
             "pairReading": pair_reading(f, decoded),
             "demo": demo,

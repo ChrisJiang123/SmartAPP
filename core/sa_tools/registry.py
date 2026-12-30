@@ -26,7 +26,7 @@ from sa_data.result_archive import (
 from sa_data.sample import example
 from sa_data.shp import EncodingChoice, normalize
 from sa_data.summary import summarize
-from sa_data.survey import survey
+from sa_data.survey import SavedPairTable, survey
 from sa_spec import zh
 from sa_spec.models import (
     MAX_FILES,
@@ -226,7 +226,15 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     if record.get("analysis") != "survey" or "variant" in record["query"]:
         raise Issue("plane_only")
     step(1)
+    if "roleFormat" in record and record["roleFormat"] != "exact":
+        raise Issue("integrity")
     replay = execute("survey.fit", record["query"], files)
+    # Earlier projects accepted padded roles. Only replay the original file of
+    # a saved version. Neither new input nor the public query can select this rule.
+    padded = "roleFormat" not in record and replay.error == "survey_rows"
+    if padded:
+        stored: list[File] = [SavedPairTable.model_validate(f.model_dump()) for f in files]
+        replay = execute("survey.fit", record["query"], stored)
     if replay.error or not replay.result:
         raise Issue("integrity")
     if "residualFormat" in record and record["residualFormat"] != replay.result["residualFormat"]:
@@ -253,6 +261,8 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     step(2)
     sample = replay.result["demo"]
     notices = [zh.SURVEY_EXAMPLE] if sample else []
+    if padded:
+        notices.append(zh.SAVED_PAIR_ROLES)
     if "exampleChecked" in record:
         if record["exampleChecked"] is not True or record.get("demo") is not sample:
             raise Issue("integrity")
