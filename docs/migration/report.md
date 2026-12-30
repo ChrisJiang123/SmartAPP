@@ -37,7 +37,7 @@
 | 撤销修改 | 4800 种字面组合、独立前序版本和 12 项拒绝样例。重复设置面积单位存在已知差异。 | tests/replay_checkpoint_history.py |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
 
-使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 27 项开发核对。地块内部重叠仍有一组判断差异，追加 --require-contact-parity 可按新旧结果完全一致的要求复核。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
+使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 28 项开发核对。地块内部重叠仍有一组判断差异，追加 --require-contact-parity 可按新旧结果完全一致的要求复核。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
 
 47 条是代码迁移记录，多条记录可以共用同一命令。三种说法对照的是当前软件内的结果。迁移对账还需逐项复核历史数据和数值差异。重复指定面积单位的版本行为和缺少显式编号时的策略见[待确认事项](../questions.md)。正式交付合同仍待实施。
 
@@ -400,6 +400,7 @@
 | 按归档场景对照版本回退 | 0.0.305 首批 | `tests/replay_checkpoint_history.py` 直接检查归档表达式和当前解析。按归档用例复查两条独立记录、两组距离和单位修改、导出与回退，以及 12 个拒绝样例。已有面积单位重复要求一项仍待决定。47 条核对依据均可定位，不能由此推断全部旧行为一致。 |
 | 试用记录核对截图来源 | 0.0.306 首批 | tests/desktop.mjs 记录实际截图摘要，重读后比对。tools/checkpoint.py 的 installed_page 要求清单精确匹配，逐图复核 PNG 标记和摘要。test_screenshot_receipts.py 覆盖缺项、旧图、重名和窗口记录缺失。 |
 | 按版本留存本机试用记录 | 0.0.307 首批 | `tools/checkpoint.py` 的 preserve_review 核实安装包摘要和本轮截图。test_installed_review.py 连续保存两次并改动原截图，复查旧页面，另测安装包缺失和被替换等情况。 |
+| 核实地块编号的选取 | 0.0.308 首批 | `tests/replay_parcel_identifiers.py` 核实固定归档内容后读取原编号规则，比较缓冲表和分区行的编号及无效输入拒绝。两类计算各 12 组。仅含“编号”或 name 的 4 组中，当前使用该字段，归档按顺序编号或拒绝。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

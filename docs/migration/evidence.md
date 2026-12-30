@@ -39,7 +39,7 @@
 | smartgis/pair_grid.py | 原样例 | tests/replay_pair.py | — | 原两期输入的网格和定标冲突。 |
 | smartgis/parameter_sources.py | 原算法 | tests/replay_parameter_records.py | — | 半径委托和修改、共用与独立投影、高程基准。没有明确距离时当前追问。 |
 | smartgis/parcel_geometry.py | 原算法 | tests/replay_vector_geometry.py | 7 | 原面积判别和七组相交判断，其中一组不同。 |
-| smartgis/parcel_ids.py | 原样例 | tests/replay_geopackage.py | 6 | 地理数据库编号选取。无显式编号的处理待决定。 |
+| smartgis/parcel_ids.py | 原算法 | tests/replay_parcel_identifiers.py | 6 | 比对两种计算的 24 组 GeoJSON 编号取值与拒绝，另见地理数据库检查。编号和 name 有 4 项差异。 |
 | smartgis/plan_contract.py | 原测试 | tools/replay_migrated.py | — | 复跑旧字段校验，不含旧方案格式。 |
 | smartgis/plan_templates.py | 原样例 | tests/replay_template_exports.py | — | 按五个模板检查输入角色、参数键及导出文件。未载入旧方案，预设值不直接带入。 |
 | smartgis/projected_crs.py | 原样例 | tests/replay_questions.py | — | 投影声明及补答场景，未复用旧对话。 |

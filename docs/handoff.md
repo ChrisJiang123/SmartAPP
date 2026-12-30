@@ -3,7 +3,7 @@
 2026-12-30　T01 待试用，继续 T02.01。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.307 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.308 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -25,12 +25,13 @@ T02.08 独立试验记录在本机 out/T02-08/，HC-15 尚未定。依赖不合�
 0.0.288–0.0.291 GeoPackage 目录和选层对照共 38 项。损坏图层可改选候选层，桌面输入框提示缺少的字段。
 0.0.292–0.0.298 测量点对读取 320 组、附件 785 组，重开旧项目核对空白角色。68 组下载包复核到归档文件检查函数。地图显示对比版号。
 0.0.299–0.0.305 核对归档样例、参数来源和五类导出。支持连续撤销，带附件时不切换版本。重复要求同一面积单位见待确认事项 5。
-开发环境 tools/replay_migration.py --archive <只读目录> 共 27 组。详见 docs/migration/evidence.md。--require-contact-parity 额外要求地块边界判断与旧版完全一致。
+开发环境 tools/replay_migration.py --archive <只读目录> 共 28 组。详见 docs/migration/evidence.md。--require-contact-parity 额外要求地块边界判断与旧版完全一致。
 0.0.306 验收截图取自本次运行，写入试用记录前复查 12 份摘要和 5 个窗口的退出记录。
 0.0.307 每次安装在 out 新建带版本号的 review 目录。保留验收页、12 张截图和最小验证记录。
+0.0.308 对照地块编号选取共 24 组，“编号”和 name 有 4 项已知差异，见待决定事项 6。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 继续补全坐标与输入格式、影像及历史后端对账。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T02 核对，改任务状态后 --render。
-0.0.306 已同步远端，Windows CI 52688735242 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.307 已同步远端，Windows CI 52690117223 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
