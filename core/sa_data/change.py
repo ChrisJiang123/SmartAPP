@@ -44,10 +44,9 @@ def check_storage(page: tif.TiffPage) -> None:
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int) -> Values:
     check_storage(page)
     result = np.full((page.imagelength, page.imagewidth), np.nan)
-    for index, y, x, cells in samples(page, mask):
-        if index + 1 == band:
-            h, w = cells.shape
-            result[y : y + h, x : x + w] = cells
+    for _, y, x, cells in samples(page, mask, bands=(band,)):
+        h, w = cells.shape
+        result[y : y + h, x : x + w] = cells
     return result
 
 

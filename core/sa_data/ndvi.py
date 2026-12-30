@@ -261,8 +261,9 @@ def preview(small: Values) -> str:
     rgba = np.empty((h, w, 4), dtype=np.uint8)
     palette = ((36, 101, 157), (174, 204, 215), (245, 231, 187), (130, 183, 109), (15, 99, 73))
     stops = np.linspace(-1, 1, len(palette))
+    values = np.nan_to_num(small)
     for i in range(3):
-        rgba[:, :, i] = np.interp(np.nan_to_num(small), stops, [c[i] for c in palette])
+        rgba[:, :, i] = np.interp(values, stops, [c[i] for c in palette])
     rgba[:, :, 3] = np.isfinite(small) * 255
 
     return png_preview(rgba)
@@ -275,9 +276,10 @@ def png_preview(rgba: NDArray[np.uint8]) -> str:
         return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
 
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(b"".join(b"\0" + line.tobytes() for line in rgba))) + chunk(
-        b"IEND", b""
-    )
+    rows = np.empty((h, 1 + 4 * w), dtype=np.uint8)
+    rows[:, 0] = 0  # PNG filter type None.
+    rows[:, 1:].reshape(h, w, 4)[:] = rgba
+    png += chunk(b"IDAT", zlib.compress(memoryview(rows))) + chunk(b"IEND", b"")
     return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
@@ -364,10 +366,9 @@ def ndvi(query: NdviQuery, files: list[File], step: Callable[[int], None]) -> Re
         reference = sample_raster.INDEX.get(shape) if page.samplesperpixel == 4 else None
         chosen_layers = (1, 2, 3, 4) if reference else (red, nir)
         layers = {i: np.full(shape, np.nan) for i in chosen_layers}
-        for index, y, x, block in samples(page, mask):
-            if index + 1 in layers:
-                h, w = block.shape
-                layers[index + 1][y : y + h, x : x + w] = block
+        for index, y, x, block in samples(page, mask, bands=chosen_layers):
+            h, w = block.shape
+            layers[index + 1][y : y + h, x : x + w] = block
         example = reference is not None and all(
             sample_raster.plane_digest(layers[i]) == expected for i, expected in enumerate(reference, 1)
         )

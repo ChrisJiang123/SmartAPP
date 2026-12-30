@@ -3014,7 +3014,8 @@ tasks:
     - 影像计算的对照样例与耗时记录
     accept:
     - 保留每个像元的有效性、真实数值、单位和来源，无收益的改动不合入
-    status: todo
+    status: done
+    evidence: [tests/test_raster_channels.py, tests/test_raster_preview_grid.py, core/sa_data/bands.py, core/sa_data/ndvi.py, core/sa_data/change.py]
   - id: T29.03
     title: 对照高耗时工艺的初始结果和改动后表现
     covers: [K02-02, K18-03, RS-D04]

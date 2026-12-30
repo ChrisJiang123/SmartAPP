@@ -95,7 +95,7 @@ def check_layers(width: int, height: int, *, change: bool) -> None:
 
 
 def samples(
-    page: tif.TiffPage, mask: tif.TiffPage | None
+    page: tif.TiffPage, mask: tif.TiffPage | None, *, bands: tuple[int, ...] | None = None
 ) -> Iterator[tuple[int, int, int, NDArray[np.float64]]]:
     valid_mask = None
     if mask is not None:
@@ -114,7 +114,11 @@ def samples(
         sample, _, y, x, _ = position
         block = data[0, : page.imagelength - y, : page.imagewidth - x, :]
         visible = valid_mask.window(y, x, block.shape[0], block.shape[1]) if valid_mask else None
+        # Decode and check every segment and mask, but only convert requested
+        # (one-based) bands. Inspection still visits all bands by default.
         for offset in range(block.shape[-1]):
+            if bands is not None and sample + offset + 1 not in bands:
+                continue
             cells = block[:, :, offset]
             keep = np.isfinite(cells)
             if visible is not None:
