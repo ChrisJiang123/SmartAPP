@@ -29,7 +29,7 @@
 | smartgis/csv_reading.py | 原算法 | tests/replay_point_table.py | — | 原编码解析器的文本摘要、转码、歧义及拒绝。 |
 | smartgis/delivery.py | 原算法 | tests/replay_plane.py | — | 原核对函数逐一读取当前四参数检查包中的三份文件。正式交付合同另做。 |
 | smartgis/distance.py | 原样例 | tools/replay_parameters.py | — | 原距离参数、拒绝和追问。 |
-| smartgis/engine.py | 当前检查 | inventory | — | 当前本地项目的执行、撤销和重开。旧对话循环不搬。 |
+| smartgis/engine.py | 原算法 | tests/replay_export_review.py | — | 按五类任务核对导出成员的长度与摘要，未搬旧对话循环。 |
 | smartgis/formats.py | 原样例 | tests/replay_professional.py | — | 采用原数据生成器和指定的独立读回断言。 |
 | smartgis/geopackage.py | 原测试 | tests/replay_geopackage.py | — | 目录和选层、编号字段及文件错误。 |
 | smartgis/geotiff.py | 原样例 | tests/replay_pair.py | — | 两期网格与定标元数据，不含其他栅格组织。 |
@@ -46,7 +46,7 @@
 | smartgis/projection_guide.py | 原测试 | tests/replay_projection_guide.py | — | 原候选分带、半径和超出范围的拒绝断言。 |
 | smartgis/radius_request.py | 原样例 | tools/replay_parameters.py | — | 单位、多个候选及冲突提示。 |
 | smartgis/raster.py | 原测试 | tests/replay_raster_validity.py | — | 原掩膜、有效性和分区断言。 |
-| smartgis/run_store.py | 当前检查 | inventory | — | 现有项目的版本、原件和下载文件。 |
+| smartgis/run_store.py | 原算法 | tests/replay_export_review.py | — | 核对压缩包内容及 73 种损坏情形，临时补齐旧检查所需元数据。未复用旧项目库。 |
 | smartgis/site_columns.py | 原算法 | tests/replay_point_table.py | — | 原点表选列、摘要、行列错误及取值。 |
 | smartgis/survey.py | 原算法 | tests/replay_plane.py | — | 68 组平面解算、逐点残差和统计。 |
 | smartgis/survey_basis.py | 原测试 | tools/replay_migrated.py | — | 复跑测绘基准识别断言。 |
