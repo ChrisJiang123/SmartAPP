@@ -1,7 +1,10 @@
 """Create an offline index of the five T02 scenarios after an installed desktop run."""
 
 import hashlib
+import json
 import re
+import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -73,6 +76,37 @@ def installed_page(folder: Path, proof: dict[str, Any]) -> str:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != records[tag]:
                     raise ValueError("截图与本次试用不符 " + tag)
     return page(folder, proof)
+
+
+def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
+    """Save this run's five demonstrations beside the matching installer."""
+    installed_page(folder, proof)
+    setup = folder.parent / proof["installer"]
+    if not setup.is_file():
+        raise ValueError("找不到这次试用的安装包")
+    with setup.open("rb") as installer:
+        if hashlib.file_digest(installer, "sha256").hexdigest() != proof["sha256"]:
+            raise ValueError("安装包与试用记录不符")
+
+    # Keep a narrow receipt. Desktop checks can also contain internal diagnostic data.
+    receipt = {
+        key: proof[key] for key in ("t02", "screenshots", "installer", "sha256", "passed", "errors")
+    }
+    controls = next(c for c in proof["checks"] if "windowControls" in c)
+    receipt["checks"] = [
+        {k: controls[k] for k in ("conversationControls", "windowControls")},
+        {"closedWindows": next(c["closedWindows"] for c in proof["checks"] if "closedWindows" in c)},
+    ]
+    # Publish the page last. A new run, even of the same version, gets its own directory.
+    saved = Path(tempfile.mkdtemp(prefix=setup.stem + "-review-", dir=folder.parent))
+    for tag in receipt["screenshots"]:
+        name = tag + ".png"
+        shutil.copyfile(folder / name, saved / name)
+    review = installed_page(saved, receipt)
+    (saved / "desktop.json").write_text(json.dumps(receipt, indent=2) + "\n", "utf8")
+    index = saved / "index.html"
+    index.write_text(review, "utf8")
+    return index
 
 
 def page(folder: Path, proof: dict[str, Any]) -> str:
