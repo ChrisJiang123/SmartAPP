@@ -36,8 +36,9 @@ FACE_PROBLEMS = {
     "Too few points in geometry component": "边界的有效位置过少，请检查重复点。",
     "Interior is disconnected": "面的内部不连通，请核对边界。",
 }
-OVERLAP_POSITION = "{name} 第 {first} 个要素与第 {second} 个要素的内部重叠。"
-OVERLAP_PACKAGE = "{name} 按主键顺序，第 {first} 行与第 {second} 行的内部重叠。"
+CONTACT_RULE = "共边或共点可以计算，微小的重叠也需要核对。"
+OVERLAP_POSITION = "{name} 第 {first} 个要素与第 {second} 个要素的内部重叠。" + CONTACT_RULE
+OVERLAP_PACKAGE = "{name} 按主键顺序，第 {first} 行与第 {second} 行的内部重叠。" + CONTACT_RULE
 OVERLAP_UNKNOWN_PACKAGE = "{name} 按主键顺序，无法核对第 {first}、{second} 行的相交关系，请检查边界。"
 OVERLAP_BUILD = "{name} 无法核对地块之间的相交关系。请检查图层的几何数据后重试。"
 OVERLAP_QUERY = "{name} 无法核对第 {first} 个地块与其他地块的相交关系，请检查边界。"
