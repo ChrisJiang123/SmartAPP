@@ -79,6 +79,61 @@ def assessment(proof: dict[str, Any]) -> str:
     )
 
 
+def version(proof: dict[str, Any]) -> tuple[int, ...]:
+    name = proof.get("installer")
+    sha = proof.get("sha256")
+    match = (
+        re.fullmatch(r"SmartApp-(\d+\.\d+\.\d+)-win-x64\.exe", name) if isinstance(name, str) else None
+    )
+    if match is None or not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{64}", sha):
+        raise ValueError("安装记录缺少有效的版本或摘要")
+    return tuple(map(int, match[1].split(".")))
+
+
+def comparison(proof: dict[str, Any]) -> str:
+    if "baseline" not in proof:
+        return ""
+    prior = proof["baseline"]
+    if (
+        not isinstance(prior, dict)
+        or set(prior) != {"installer", "sha256", "benchmark"}
+        or version(prior) >= version(proof)
+        or prior["sha256"] == proof["sha256"]
+        or "benchmark" not in proof
+    ):
+        raise ValueError("请选择更早版本的试用记录")
+    assessment(prior)
+    assessment(proof)
+    before = prior["benchmark"]
+    after = proof["benchmark"]
+    if (
+        before["casesSha256"] != after["casesSha256"]
+        or before["total"] != after["total"]
+        or before["quality"]["labeled"] != after["quality"]["labeled"]
+    ):
+        raise ValueError("两次评测题目或标注范围不同")
+    tag = ".".join(map(str, version(prior)))
+    if all(before[k] == after[k] for k in ("completed", "blocked", "quality")):
+        return f"与 {tag} 相比，以上评测结果相同。"
+    return (
+        f"与 {tag} 相比，上次完成 {before['completed']} 组，"
+        f"按预期拦截 {before['blocked']} 组，命中标注参数 {before['quality']['matched']} 项。"
+    )
+
+
+def baseline(path: Path, proof: dict[str, Any]) -> dict[str, Any]:
+    # Use the previous run's captured files and installer. Never infer a baseline by time alone.
+    previous = json.loads(path.read_text("utf8"))
+    if not isinstance(previous, dict) or "benchmark" not in previous:
+        raise ValueError("旧试用记录缺少评测")
+    version(previous)
+    installed_page(path.parent, previous)
+    selected = {k: previous[k] for k in ("installer", "sha256", "benchmark")}
+    comparison({**proof, "baseline": selected})
+    verify_installer(path.parent, previous)
+    return selected
+
+
 def installed_page(folder: Path, proof: dict[str, Any]) -> str:
     """Require each link in the installed review to match a capture from this run."""
     records = proof.get("screenshots")
@@ -115,15 +170,22 @@ def installed_page(folder: Path, proof: dict[str, Any]) -> str:
     return page(folder, proof)
 
 
-def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
-    """Save this run's five demonstrations beside the matching installer."""
-    installed_page(folder, proof)
-    setup = folder.parent / proof["installer"]
+def verify_installer(folder: Path, proof: dict[str, Any]) -> Path:
+    version(proof)
+    setup: Path = folder.parent / proof["installer"]
     if not setup.is_file():
         raise ValueError("找不到这次试用的安装包")
     with setup.open("rb") as installer:
         if hashlib.file_digest(installer, "sha256").hexdigest() != proof["sha256"]:
             raise ValueError("安装包与试用记录不符")
+
+    return setup
+
+
+def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
+    """Save this run's five demonstrations beside the matching installer."""
+    installed_page(folder, proof)
+    setup = verify_installer(folder, proof)
 
     # Keep a narrow receipt. Desktop checks can also contain internal diagnostic data.
     receipt = {
@@ -131,6 +193,8 @@ def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
     }
     if "benchmark" in proof:
         receipt["benchmark"] = proof["benchmark"]
+    if "baseline" in proof:
+        receipt["baseline"] = proof["baseline"]
     controls = next(c for c in proof["checks"] if "windowControls" in c)
     receipt["checks"] = [
         {k: controls[k] for k in ("conversationControls", "windowControls")},
@@ -194,7 +258,7 @@ footer{{padding-top:12px;font-size:13px;overflow-wrap:anywhere}}
 <header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
 <p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
 {"".join(items)}
-<footer><p>{assessment(proof)}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
+<footer><p>{assessment(proof)}{comparison(proof)}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
 当前版本保留常驻侧栏，试用反馈将用于确认后续布局。</p>
 <p>部分旧功能还在逐项比对。示例结果仅供核对，尚未通过正式交付验收。</p>
 <p>安装包 SHA-256 <code>{digest}</code></p></footer></html>

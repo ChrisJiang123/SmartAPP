@@ -15,12 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     os.chdir(ROOT)
-    from tools.checkpoint import installed_page, preserve_review
+    from tools.checkpoint import baseline, installed_page, preserve_review
     from tools.product_scan import installed
 
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--cases", type=Path, help="本机归档的对话评测题目")
+    cli.add_argument("--previous", type=Path, help="较早版本试用目录中的 desktop.json")
     args = cli.parse_args()
+    if args.previous and not args.cases:
+        cli.error("比较试用记录时需要指定本次评测题目")
     version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
     setup = ROOT / f"out/SmartApp-{version}-win-x64.exe"
     with setup.open("rb") as file:
@@ -60,6 +63,8 @@ def main() -> None:
         )
         stats = json.loads(benchmark.stdout)
         info["benchmark"] = {**stats, "installerSha256": digest}
+    if args.previous:
+        info["baseline"] = baseline(args.previous, info)
     report = installed_page(proof.parent, info)
     review = preserve_review(proof.parent, info)
     print("Review", review)
