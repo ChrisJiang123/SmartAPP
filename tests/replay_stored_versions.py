@@ -85,7 +85,11 @@ from test_layer_binding import history
 @pytest.mark.parametrize("fault",FAULTS)
 def test_archived_mismatch_scenarios(tmp_path,fault):
     project,key=history(tmp_path,"change")
-    other=project.raster(key,2,archive=True)
+    if fault=="inputs":
+        independent=run(Service(project),key,"比较两期影像，第1波段，阈值3",pair())
+        assert independent["current"]["version"]==3
+    sibling=3 if fault=="inputs" else 2
+    other=project.raster(key,sibling,archive=True)
     assert project.raster(key,1,archive=True)!=other
     with closing(project.connect()) as db,db:
         raw,batch=db.execute("SELECT result,dataset FROM versions WHERE num=1").fetchone()
@@ -126,10 +130,9 @@ def test_archived_mismatch_scenarios(tmp_path,fault):
     ref=ProjectRef(project.path,key)
     for command in ("project.audit","project.lineage"):
         assert execute(command,{},[],workspace=ref).error=="integrity"
-    if fault!="inputs":
-        with pytest.raises(Issue,match="integrity"):
-            project.raster(key,1,archive=True)
-    assert project.raster(key,2,archive=True)==other
+    with pytest.raises(Issue,match="integrity"):
+        project.raster(key,1,archive=True)
+    assert project.raster(key,sibling,archive=True)==other
     assert snapshot(project)==broken
 
 @pytest.mark.parametrize("fault",ROLLBACK)

@@ -6,7 +6,7 @@
 
 [按条目核实依据和限制](evidence.md)。复查组成功表示所列检查完成，原算法、原测试、原样例与当前入口的检查分别列明。
 
-下表列出截至 0.0.317 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 仍在进行。
+下表列出截至 0.0.323 已经执行的检查。完整记录按版本先后排列，早期的“待核”表示当时的进度。T02.01 仍在进行。
 
 | 检查对象 | 已经核对的内容 | 如何复查 |
 |---|---|---|
@@ -37,6 +37,8 @@
 | 安装试用 | 核实安装包和 12 份截图，复跑归档题目并区分完成与拦截。 | tools/test_install.py、tests/installed_benchmark.py |
 | 试用记录 | 同一题目集的两次结果、最慢一组和待定规则，独立预览 A4 一页。 | tests/test_trial_timing.py、tests/test_trial_brief.py |
 | 项目读写 | 打开时核对版本，隔离损坏记录。在项目写入事务内复查结果、命令和对话。 | tests/test_live_version.py、tests/test_project_json.py、tests/test_project_commit.py |
+| 事务回读 | 写入后复查附件、源摘要、图层及重做队列，发现异常则回退。 | tests/test_input_commit.py、tests/test_commit_layers.py、tests/test_redo_commit.py |
+| 独立下载 | 核对指定版本的输入、命令、格式和内容。按当前项目结构复现部分历史作业故障。 | tests/test_layer_delivery.py、tests/test_download_sources.py、tests/replay_stored_versions.py |
 | 导出复核 | 五类任务、17 份实际文件，核实 73 项损坏情形。 | tests/replay_export_review.py |
 | 撤销修改 | 4800 种字面组合、独立前序版本和 12 项拒绝样例。重复设置面积单位存在已知差异。 | tests/replay_checkpoint_history.py |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
@@ -419,6 +421,7 @@
 | 同时核对版本和重做顺序 | 0.0.320 首批 | test_redo_commit.py 在临时项目中模拟 9 种漏写、漏删、增加或替换版本的情形。核对事务回退后项目记录不变、下一步重做顺序正确。 |
 | 下载前检查对应版本 | 0.0.321 首批 | test_layer_delivery.py 检查三类结果的损坏 JSON、重复键、错误摘要、文件缺失、文本代替二进制及错误的文件引用。18 项均验证拒绝受损下载、保留其他对话并区分不存在的版本。 |
 | 复核历史版本与写入异常 | 0.0.322 首批 | tests/replay_stored_versions.py 校验固定测试文件的摘要并读取参数，纳入 tests/replay_export_review.py。按现有项目结构核实 15 项版本、来源、内容错配和 4 种写入故障，验证受损记录不变及写入后回退。适用范围见 test-matrix.md。 |
+| 下载前复查附件和命令 | 0.0.323 首批 | test_download_sources.py 在三类任务分别检查原件缺失、来源变动、来源缺失、无效结构、改名和命令错配。复跑 15 项错配和 4 项写入故障，来源损坏时也检查下载拒绝。另用安装版对照原批次、独立批次和不存在的版本。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

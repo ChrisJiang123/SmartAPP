@@ -748,17 +748,19 @@ class Project:
 
     def _layer_file(self, key: str, version: int, analysis: str, coverage: bool = False) -> bytes:
         with closing(self.connect()) as db:
-            # Parse once, before selecting a file. Keep the record and its
-            # payload together even if another window changes the project.
+            # Keep the selected version, its inputs and the actual payload
+            # together even if another window changes the project.
             db.execute("BEGIN")
             row = db.execute(
-                """SELECT c.entries,v.dataset,v.result FROM versions v JOIN chats c ON c.id=v.chat
-                WHERE v.chat=? AND v.num=?""",
+                "SELECT result FROM versions WHERE chat=? AND num=?",
                 (key, version),
             ).fetchone()
             if row is None:
                 raise KeyError(version)
-            result = check_download(row["entries"], version, row["dataset"], row["result"])
+            # Apply the same single-version checks as a history preview. This
+            # also verifies the file digest before loading a possibly large BLOB.
+            ProjectRef(self.path, key).check_restore(db, version, parent=None)
+            result = saved_result(row["result"])
             if result.get("analysis") != analysis:
                 raise KeyError(version)
             if analysis == "buffer":
@@ -776,10 +778,7 @@ class Project:
             ).fetchone()
             if layer is None:
                 raise Issue("integrity")
-            data = bytes(layer["content"])
-            if hashlib.sha256(data).hexdigest() != digest:
-                raise Issue("integrity")
-            return data
+            return bytes(layer["content"])
 
     def redo_target(self, key: str) -> int:
         with closing(self.connect()) as db:
