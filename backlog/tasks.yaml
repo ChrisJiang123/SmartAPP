@@ -3453,7 +3453,8 @@ tasks:
   not_doing:
   - 不移动地理坐标、不改变原始像元或导出图
   - 不增加常驻控件，手工拖动或缩放后不强制回到全图
-  status: doing
+  status: done
+  evidence: [docs/tasks/T39-report.md, tests/desktop.mjs, ui/preview/MapPane.vue]
   steps:
   - id: T39.01
     title: 根据图头、图例与比例尺自动留白
@@ -3480,4 +3481,5 @@ tasks:
     - 安装版的画面与交互检查记录
     accept:
     - 看局部时不自动覆盖用户视图，调整计算参数后能看到新结果
-    status: todo
+    status: done
+    evidence: [tests/test_raster_corner_history.py, tests/desktop.mjs, docs/tasks/T39-report.md]

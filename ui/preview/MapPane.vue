@@ -247,7 +247,12 @@ function mount(){
   }
   update()
 }
-onMounted(()=>{mount();dark.addEventListener('change',mount)})
+function refreshColors(){
+  // Raster colours come from the result itself. The surrounding chrome
+  // follows CSS, so changing the theme need not discard a local view.
+  if(!rasterView())mount()
+}
+onMounted(()=>{mount();dark.addEventListener('change',refreshColors)})
 watch(()=>p.data,(next,previous)=>{
   // A previous comparison can be parked all the way across the new result.
   if(next.version!==previous.version||next.dataset!==previous.dataset||next.analysis!==previous.analysis)
@@ -256,7 +261,7 @@ watch(()=>p.data,(next,previous)=>{
 },{flush:'post'})
 watch(visible,()=>{parcelId.value=undefined;updateLayers()},{deep:true})
 watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='parcels')layer.changed()})
-onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
+onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)})
 </script>
 <template>
   <aside class="preview" :class="{raster:rasterView()}">
