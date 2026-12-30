@@ -82,6 +82,44 @@ def fingerprint(files: list[File]) -> list[Json]:
     return sources
 
 
+@dataclass(frozen=True)
+class InputWrite:
+    dataset: str
+    digest: bytes
+    sources: str
+    demo: bool
+
+    @staticmethod
+    def insert(db: sqlite3.Connection, files: list[File], demo: bool) -> "InputWrite":
+        dataset = uuid4().hex
+        text = encode([f.model_dump() for f in files])
+        sources = encode(fingerprint(files))
+        db.execute("INSERT INTO inputs VALUES(?,?,?)", (dataset, text, demo))
+        db.execute("INSERT INTO source_hashes VALUES(?,?)", (dataset, sources))
+        digest = hashlib.sha256()
+        codec = db.execute("PRAGMA encoding").fetchone()[0]
+        for start in range(0, len(text), 1024 * 1024):
+            digest.update(text[start : start + 1024 * 1024].encode(codec))
+        return InputWrite(dataset, digest.digest(), sources, demo)
+
+    def verify(self, db: sqlite3.Connection) -> None:
+        row = db.execute(
+            """SELECT i.rowid, i.demo, s.sources FROM inputs i JOIN source_hashes s ON i.id=s.id
+            WHERE i.id=? AND typeof(i.files)='text'""",
+            (self.dataset,),
+        ).fetchone()
+        if row is None or row[1] != int(self.demo) or row[2] != self.sources:
+            raise Issue("integrity")
+        # Recheck the bytes in the database's own encoding without
+        # materializing the attachments or parsing the source documents twice.
+        digest = hashlib.sha256()
+        with db.blobopen("inputs", "files", row[0], readonly=True) as value:
+            while block := value.read(1024 * 1024):
+                digest.update(block)
+        if digest.digest() != self.digest:
+            raise Issue("integrity")
+
+
 class ChatReadError(Issue):
     """A saved transcript or result cannot be read unambiguously."""
 
@@ -768,15 +806,9 @@ class Project:
             dataset = row["pending"]
             if expected != ChatPosition(len(entries), head, dataset):
                 raise Issue("chat_changed")
-            if files:
-                dataset = uuid4().hex
-                db.execute(
-                    "INSERT INTO inputs VALUES(?,?,?)",
-                    (dataset, encode([f.model_dump() for f in files]), demo),
-                )
-                db.execute(
-                    "INSERT INTO source_hashes VALUES(?,?)", (dataset, encode(fingerprint(files)))
-                )
+            batch = InputWrite.insert(db, files, demo) if files else None
+            if batch is not None:
+                dataset = batch.dataset
             if redo:
                 target = db.execute(
                     "DELETE FROM redo WHERE seq=(SELECT max(seq) FROM redo WHERE chat=?) RETURNING num",
@@ -853,6 +885,8 @@ class Project:
             ).fetchone()
             if chat is None or tuple(chat) != saved:
                 raise ChatReadError("integrity")
+            if batch is not None:
+                batch.verify(db)
             if revision is not None:
                 stored = db.execute(
                     """SELECT v.chat,v.num,v.parent,v.dataset,v.result,a.command
