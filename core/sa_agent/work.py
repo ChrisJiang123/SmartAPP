@@ -878,6 +878,16 @@ class Service:
                         )
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
+                    if warnings := checked.get("rasterReview"):
+                        answer = zh.AUDIT_IMAGE_REVIEW + answer
+                        entry["problems"] = [
+                            zh.AUDIT_IMAGE_DETAIL.format(
+                                version=warning["version"],
+                                source=zh.AUDIT_IMAGE_SOURCES[warning["source"]],
+                                reason=zh.AUDIT_IMAGE_REASONS[warning["reason"]],
+                            )
+                            for warning in warnings
+                        ]
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
                 elif plan.query.get("bufferBundle"):
                     split_reply = command(

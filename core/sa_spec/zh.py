@@ -205,6 +205,15 @@ LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作�
 AUDIT_NAME = "核对对话数据"
 AUDIT_DESCRIPTION = "只读核对本次对话各个版本、原始附件及存储的影像和地块文件，包括已撤销的版本。"
 AUDIT_STEPS = ["读取对话版本", "核对已存数据和参数来源", "核对撤销和重做记录"]
+AUDIT_IMAGE_REVIEW = "部分旧版影像需复核。请核对下列原件，修正后重新计算，再使用对应的统计结果。"
+AUDIT_IMAGE_DETAIL = "第 {version} 版的{source}{reason}。"
+AUDIT_IMAGE_SOURCES = {"image": "影像", "before": "前期影像", "after": "后期影像", "batch": "影像批次"}
+AUDIT_IMAGE_REASONS = {
+    "nodata": "无数据值标记无法确认，真实的零值可能被当作空白",
+    "grid": "定位信息无法确认，请核对投影、像元大小和定位点",
+    "inputs": "与所需原件数量不符，请核对输入文件",
+    "read": "无法读取，请核对原件格式",
+}
 AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批共 {files} 份输入文件。"
 AUDIT_PACKAGES = "，另核对了 {total} 条压缩包记录的版本和数量，下载时复核文件摘要。"
 AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
