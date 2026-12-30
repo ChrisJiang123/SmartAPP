@@ -10,6 +10,7 @@ from pyproj.exceptions import ProjError
 from sa_crs.guide import common, comparison, parameters
 from sa_crs.plane import (
     VECTOR_MERCATOR,
+    MercatorEasting,
     OutsideArea,
     check_extent,
     check_locations,
@@ -231,7 +232,13 @@ def check_source(layer: Layer, *, calculation: int | None = None) -> None:
     try:
         check_layer(layer.code, layer.items)
     except OutsideArea as exc:
-        raise DetailedIssue("crs", zh.LAYER_AREA.format(name=layer.name, code=layer.code)) from exc
+        if isinstance(exc, MercatorEasting):
+            message = zh.MERCATOR_EASTING
+        elif layer.code in VECTOR_MERCATOR:
+            message = zh.MERCATOR_SOURCE
+        else:
+            message = zh.LAYER_AREA
+        raise DetailedIssue("crs", message.format(name=layer.name, code=layer.code)) from exc
     except Issue as exc:
         if str(exc) != "web_extent":
             raise
@@ -283,7 +290,8 @@ def _project_checked(layers: list[Layer], requested: int | None) -> int:
             try:
                 check_layer(plane, layer.items)
             except OutsideArea as exc:
-                message = zh.LAYER_TARGET_AREA.format(name=layer.name, code=layer.code, target=plane)
+                template = zh.MERCATOR_TARGET if plane in VECTOR_MERCATOR else zh.LAYER_TARGET_AREA
+                message = template.format(name=layer.name, code=layer.code, target=plane)
                 raise DetailedIssue("crs", message) from exc
         if not all(g.is_valid for g in layer.items):
             raise Issue("geometry")

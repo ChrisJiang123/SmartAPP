@@ -152,6 +152,13 @@ ROUNDTRIP_NOTE = "往返差只反映数值计算，不代表实测精度。"
 PROJECTED = "已将 {count} 个点转成 CGCS2000 三度带，中央经线 {meridian}°，{prefix}。最大往返差 {error:.6g} 毫米，仅反映计算误差。"
 WEB_SOURCE_AREA = "{name} 的东坐标超出 EPSG:{code} 的源投影适用区域。请核对原始坐标、单位和投影编号。"
 WEB_CALCULATION_AREA = "{name} 的东坐标超出 EPSG:{code} 的计算投影适用区域。请核对图层位置和坐标单位。"
+MERCATOR_EASTING = (
+    "{name} 的东坐标超出 EPSG:{code} 的范围，未折回到其他位置。请核对投影编号、坐标顺序和单位。"
+)
+MERCATOR_SOURCE = "{name} 超出原数据坐标系 EPSG:{code} 的适用范围。请核对图层位置、投影编号和单位。"
+MERCATOR_TARGET = (
+    "{name} 从 EPSG:{code} 转换后超出计算投影 EPSG:{target} 的适用范围。请核对图层位置和计算投影。"
+)
 LAYER_AREA = "{name} 的范围与原数据坐标系 EPSG:{code} 的适用范围不符。请核对原始编号、带号和坐标顺序。"
 LAYER_SOURCE_CONFLICT = (
     "{name} 的坐标系记录为 EPSG:{actual}，与指定的源 EPSG:{source} 不一致。请核对文件和原始编号。"

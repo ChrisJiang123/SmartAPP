@@ -76,6 +76,10 @@ class OutsideArea(Issue):
         super().__init__("crs")
 
 
+class MercatorEasting(OutsideArea):
+    """The inverse may fold the easting back into an otherwise valid longitude."""
+
+
 class OutOfExtent(OutsideArea):
     def __init__(self, index: int):
         super().__init__()
@@ -112,7 +116,7 @@ def _locations(
         limit = crs.ellipsoid.semi_major_metre * pi
         if any(abs(x) > limit for x in east):
             if code in VECTOR_MERCATOR:
-                raise OutsideArea()
+                raise MercatorEasting()
             raise Issue("web_extent")
     area = crs.area_of_use
     if area is None:
