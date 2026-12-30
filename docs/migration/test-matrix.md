@@ -46,6 +46,8 @@
 
 用 `python tests/replay_point_table.py --archive <只读仓库目录>` 对照归档 B 的 CSV 转码、点表选列和编号规则。分别核对三个源文件的摘要，只取后端读表逻辑。四种编码、三种换行和四列全排列共 288 组，逐一比较点数、范围、额外列数和三列文本的长度与摘要。转码摘要以 GBK 和 GB18030 原读取器为准，UTF-8 输入按去文件头标记的原文复核。另有 48 组错误表核对总数和前八行的原始行列。未比较错误文案或旧版交互。
 
+用 `python tests/replay_projection_guide.py --archive <只读仓库目录>` 复跑归档 B 的投影建议。保留 7 个完整测试函数和另 1 个函数中与计算有关的段落，展开共 34 项。点表通过 data.check 读入，地块通过 data.parcel_check 核对几何、范围、编号和源声明。原样例地块没有附加属性，因此不把属性填充情况当作投影条件。比较候选、分带范围、半径、登记异常及缓存恢复。首个函数的旧版计划审批编号断言未执行。
+
 | 归档 B | 函数数 | 当前相关测试 | 核查范围 |
 |---|---:|---|---|
 | test_area_units.py | 7 | test_area_display.py、test_area_roles.py | 整块与覆盖面积的显示换算和未舍入量 |
@@ -100,7 +102,7 @@
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
 | test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py、test_registered_grid.py | 带号、中央经线、东偏移量与登记单位 |
 | test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py、test_projection_report.py | 图层范围、投影建议及实际计算投影核对 |
-| test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py | 缓冲范围、候选编号与登记范围 |
+| test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py、test_incomplete_registry.py、test_projection_guide_replay.py | 缓冲范围、候选编号与登记范围 |
 | test_radius_declarations.py | 7 | test_radius_alternatives.py、test_radius_guidance.py | 多距离候选和不能使用的表述 |
 | test_radius_request.py | 5 | test_radius_request.py、test_delegated_buffer.py、test_radius_tokens.py | 单位、半径委托和距离边界 |
 | test_raster_validity.py | 7 | test_change_validity.py、test_pixel_table.py、test_change_metrics.py、test_validity_replay.py | 双期有效区、变化率分母和有效性表复核 |
