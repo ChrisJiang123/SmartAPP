@@ -2674,6 +2674,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_search_resume import seed as seed_search',
+      'seed_search(Path(sys.argv[1]))',
       'from test_coefficient_audit import prior as prior_coefficients',
       'prior_coefficients(Path(sys.argv[1]))',
       'from test_threshold_audit import previous as previous_threshold',
@@ -4191,6 +4193,73 @@ try{
     assert.match(await answer.innerText(),/变化面积为 0 平方米/)
     await shot('scale-edited')
     checks.push({scaleBoundary:true})
+  }
+  {
+    const editor=page.locator('textarea')
+    await editor.fill('草稿里的临时记录')
+    await page.keyboard.press('Control+k')
+    const field=page.locator('.search input')
+    const list=page.locator('.recent')
+    const selected=list.locator('[aria-selected=true]')
+    // Fulfil a stale search after the next result. A response may already be
+    // available when an abort reaches the transport.
+    await page.evaluate(()=>{
+      const fetch=window.fetch
+      window.fetch=function(url,...args){
+        if(url!=='/api/chats/search')return fetch.call(this,url,...args)
+        window.fetch=fetch
+        return new Promise(resolve=>{
+          window.completeOld=()=>resolve(Response.json({partial:false,hits:[]}))
+        })
+      }
+    })
+    await field.fill('更早的搜索')
+    await page.waitForFunction(()=>window.completeOld!==undefined)
+    await field.fill('宗地坐标系是')
+    await selected.locator('.hitLine').filter({hasText:'ＥＰＳＧ：４５４７'}).waitFor()
+    await page.evaluate(async()=>{
+      window.completeOld()
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+    })
+    assert.equal(await list.locator('button').count(),1)
+    assert.match(await selected.innerText(),/宗地坐标系是/)
+    const answerId=await selected.getAttribute('id')
+    await shot('history-content')
+    await field.fill('地块内变化面积为 200 平方米')
+    await list.locator('.hitLine').filter({hasText:'地块内变化面积为 200 平方米'}).first().waitFor()
+    await list.locator('[id="'+answerId+'"] .hitLine').waitFor()
+    assert(await list.locator('[id="'+answerId+'"]').evaluate(button=>{
+      const {top,bottom}=button.getBoundingClientRect()
+      return [...button.querySelectorAll('.chatMatch>span')].every(line=>{
+        const box=line.getBoundingClientRect()
+        return box.top>=top&&box.bottom<=bottom
+      })
+    }),'title or message is clipped by the search row')
+    await shot('history-answer')
+    await field.press('Escape')
+    await field.waitFor({state:'hidden'})
+    assert.equal(await editor.inputValue(),'草稿里的临时记录')
+    await page.keyboard.press('Control+k')
+    await field.fill('宗地坐标系是')
+    await field.press('Enter')
+    await field.waitFor({state:'hidden'})
+    await ready(1)
+    assert.equal(await list.locator('.selected').getAttribute('id'),answerId)
+    await say('阈值改为4')
+    await ready(2)
+    await page.locator('.response > p').filter({hasText:'地块内变化面积为 300 平方米'}).waitFor()
+    await shot('history-resume')
+    await page.keyboard.press('Control+k')
+    await field.fill('地块的原始坐标系为')
+    await selected.locator('.hitLine').filter({hasText:'EPSG:4547'}).waitFor()
+    assert.notEqual(await selected.getAttribute('id'),answerId)
+    await field.press('Enter')
+    await field.waitFor({state:'hidden'})
+    await ready(1)
+    assert.equal(await page.locator('.card').count(),1)
+    assert.match(await page.locator('.mapname').innerText(),/第 1 版.*阈值 5/)
+    checks.push({messageSearch:true})
   }
   assert.deepEqual(errors,[])
   const t02={

@@ -3950,7 +3950,8 @@ tasks:
   not_doing:
   - 不新增控件，不把全部消息发给前端，不存搜索历史或另建索引
   - 不跨项目，不搜索文件正文、内部步骤或隐藏参数，不调用模型
-  status: doing
+  status: done
+  evidence: [docs/tasks/T50-report.md, tests/test_conversation_search.py, tests/test_search_resume.py]
   steps:
   - id: T50.01
     title: 只搜索当前项目内已保存的消息和答复
@@ -3977,4 +3978,5 @@ tasks:
     - 两段同名对话、搜索续接、重启验证和截图
     accept:
     - 输入全角或半角编号均能找回，选中后可以改阈值，旧版和另一个会话保持不变
-    status: todo
+    status: done
+    evidence: [tests/test_search_resume.py, tests/desktop.mjs, docs/tasks/T50-report.md]
