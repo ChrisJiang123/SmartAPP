@@ -263,7 +263,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
     <div v-if="before" class="compare">
-      {{t.before}}<input data-control="compare" :aria-label="t.compare" type="range" min="0" max="100" v-model.number="split"/>{{t.after}}
+      <span>{{t.before}} <small>{{t.version(before.version)}}</small></span>
+      <input data-control="compare" :aria-label="t.compare" type="range" min="0" max="100"
+        :aria-valuetext="t.compareSplit(before.version,data.version,split)" v-model.number="split"/>
+      <span>{{t.after}} <small>{{t.version(data.version)}}</small></span>
     </div>
   </aside>
 </template>

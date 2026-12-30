@@ -138,6 +138,7 @@ export const t={
   viewing:(shown:number,current:number)=>'正在查看第 '+shown+' 版，继续修改将基于第 '+current+' 版。',
   version:(n:number)=>'第 '+n+' 版',summary:(n:number)=>n+' 个地块',open:'打开',export:'导出表格',
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',
+  compareSplit:(before:number,after:number,split:number)=>'改前第 '+before+' 版显示 '+split+'%，改后第 '+after+' 版显示 '+(100-split)+'%',
   balanceTitle:'面积核对',
   balanceKeys:['area','zoneArea','covered','remaining','outside'] as const,
   balance:{area:'所选地块合计',zoneArea:'缓冲区并集',covered:'地块内覆盖',remaining:'地块内未覆盖',outside:'超出所选地块'},

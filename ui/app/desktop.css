@@ -97,8 +97,10 @@ textarea::placeholder{color:var(--mute)}
 .toolbar{padding:2px;border-radius:11px}
 .toolbar button{width:31px;height:31px}
 .toolbar svg{width:17px;height:17px}
-.compare{bottom:19px}
-.compare input{width:110px}
+.compare{bottom:19px;font-size:13px;padding:9px 14px;max-width:calc(100% - 20px)}
+.compare span{display:flex;gap:5px;align-items:baseline}
+.compare small{font-size:12px;font-variant-numeric:tabular-nums}
+.compare input{width:110px;min-width:55px}
 .legend{left:10px;bottom:10px}.scale{right:10px;bottom:10px}
 @media(max-width:1080px){
   main.rail{padding-left:0}
