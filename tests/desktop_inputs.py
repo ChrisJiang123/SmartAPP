@@ -29,6 +29,8 @@ import test_raster_edges
 import test_raster_nodata
 import test_raster_replacement
 import test_revision_classes
+import test_revision_exceptions
+import test_revision_history
 import test_shp
 import test_site_columns
 import test_six_degree
@@ -108,6 +110,8 @@ def inputs() -> Json:
 def raster_rechecks() -> Json:
     return {
         "classes": records(test_revision_classes.classes()),
+        "classValidity": records(test_revision_exceptions.validity_only()),
+        "classSample": records(test_revision_history.sampled()),
         "corners": records(test_raster_edges.corner_pair()[2]),
         "differencePairs": records(
             [

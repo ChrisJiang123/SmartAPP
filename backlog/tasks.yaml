@@ -3498,7 +3498,8 @@ tasks:
   not_doing:
   - 不根据预览重新测量面积、计算分类或推断原始植被指数
   - 不对抽样图、不同网格、不同批次或没有共同有效值的位置标记
-  status: doing
+  status: done
+  evidence: [docs/tasks/T40-report.md, tests/desktop.mjs, ui/preview/revisionMark.ts]
   steps:
   - id: T40.01
     title: 标出同一网格上实际可见的类别差异
@@ -3525,4 +3526,5 @@ tasks:
     - 抽样图、改名、恢复项目和安装版试用记录
     accept:
     - 对照前后下载摘要不变，空白、改名和抽样不产生错误提示
-    status: todo
+    status: done
+    evidence: [tests/test_revision_history.py, tests/desktop.mjs, docs/tasks/T40-report.md]

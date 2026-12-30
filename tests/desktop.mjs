@@ -3686,6 +3686,22 @@ try{
       return {paint,covered}
     })
     assert(mask.paint>0&&!mask.covered)
+    const edges=await ring.evaluate((node,grid)=>{
+      const box=node.getBoundingClientRect()
+      const d=node.getContext('2d').getImageData(0,0,node.width,node.height).data
+      const span=grid.bottom-grid.top
+      return [-1,0,1].map(column=>{
+        const x=Math.round(node.width*(.5+column*span/(3*box.width)))
+        const painted=new Set()
+        for(let y=0;y<node.height;y++){
+          if(!d[(y*node.width+x)*4+3])continue
+          const screen=box.top+y*box.height/node.height
+          painted.add(Math.round((screen-grid.top)*3/span)||0)
+        }
+        return [...painted]
+      })
+    },await rasterClearance())
+    assert.deepEqual(edges,[[0,1],[1,2],[0,1]])
     await ring.waitFor({state:'detached'})
     assert.equal(await note.count(),0)
     await shot('revision-settled')
@@ -3719,6 +3735,37 @@ try{
     assert.equal(await note.count(),0)
     await page.emulateMedia({reducedMotion:null})
     checks.push({revisionInteractions:true})
+    await page.evaluate(()=>{
+      window.observedRings=0
+      window.ringObserver=new MutationObserver(list=>{
+        for(const mutation of list)for(const node of mutation.addedNodes){
+          if(node.nodeType===1&&node.classList.contains('revision-ring'))window.observedRings++
+        }
+      })
+      window.ringObserver.observe(document.body,{subtree:true,childList:true})
+    })
+    await say('标题改成两版对照')
+    await ready(7)
+    await shot('revision-title')
+    for(const [files,first,next,name] of [
+      [desktopInputs.classValidity,10,'比较两期影像，第 2 波段，阈值 10','validity'],
+      [desktopInputs.classSample,11,'阈值改成 10','sampled']
+    ]){
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await drag(files)
+      await say('比较两期影像，第 1 波段，阈值 '+first)
+      await ready(1)
+      await say(next)
+      await ready(2)
+      await shot('revision-'+name)
+      assert.equal(await ring.count(),0)
+    }
+    assert.equal(await page.evaluate(()=>{
+      window.ringObserver.disconnect()
+      return window.observedRings
+    }),0)
+    checks.push({revisionExceptions:true})
   }
   assert.deepEqual(errors,[])
   const t02={
