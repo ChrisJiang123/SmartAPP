@@ -18,7 +18,7 @@ from test_project_commit import snapshot
 from test_raster_nodata import raster
 
 
-def previous(path):
+def previous(path, *, prompt=SAY):
     app = Service(Project(path))
     key = app.db.create()
 
@@ -43,7 +43,7 @@ def previous(path):
     assert not original.error and original.result["stats"]["area"] == 100
     app.db.save(
         key,
-        {"user": SAY, "answer": "早期项目"},
+        {"user": prompt, "answer": "早期项目"},
         expected=ChatPosition(0, 0, None),
         files=inputs(1),
         output=original.result | {"notices": original.notices, "losses": original.losses, "demo": False},

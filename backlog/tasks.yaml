@@ -3408,7 +3408,8 @@ tasks:
   not_doing:
   - 不把文件摘要当作运算精度证明，不自动改写历史统计
   - 不额外读取普通小整数或浮点影像中的像元，不替用户改动定标或阈值
-  status: doing
+  status: done
+  evidence: [docs/tasks/T38-report.md, tests/test_difference_audit.py, tests/desktop.mjs]
   steps:
   - id: T38.01
     title: 复核选中整数波段的原始差值
@@ -3435,4 +3436,5 @@ tasks:
     - 跨版本样例、试用说明和安装回放
     accept:
     - 核对对话后仍可切换版本，在原文件上重算或取回原版
-    status: todo
+    status: done
+    evidence: [tests/test_prior_difference_download.py, tests/desktop.mjs, docs/tasks/T38-report.md]
