@@ -3986,6 +3986,49 @@ try{
       await page.emulateMedia({colorScheme:null})
     }
   }
+  {
+    const rows=Array.from({length:54},(_,i)=>({
+      id:'search-'+i,head:1,label:'河道核查 '+(i+1),updated:Date.now()-i*60000
+    }))
+    const match=page.locator('.recent [aria-selected=true]')
+    const search=page.locator('.search input')
+    const menu=page.locator('.navigation .menu')
+    const list=page.locator('.recent')
+    const visible=()=>match.evaluate(el=>{
+      const box=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect()
+      return box.top>=parent.top-1&&box.bottom<=parent.bottom+1
+    })
+    if(await list.isVisible())await menu.click()
+    await page.evaluate(rows=>{
+      const original=window.fetch
+      window.fetch=function(url,...args){
+        if(url==='/api/chats'&&!args[0]?.method){
+          window.fetch=original
+          return Promise.resolve(Response.json(rows))
+        }
+        return original.call(this,url,...args)
+      }
+    },rows)
+    await menu.click()
+    await list.getByText('河道核查 54',{exact:true}).waitFor()
+    await list.evaluate(el=>{el.scrollTop=el.scrollHeight})
+    await page.keyboard.press('Control+k')
+    await search.waitFor()
+    assert.match(await match.innerText(),/河道核查 1\b/)
+    assert(await visible(),'the first highlighted result is outside the visible list')
+    await search.press('ArrowUp')
+    assert.match(await match.innerText(),/河道核查 54/)
+    assert(await visible())
+    await search.fill('河道')
+    assert.match(await match.innerText(),/河道核查 1\b/)
+    assert(await visible(),'the query moved the selection but left its row hidden')
+    await shot('search-first-result')
+    await search.press('Escape')
+    await menu.click()
+    await menu.click()
+    await list.getByText('河道核查 54',{exact:true}).waitFor({state:'detached'})
+    checks.push({searchKeepsSelectionVisible:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

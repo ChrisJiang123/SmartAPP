@@ -179,10 +179,13 @@ function searchKeys(event:KeyboardEvent){
   expanded.value=true
   const count=filtered.value.length
   searchIndex.value=(searchIndex.value+(event.key==='ArrowUp'?-1:1)+count)%count
-  nextTick(()=>{
-    if(highlighted.value)document.getElementById('match-'+highlighted.value.id)?.scrollIntoView({block:'nearest'})
-  })
 }
+function showMatch(){
+  if(search.value&&highlighted.value)document.getElementById('match-'+highlighted.value.id)?.scrollIntoView({block:'nearest'})
+}
+// A new query can reset the selection while the list remains scrolled to the end.
+// Wait for the filtered rows, and leave focus in the search field.
+watch([query,()=>highlighted.value?.id],showMatch,{flush:'post'})
 function keepSidebar(){
   // This interaction took place after the user started opening a chat.
   if(opening.value)opening.value.keepSidebar=true
@@ -195,7 +198,7 @@ function find(){
   expanded.value=true
   search.value=true
   settings.value=false
-  nextTick(()=>searchBox.value?.focus())
+  nextTick(()=>{searchBox.value?.focus();showMatch()})
 }
 function preferences(){
   keepSidebar()

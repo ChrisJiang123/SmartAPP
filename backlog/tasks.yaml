@@ -3708,3 +3708,45 @@ tasks:
     - 使用快捷键进入搜索后，延迟打开对话不关闭搜索或改写已输入的字
     status: done
     evidence: [tests/desktop.mjs, ui/app/App.vue, docs/tasks/T44-report.md]
+- id: T45
+  title: 让键盘选中的对话始终看得见
+  stage: S8
+  pack: core
+  goal: 从长列表开始搜索、改搜索词和退出设置时，可以直接看清当前选择和输入位置。
+  say:
+  - user: 把项目列表滚到底，按 Ctrl+K 搜索“河道”
+    expect: 选中的第一项在可见区域，按方向键切换时焦点留在搜索框
+  - user: 搜索过程中打开设置，然后按 Esc
+    expect: 回到原搜索词，再按 Esc 可回到先前的草稿
+  deps:
+  - T44
+  not_doing:
+  - 不新增控件，不改变搜索范围与匹配规则，不改变历史记录排序
+  - 不把局部键盘测试当作整个应用的无障碍认证
+  status: doing
+  steps:
+  - id: T45.01
+    title: 进入搜索和改词时同步显示当前选择
+    covers: [K11-03, K11-07]
+    deliver:
+    - 长列表滚动、方向键与过滤后的可见位置检查
+    accept:
+    - 选中的对话完全位于可见区域，滚动不改变搜索词
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]
+  - id: T45.02
+    title: 深浅色下标明当前输入位置和选项
+    covers: [K11-07]
+    deliver:
+    - 两种外观的焦点和切换检查
+    accept:
+    - 能看清搜索框何时获得焦点，选中的结果不只依赖底色
+    status: todo
+  - id: T45.03
+    title: 退出设置后回到当前搜索或原草稿
+    covers: [K11-03, K11-07]
+    deliver:
+    - 设置、搜索和输入框的键盘往返检查
+    accept:
+    - 退出设置后可以接着输入，原搜索词和草稿保持独立
+    status: todo
