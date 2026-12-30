@@ -12,13 +12,17 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 20 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 21 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
 
 ## 地理数据库目录
 
 `python tests/replay_geopackage.py --archive <只读仓库目录>` 核实三个文件的摘要，使用归档 B 生成的地块和水源，按同一组参数计算缓冲区，取出覆盖面的 GeoPackage，再由 `data.gpkg_catalog` 核对目录。复跑原版 5 个目录检查函数，参数展开后为 16 项。包括 Pyogrio 写出的混合图层、同一坐标系不同内部编号、12 种登记错误、受损文件，以及图层和字段上限。对照范围限于目录，未复跑旧版服务接口。读取具体地块时，另核对归档 B 的图层选择测试与原分区算法摘要。用原生成器制作含引号的图层名与字段名、子集和另一投影三层数据。新增 22 项核对，其中选择参数 6 组、替换二进制几何 13 组，另核对逐行面积、大端序和第 1 行与第 3 行重叠。共 38 项。未迁移旧缓存与旧交付目录。
 
 归档把 10 万个位置作为上限，按架构第 8 节，当前按内存核对。对原版超限用例以同一批坐标直接调用归档 B 的面积函数，逐行核对地块编号、整块面积、距离、覆盖与剩余面积。对同一矩形稀疏和加密两种输入分别核对。第 1 块覆盖面积分别为 157.19292251567708 和 157.19292251567376 平方米。不同顶点序列造成浮点尾差，逐份输入与对应的归档分区数值一致。此项没有改变输入、容差或原版上限，也不表示原版读表能接受超限输入。
+
+## 测量点对表
+
+`python tests/replay_survey_table.py --archive <只读仓库目录>` 固定归档 B 的点对读取器、表格读取器和编号校验器。使用 32 种列序、三种换行，核对正倒序两种输入的八列数值、原始列序、控制点与检查点分组及编号。另有 96 组错误记录，核对错误总数、前八个物理行号和列号。包含引号内换行与重复的源点和参考点。本次指定 UTF-8、X 为东坐标、Y 为北坐标。未声明轴角色时先追问。旧窗口的一万条限制不带入，工作集检查另见 `test_survey_memory.py`。
 
 ## 记录范围
 
@@ -137,7 +141,7 @@
 | test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py、test_buffer_role_evidence.py | 授权、同值修改、版本轮次、投影角色、半径原文与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py、test_basis_parts.py | 测量基准疑问、原话顺序与补充 |
 | test_survey_contract.py | 4 | test_survey_closed_form.py、test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py、test_survey_radial.py、test_plane_replay.py | 倒序列、全表两组高程、直角旋转解析解与逐点有符号残差，保留归档浮点间距检查 |
-| test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py | 核对源表顺序、点对样例、读入范围及行列位置 |
+| test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py、test_survey_table_replay.py | 核对源表顺序、点对样例、读入范围及行列位置 |
 | test_survey_declarations.py | 9 | test_survey_requests.py、test_survey_unverified.py、test_survey_attribution.py | 高程基准、转换方法和源点与参考点投影声明 |
 | test_survey_delivery.py | 1 | test_survey_review.py、test_survey_bundle.py | 复核与导出 |
 | test_survey_distribution.py | 7 | test_survey_distribution.py、test_hull.py、test_spatial_parameters.py、test_survey_small_distances.py | 点组分布、三维位置、参数符号和微小外推距离 |

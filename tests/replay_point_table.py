@@ -93,15 +93,15 @@ def compare_decoding(raw: bytes, codec: str, survey: bool, reference: Json | Non
     assert base64.b64decode(file.content) == raw
 
 
-def prepare(read: Callable[[str], bytes]) -> str:
+def csv_backend(read: Callable[[str], bytes], hashes: dict[str, str], reader: str, cases: str) -> str:
     sources = {}
-    for name, digest in HASHES.items():
+    for name, digest in hashes.items():
         raw = read(name)
         if hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError(f"归档摘要不符 {name}")
         sources[name] = raw.decode("utf8")
     codec = sources["smartgis/csv_reading.py"]
-    table = sources["smartgis/site_columns.py"]
+    table = sources[reader]
     formats = sources["core/sg_data/formats.py"]
     # Keep only the pinned CSV algorithms and ID validator. Message strings do
     # not participate in the comparison of line numbers and physical columns.
@@ -114,8 +114,6 @@ def prepare(read: Callable[[str], bytes]) -> str:
 import hashlib
 import itertools
 from types import SimpleNamespace
-from replay_point_table import compare, compare_decoding, reject_duplicate
-from test_survey import survey_points
 class Problem(ValueError):
     pass
 class Labels:
@@ -138,13 +136,21 @@ def check_id(value):
             codec[codec.index("Encoding =") : codec.index("def id_examples(")],
             """csv_reading=SimpleNamespace(RowFailures=RowFailures,ROW_HINT=ROW_HINT,ID_HINT=ID_HINT)
 """,
-            table[table.index("FIELDS:") : table.index("def summary(")],
-            CASES,
+            table[table.index("FIELDS:") : table.index("def summary(")]
+            if reader == "smartgis/site_columns.py"
+            else table[table.index("FIELDS =") : table.index("def parse(")],
+            cases,
         ]
     )
 
 
+def prepare(read: Callable[[str], bytes]) -> str:
+    return csv_backend(read, HASHES, "smartgis/site_columns.py", CASES)
+
+
 CASES = r"""
+from replay_point_table import compare, compare_decoding, reject_duplicate
+from test_survey import survey_points
 CODECS=["gbk","gb18030","utf-8-sig","utf-8"]
 SEPARATORS=["\r","\n","\r\n"]
 
