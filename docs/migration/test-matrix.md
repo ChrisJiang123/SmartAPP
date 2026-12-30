@@ -16,7 +16,7 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 23 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 24 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
 
 ## 地理数据库目录
 
@@ -35,6 +35,10 @@
 ## 五份归档样例
 
 `python tests/replay_pinned_samples.py --archive <只读仓库目录>` 从与后端算法相同的固定提交读取两份评测题和三份点表、地块样例。五份输入摘要全部匹配后才开始转换。先核对点表错误行和修正后的缓冲区项目，再核对 12 组坐标的正反例和 150 条指令。运行结束后清理临时副本及生成的项目，只输出计数。若需要保留转换出的项目，仍可使用 `replay-samples` 指定新目录。
+
+## 参数取值依据
+
+`python tests/replay_parameter_records.py --archive <只读仓库目录>` 从归档 B 取出参数记录类型、来源判断和三项原版测试。另用七组请求比较半径取值、委托、重开后的修改、共用与独立的投影以及高程基准。已给出的参数逐一核实类型和值。旧模板没有明确距离时设为 300 米，当前先等用户给出距离或委托选择。当前保存原话与提供参数的轮次，不复用旧版置信度和确认流程。
 
 ## 记录范围
 
@@ -150,7 +154,7 @@
 | test_run_store.py | 5 | test_layer_storage.py、test_project_audit.py、test_parallel_history.py、test_layer_record.py、test_lineage_files.py、test_rename_layer.py、test_version_identity.py、test_source_upgrade.py、test_saved_chat.py | 回滚、复用、并发、改标题、原件登记升级、对话记录及图层复核 |
 | test_site_columns.py | 8 | test_site_columns.py、test_site_row_details.py、test_site_example.py | 编号和坐标列选择及示例标注 |
 | test_site_csv.py | 6 | test_csv_points.py、test_site_row_details.py | 原始点表读取 |
-| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py、test_buffer_role_evidence.py | 授权、同值修改、版本轮次、投影角色、半径原文与改名依据 |
+| test_source_records.py | 6 | test_origins.py、test_gis_origins.py、test_projection_origins.py、test_delegation_evidence.py、test_origin_timeline.py、test_radius_evidence.py、test_buffer_role_evidence.py、test_parameter_record_replay.py | 授权、同值修改、版本轮次、投影角色、半径原文与改名依据 |
 | test_survey_basis.py | 5 | test_survey_requests.py、test_survey_unverified.py、test_basis_parts.py | 测量基准疑问、原话顺序与补充 |
 | test_survey_contract.py | 4 | test_survey_closed_form.py、test_survey_bundle.py、test_survey_review.py、test_survey_parameters.py、test_survey_radial.py、test_plane_replay.py | 倒序列、全表两组高程、直角旋转解析解与逐点有符号残差，保留归档浮点间距检查 |
 | test_survey_csv.py | 8 | test_survey_fields.py、test_pair_examples.py、test_original_row_positions.py、test_survey_reader_limits.py、test_survey_example_origin.py、test_survey_table_replay.py、test_pair_role_fields.py | 核对源表顺序、点对样例、读入范围及行列位置 |

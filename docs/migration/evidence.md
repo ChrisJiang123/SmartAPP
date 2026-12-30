@@ -18,7 +18,7 @@
 | core/sg_crs/projected.py | 原测试 | tools/replay_migrated.py | — | 原投影检查断言。投影精度另按 PROJ 核对。 |
 | core/sg_crs/zones.py | 原测试 | tools/replay_migrated.py | — | 原三度带和六度带的分带断言。 |
 | core/sg_data/formats.py | 原算法 | tests/replay_point_table.py | — | 原编号校验及点表规范化，另复跑原格式断言。 |
-| core/sg_spec/parameter_sources.py | 当前检查 | inventory | — | 当前版本保存的参数来源和轮次。 |
+| core/sg_spec/parameter_sources.py | 原算法 | tests/replay_parameter_records.py | — | 归档参数校验器及指定来源测试。当前版本另存原句和轮次。 |
 | core/sg_spec/plan_contract.py | 原算法 | tests/replay_plane.py | — | 按原序列化规则读取四参数结果，未导入旧方案。 |
 | smartgis/area_units.py | 原样例 | tools/replay_parameters.py | 5 | 首次请求的单位和拒绝条件，重复修改另核。 |
 | smartgis/band_guide.py | 原测试 | tests/replay_band_guide.py | — | 原影像和标签，波长及标签冲突。 |
@@ -37,7 +37,7 @@
 | smartgis/ndvi.py | 原测试 | tests/replay_index.py | — | 原单景有效性和指数断言与窗口统计。 |
 | smartgis/ndvi_table.py | 原测试 | tools/replay_migrated.py | — | 复跑原指数表格测试。 |
 | smartgis/pair_grid.py | 原样例 | tests/replay_pair.py | — | 原两期输入的网格和定标冲突。 |
-| smartgis/parameter_sources.py | 当前检查 | inventory | — | 追问和补答的保存来源。 |
+| smartgis/parameter_sources.py | 原算法 | tests/replay_parameter_records.py | — | 半径委托和修改、共用与独立投影、高程基准。没有明确距离时当前追问。 |
 | smartgis/parcel_geometry.py | 原算法 | tests/replay_vector_geometry.py | 7 | 原面积判别和七组相交判断，其中一组不同。 |
 | smartgis/parcel_ids.py | 原样例 | tests/replay_geopackage.py | 6 | 地理数据库编号选取。无显式编号的处理待决定。 |
 | smartgis/plan_contract.py | 原测试 | tools/replay_migrated.py | — | 复跑旧字段校验，不含旧方案格式。 |
