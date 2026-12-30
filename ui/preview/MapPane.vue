@@ -17,11 +17,12 @@ import {defaults} from 'ol/interaction/defaults'
 import type {Geometry} from 'geojson'
 import type {MapData} from '../app/types'
 import {pointRole,pointColors} from './pointStyle'
+import {markRevision} from './revisionMark'
 import {t} from '../app/zh'
 import Icon from '../app/Icon.vue'
 import 'ol/ol.css'
 
-const p=defineProps<{data:MapData;before:MapData|null;full:boolean}>()
+const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const heading=ref<HTMLElement>(),legend=ref<HTMLElement>(),scaleBox=ref<HTMLElement>(),comparison=ref<HTMLElement>()
@@ -47,6 +48,7 @@ const layerKeys=computed(():(keyof typeof visible.value)[]=>{
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
 let timer:number
+let stopMark:(()=>void)|undefined
 const dark=matchMedia('(prefers-color-scheme:dark)')
 const fmt=new GeoJSON()
 function read(g:Geometry){
@@ -212,6 +214,8 @@ function updateLayers(){
   for(const layer of groups.value)layer.setVisible(visible.value[layer.get('group') as keyof typeof visible.value])
 }
 function destroy(){
+  stopMark?.()
+  stopMark=undefined
   observer?.disconnect()
   window.clearTimeout(timer)
   maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
@@ -246,7 +250,9 @@ function mount(){
     for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
   }
   update()
+  if(p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data)
 }
+watch(split,()=>stopMark?.(),{flush:'sync'})
 function refreshColors(){
   // Raster colours come from the result itself. The surrounding chrome
   // follows CSS, so changing the theme need not discard a local view.

@@ -3483,3 +3483,45 @@ tasks:
     - 看局部时不自动覆盖用户视图，调整计算参数后能看到新结果
     status: done
     evidence: [tests/test_raster_corner_history.py, tests/desktop.mjs, docs/tasks/T39-report.md]
+- id: T40
+  title: 在地图上短时标出影像分类改动的位置
+  stage: S8
+  pack: core
+  goal: 即使两版总面积相同，仍能看出哪些有效像元的变化类别不同。
+  say:
+  - user: 两期影像先用第 1 波段，再用第 2 波段，阈值都为 10
+    expect: 统计面积均为 400 平方米，三处分类改动短时显示轮廓，原图保留本来的颜色
+  - user: 只改标题，或在新结果出现后立即拖动对比滑杆
+    expect: 不把标题、空白或抽样差异标成类别改动，手动对比时不保留轮廓
+  deps:
+  - T39
+  not_doing:
+  - 不根据预览重新测量面积、计算分类或推断原始植被指数
+  - 不对抽样图、不同网格、不同批次或没有共同有效值的位置标记
+  status: doing
+  steps:
+  - id: T40.01
+    title: 标出同一网格上实际可见的类别差异
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 相同总数不同分类的位置对照与三秒轮廓
+    accept:
+    - 只在可逐格对照的两期影像类别图上短时显示，不改变预览与导出
+    status: done
+    evidence: [tests/test_revision_classes.py, ui/preview/revisionMark.ts, tests/desktop.mjs]
+  - id: T40.02
+    title: 避免在手动对比和减少动态效果时残留标记
+    covers: [K09-09, K11-04]
+    deliver:
+    - 拖动、缩放、移除和动态外观偏好测试
+    accept:
+    - 手动核对立即恢复普通画面，后续版本不显示旧轮廓
+    status: todo
+  - id: T40.03
+    title: 检查例外情况、撤销与旧版下载
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 抽样图、改名、恢复项目和安装版试用记录
+    accept:
+    - 对照前后下载摘要不变，空白、改名和抽样不产生错误提示
+    status: todo

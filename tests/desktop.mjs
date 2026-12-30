@@ -3660,6 +3660,24 @@ try{
     await assertRasterVisible()
     checks.push({keepRasterZoom:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await drag(desktopInputs.classes)
+    await say('比较两期影像，第 1 波段，阈值 10')
+    await ready(1)
+    const ring=page.locator('.preview .revision-ring')
+    assert.equal(await ring.count(),0)
+    await say('比较两期影像，第 2 波段，阈值 10')
+    await ready(2)
+    await ring.waitFor()
+    await shot('revision-classes')
+    await ring.waitFor({state:'detached'})
+    await shot('revision-settled')
+    await page.emulateMedia({reducedMotion:null})
+    checks.push({revisionClasses:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

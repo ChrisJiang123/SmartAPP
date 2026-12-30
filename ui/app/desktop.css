@@ -93,6 +93,7 @@ textarea::placeholder{color:var(--mute)}
 .full .curtain{display:none}
 .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:74px}
 .maphead{inset:9px 11px auto}
+.revision-ring{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
 .mapname strong{font-size:17px}
 .mapname small{display:block;overflow-wrap:anywhere}
 .toolbar{padding:2px;border-radius:11px}

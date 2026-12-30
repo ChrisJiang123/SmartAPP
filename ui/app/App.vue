@@ -20,6 +20,7 @@ import Thumbnail from '../preview/Thumbnail.vue'
 const workspace=ref<string>(t.workspace)
 const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)
+const freshRevision=ref(false)
 const log=ref<HTMLElement>(), picker=ref<HTMLInputElement>(), input=ref<HTMLTextAreaElement>()
 const wide=window.matchMedia('(min-width:1081px)')
 function leaveSearch(){
@@ -215,7 +216,8 @@ let timer:number, generation=0
 let previewTicket=0
 const previewWarning=ref('')
 function close(){previewWarning.value='';previewTicket++;parcelId.value=undefined;preview.value=null;prior.value=null;full.value=false}
-function display(value:State){
+function display(value:State,revision=false){
+  freshRevision.value=revision
   previewWarning.value=''
   previewTicket++
   parcelId.value=undefined
@@ -369,7 +371,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
     value.before?.version!==state.value?.before?.version
   state.value=value
   settle(response)
-  if(initial || changed)display(value)
+  if(initial || changed)display(value,!initial&&changed)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
   schedulePoll(submitted?firstReadDelay:pollDelay)
@@ -852,7 +854,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       </div>
     </div>
   </section>
-  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :full="full" @close="close" @expand="full=!full"/>
+  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :revision="freshRevision" :full="full" @close="close" @expand="full=!full"/>
   <div v-if="drag" class="drop">{{t.drop}}</div>
 </main>
 </template>
