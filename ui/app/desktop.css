@@ -94,6 +94,7 @@ textarea::placeholder{color:var(--mute)}
 .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:74px}
 .maphead{inset:9px 11px auto}
 .mapname strong{font-size:17px}
+.mapname small{display:block;overflow-wrap:anywhere}
 .toolbar{padding:2px;border-radius:11px}
 .toolbar button{width:31px;height:31px}
 .toolbar svg{width:17px;height:17px}

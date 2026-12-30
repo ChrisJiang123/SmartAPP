@@ -27,6 +27,9 @@ const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 // A single changed pixel can be entirely on the old side of a half-open comparison.
 const initialSplit=(d:MapData)=>d.analysis==='change'||d.analysis==='ndvi'?0:50
 const split=ref(initialSplit(p.data)),showLayers=ref(false),scale=ref(''),bar=ref(0)
+const mixed=computed(()=>p.before!==null&&split.value>0&&split.value<100)
+const shown=computed(()=>p.before&&split.value===100&&
+  (p.data.analysis==='change'||p.data.analysis==='ndvi')?p.before:p.data)
 const visible=ref({parcels:true,zone:true,water:true})
 const layerButton=ref<HTMLButtonElement>()
 function dismissLayers(event:KeyboardEvent){
@@ -240,7 +243,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" @keydown.esc="dismissLayers">
-      <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='survey'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.datum}}</small><small v-else-if="data.analysis==='change'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{t.threshold(data.query.band,data.query.threshold)}}</small><small v-else-if="data.analysis==='ndvi'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.width}} × {{data.height}}</small><small v-else-if="data.analysis==='projection'&&data.crs===null">{{t.version(data.version)}} · {{t.localLabel(data.query)}}</small><small v-else-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.crs===3857?t.webLabel:data.unit==='degree'?t.geoLabel:t.utmZone(data.crs)||data.query.meridian+'°'}}</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
+      <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
+        <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>
+        <small v-if="mixed&&before?.analysis==='ndvi'">{{t.before}} {{t.version(before.version)}} · {{t.indexBands(before.query.red_band,before.query.nir_band)}}</small>
+      </div>
       <div class="toolbar">
         <button v-if="layerKeys.length" ref="layerButton" data-control="layers" :aria-label="t.layers" :aria-expanded="showLayers" @click="showLayers=!showLayers"><Icon name="layers"/></button>
         <button data-control="expand" :aria-label="full?t.collapse:t.full" @click="$emit('expand')"><Icon :name="full?'collapse':'expand'"/></button>
@@ -261,7 +267,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
       <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
-      <small v-if="(data.analysis==='ndvi'||data.analysis==='change')&&data.previewGrid">{{data.previewWarning?t.previewMiss[data.previewWarning]:t.sampledGrid(data.previewGrid.width,data.previewGrid.height)}}</small>
+      <small v-if="(shown.analysis==='ndvi'||shown.analysis==='change')&&shown.previewGrid">{{shown.previewWarning?t.previewMiss[shown.previewWarning]:t.sampledGrid(shown.previewGrid.width,shown.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>
     <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>

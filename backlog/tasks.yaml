@@ -3336,7 +3336,8 @@ tasks:
     - 改前、改后及中间位置的版本和参数核对
     accept:
     - 只显示改前影像时图头能反映该版本，拖回后恢复新版信息
-    status: todo
+    status: done
+    evidence: [tests/test_comparison_parameters.py, tests/desktop.mjs, ui/preview/MapPane.vue]
   - id: T36.03
     title: 核对影像修改、对比与撤回
     covers: [K09-09, K11-04, K18-03]

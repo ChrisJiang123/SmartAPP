@@ -454,6 +454,7 @@
 | 保留版本 | 0.0.351 首批 | tests/test_retained_result.py 覆盖无数据值、重复定位标签、大整数、重开、原版下载、重交和撤销。 |
 | 重交影像 | 0.0.352 首批 | tests/test_replacement_followup.py 与 tests/desktop.mjs 核实保留提示、核对明细、重交、重开及新旧地图。 |
 | 完整的新影像 | 0.0.353 首批 | tests/test_current_raster_view.py 直接读取两版 PNG，复核唯一差异位置与撤销重做。tests/desktop.mjs 核对滑杆起点及键盘切换。 |
+| 改前改后参数 | 0.0.354 首批 | tests/test_comparison_parameters.py 验证非连续版本、分支和重开。tests/desktop.mjs 核对只看改前、只看改后及两版同时可见的图头。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
