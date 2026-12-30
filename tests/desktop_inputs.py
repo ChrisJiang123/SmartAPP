@@ -25,6 +25,7 @@ import test_ndvi
 import test_pair_grid
 import test_parcel_geometry
 import test_parcel_ids
+import test_raster_edges
 import test_raster_nodata
 import test_raster_replacement
 import test_shp
@@ -105,6 +106,7 @@ def inputs() -> Json:
 
 def raster_rechecks() -> Json:
     return {
+        "corners": records(test_raster_edges.corner_pair()[2]),
         "differencePairs": records(
             [
                 *test_integer_difference.scene(1, 2**56),

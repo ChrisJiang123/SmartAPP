@@ -3438,3 +3438,45 @@ tasks:
     - 核对对话后仍可切换版本，在原文件上重算或取回原版
     status: done
     evidence: [tests/test_prior_difference_download.py, tests/desktop.mjs, docs/tasks/T38-report.md]
+- id: T39
+  title: 避免地图图例和图头遮住影像边缘
+  stage: S8
+  pack: core
+  goal: 自动放置影像时按实际遮挡范围留白，对比两版仍能看到四角。
+  say:
+  - user: 调整影像变化阈值后查看两版
+    expect: 图例、比例尺和版本信息不遮住比较影像的首尾行
+  - user: 改植被指数图标题，查看改前图并放大
+    expect: 两版标题仍可核对，放大和恢复窗口后能看到完整范围
+  deps:
+  - T38
+  not_doing:
+  - 不移动地理坐标、不改变原始像元或导出图
+  - 不增加常驻控件，手工拖动或缩放后不强制回到全图
+  status: doing
+  steps:
+  - id: T39.01
+    title: 根据图头、图例与比例尺自动留白
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 变化图与植被指数图的可见范围对照
+    accept:
+    - 在默认桌面窗口按实际绘制范围检查完整上下边缘
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs, tests/test_raster_edges.py]
+  - id: T39.02
+    title: 检查标题换行与窗口切换
+    covers: [K09-09, K11-04]
+    deliver:
+    - 窄窗口、全屏预览、对比参数与光暗外观测试
+    accept:
+    - 布局变化后仍能检查原图范围，图例不与版本滑杆重叠
+    status: todo
+  - id: T39.03
+    title: 核对手动缩放和案例回放
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 安装版的画面与交互检查记录
+    accept:
+    - 看局部时不自动覆盖用户视图，调整计算参数后能看到新结果
+    status: todo

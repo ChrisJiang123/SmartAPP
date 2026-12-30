@@ -24,6 +24,7 @@ import 'ol/ol.css'
 const p=defineProps<{data:MapData;before:MapData|null;full:boolean}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
+const heading=ref<HTMLElement>(),legend=ref<HTMLElement>(),scaleBox=ref<HTMLElement>(),comparison=ref<HTMLElement>()
 // A single changed pixel can be entirely on the old side of a half-open comparison.
 const initialSplit=(d:MapData)=>d.analysis==='change'||d.analysis==='ndvi'?0:50
 const split=ref(initialSplit(p.data)),showLayers=ref(false),scale=ref(''),bar=ref(0)
@@ -55,6 +56,24 @@ function read(g:Geometry){
 let view: View
 let frame=createEmpty(),autoFit=true,fitting=false
 let observer:ResizeObserver|undefined
+function rasterView(){
+  return p.data.analysis==='ndvi'||p.data.analysis==='change'
+}
+function verticalPadding(el:HTMLElement,height:number){
+  const top=Math.min(82,height*0.23)
+  const bottom=Math.min(p.before?94:72,height*0.22)
+  if(!rasterView()||!heading.value)return [top,bottom]
+  const viewport=el.getBoundingClientRect()
+  const labels=heading.value.querySelectorAll('.mapname small')
+  // Reserve a second parameter line so sliding between versions keeps
+  // the same geographic point under the thumb.
+  const extra=p.before&&labels.length===1?labels[0].getBoundingClientRect().height:0
+  const upper=Math.ceil(heading.value.getBoundingClientRect().bottom-viewport.top+extra)+8
+  const lower=Math.ceil(Math.max(0,...[legend.value,scaleBox.value,comparison.value]
+    .map(node=>node?viewport.bottom-node.getBoundingClientRect().top:0)))+8
+  if(upper+lower>=height)return [top,bottom]
+  return [upper,lower]
+}
 function fitFrame(){
   const el=host.value
   if(!el||!autoFit||!frame.every(Number.isFinite))return
@@ -64,8 +83,7 @@ function fitFrame(){
   try{
     for(const layerMap of maps)layerMap.updateSize()
     const side=Math.min(40,width*0.08)
-    const top=Math.min(82,height*0.23)
-    const bottom=Math.min(p.before?94:72,height*0.22)
+    const [top,bottom]=verticalPadding(el,height)
     // A centimetre buffer can otherwise disappear at the same zoom as a tiny raster.
     // Keep a bounded context for a lone point or coincident points.
     const target=view.getResolutionForExtent(frame,[width-2*side,height-top-bottom])
@@ -224,6 +242,9 @@ function mount(){
   maps[0].on('pointerdrag',()=>{autoFit=false})
   observer=new ResizeObserver(fitFrame)
   observer.observe(host.value!)
+  if(rasterView()){
+    for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
+  }
   update()
 }
 onMounted(()=>{mount();dark.addEventListener('change',mount)})
@@ -242,7 +263,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
-    <div class="maphead" @keydown.esc="dismissLayers">
+    <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
         <small v-if="shown!==data">{{t.editTarget(data.version)}}</small>
         <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>
@@ -259,7 +280,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
         </label>
       </div>
     </div>
-    <div class="legend">
+    <div class="legend" ref="legend">
       <template v-if="data.analysis==='survey'"><span><i class="survey-control"></i>{{t.control}}</span><span><i class="survey-check"></i>{{t.checkPoint}}</span><span><i class="survey-outside"></i>{{data.stats.spaceOutside!=null?t.spaceLegend:t.outside}}</span></template>
       <template v-else-if="data.analysis==='change'">
         <span><i class="increase"></i>{{t.changeFields.increase}}</span>
@@ -271,8 +292,8 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
       <small v-if="(shown.analysis==='ndvi'||shown.analysis==='change')&&shown.previewGrid">{{shown.previewWarning?t.previewMiss[shown.previewWarning]:t.sampledGrid(shown.previewGrid.width,shown.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>
-    <div class="scale"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
-    <div v-if="before" class="compare">
+    <div class="scale" ref="scaleBox"><span>{{scale}}</span><div :style="{width:bar+'px'}"></div></div>
+    <div v-if="before" class="compare" ref="comparison">
       <span>{{t.before}} <small>{{t.version(before.version)}}</small></span>
       <input data-control="compare" :aria-label="t.compare" type="range" min="0" max="100"
         :aria-valuetext="t.compareSplit(before.version,data.version,split)" v-model.number="split"/>

@@ -462,6 +462,7 @@
 | 旧影像的差值复核 | 0.0.359 首批 | tests/test_prior_differences.py 核对时段交换、只读标签、分块原始行列、逐期解码次数、无数据和取消。 |
 | 未完成的影像复核 | 0.0.360 首批 | tests/test_difference_audit.py 逐版复核、对照存储快照和下载摘要，模拟分配、读取与相减过程内存不足。 |
 | 复查后切换和下载地图 | 0.0.361 首批 | tests/test_prior_difference_download.py、tests/desktop.mjs 与跨版本合成记录分别核对旧下载、新图和重做顺序。 |
+| 影像四角 | 0.0.362 首批 | tests/test_raster_edges.py 复核四角预览和导出。tests/desktop.mjs 测量实际画布首尾像元行和遮挡边界。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

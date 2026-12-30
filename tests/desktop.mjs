@@ -52,6 +52,35 @@ const start=async(project)=>{
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const captures=new Map()
 const checksum=bytes=>captureHash('sha256').update(bytes).digest('hex')
+async function rasterClearance(){
+  return page.evaluate(()=>{
+    const pane=document.querySelector('.preview')
+    const canvas=pane.querySelector('.canvas:not(.old) canvas')
+    const {width,height}=canvas,box=canvas.getBoundingClientRect()
+    const bytes=canvas.getContext('2d').getImageData(0,0,width,height).data
+    let first=height,last=-1
+    for(let y=0;y<height;y++){
+      for(let k=y*width*4+3;k<(y+1)*width*4;k+=4){
+        if(!bytes[k])continue
+        first=Math.min(first,y)
+        last=y
+        break
+      }
+    }
+    if(last<0)throw Error('empty raster')
+    const top=box.top+box.height*first/height
+    const bottom=box.top+box.height*(last+1)/height
+    const head=pane.querySelector('.maphead').getBoundingClientRect()
+    const lower=[...pane.querySelectorAll('.scale,.legend,.compare')]
+      .map(el=>el.getBoundingClientRect()).filter(rect=>rect.height>0)
+    return {above:top-head.bottom,below:Math.min(...lower.map(r=>r.top))-bottom,
+      top,bottom,width:box.width,height:box.height}
+  })
+}
+async function assertRasterVisible(){
+  const gap=await rasterClearance()
+  assert(gap.above>=0&&gap.below>=0,JSON.stringify(gap))
+}
 async function shot(name){
   await page.evaluate(async()=>{
     const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
@@ -742,6 +771,7 @@ try{
     await slider.press('End')
     assert.match(await title.innerText(),/NDVI.*第 1 版.*修改将应用于第 2 版/s)
     await shot('index-previous-title')
+    await assertRasterVisible()
     await say('撤销')
     await slider.waitFor({state:'hidden'})
     await say('重做')
@@ -2662,6 +2692,7 @@ try{
     assert.equal(await slider.getAttribute('aria-valuetext'),'改前第 1 版显示 0%，改后第 2 版显示 100%')
     assert.equal(await page.locator('.preview .divider').count(),0)
     await shot('integer-history-selected')
+    await assertRasterVisible()
     await slider.press('ArrowRight')
     assert.equal(await slider.inputValue(),'1')
     await page.locator('.preview .divider').waitFor()
@@ -3529,6 +3560,26 @@ try{
     assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
     await shot('difference-preserved')
     checks.push({differenceRecovery:true})
+  }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(desktopInputs.corners)
+    await say('比较两期影像，第 1 波段，阈值 11')
+    await ready(1)
+    await say('阈值改成 10')
+    await ready(2)
+    await shot('all-corners')
+    await assertRasterVisible()
+    const slider=page.locator('.compare input')
+    await slider.fill('50')
+    await shot('all-corners-compare')
+    await assertRasterVisible()
+    await slider.press('End')
+    await shot('all-corners-before')
+    await assertRasterVisible()
+    await slider.press('Home')
+    checks.push({rasterCorners:true})
   }
   assert.deepEqual(errors,[])
   const t02={
