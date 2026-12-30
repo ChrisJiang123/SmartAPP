@@ -3026,3 +3026,46 @@ tasks:
     - 以相同题集复测，记录差异、计时范围和局限
     status: done
     evidence: [tests/time_commands.py, tests/test_command_timing.py, docs/tasks/T29-report.md]
+- id: T30
+  title: 拦截影像中会误改统计结果的标签
+  stage: S8
+  pack: core
+  goal: 影像标记有冲突时提示核对原件，避免把真实零值当空白或按错误分辨率算面积。
+  say:
+  - user: 加入两期影像，说“比较两期影像，第 1 波段，阈值 5”
+    expect: 无数据值无效时指出具体影像，停止计算，保留可用版本
+  - user: 修正标记后重新提交两期影像并请求比较
+    expect: 零值按声明处理，恢复变化图和面积核对
+  deps:
+  - T29
+  not_doing:
+  - 不修改用户影像，不自动猜测缺失值或选取冲突标签
+  - 不放宽原有投影、有效性、回读和导出要求
+  - 不把测试中的错误计为客户事故
+  status: doing
+  steps:
+  - id: T30.01
+    title: 检查无数据值的唯一性、类型和解析结果
+    covers: [RS-D04, RS-F02, K18-03]
+    deliver:
+    - 影像识别、预检、指数及变化命令的正反例
+    accept:
+    - 不可用的声明不能让程序默默排除零值，明确合法标记继续生效
+    status: done
+    evidence: [tests/test_raster_nodata.py, core/sa_data/bands.py, core/sa_spec/zh.py]
+  - id: T30.02
+    title: 核对定位、分辨率和坐标标签的唯一性
+    covers: [K02-02, K18-03, RS-D04]
+    deliver:
+    - 重复空间标签和有效单标签对照
+    accept:
+    - 不把存在歧义的位置或像元尺寸带进地图面积，预检显示需核对的字段
+    status: todo
+  - id: T30.03
+    title: 复核错误提示、修正后重算与历史结果
+    covers: [K01-04, K18-03, RS-D04]
+    deliver:
+    - 会话重试和安装版核对记录，含新旧结果对照
+    accept:
+    - 无效输入不产生结果，合法数据仍能出图，检查原件、修改前的版本和导出
+    status: todo

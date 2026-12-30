@@ -4,6 +4,7 @@ import html
 import math
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from decimal import Decimal
 from io import BytesIO
 from struct import error as StructError
 from xml.etree import ElementTree as ET
@@ -301,6 +302,45 @@ def overview_notices(page: tif.TiffPage) -> list[str]:
     )
 
 
+def _valid_nodata(page: tif.TiffPage) -> bool:
+    # The TIFF reader can log a warning and keep its default zero when parsing
+    # fails. Check the actual declaration before treating any zero as missing.
+    tag = page.tags.get(42113)
+    if tag is None:
+        return True
+    text = tag.value
+    if (
+        page.tags.get(42113, index=1) is not None
+        or tag.dtype != tif.DATATYPE.ASCII
+        or not isinstance(text, str)
+        or not text.isascii()
+        or "_" in text
+        or page.dtype is None
+    ):
+        return False
+    kind = page.dtype.kind
+    try:
+        if kind in "iu":
+            number = int(text)
+            limits = np.iinfo(page.dtype)
+            return bool(limits.min <= number <= limits.max and page.nodata == number)
+        if kind == "f":
+            value = float(text)
+            raw = Decimal(text)
+            if math.isnan(value):
+                return math.isnan(page.nodata)
+            if not raw.is_finite():
+                return bool(page.nodata == value)
+            with np.errstate(over="ignore", under="ignore"):
+                converted = page.dtype.type(value)
+            return bool(
+                math.isfinite(converted) and (converted != 0 or raw.is_zero()) and page.nodata == value
+            )
+    except (ArithmeticError, ValueError, TypeError):
+        return False
+    return False
+
+
 @contextmanager
 def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.TiffPage | None]]:
     if len(files) != 1 or not files[0].name.lower().endswith((".tif", ".tiff")):
@@ -309,6 +349,10 @@ def open_scene(files: list[File]) -> Iterator[tuple[bytes, tif.TiffPage, tif.Tif
         raw = binary(files[0].content)
         with BytesIO(raw) as stream, tif.TiffFile(stream, _multifile=False) as tiff:
             page, mask = _full_resolution(tiff)
+            # Unsupported types are rejected by the command's storage check.
+            # They have no real-valued nodata interpretation to validate here.
+            if page.dtype is not None and page.dtype.kind in "iuf" and not _valid_nodata(page):
+                raise DetailedIssue("raster", zh.RASTER_NODATA.format(name=files[0].name))
             yield raw, page, mask
     except Issue:
         raise
