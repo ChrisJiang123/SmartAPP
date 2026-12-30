@@ -3303,3 +3303,45 @@ tasks:
     - 有错误时提示重交，新附件优先，计算完成后恢复修改提示
     status: done
     evidence: [tests/test_replacement_followup.py, tests/desktop.mjs, docs/tasks/T35-report.md]
+- id: T36
+  title: 先显示完整的新影像再对比
+  stage: S8
+  pack: core
+  goal: 改完波段或阈值就看到新影像，不让旧版遮住唯一发生变化的区域。
+  say:
+  - user: 指定两期影像第 2 波段重新计算
+    expect: 第一眼可见新版左上角的变化像元，仍可拖动原有滑杆核对
+  - user: 改变阈值，在改前和改后之间切换
+    expect: 只看旧图时能核对旧版的波段或阈值，再次修改后先看到完整新图
+  deps:
+  - T35
+  not_doing:
+  - 不增加图层开关或按钮，不改动原始数据或导出内容
+  - 不把预览中的视觉差异当作新的测量或判定结果
+  status: doing
+  steps:
+  - id: T36.01
+    title: 避免旧图挡住唯一的变化
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 单格差异、完整新图与手动对照的画面
+    accept:
+    - 影像修改后默认完整显示改后图，保留既有地块对比和键盘操作
+    status: done
+    evidence: [tests/test_current_raster_view.py, tests/desktop.mjs, ui/preview/MapPane.vue]
+  - id: T36.02
+    title: 让图头和可见的版本对应
+    covers: [K09-09, K11-04]
+    deliver:
+    - 改前、改后及中间位置的版本和参数核对
+    accept:
+    - 只显示改前影像时图头能反映该版本，拖回后恢复新版信息
+    status: todo
+  - id: T36.03
+    title: 核对影像修改、对比与撤回
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 新旧版本地图、参数、回退与导出的对照记录
+    accept:
+    - 拖动滑杆不改写版本，连续修改和撤销重做不会遗留上次遮挡
+    status: todo

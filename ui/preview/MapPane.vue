@@ -24,7 +24,9 @@ import 'ol/ol.css'
 const p=defineProps<{data:MapData;before:MapData|null;full:boolean}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
-const split=ref(50),showLayers=ref(false),scale=ref(''),bar=ref(0)
+// A single changed pixel can be entirely on the old side of a half-open comparison.
+const initialSplit=(d:MapData)=>d.analysis==='change'||d.analysis==='ndvi'?0:50
+const split=ref(initialSplit(p.data)),showLayers=ref(false),scale=ref(''),bar=ref(0)
 const visible=ref({parcels:true,zone:true,water:true})
 const layerButton=ref<HTMLButtonElement>()
 function dismissLayers(event:KeyboardEvent){
@@ -224,7 +226,8 @@ function mount(){
 onMounted(()=>{mount();dark.addEventListener('change',mount)})
 watch(()=>p.data,(next,previous)=>{
   // A previous comparison can be parked all the way across the new result.
-  if(next.version!==previous.version)split.value=50
+  if(next.version!==previous.version||next.dataset!==previous.dataset||next.analysis!==previous.analysis)
+    split.value=initialSplit(next)
   mount()
 },{flush:'post'})
 watch(visible,()=>{parcelId.value=undefined;updateLayers()},{deep:true})
@@ -235,7 +238,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
   <aside class="preview">
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
-    <div v-if="before" class="divider" :style="{left:split+'%'}"></div>
+    <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{data.query.title}}</strong><small v-if="data.analysis==='survey'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.query.datum}}</small><small v-else-if="data.analysis==='change'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{t.threshold(data.query.band,data.query.threshold)}}</small><small v-else-if="data.analysis==='ndvi'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.width}} × {{data.height}}</small><small v-else-if="data.analysis==='projection'&&data.crs===null">{{t.version(data.version)}} · {{t.localLabel(data.query)}}</small><small v-else-if="data.analysis==='projection'">{{t.version(data.version)}} · EPSG:{{data.crs}} · {{data.crs===3857?t.webLabel:data.unit==='degree'?t.geoLabel:t.utmZone(data.crs)||data.query.meridian+'°'}}</small><small v-else>{{t.version(data.version)}} · {{data.query.radius}} {{t.m}} · {{t[data.query.side]}}</small></div>
       <div class="toolbar">
