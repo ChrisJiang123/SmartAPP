@@ -5,7 +5,7 @@ import io
 import json
 from collections.abc import Iterable
 from itertools import chain
-from zipfile import ZipFile, ZipInfo
+from zipfile import BadZipFile, ZipFile, ZipInfo
 
 import numpy as np
 from sa_spec import zh
@@ -160,11 +160,29 @@ def ndvi_package(result: Json, geotiff: bytes) -> bytes:
 
 
 def bundle(files: dict[str, bytes]) -> bytes:
+    if not files or not all(files.values()):
+        raise Issue("integrity")
     stream = io.BytesIO()
-    with ZipFile(stream, "w") as output:
-        for name, content in files.items():
-            output.writestr(ZipInfo(name), content)
-    with ZipFile(stream) as saved:
-        if saved.namelist() != list(files) or any(saved.read(k) != v for k, v in files.items()):
-            raise Issue("integrity")
+    try:
+        with ZipFile(stream, "w") as output:
+            for name, content in files.items():
+                output.writestr(ZipInfo(name), content)
+        # Check the stored bytes without allocating another image-sized buffer.
+        with ZipFile(stream) as saved:
+            if saved.namelist() != list(files):
+                raise Issue("integrity")
+            for name, content in files.items():
+                if saved.getinfo(name).file_size != len(content):
+                    raise Issue("integrity")
+                offset = 0
+                with saved.open(name) as entry, memoryview(content) as expected:
+                    while block := entry.read(128 * 1024):
+                        end = offset + len(block)
+                        if block != expected[offset:end]:
+                            raise Issue("integrity")
+                        offset = end
+                if offset != len(content):
+                    raise Issue("integrity")
+    except (BadZipFile, EOFError, OSError) as exc:
+        raise Issue("integrity") from exc
     return stream.getvalue()
