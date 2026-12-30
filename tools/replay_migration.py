@@ -26,6 +26,7 @@ ARCHIVE_CHECKS = (
     "tests/replay_pair.py",
     "tests/replay_change.py",
     "tests/replay_zonal.py",
+    "tests/replay_vector_geometry.py",
 )
 
 
@@ -61,12 +62,18 @@ def main(argv: list[str] | None = None) -> int:
 
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--archive", type=Path, required=True, help="只读 Git 仓库目录")
-    archive = cli.parse_args(argv).archive.resolve()
+    cli.add_argument(
+        "--require-contact-parity", action="store_true", help="相邻地块判断与归档有差异即失败"
+    )
+    options = cli.parse_args(argv)
+    archive = options.archive.resolve()
     if not archive.is_dir():
         cli.error("找不到归档目录。")
     env = environment()
     checks = []
     for name, args in jobs(archive).items():
+        if name == "tests/replay_vector_geometry.py" and options.require_contact_parity:
+            args.append("--require-contact-parity")
         print(f"正在复核 {name}", file=sys.stderr, flush=True)
         code: int | None
         try:
@@ -84,7 +91,18 @@ def main(argv: list[str] | None = None) -> int:
         checks.append({"name": name, "exitCode": code})
     passed = all(entry["exitCode"] == 0 for entry in checks)
     # stdout is the machine-readable receipt. Paths and logs stay out of it.
-    print(json.dumps({"revision": REVISION, "checks": checks, "passed": passed}, indent=2))
+    print(
+        json.dumps(
+            {
+                "revision": REVISION,
+                "checks": checks,
+                "passed": passed,
+                "contactParityRequired": options.require_contact_parity,
+                "contactReview": {"document": "docs/questions.md", "question": 7},
+            },
+            indent=2,
+        )
+    )
     return int(not passed)
 
 

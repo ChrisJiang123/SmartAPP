@@ -6,6 +6,14 @@
 
 工具依次运行归档清单核实、固定用例复跑、参数与对话比对、专业数据回读、迁移入口和多种说法检查。各项使用独立 Python 进程。任一项失败时继续其他复核，总退出码为非零。标准错误输出保留详细日志。标准输出为 JSON，含版本、每项名称和退出码、汇总结果。退出码为空表示子进程未启动。只在本机保留日志。全部通过只表示列出的用例通过，未覆盖的情形和已知差异仍需另行核对。
 
+## 地块内部重叠的未决差异
+
+`tests/replay_vector_geometry.py` 读取归档 B 中含 14 个几何错误和 7 组边界条件的原参数，核对三个源文件的摘要，再取旧版面积判别函数。失效几何按新文案核对具体位置和原因。原样例中的 NaN 不符合 JSON 语法，当前在文件解析时已拒绝，未获得原版给出的要素行号。
+
+七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
+
+汇总工具现在运行 19 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+
 ## 记录范围
 
 [盘点清单](inventory.md) 中需要迁移的条目提供了 58 个测试文件线索。另从坐标、数据读写、测量、影像和交付检查中选取 20 个相关文件。归档 B 共计 78 个文件、533 个测试函数。按文件、类和测试名逐个核对。A 中 269 项在 B 中均能找到，其中 86 项语法树有变动，另有 264 项是 B 新增的测试。统计不展开参数组。
@@ -131,7 +139,7 @@
 | test_uncovered.py | 6 | test_uncovered.py、test_uncovered_review.py、test_uncovered_requests.py、test_difference_replay.py | 差集回读、面积、图层请求及空图层 |
 | test_unit_parsing.py | 6 | test_area_roles.py、test_radius_request.py、test_area_display.py、test_balance_report.py | 非距离量、距离和面积单位、五项面积核对 |
 | test_vector_declarations.py | 8 | test_vector_reference_names.py、test_vector_directions.py | 坐标系和角色补充 |
-| test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py | 地块编号、几何和范围预检 |
+| test_vector_inspection.py | 18 | test_parcel_check.py、test_parcel_geometry.py、test_gpkg_geometry_diagnosis.py、test_geojson_geometry_fields.py、test_parcel_contact.py、test_overlap_read_failure.py、test_vector_geometry_replay.py | 地块编号、几何和范围预检 |
 | test_zonal.py | 20 | test_zonal_oracle.py、test_zonal_limits.py、test_global_validity_request.py、test_zonal_observations.py、test_zonal_replay.py | 像元中心与边界所有权，全图有效性分区与地块变化统计分开处理 |
 | test_zonal_contract.py | 4 | test_zonal_windows.py、test_zonal_coverage.py、test_zonal_six_classes.py、test_window_order.py | 窗口和地块覆盖率，复核原 6 列 2 行分区的六类像元和边界归属。另核对顺序读入与 24 种顺序下的窗口去重 |
 | test_zonal_delivery.py | 3 | test_zonal_source_check.py、test_change_readback.py | 分区归属与表格复核 |

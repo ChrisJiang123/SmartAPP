@@ -26,7 +26,7 @@
 | 地块相交 | 核实索引和相交检查中断的提示、重叠顺序及行号。 | tests/test_overlap_read_failure.py |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
 
-使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 18 项开发核对。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
+使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 19 项开发核对。地块内部重叠仍有一组判断差异，追加 --require-contact-parity 可按新旧结果完全一致的要求复核。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
 
 47 条是代码迁移记录，多条记录可以共用同一命令。三种说法对照的是当前软件内的结果。迁移对账还需逐项复核历史数据和数值差异。重复指定面积单位的版本行为和缺少显式编号时的策略见[待确认事项](../questions.md)。正式交付合同仍待实施。
 
@@ -362,6 +362,7 @@
 | 复核 Windows 桌面重开和退出 | 0.0.278 首批 | `tests/desktop-exit.test.mjs` 复核等待退出和异常路径。`tests/desktop.mjs` 在五次退出完成后再写通过凭据，开发版和安装版均核对，保留原有界面检查。该记录帮助定位前一次停滞，未认定原因。 |
 | 核对相邻地块的边界 | 0.0.279 首批 | 归档 B 的 test_vector_inspection.py 两组参数取出 7 个矩形，调用旧 parcel_geometry.check_overlap 和现 data.parcel_check 比较相同几何。共边、共点和 4 组重叠一致。原始输入 10−5e-10 在坐标偏移后交叠约 5.24e-9 平方米，旧版采用 vector.OVERLAP_TOLERANCE_M2 放行，当前版本要求核对。`tests/test_parcel_contact.py` 另查相邻浮点数、间隙、更正后首次出版本。TODO-EXPERT，旧版数值尚无业务依据。 |
 | 定位缺少位置的要素 | 0.0.280 首批 | `tests/test_geojson_geometry_fields.py` 10 组对照，核实输入未改写且没有部分结果。安装后用四种损坏的地块附件核对第 2 个要素位置和提示隐私。 |
+| 逐项复核地块几何与重叠判断 | 0.0.281 首批 | `tests/replay_vector_geometry.py` 取归档 B 七组参数及原面积判别函数，与地块预检和实际计算比对。第 3 组相交 5.238689482212067e-9 平方米，归档放行，当前拦截。另按原参数检查 14 种几何错误。汇总工具加 `--require-contact-parity` 后仅此组失败，见待确认事项 7。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
