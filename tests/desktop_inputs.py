@@ -19,6 +19,7 @@ import test_gpkg_parcels
 import test_grid_metadata
 import test_grid_percentage
 import test_helmert
+import test_integer_difference
 import test_integer_raster
 import test_ndvi
 import test_pair_grid
@@ -104,6 +105,12 @@ def inputs() -> Json:
 
 def raster_rechecks() -> Json:
     return {
+        "differencePairs": records(
+            [
+                *test_integer_difference.scene(1, 2**56),
+                *test_integer_difference.scene(0, 2**56),
+            ]
+        ),
         "integerPairs": records(
             [
                 *test_integer_raster.images(2**56, 6, "uint64"),

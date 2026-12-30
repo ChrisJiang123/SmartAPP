@@ -3363,7 +3363,8 @@ tasks:
   not_doing:
   - 不调整阈值、比例、偏移、像元值或统计规则
   - 不把可还原整数差值解释为浮点标定或实际观测没有误差
-  status: doing
+  status: done
+  evidence: [docs/tasks/T37-report.md, tests/test_difference_positions.py, tests/desktop.mjs]
   steps:
   - id: T37.01
     title: 阻止相减时的无提示舍入
@@ -3390,4 +3391,5 @@ tasks:
     - 安装回放、复查记录、截图和适用范围
     accept:
     - 不能表示的差值不出现新地图，换用精确对照后显示正确变化
-    status: todo
+    status: done
+    evidence: [tests/test_difference_recovery.py, tests/desktop.mjs, docs/tasks/T37-report.md]

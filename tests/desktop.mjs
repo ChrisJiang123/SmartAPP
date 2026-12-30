@@ -3476,6 +3476,32 @@ try{
     await shot('integer-resubmitted')
     checks.push({integerPrecision:true,retryHint:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [a,b,c,d]=desktopInputs.differencePairs
+    const question='比较两期影像，第 1 波段，阈值 1'
+    const response=page.locator('.response > p').last()
+    await drag([a,b])
+    await say(question)
+    await response.filter({hasText:/整数差值.*精度.*第 1 行.*第 1 列/}).waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    assert.equal(await page.locator('.preview').count(),0)
+    await shot('difference-warning')
+    await drag([c,d])
+    await say(question)
+    await ready(1)
+    assert.match(await response.innerText(),/变化面积为 100 平方米.*增加 1 个像元/)
+    assert.match(await page.locator('.mapname').innerText(),/第 1 版.*阈值 1/)
+    await shot('difference-control')
+    await drag([b,a])
+    await say(question)
+    await response.filter({hasText:/整数差值.*精度.*第 1 行.*第 1 列/}).waitFor()
+    assert.equal(await page.locator('.card').count(),1)
+    assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
+    await shot('difference-preserved')
+    checks.push({differenceRecovery:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
