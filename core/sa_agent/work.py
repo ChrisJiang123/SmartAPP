@@ -876,10 +876,11 @@ class Service:
                         answer = answer.removesuffix("。") + zh.AUDIT_PACKAGES.format(
                             total=checked["archiveReferences"]
                         )
-                    if checked["legacy"]:
-                        answer += zh.AUDIT_LEGACY.format(**checked)
+                    details = []
                     if warnings := checked.get("rasterReview"):
-                        answer = zh.AUDIT_IMAGE_REVIEW + answer
+                        details.append(answer)
+                        summary = zh.AUDIT_IMAGE_SUMMARY if checked["rasters"] else zh.AUDIT_SUMMARY
+                        answer = zh.AUDIT_IMAGE_REVIEW + summary.format(**checked)
                         entry["problems"] = [
                             zh.AUDIT_IMAGE_DETAIL.format(
                                 version=warning["version"],
@@ -890,7 +891,9 @@ class Service:
                             )
                             for warning in warnings
                         ]
-                    entry.update(answer=answer, audit=checked, steps=job.steps, notices=[])
+                    if checked["legacy"]:
+                        answer += zh.AUDIT_LEGACY.format(**checked)
+                    entry.update(answer=answer, audit=checked, steps=job.steps, notices=details)
                 elif plan.query.get("bufferBundle"):
                     split_reply = command(
                         "gis.buffer_archive", {"version": plan.query["version"]}, job.files

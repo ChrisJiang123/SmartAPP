@@ -3256,3 +3256,47 @@ tasks:
     - 旧版档案仍可按原摘要下载，核对提示不改变当前地图和历史
     status: done
     evidence: [tests/test_integer_archive.py, tests/desktop.mjs, docs/tasks/T34-report.md]
+- id: T35
+  title: 说明影像提示与地图版本的关系
+  stage: S8
+  pack: core
+  goal: 核对历史结果和更换影像未成功时，明确当前地图对应哪一版，避免沿用错误的统计。
+  say:
+  - user: 在有旧版影像风险的项目说“核对本次对话”
+    expect: 先说结论，三句以内交代摘要和追溯限制，展开原有的计算过程能核对文件数量
+  - user: 计算两期变化，再换上无法无损读入的影像
+    expect: 提示原因和保留的版本，输入框不建议改旧图阈值
+  - user: 添加新的一组有效资料再计算
+    expect: 显示新版地图，输入框恢复后续修改提示
+  deps:
+  - T34
+  not_doing:
+  - 不增加控件，不隐藏具体错误和追溯限制
+  - 不自动更改历史结果、输入资料或阈值
+  status: doing
+  steps:
+  - id: T35.01
+    title: 让旧版核对回复先交代结论
+    covers: [K01-05, K11-04, K18-03]
+    deliver:
+    - 旧版标签、大整数与普通项目的对话对照
+    accept:
+    - 核对有风险时只显示三句以内的摘要和问题清单，原始统计可展开
+    status: done
+    evidence: [tests/test_review_answers.py, core/sa_agent/work.py, core/sa_spec/zh.py]
+  - id: T35.02
+    title: 换图未成功时说明保留的版本
+    covers: [K01-04, K11-04, K18-03]
+    deliver:
+    - 更换影像失败、重开和重算的版本与回执核对
+    accept:
+    - 原地图和下载没有变化，只在确实保留有效版本时给出提示
+    status: todo
+  - id: T35.03
+    title: 让输入框区分重交资料与修改结果
+    covers: [K11-04, K07-03]
+    deliver:
+    - 桌面对话截图、核对明细与重交提示
+    accept:
+    - 有错误时提示重交，新附件优先，计算完成后恢复修改提示
+    status: todo
