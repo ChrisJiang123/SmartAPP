@@ -65,7 +65,7 @@ def _check(
         raise Issue("integrity")
     inputs: dict[str, list[Json]] = {}
     readings: dict[str, list[Json]] = {}
-    header_cache: dict[tuple[str, str], list[Json]] = {}
+    source_cache: dict[tuple[str, str, tuple[int, ...]], list[Json]] = {}
     raster_review: list[Json] = []
     file_count = 0
     rasters: set[str] = set()
@@ -104,15 +104,19 @@ def _check(
         if not with_branches and analysis in ("ndvi", "change"):
             # A title change may reuse a large scene. Cache only findings for
             # this transaction, never full files, pixels or external paths.
-            identity = dataset, analysis
-            if identity not in header_cache:
+            keys_for_image = ("red_band", "nir_band") if analysis == "ndvi" else ("band",)
+            chosen = tuple(
+                number for name in keys_for_image if type(number := result["query"].get(name)) is int
+            )
+            identity = dataset, analysis, chosen
+            if identity not in source_cache:
                 files, sources = checked_inputs(db, dataset)
                 if dataset not in inputs:
                     file_count += len(sources)
                     inputs[dataset] = sources
-                header_cache[identity] = review_headers(analysis, files)
+                source_cache[identity] = review_headers(analysis, files, selected=chosen, step=step)
                 del files
-            raster_review.extend({"version": n, **issue} for issue in header_cache[identity])
+            raster_review.extend({"version": n, **issue} for issue in source_cache[identity])
         elif dataset not in inputs:
             inputs[dataset] = checked_sources(db, dataset)
             file_count += len(inputs[dataset])

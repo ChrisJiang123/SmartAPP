@@ -3244,7 +3244,8 @@ tasks:
     - 同一批次选层、改名、撤销和独立版本的对话复核
     accept:
     - 按本版选层判断，复用相同选择的核对记录，提示中不暴露文件名或像元值
-    status: todo
+    status: done
+    evidence: [tests/test_integer_audit.py, core/sa_tools/audit.py, core/sa_agent/work.py]
   - id: T34.03
     title: 用旧版项目验证地图和下载
     covers: [K01-05, K11-04, K18-03]

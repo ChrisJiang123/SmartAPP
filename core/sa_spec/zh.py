@@ -211,7 +211,8 @@ AUDIT_IMAGE_SOURCES = {"image": "影像", "before": "前期影像", "after": "�
 AUDIT_IMAGE_REASONS = {
     "nodata": "无数据值标记无法确认，真实的零值可能被当作空白",
     "grid": "定位信息无法确认，请核对投影、像元大小和定位点",
-    "inputs": "与所需原件数量不符，请核对输入文件",
+    "inputs": "与处理记录不符，请核对原件和选用的波段",
+    "integer": "第 {band} 层有整数在读入时会损失精度，请用原件复核对应结果",
     "read": "无法读取，请核对原件格式",
 }
 AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批共 {files} 份输入文件。"
