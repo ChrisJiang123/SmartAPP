@@ -3516,7 +3516,8 @@ tasks:
     - 拖动、缩放、移除和动态外观偏好测试
     accept:
     - 手动核对立即恢复普通画面，后续版本不显示旧轮廓
-    status: todo
+    status: done
+    evidence: [tests/test_revision_exceptions.py, tests/desktop.mjs, ui/preview/revisionMark.ts]
   - id: T40.03
     title: 检查例外情况、撤销与旧版下载
     covers: [K09-09, K11-04, K18-03]

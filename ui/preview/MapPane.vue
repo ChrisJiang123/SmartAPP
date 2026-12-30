@@ -48,6 +48,7 @@ const layerKeys=computed(():(keyof typeof visible.value)[]=>{
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
 let timer:number
+const markVisible=ref(false)
 let stopMark:(()=>void)|undefined
 const dark=matchMedia('(prefers-color-scheme:dark)')
 const fmt=new GeoJSON()
@@ -250,7 +251,7 @@ function mount(){
     for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
   }
   update()
-  if(p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data)
+  if(p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
 }
 watch(split,()=>stopMark?.(),{flush:'sync'})
 function refreshColors(){
@@ -276,6 +277,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
+        <small v-if="markVisible" role="status" class="revision-note">{{t.changeHighlight}}</small>
         <small v-if="shown!==data">{{t.editTarget(data.version)}}</small>
         <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>
         <small v-if="mixed&&before?.analysis==='ndvi'">{{t.before}} {{t.version(before.version)}} · {{t.indexBands(before.query.red_band,before.query.nir_band)}}</small>

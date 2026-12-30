@@ -50,7 +50,7 @@ async function outline(before:ChangeMap,after:ChangeMap){
   return mask
 }
 
-export function markRevision(map:Map,host:HTMLElement,prior:MapData|null,next:MapData){
+export function markRevision(map:Map,host:HTMLElement,prior:MapData|null,next:MapData,visible:(shown:boolean)=>void){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   if(reduced.matches||next.analysis!=='change'||prior?.analysis!=='change'
     ||prior.dataset!==next.dataset||prior.version!==next.parent||prior.crs!==next.crs
@@ -71,6 +71,7 @@ export function markRevision(map:Map,host:HTMLElement,prior:MapData|null,next:Ma
     host.removeEventListener('keydown',remove)
     map.un('change:size',remove)
     overlay.remove()
+    visible(false)
   }
   host.addEventListener('pointerdown',remove)
   host.addEventListener('wheel',remove,{passive:true})
@@ -94,6 +95,7 @@ export function markRevision(map:Map,host:HTMLElement,prior:MapData|null,next:Ma
     ctx.globalCompositeOperation='destination-out'
     ctx.drawImage(mask,x,y,right-x,bottom-y)
     host.append(overlay)
+    visible(true)
     map.on('change:size',remove)
     timer=window.setTimeout(remove,3000)
   }).catch(remove)

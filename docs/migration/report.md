@@ -466,6 +466,7 @@
 | 紧凑窗口的影像对比 | 0.0.363 首批 | tests/test_raster_title_edges.py 核对长标题和原图，tests/desktop.mjs 实测图例、滑杆和比例尺边界。首次安装复查在第二个窗口关闭后已记录 quit，但桌面与后台进程仍在运行，120 秒超时。清理核实过路径和启动时间的隔离测试进程后，原安装包、原测试和原时限复测通过。清理桌面进程时后台服务自行正常退出，超时原因待定位。 |
 | 复查局部影像 | 0.0.364 首批 | tests/test_raster_corner_history.py、tests/desktop.mjs 检查改参数后全图范围、旧下载和手动放大后切换外观。 |
 | 两版分类位置对照 | 0.0.365 首批 | tests/test_revision_classes.py 和 tests/desktop.mjs 对照变化类别、空值与面积，核实短时轮廓在原图上独立显示。 |
+| 手动比较与减少动态效果 | 0.0.366 首批 | tests/test_revision_exceptions.py 区分有效范围变化。tests/desktop.mjs 检查描边、临时提示和交互。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

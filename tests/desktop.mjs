@@ -3671,12 +3671,54 @@ try{
     assert.equal(await ring.count(),0)
     await say('比较两期影像，第 2 波段，阈值 10')
     await ready(2)
+    const note=page.locator('.revision-note')
     await ring.waitFor()
+    await note.filter({hasText:'金色轮廓标出类别改动'}).waitFor()
     await shot('revision-classes')
+    const mask=await ring.evaluate(node=>{
+      const bytes=node.getContext('2d').getImageData(0,0,node.width,node.height).data
+      let paint=0,covered=0
+      for(let i=3;i<bytes.length;i+=4)if(bytes[i])paint++
+      for(const [x,y] of [[.5,.5],[.5,.28],[.5,.72]]){
+        const offset=Math.floor(y*node.height)*node.width+Math.floor(x*node.width)
+        if(bytes[offset*4+3])covered++
+      }
+      return {paint,covered}
+    })
+    assert(mask.paint>0&&!mask.covered)
     await ring.waitFor({state:'detached'})
+    assert.equal(await note.count(),0)
     await shot('revision-settled')
-    await page.emulateMedia({reducedMotion:null})
     checks.push({revisionClasses:true})
+    const slider=page.locator('.compare input')
+    await say('比较两期影像，第 1 波段，阈值 10')
+    await ready(3)
+    await ring.waitFor()
+    await slider.fill('50')
+    assert.equal(await ring.count(),0)
+    assert.equal(await note.count(),0)
+    await shot('revision-cleared')
+    await say('比较两期影像，第 2 波段，阈值 10')
+    await ready(4)
+    await ring.waitFor()
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await ring.waitFor({state:'detached'})
+    await say('比较两期影像，第 1 波段，阈值 10')
+    await ready(5)
+    await shot('revision-reduced')
+    assert.equal(await ring.count(),0)
+    assert.equal(await note.count(),0)
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await say('比较两期影像，第 2 波段，阈值 10')
+    await ready(6)
+    await ring.waitFor()
+    const point=await ring.boundingBox()
+    await page.mouse.move(point.x+point.width/2,point.y+point.height/2)
+    await page.mouse.wheel(0,-150)
+    await page.waitForFunction(()=>!document.querySelector('.revision-ring'))
+    assert.equal(await note.count(),0)
+    await page.emulateMedia({reducedMotion:null})
+    checks.push({revisionInteractions:true})
   }
   assert.deepEqual(errors,[])
   const t02={
