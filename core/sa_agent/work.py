@@ -1746,6 +1746,18 @@ class Service:
                 "datum",
             }:
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
+            if (
+                str(exc) in ("raster", "grid")
+                and current
+                and not current.get("unavailable")
+                and entry.get("files")
+                and any(f.name.lower().endswith((".tif", ".tiff")) for f in job.files)
+                and not opts.get("pending")
+                and not entry.get("options")
+            ):
+                # The old result stays active. This message must not be an undoable version.
+                entry["retainedVersion"] = current["version"]
+                entry["answer"] += zh.RETAINED_VERSION.format(version=current["version"])
         except Exception:  # noqa: BLE001 -- isolate backend faults without exposing raw file contents
             entry["answer"] = zh.ERRORS["failed"]
         with self.lock:
