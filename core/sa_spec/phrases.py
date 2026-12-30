@@ -17,7 +17,7 @@ VECTOR_EPSG = re.compile(
 )
 
 
-PARCEL_PREFIX = r"(?:地块|宗地)源(?:坐标系|投影)?"
+PARCEL_PREFIX = r"(?:地块|宗地)的?(?:源(?:坐标系|投影)?|(?:原始)?坐标系)(?:为|是)?:?"
 PARCEL_CODE = r"epsg:?([1-9]\d{3,4})(?!\d)"
 PARCEL_CRS = PARCEL_PREFIX + PARCEL_CODE
 PARCEL_REPLY = rf"(?:{PARCEL_PREFIX})?{PARCEL_CODE}"

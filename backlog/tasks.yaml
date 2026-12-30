@@ -3888,3 +3888,47 @@ tasks:
     - 已知错分的版本有提示，对照版本不误报，查看后可接着编辑
     status: done
     evidence: [tests/desktop.mjs, tests/test_threshold_downloads.py, docs/tasks/T48-report.md]
+- id: T49
+  title: 区分两期影像和地块的坐标系说明
+  stage: S8
+  pack: core
+  goal: 识别地块坐标系的常用说法。多份输入共用一句含糊说明时，保留原话并只追问地块的坐标系。
+  say:
+  - user: 比较两期影像，第1波段，阈值5，按地块统计变化面积，地块的源坐标系为 EPSG:4547
+    expect: 生成地块统计和地图，记录地块编号的原始写法
+  - user: 比较两期影像，第1波段，阈值5，按地块统计变化面积，源 EPSG:4547
+    expect: 问清坐标系属于哪份资料，未确认前不计算变化
+  - user: 宗地坐标系是 EPSG:4547
+    expect: 接着使用原来的波段、阈值和三份输入生成第一版
+  deps:
+  - T48
+  not_doing:
+  - 不替用户猜坐标系，不更改影像或地块的标注，不新增窗口控件
+  - 不省略附加条件，不把预检当成计算请求
+  status: doing
+  steps:
+  - id: T49.01
+    title: 识别用户明确指定的地块坐标系
+    covers: [K07-03, K18-03]
+    deliver:
+    - 预检、整句、分次补充与原话核对共用的地块说法
+    accept:
+    - 支持地块的源坐标系和宗地坐标系，拒绝目标投影、影像角色、多个候选和附加任务
+    status: done
+    evidence: [tests/test_parcel_phrasing.py, core/sa_spec/phrases.py]
+  - id: T49.02
+    title: 多份输入只有源编号时保留已知条件
+    covers: [K07-03, K18-03]
+    deliver:
+    - 不指定角色时的追问和跨次打开续答
+    accept:
+    - 未核实的编号不作为地块参数，补答只使用明确的编号，文件内有投影也不跳过歧义
+    status: todo
+  - id: T49.03
+    title: 在桌面核对地块原话和首版地图
+    covers: [K11-04, K07-03]
+    deliver:
+    - 完整请求、分次补答和地图截图
+    accept:
+    - 比对两条路径的统计与来源，追问不生成版本，补答后不再要求重传
+    status: todo

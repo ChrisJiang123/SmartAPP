@@ -80,7 +80,12 @@ def threshold_value(number: str) -> float:
     value = Decimal(number)
     if not Decimal(str(PAIR_MIN)) <= value <= Decimal(str(PAIR_MAX)):
         raise DetailedIssue("params", zh.PAIR_LIMIT)
-    return float(value)
+    # The comparison and saved query use the shortest decimal form of the
+    # float. Rounding a threshold down onto a sample can include an extra pixel.
+    limit = float(value)
+    if Decimal(str(limit)) != value:
+        raise DetailedIssue("params", zh.PAIR_PRECISION)
+    return limit
 
 
 def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:
