@@ -345,9 +345,23 @@ class Service:
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
+                if (
+                    name in ("rs.change", "rs.zonal")
+                    and reply.error == "pair_calibration"
+                    and len(reply.notices) == 1
+                ):
+                    raise DetailedIssue(reply.error, reply.notices[0] + zh.CALIBRATION_RETRY)
                 if len(reply.notices) == 1 and (
                     reply.error
-                    in ("field_repeat", "crs", "web_extent", "source_conflict", "csv_encoding", "raster")
+                    in (
+                        "field_repeat",
+                        "crs",
+                        "web_extent",
+                        "source_conflict",
+                        "csv_encoding",
+                        "raster",
+                        "calibration",
+                    )
                     or (reply.error == "params" and reply.notices[0] == zh.BAND_INTEGER)
                     or (name == "gis.buffer_archive" and reply.error == "integrity")
                 ):
@@ -1749,7 +1763,7 @@ class Service:
             }:
                 opts.update(files=job.files, pending=bool(job.files or state["pending"]))
             if (
-                str(exc) in ("raster", "grid")
+                str(exc) in ("raster", "grid", "calibration", "pair_calibration")
                 and current
                 and not current.get("unavailable")
                 and entry.get("files")

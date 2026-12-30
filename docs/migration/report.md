@@ -473,6 +473,7 @@
 | 命令行耗时对照 | 0.0.370 首批 | tests/time_cli.py 比较完整输出和退出状态，tests/test_cli_timings.py 检查输入或结果变化时拒绝比较。 |
 | 核对所选波段的原始标定 | 0.0.371 首批 | tests/test_pair_coefficients.py 复核正反顺序、网格与所选层、分区统计及数值相同的不同写法。 |
 | 标定数字格式 | 0.0.372 首批 | tests/test_coefficient_format.py 核对所选层、植被指数与两期影像的数字边界，不给标定参数增加经验阈值。 |
+| 标定异常与恢复 | 0.0.373 首批 | tests/test_coefficient_recovery.py 和 tests/desktop.mjs 核对波段提示、保留旧图、换图和改阈值。只问能否比较时保留原有问题明细和改选波段的机会，见 tests/test_compare_question.py。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

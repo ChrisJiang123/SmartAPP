@@ -3588,7 +3588,8 @@ tasks:
   not_doing:
   - 不擅自选择标定值、改变阈值或推算传感器参数
   - 不改动旧项目已保存的输出，不将十进制检查说成整幅影像以任意精度运算
-  status: doing
+  status: done
+  evidence: [docs/tasks/T42-report.md, tests/test_pair_coefficients.py, tests/desktop.mjs]
   steps:
   - id: T42.01
     title: 按文件中记录的十进制数核对两期所选层
@@ -3615,4 +3616,5 @@ tasks:
     - 对话、项目恢复和安装版检查
     accept:
     - 无法核对标定时保留原图和下载，重交正确的两期影像后可继续修改
-    status: todo
+    status: done
+    evidence: [tests/test_coefficient_recovery.py, tests/desktop.mjs, docs/tasks/T42-report.md]

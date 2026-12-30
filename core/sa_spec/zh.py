@@ -329,6 +329,7 @@ PAIR_ORIGIN = "左上角东、北坐标为（{e1}，{n1}）和（{e2}，{n2}）�
 PAIR_SCALE = "比例为 {a} 和 {b}"
 PAIR_OFFSET = "偏移为 {a} 和 {b}"
 PAIR_UNIT = "原始单位标注不同"
+CALIBRATION_RETRY = "请核对标定后重新提交两期影像。"
 CALIBRATION_NUMBER = "第 {band} 层的比例或偏移写法有歧义，请核对影像中的数字。"
 CALIBRATION_ZERO = {
     "offset": "第 {band} 层的偏移太小，读取后会变成零，请核对影像的标定信息。",

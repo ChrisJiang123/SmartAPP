@@ -3767,6 +3767,39 @@ try{
     }),0)
     checks.push({revisionExceptions:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [a,b,c,d,e,f]=desktopInputs.calibrationPairs
+    const question='比较两期影像，第 1 波段，阈值 1'
+    const answer=page.locator('.response > p').last()
+    await drag([a,b])
+    await say(question)
+    await answer.filter({hasText:/第 1 层.*偏移.*舍入.*重新/}).waitFor()
+    assert.equal(await page.locator('.preview').count(),0)
+    await shot('calibration-refused')
+    await drag([c,d])
+    await say(question)
+    await ready(1)
+    assert.match(await answer.innerText(),/增加 1 个像元/)
+    for(const [items,reason] of [[[a,b],/偏移.*舍入.*仍保留第 1 版/],[[e,f],/偏移.*变成零.*仍保留第 1 版/]]){
+      await drag(items)
+      await say(question)
+      await answer.filter({hasText:reason}).waitFor()
+      assert.equal(await page.locator('.card').count(),1)
+      assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
+    }
+    await shot('calibration-preserved')
+    await drag([d,c])
+    await say(question)
+    await ready(2)
+    assert.equal(await answer.innerText(),'全图变化面积为 100 平方米。增加 0 个像元，减少 1 个，未变 3 个，排除 0 个无效像元。')
+    await say('阈值改成 2')
+    await ready(3)
+    assert.match(await page.locator('.mapname').innerText(),/第 3 版.*阈值 2/)
+    await shot('calibration-retry')
+    checks.push({calibrationRetry:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

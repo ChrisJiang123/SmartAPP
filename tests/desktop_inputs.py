@@ -10,6 +10,7 @@ import test_archive
 import test_bands
 import test_buffer_guide
 import test_change
+import test_coefficient_recovery
 import test_encoding_context
 import test_geopackage
 import test_gis
@@ -22,6 +23,7 @@ import test_helmert
 import test_integer_difference
 import test_integer_raster
 import test_ndvi
+import test_pair_coefficients
 import test_pair_grid
 import test_parcel_geometry
 import test_parcel_ids
@@ -113,6 +115,13 @@ def raster_rechecks() -> Json:
         "classValidity": records(test_revision_exceptions.validity_only()),
         "classSample": records(test_revision_history.sampled()),
         "corners": records(test_raster_edges.corner_pair()[2]),
+        "calibrationPairs": records(
+            [
+                *test_pair_coefficients.misaligned(),
+                *test_coefficient_recovery.corrected(),
+                *test_coefficient_recovery.tiny(),
+            ]
+        ),
         "differencePairs": records(
             [
                 *test_integer_difference.scene(1, 2**56),
