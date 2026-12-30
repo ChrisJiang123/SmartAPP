@@ -2996,7 +2996,8 @@ tasks:
   - 不跨命令保存用户输入或计算结果
   - 不跳过坐标复核、写后校验或导出回读
   - 不从合成题耗时推断真实项目速度
-  status: doing
+  status: done
+  evidence: [docs/tasks/T29-report.md, tests/desktop.mjs, tests/time_commands.py]
   steps:
   - id: T29.01
     title: 复用一次命令内重复的坐标定义和范围反算设置
@@ -3023,4 +3024,5 @@ tasks:
     - 可重复的计时工具和报告
     accept:
     - 以相同题集复测，记录差异、计时范围和局限
-    status: todo
+    status: done
+    evidence: [tests/time_commands.py, tests/test_command_timing.py, docs/tasks/T29-report.md]

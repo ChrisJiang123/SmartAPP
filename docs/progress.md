@@ -5,7 +5,9 @@
 | T01 对话出图 | 2026-12-28 待试用 | `out/SmartApp-0.0.2-win-x64.exe` | [检查点](tasks/T01-report.md) |
 | T02 后端迁移 | 2026-12-30 待复核 | `out/SmartApp-0.0.328-win-x64.exe` | [试用说明](tasks/T02-report.md) · [迁移对账](migration/report.md) |
 | T28 Windows 退出与重开 | 2026-12-30 复核完成 | `out/SmartApp-0.0.331-win-x64.exe` | [复核说明](tasks/T28-report.md) |
-| T29 地块与影像耗时 | 2026-12-30 进行中 | `out/SmartApp-0.0.333-win-x64.exe` | [试验方案](tasks/T29.md) |
+| T29 地块与影像耗时 | 2026-12-30 复核完成 | `out/SmartApp-0.0.334-win-x64.exe` | [试验报告](tasks/T29-report.md) |
+
+0.0.334 对照地块与影像的一致性及耗时，记录没有改善的项目。5161 项测试及 26 个子用例通过。
 
 0.0.333 多波段计算减少无用转换，坏块和掩膜仍逐块检查。5159 项测试及 26 个子用例通过。
 
