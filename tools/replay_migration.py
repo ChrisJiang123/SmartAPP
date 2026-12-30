@@ -99,6 +99,23 @@ def evidence(text: str, statuses: dict[str, int | None]) -> list[dict[str, objec
     return results
 
 
+def pending_reviews(entries: list[dict[str, object]]) -> list[dict[str, object]]:
+    groups: dict[int, list[str]] = {}
+    for row in entries:
+        questions = row["questions"]
+        name = row["original"]
+        if not isinstance(name, str) or not isinstance(questions, list):
+            raise TypeError("无法核对待决定事项。")
+        for number in questions:
+            if type(number) is not int:
+                raise TypeError("待决定事项编号无效。")
+            groups.setdefault(number, []).append(name)
+    return [
+        {"document": "docs/questions.md", "question": number, "sources": sorted(names)}
+        for number, names in sorted(groups.items())
+    ]
+
+
 def environment() -> dict[str, str]:
     env = os.environ.copy()
     # Assertion-based comparisons must not inherit -O or a developer's test filter.
@@ -120,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--archive", type=Path, required=True, help="只读 Git 仓库目录")
     cli.add_argument(
         "--require-contact-parity", action="store_true", help="相邻地块判断与归档有差异即失败"
+    )
+    cli.add_argument(
+        "--require-no-pending", action="store_true", help="迁移清单仍有关联的待决定事项时返回失败"
     )
     options = cli.parse_args(argv)
     archive = options.archive.resolve()
@@ -146,14 +166,19 @@ def main(argv: list[str] | None = None) -> int:
             code = None
         checks.append({"name": name, "exitCode": code})
     passed = all(entry["exitCode"] == 0 for entry in checks)
+    pending: list[dict[str, object]] | None = None
     try:
         entries = evidence(
             (ROOT / "docs/migration/evidence.md").read_text("utf8"),
             {row["name"]: row["exitCode"] for row in checks},
         )
-    except (OSError, ValueError) as exc:
+        pending = pending_reviews(entries)
+    except (OSError, TypeError, ValueError) as exc:
         print(f"迁移依据清单无法核实。{exc}", file=sys.stderr)
         entries = []
+        passed = False
+    checks_passed = passed
+    if options.require_no_pending and pending:
         passed = False
     # stdout is the machine-readable receipt. Paths and logs stay out of it.
     print(
@@ -162,6 +187,9 @@ def main(argv: list[str] | None = None) -> int:
                 "revision": REVISION,
                 "checks": checks,
                 "evidence": entries,
+                "checksPassed": checks_passed,
+                "noPendingRequired": options.require_no_pending,
+                "pendingReviews": pending,
                 "passed": passed,
                 "contactParityRequired": options.require_contact_parity,
                 "contactReview": {"document": "docs/questions.md", "question": 7},
