@@ -47,11 +47,12 @@ export type ParameterOrigin={
   delegation?:{quote:string;turn:number}
   value:string|number|boolean;source:'user'|'inferred'|'default'|'unknown';quote?:string;turn?:number;reason?:string
 }
+type TextDigest = {name:string;utf8Bytes:number;utf8Sha256:string}
 export type HistoryNode = {
   origins?:Record<string,ParameterOrigin>
   version:number; parent:number; dataset:string; command:string; crs:number|null; customWkt?:string; sourceCrs:number|null; demo:boolean; siteExample?:boolean; parcelExample?:boolean; sampleScenes?:Record<string,string>
   params:LocalGrid & {title:string; variant?:SpatialModel;target_epsg?:number;band?:number; threshold?:number; area_unit?:string; site_label?:string; red_band?:number; nir_band?:number; radius?:number; side?:'all'|'east'|'west'; width?:number; meridian?:number; prefix?:boolean}
-  sources:{name:string; pointDigest?:{name:string;utf8Bytes:number;utf8Sha256:string;normalizedBytes:number;normalizedSha256:string}; shapeReading?:{encoding:string;origin:'cpg'|'detected'|'user';count:number;epsg:number;parts:string[]}; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
+  sources:{name:string; pairReading?:TextDigest & {encoding:string}; pointDigest?:TextDigest & {normalizedBytes:number;normalizedSha256:string}; shapeReading?:{encoding:string;origin:'cpg'|'detected'|'user';count:number;epsg:number;parts:string[]}; reading?:{key:string;east:string;north:string;crsColumn:string|null;epsg:number;count:number;ignored:number;encoding:string}; bytes:number; sha256:string; archive?:{name:string;member:string;sha256:string}; codec?:string; site_key?:string;site_east?:string;site_north?:string; gpkg_layer?:string;gpkg_id?:string; source_epsg?:number; xy_order?:string}[]
 }
 type BandCalibration = {band:number; scale:number; offset:number; unit:string|null; defaulted:boolean}
 export type BandReport = {

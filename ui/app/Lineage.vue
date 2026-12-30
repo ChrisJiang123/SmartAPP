@@ -58,7 +58,8 @@ function parameters(node:HistoryNode) {
             <div>{{file.shapeReading.encoding.toUpperCase()}} · {{t.shapeCodec[file.shapeReading.origin]}} · EPSG:{{file.shapeReading.epsg}}</div>
             <div>{{t.shapeRead(file.shapeReading.count,file.shapeReading.parts.length)}}</div>
           </template>
-          <span v-if="file.codec&&!file.reading&&!file.shapeReading"> · {{file.codec.toUpperCase()}}</span>
+          <span v-if="file.pairReading"> · {{file.pairReading.encoding.toUpperCase()}}</span>
+          <span v-else-if="file.codec&&!file.reading&&!file.shapeReading"> · {{file.codec.toUpperCase()}}</span>
           <span v-if="file.xy_order"> · {{file.xy_order==='NE'?t.axisNE:t.axisEN}}</span>
           <template v-if="file.reading">
             <div>{{file.reading.encoding.toUpperCase()}} · EPSG:{{file.reading.epsg}}<span v-if="file.reading.crsColumn"> · {{t.csvCrsColumn}} {{file.reading.crsColumn}}</span></div>
@@ -69,10 +70,12 @@ function parameters(node:HistoryNode) {
           <span v-if="file.gpkg_layer"> · {{t.layerName}} {{file.gpkg_layer}}</span>
           <span v-if="file.gpkg_id"> · {{t.idField}} {{file.gpkg_id}}</span>
           <span v-if="file.source_epsg&&!file.reading"> · EPSG:{{file.source_epsg}}</span>
-          <div>{{file.pointDigest?t.originalBytes+' · ':''}}SHA-256</div><code>{{file.sha256}}</code>
+          <div>{{file.pointDigest||file.pairReading?t.originalBytes+' · ':''}}SHA-256</div><code>{{file.sha256}}</code>
+          <template v-if="file.pointDigest||file.pairReading">
+            <div>{{t.utf8Text}} · {{(file.pointDigest??file.pairReading)?.utf8Bytes.toLocaleString()}} {{t.bytes}} · SHA-256</div>
+            <code>{{(file.pointDigest??file.pairReading)?.utf8Sha256}}</code>
+          </template>
           <template v-if="file.pointDigest">
-            <div>{{t.utf8Text}} · {{file.pointDigest.utf8Bytes.toLocaleString()}} {{t.bytes}} · SHA-256</div>
-            <code>{{file.pointDigest.utf8Sha256}}</code>
             <div>{{t.pointFields}} · {{file.pointDigest.normalizedBytes.toLocaleString()}} {{t.bytes}} · SHA-256</div>
             <code>{{file.pointDigest.normalizedSha256}}</code>
           </template>

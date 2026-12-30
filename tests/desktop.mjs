@@ -3087,6 +3087,28 @@ try{
     await shot('parcel-after-preflight')
     checks.push({parcelPreflight:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const body=desktopInputs.survey.replace('x,y,z,ref_x,ref_y,ref_z','e,n,h,ref_e,ref_n,ref_h').replace(/^\uFEFF/,'')
+    const content='\uFEFF'+body
+    await drag([{name:'联测原表.csv',content}])
+    await say('求四参数，EPSG:4547，椭球高')
+    await ready(1)
+    await say('查看来源')
+    await page.locator('.lineage details:not(.origins) summary').click()
+    const csvSource=page.locator('.lineage .file').filter({hasText:'联测原表.csv'})
+    const {createHash}=await import('node:crypto')
+    const sha=text=>createHash('sha256').update(text).digest('hex')
+    assert.deepEqual(await csvSource.locator('code').allTextContents(),[content,body].map(sha))
+    const description=await csvSource.innerText()
+    assert(description.includes('UTF-8-SIG'))
+    assert(description.includes('UTF-8 文本 · '+Buffer.byteLength(body).toLocaleString()+' 字节'))
+    assert(!description.includes('点号、东、北三列'))
+    assert(await csvSource.evaluate(el=>el.scrollWidth<=el.clientWidth))
+    checks.push({pairDigest:true})
+    await shot('pair-sources')
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
