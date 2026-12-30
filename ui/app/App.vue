@@ -142,7 +142,7 @@ const hint=computed(()=>{
   if(result.crs===3857)return t.webHint
   if(t.utmZone(result.crs))return t.utmHint
   if(result.crs===4326)return t.utmZone(result.sourceCrs)?t.utmGeoHint:t.webGeoHint
-  return result.unit==='degree'?t.geoHint:t.projectionHint
+  return result.unit==='degree'?t.geoHint:t.projectionHint(result.query.prefix)
 })
 const choices=computed(()=>paired.value?[]:files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)?t.identify:files.value.length?files.value.filter(f=>/\.(geojson|json|gpkg|shp|csv)$/i.test(f.name)).length<2?t.inspect:t.attached:t.suggestions)
 const history=ref<string[]>([]),position=ref(-1)

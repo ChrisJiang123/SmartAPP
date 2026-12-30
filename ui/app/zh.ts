@@ -153,7 +153,8 @@ export const t={
   webLabel:'Web 墨卡托',webHint:'接着说，比如“转回 WGS84 经纬度”',webGeoHint:'接着说，比如“转成 Web 墨卡托”',
   longitude:'经度（度）',latitude:'纬度（度）',degree:'度',geoLabel:'经纬度',geoHint:'接着说，比如“转成 2000 三度带”',
   pointEast:'东坐标 E（米）',pointNorth:'北坐标 N（米）',pointSource:'源坐标系',pointTarget:'目标坐标系',
-  roundtrip:'最大往返差（毫米）',pointCsv:'探索预览-点坐标',projectionHint:'接着说，比如“加带号”或“去掉带号”',
+  roundtrip:'最大往返差（毫米）',pointCsv:'探索预览-点坐标',projectionHint:(prefix?:boolean)=>prefix===true?'可以说“去掉带号”或“查看来源”':
+    prefix===false?'可以说“加带号”或“查看来源”':'接着说，比如“查看来源”',
   water:'水源',parcels:'地块',zone:'距离范围',hit:'入选地块',m:'米',km:'千米',m2:'平方米',
   columnParts:(label:string)=>label.split(/(?=（)/),
   parcelOrder:'按地块原顺序',distanceOrder:'按最近距离',

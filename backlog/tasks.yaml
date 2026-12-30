@@ -3136,7 +3136,8 @@ tasks:
   - 不为实际资料建议阈值、投影或精度要求
   - 不增加按钮、参数栏或确认面板
   - 不改变计算和原件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T32-report.md, tests/desktop.mjs, ui/app/App.vue]
   steps:
   - id: T32.01
     title: 避免引导用户重复当前距离、阈值或东加常数
@@ -3163,4 +3164,5 @@ tasks:
     - 有无带号、撤销重做和保留地图的桌面对照记录
     accept:
     - 切换前后操作建议与结果一致，未知情况不猜测
-    status: todo
+    status: done
+    evidence: [tests/test_followup_prefix.py, tests/desktop.mjs, ui/app/App.vue, ui/app/zh.ts]
