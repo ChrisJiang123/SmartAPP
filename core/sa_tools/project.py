@@ -896,3 +896,5 @@ class Project:
                 ).fetchone()
                 if stored is None or tuple(stored) != (*revision, command):
                     raise Issue("integrity")
+                if output and ("rasterId" in output or "gpkgId" in output):
+                    review_exports(db, output, set(), set())

@@ -13,7 +13,9 @@ from sa_tools.stored_json import read_record
 
 def verify_blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
     # Avoid reading an entire exported raster into the conversation process.
-    row = db.execute(f"SELECT rowid FROM {table} WHERE sha256=?", (key,)).fetchone()
+    row = db.execute(
+        f"SELECT rowid FROM {table} WHERE sha256=? AND typeof(content)='blob'", (key,)
+    ).fetchone()
     if not row:
         raise Issue("integrity")
     digest = hashlib.sha256()
