@@ -95,6 +95,12 @@ def check_layers(width: int, height: int, *, change: bool) -> None:
     require_raster_memory(max(layers, output))
 
 
+class IntegerPrecisionLoss(DetailedIssue):
+    def __init__(self, band: int):
+        super().__init__("raster", zh.RASTER_INTEGER.format(band=band))
+        self.band = band
+
+
 def _check_integers(
     cells: NDArray[np.int64 | np.uint64],
     keep: NDArray[np.bool_],
@@ -112,7 +118,7 @@ def _check_integers(
             if np.any(converted >= stop) or not np.array_equal(
                 converted.astype(cells.dtype), cells[window][visible]
             ):
-                raise DetailedIssue("raster", zh.RASTER_INTEGER.format(band=band))
+                raise IntegerPrecisionLoss(band)
 
 
 def samples(

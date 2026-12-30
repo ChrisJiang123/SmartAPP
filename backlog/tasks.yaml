@@ -3211,3 +3211,45 @@ tasks:
     - 提示后可以重交影像，地图只显示经过本次核对的计算结果
     status: done
     evidence: [tests/test_integer_resubmit.py, tests/desktop.mjs, docs/tasks/T33-report.md]
+- id: T34
+  title: 核对历史影像的整数精度
+  stage: S8
+  pack: core
+  goal: 核对旧项目时找出所选波段读入中会失去精度的整数，保留原结果与下载。
+  say:
+  - user: 打开曾漏算变化的旧项目，说“核对本次对话”
+    expect: 指出受影响的版本、期次和波段，说明文件摘要与数值解释的区别
+  - user: 提交换过的对照影像，再次说“核对本次对话”
+    expect: 仍能指出旧版问题，不误报可精确读取的版本，当前地图不变
+  deps:
+  - T33
+  not_doing:
+  - 平常打开地图、查看版本或下载时不主动扫描像元
+  - 不修改旧文件、不重算或覆盖历史成果，不引入精度阈值
+  status: doing
+  steps:
+  - id: T34.01
+    title: 按保存的选层复核大整数表示
+    covers: [RS-D04, K01-05, K18-03]
+    deliver:
+    - 源文件标签、数据类型、波段和掩膜检查
+    accept:
+    - 只有显式选层的 64 位整数输入需要读像元，按有效范围核对并允许中断
+    status: done
+    evidence: [tests/test_integer_sources.py, core/sa_tools/raster_sources.py]
+  - id: T34.02
+    title: 在对话核对中说明版本和波段
+    covers: [K01-04, K01-05, K18-03]
+    deliver:
+    - 同一批次选层、改名、撤销和独立版本的对话复核
+    accept:
+    - 按本版选层判断，复用相同选择的核对记录，提示中不暴露文件名或像元值
+    status: todo
+  - id: T34.03
+    title: 用旧版项目验证地图和下载
+    covers: [K01-05, K11-04, K18-03]
+    deliver:
+    - 旧版项目和当前对照输入的安装复测
+    accept:
+    - 旧版档案仍可按原摘要下载，核对提示不改变当前地图和历史
+    status: todo
