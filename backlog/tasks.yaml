@@ -3154,7 +3154,8 @@ tasks:
     - 新附件、待确认参数及更换附件的对照
     accept:
     - 提示指出用户需要提供的字段，不把示例值当作当前资料的取值
-    status: todo
+    status: done
+    evidence: [tests/test_fresh_image_hints.py, tests/desktop.mjs, ui/app/App.vue, ui/app/zh.ts]
   - id: T32.03
     title: 根据已知带号状态提示下一步换带操作
     covers: [K02-02, K11-04]

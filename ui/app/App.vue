@@ -106,26 +106,28 @@ const paired=computed(()=>files.value.filter(f=>/\.tiff?$/i.test(f.name)).length
 const hint=computed(()=>{
   if(busy.value)return t.steer
   if(paired.value)return files.value.length===2?t.pairHint:t.zonalHint
-  const entry=last.value
-  if(!files.value.length){
-    if(state.value?.pending){
-      if(entry?.choiceKind==='gpkg_layer')return t.gpkgLayerHint
-      if(entry?.choiceKind==='gpkg_id')return t.gpkgFieldHint
-      if(entry?.checkedVector)return entry.checkedVector.query.epsg==null?t.checkTarget:t.checkRevision
-      const request=entry?.pairPending
-      if(request?.needPairValues)return t.pairValues
-      if(request)return request.band==null?t.pairBand:t.pairLimit
-      if(entry?.zonalPending||entry?.parcelInspection)return t.parcelSource
-      const buffer=entry?.bufferRequest
-      if(buffer){
-        if(buffer.source==null&&buffer.epsg!=null)return t.bufferSource
-        if(buffer.source!=null&&buffer.epsg==null)return t.bufferTarget
-        if(buffer.radius==null)return t.bufferRadius
-        if(buffer.source!=null&&buffer.epsg!=null)return t.bufferCorrection
-      }
-    }
-    if(entry?.checkedBand)return t.pairLimit
+  if(files.value.length){
+    const image=files.value.length===1&&/\.tiff?$/i.test(files.value[0].name)
+    return image?t.imageFileHint:t.newFilesHint
   }
+  const entry=last.value
+  if(state.value?.pending){
+    if(entry?.choiceKind==='gpkg_layer')return t.gpkgLayerHint
+    if(entry?.choiceKind==='gpkg_id')return t.gpkgFieldHint
+    if(entry?.checkedVector)return entry.checkedVector.query.epsg==null?t.checkTarget:t.checkRevision
+    const request=entry?.pairPending
+    if(request?.needPairValues)return t.pairValues
+    if(request)return request.band==null?t.pairBand:t.pairLimit
+    if(entry?.zonalPending||entry?.parcelInspection)return t.parcelSource
+    const buffer=entry?.bufferRequest
+    if(buffer){
+      if(buffer.source==null&&buffer.epsg!=null)return t.bufferSource
+      if(buffer.source!=null&&buffer.epsg==null)return t.bufferTarget
+      if(buffer.radius==null)return t.bufferRadius
+      if(buffer.source!=null&&buffer.epsg!=null)return t.bufferCorrection
+    }
+  }
+  if(entry?.checkedBand)return t.pairLimit
   if(entry?.bands?.canChoose)return t.bandHint
   if(entry?.choiceKind==='source_epsg')return t.sourceHint
   if(entry?.options)return t.ask
