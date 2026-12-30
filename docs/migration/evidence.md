@@ -9,8 +9,8 @@
 | 归档条目 | 方式 | 复查组 | 待决定 | 已核范围与限制 |
 |---|---|---|---|---|
 | tests/ | 清单 | tools/check_backend_tests.py | — | 两个归档的文件、测试函数和变更，不据此推断函数通过。 |
-| bench/ | 当前检查 | inventory | — | 当前坐标语料回放和项目重开，未载入旧评测运行器。 |
-| examples/ | 当前检查 | inventory | — | 合成点表与地块导入，未导入旧项目和合同。 |
+| bench/ | 原样例 | tests/replay_pinned_samples.py | — | 按归档样本核对 12 组坐标和 150 句指令，重开当前项目，未载入旧评测运行器。 |
+| examples/ | 原样例 | tests/replay_pinned_samples.py | — | 转换两份归档点表和地块，未导入旧项目和合同。 |
 | core/sg_agent/area_units.py | 原测试 | tools/replay_migrated.py | 5 | 原单位解析和修改断言。重复指定单位时的版本行为待决定。 |
 | core/sg_agent/checkpoints.py | 当前检查 | inventory | — | 新项目检查点、分支、回溯及恢复，旧版存储结构不兼容。 |
 | core/sg_agent/distance.py | 原测试 | tools/replay_migrated.py | — | 原单位和修订测试中的距离换算。 |
