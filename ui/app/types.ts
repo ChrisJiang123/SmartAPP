@@ -73,7 +73,7 @@ export type Entry = {user:string; interrupted?:string[]; surveyBundle?:{version:
   pairPending?:{needPairValues?:boolean;band?:number}; zonalPending?:object; parcelInspection?:{grid_only?:boolean;band?:number}; checkedBand?:number
   steps?:string[]; inspection?:{name?:string;crs?:number;bounds?:number[];calculationCrs?:number;calculationBounds?:number[];format?:string;fields?:string[];examples?:PairExample[]}[]; notices?:string[]; version?:number}
 export type Chat = {id:string; label:string; head:number; updated:number}
-export type State = {id:string; warning?:string; current:MapData|null; before:MapData|null; entries:Entry[];
+export type State = {id:string; warning?:string; viewWarning?:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]; total:number}|null}
 export type Upload = {name:string; content:string}
 export async function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{

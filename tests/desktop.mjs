@@ -3156,6 +3156,36 @@ try{
     assert.doesNotMatch(await placeholder(),/图层名|编号字段名/)
     checks.push({layerRetry:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await say('用示例数据试试')
+    await ready(1)
+    await say('改成550米')
+    await ready(2)
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await page.evaluate(()=>{
+      const previous=window.fetch
+      window.fetch=async(path,options)=>{
+        const response=await previous(path,options)
+        if(!/^\/api\/chats\/[^/]+$/.test(String(path)))return response
+        window.fetch=previous
+        const state=await response.json()
+        return Response.json({...state,current:{version:2,parent:1,unavailable:true},
+          before:null,viewWarning:'这版结果与保存记录不符，已隐藏。可以说“撤销”返回上一版，或核对项目备份。'})
+      }
+    })
+    await page.locator('.navigation button').nth(1).click()
+    const caution=page.getByRole('alert').filter({hasText:'已隐藏'})
+    await caution.waitFor({timeout:5000})
+    assert.equal(await page.locator('.preview').count(),0)
+    await shot('unavailable-result')
+    await say('撤销')
+    await ready(1)
+    await caution.waitFor({state:'hidden'})
+    checks.push({hiddenInvalidResult:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

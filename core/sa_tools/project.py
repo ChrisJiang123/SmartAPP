@@ -606,35 +606,58 @@ class Project:
             if row is None:
                 raise KeyError(key)
             head = row["head"] if num is None else num
+            entries = saved_turns(row["entries"])
+            if strict_result and (type(head) is not int or head < 0):
+                raise ChatReadError("integrity")
+
+            view_warning = ""
 
             def result(n: int) -> Json | None:
+                nonlocal view_warning
                 v = db.execute("SELECT * FROM versions WHERE chat=? AND num=?", (key, n)).fetchone()
-                if review and v is not None:
+                if v is None:
+                    return None
+                if review:
                     ProjectRef(self.path, key).check_restore(db, n, parent=None)
-                return (
-                    None
-                    if v is None
-                    else {
-                        # Local history operations can still move away from a
-                        # damaged revision. Never send ambiguous fields to a client.
-                        **(
-                            saved_result(v["result"])
-                            if strict_result or review
-                            else json.loads(v["result"])
-                        ),
-                        "version": n,
-                        "parent": v["parent"],
-                        "dataset": v["dataset"],
-                    }
-                )
+                # The live view also checks the recorded measurements. It does
+                # not need to reopen large source and layer files on every poll.
+                if strict_result:
+                    data = saved_result(v["result"])
+                    if (
+                        not isinstance(data.get("query"), dict)
+                        or "crs" not in data
+                        or type(v["parent"]) is not int
+                        or not 0 <= v["parent"] < n
+                    ):
+                        raise ChatReadError("integrity")
+                    # Display uses only the identity assigned by the database.
+                    if data.keys() & {"version", "parent", "dataset"}:
+                        if n != head:
+                            raise ChatReadError("integrity")
+                        view_warning = zh.LIVE_IDENTITY
+                        for field in ("version", "parent", "dataset"):
+                            data.pop(field, None)
+                    try:
+                        check_layer(layer_receipts(entries), n, v["dataset"], data)
+                    except (ValueError, TypeError, RecursionError) as exc:
+                        if n != head:
+                            raise ChatReadError("integrity") from exc
+                        view_warning = zh.LIVE_UNAVAILABLE
+                        return {"version": n, "parent": v["parent"], "unavailable": True}
+                else:
+                    # Local history operations can still move away from a damaged revision.
+                    data = saved_result(v["result"]) if review else json.loads(v["result"])
+                return {**data, "version": n, "parent": v["parent"], "dataset": v["dataset"]}
 
-            current = result(head)
+            current = result(head) if head else None
+            if strict_result and head and current is None:
+                raise ChatReadError("integrity")
             parent = None
             warning = False
-            if current and current["parent"]:
+            if current and not current.get("unavailable") and current["parent"]:
                 try:
                     parent = result(current["parent"])
-                    warning = review and parent is None
+                    warning = (review or strict_result) and parent is None
                 except ChatReadError:
                     warning = True
                 except Issue:
@@ -643,8 +666,13 @@ class Project:
                     warning = True
             return {
                 "id": key,
-                **({"warning": zh.PREVIEW_COMPARE} if warning else {}),
-                "entries": saved_turns(row["entries"]),
+                **({"warning": zh.PREVIEW_COMPARE} if review and warning else {}),
+                **(
+                    {"viewWarning": view_warning or zh.PREVIEW_COMPARE}
+                    if view_warning or (strict_result and warning)
+                    else {}
+                ),
+                "entries": entries,
                 "pending": row["pending"],
                 "current": current,
                 "before": parent
@@ -804,6 +832,7 @@ class Project:
                 entry["version"] = head
                 if stamp := version_stamp(head, dataset, output):
                     entry["layerStamp"] = stamp
+                if stamp or output.get("analysis") in ("near", "buffer"):
                     entry["resultStamp"] = result_stamp(head, dataset, output)
                 if "bufferBundle" in entry and command == "gis.buffer":
                     entry["bufferBundle"]["version"] = head

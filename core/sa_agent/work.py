@@ -347,6 +347,18 @@ class Service:
         retrying = False
         uncertain: set[str] = set()
         try:
+            unavailable = bool(current and current.get("unavailable"))
+            if unavailable:
+                # A validated rollback is the only operation allowed to depend
+                # on an unreadable head. Never pass its values to the planner.
+                if job.files or len(job.words) != 1:
+                    raise Issue("integrity")
+                try:
+                    action = parse(job.text, None, False).action
+                except Issue as exc:
+                    raise Issue("integrity") from exc
+                if action != "undo":
+                    raise Issue("integrity")
             if any(f.name.lower().endswith(".zip") for f in job.files):
                 unpack_params = {"summary_only": True} if summary_request(job.words[0]) else {}
                 batch = execute("data.unpack", unpack_params, job.files)
@@ -354,10 +366,11 @@ class Service:
                     raise Issue(batch.error)
                 job.files = [File.model_validate(item) for item in batch.result["files"]]
                 entry["archiveNote"] = " ".join(batch.notices)
-            previous = current["query"] if current and not state["pending"] else None
+            previous = current["query"] if current and not unavailable and not state["pending"] else None
             words = job.words
             retrying = bool(
-                state["pending"]
+                not unavailable
+                and state["pending"]
                 and not job.files
                 and last.get("retry")
                 and job.text not in {"撤回", "撤销", "重做"}
@@ -461,6 +474,8 @@ class Service:
                     attached, _ = self.db.files(state["pending"])
                 if any(f.name.lower().endswith((".shp", ".gpkg")) for f in attached):
                     plan = Intent("change", plan.query | {"source": None})
+            if unavailable and plan.action != "undo":
+                raise Issue("integrity")
             job.plan = plan
             if plan.action == "buffer" and not BUFFER_MIN <= plan.query["radius"] <= BUFFER_MAX:
                 raise Issue("radius_range")

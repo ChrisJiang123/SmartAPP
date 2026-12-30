@@ -83,6 +83,10 @@ class Receipt(NamedTuple):
 def result_stamp(number: int, dataset: str, result: Json) -> str:
     # Parameter origins have their own review and are optional in older projects.
     payload = {k: v for k, v in result.items() if k != "origins"}
+    if result.get("analysis") == "buffer" and "gpkgId" not in result:
+        # Point table digests are optional and rechecked against the original
+        # source by with_readings. Preserve all earlier file-backed stamps.
+        payload.pop("pointDigests", None)
     raw = json.dumps(
         [number, dataset, payload],
         sort_keys=True,

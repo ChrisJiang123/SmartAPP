@@ -310,7 +310,7 @@ function schedulePoll(delay=pollDelay){
   timer=window.setTimeout(async()=>{
     if(ticket!==generation)return
     try{
-      const latest=await api<State>('chats/'+id)
+      const latest=await api<LiveState>('chats/'+id)
       if(latest.id!==id)throw new Error()
       if(ticket===generation)accept(latest,{follow:atBottom()})
     }catch(e){
@@ -334,9 +334,17 @@ function failedAction(ticket:number,reason:unknown){
   error.value=chatError(reason)
   schedulePoll()
 }
-function accept(value:State,{initial=false,follow=true,submitted=false}={}){
+type LiveState=Omit<State,'current'>&{
+  current:State['current']|{unavailable:true;version:number;parent:number}
+}
+function accept(response:LiveState,{initial=false,follow=true,submitted=false}={}){
   reconnecting.value=false
-  const changed=value.current?.version!==current.value?.version
+  const result=response.current
+  const value:State=result&&'unavailable' in result
+    ?{...response,current:null,before:null}
+    :{...response,current:result}
+  const changed=value.current?.version!==current.value?.version||
+    value.before?.version!==state.value?.before?.version
   state.value=value
   if(initial || changed)display(value)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
@@ -351,7 +359,7 @@ async function select(id?:string,index?:number){
   const target:Opening={reads:[],interrupted:!!previous&&(previous.interrupted||previous.reads.length>0)}
   opening.value=target
   try{
-    const s=await api<State>(id?'chats/'+id:'chats',id?undefined:{})
+    const s=await api<LiveState>(id?'chats/'+id:'chats',id?undefined:{})
     if(ticket!==generation)return
     if(index!==undefined)position.value=index
     else if(history.value[position.value]!==s.id){
@@ -435,7 +443,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
       // Advance only through this editor's acknowledgements, never a later state snapshot.
       const prior=lastSent?.id===id&&lastSent.seen<=seen&&seen<=lastSent.acceptedAt?lastSent:undefined
       lastSent=undefined
-      const result=await api<State&{receipt?:string;acceptedAt?:number}>('chats/'+id+'/say',{
+      const result=await api<LiveState&{receipt?:string;acceptedAt?:number}>('chats/'+id+'/say',{
         text:sentence.trim(),files:uploads,seen:prior?.acceptedAt??seen,after:prior?.receipt,
       })
       if(scope===session&&result.receipt&&result.acceptedAt!==undefined&&!result.warning){
@@ -455,7 +463,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
 async function stop(){
   const ticket=++generation
   try{
-    const s=await api<State>('chats/'+state.value?.id+'/stop',{})
+    const s=await api<LiveState>('chats/'+state.value?.id+'/stop',{})
     if(ticket===generation)accept(s)
   }catch(e){failedAction(ticket,e)}
 }
@@ -771,8 +779,8 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error || previewWarning || state?.warning || reconnecting || pendingCount" class="error" role="alert">
-        {{error || previewWarning || state?.warning || (reconnecting?t.reconnecting:'')}}
+      <div v-if="error || previewWarning || state?.warning || state?.viewWarning || reconnecting || pendingCount" class="error" role="alert">
+        {{error || previewWarning || state?.warning || state?.viewWarning || (reconnecting?t.reconnecting:'')}}
         <span v-if="pendingCount">{{t.otherDrafts(pendingCount)}}</span>
       </div>
       <small v-if="preview&&current&&preview.version!==current.version" class="viewing" role="status">{{t.viewing(preview.version,current.version)}}</small>
