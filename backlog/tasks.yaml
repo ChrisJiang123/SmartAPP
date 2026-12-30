@@ -2950,7 +2950,8 @@ tasks:
   - 不增加退出或重试按钮
   - 不改正式验收的超时限制，不用强制关闭代替正常退出
   - 不提前实现 T03 作业引擎
-  status: doing
+  status: done
+  evidence: [docs/tasks/T28-report.md, tests/desktop.mjs, tests/reopen-windows.mjs, tools/test_install.py]
   steps:
   - id: T28.01
     title: 区分关窗、主程序退出和测试连接断开
@@ -2977,4 +2978,5 @@ tasks:
     - 重开对话、版本和来源检查及本机对照记录
     accept:
     - 每次重开能追溯上一版，原始输入未被改写，报告列明可复现的异常
-    status: todo
+    status: done
+    evidence: [tests/reopen-windows.mjs, tests/test_reopen_proof.py, tools/reopen_check.py, docs/tasks/T28-report.md]

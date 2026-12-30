@@ -28,6 +28,7 @@ def main() -> None:
     os.chdir(ROOT)
     from tools.checkpoint import baseline, installed_page, preserve_review
     from tools.product_scan import installed
+    from tools.reopen_check import run as reopen
 
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--cases", type=Path, help="本机归档的对话评测题目")
@@ -56,6 +57,7 @@ def main() -> None:
     proof = Path("out/installed/desktop.json")
     info = json.loads(proof.read_text())
     verify_closure(info["checks"])
+    info["reopen"] = reopen(proof.parent, env)
     info["productScan"] = names
     info["sha256"] = digest
     info["installer"] = setup.name
