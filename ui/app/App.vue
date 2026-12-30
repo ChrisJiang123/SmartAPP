@@ -40,7 +40,7 @@ function adapt(){
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
 type BatchReader=ReturnType<typeof prepareAttachments>
-type Opening={reads:BatchReader[];interrupted:boolean}
+type Opening={reads:BatchReader[];interrupted:boolean;keepSidebar?:boolean}
 const opening=shallowRef<Opening>()
 const readQueues=shallowReactive(new Map<string,{tail:Promise<void>}>())
 const reading=computed(()=>readQueues.has(state.value?.id??''))
@@ -183,7 +183,12 @@ function searchKeys(event:KeyboardEvent){
     if(highlighted.value)document.getElementById('match-'+highlighted.value.id)?.scrollIntoView({block:'nearest'})
   })
 }
+function keepSidebar(){
+  // This interaction took place after the user started opening a chat.
+  if(opening.value)opening.value.keepSidebar=true
+}
 function find(){
+  keepSidebar()
   full.value=false
   searchIndex.value=0
   drawer.value=true
@@ -193,6 +198,7 @@ function find(){
   nextTick(()=>searchBox.value?.focus())
 }
 function preferences(){
+  keepSidebar()
   drawer.value=true
   settings.value=!settings.value
 }
@@ -315,15 +321,20 @@ function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string)
   // Keep each submission and its exact attachments together. Retries require Enter.
   pendingDrafts.set(id,[...(pendingDrafts.get(id)??[]),{text:sentence,files:uploads,error:message}])
 }
-function reset(){
-  if(window.innerWidth<=1080)drawer.value=false
-  search.value=false
-  settings.value=false
-  query.value=''
+function reset(preserveSidebar=false){
+  if(!preserveSidebar){
+    if(window.innerWidth<=1080)drawer.value=false
+    search.value=false
+    settings.value=false
+    query.value=''
+  }
   text.value=''
   error.value=''
   files.value=[]
-  nextTick(()=>{resize();input.value?.focus()})
+  nextTick(()=>{
+    resize()
+    if(!preserveSidebar)input.value?.focus()
+  })
 }
 const reconnecting=ref(false)
 // Most parameter questions finish before a second status read. Only accelerate the
@@ -395,7 +406,7 @@ async function select(id?:string,index?:number){
       position.value=history.value.length-1
     }
     rememberDraft()
-    reset()
+    reset(!!target.keepSidebar&&drawer.value&&(search.value||settings.value))
     resumeDraft(s.id)
     full.value=false
     accept(s,{initial:true})
@@ -648,7 +659,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
     <aside class="drawer">
       <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
-      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" :placeholder="t.search" :aria-label="t.search"
+      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="keepSidebar" @input="keepSidebar" :placeholder="t.search" :aria-label="t.search"
         role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
         :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @keydown="searchKeys"/></label>
       <button data-control="suggestion" @click="say(t.suggestions[0],'action')"><Icon name="spark"/>{{t.suggestions[0]}}</button>
@@ -664,7 +675,7 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
         </button>
         <small v-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>
       </div>
-      <div class="settingsFoot">
+      <div class="settingsFoot" @focusin="keepSidebar" @input="keepSidebar">
         <button data-control="settings" :class="{selected:settings}" @click="preferences"><Icon name="settings"/>{{t.settings}}</button>
         <Preferences v-if="settings" @change="prefs=$event;if(error===t.invalidSettings)error=''" @cleared="discardHistory"/>
       </div>

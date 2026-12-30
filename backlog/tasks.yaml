@@ -3678,7 +3678,8 @@ tasks:
   not_doing:
   - 不增设按钮、弹窗或外部服务
   - 不将搜索词、设置和未提交的附件写进对话记录
-  status: doing
+  status: done
+  evidence: [docs/tasks/T44-report.md, tests/desktop.mjs, ui/app/App.vue]
   steps:
   - id: T44.01
     title: 读取附件时保留用户刚切换到的输入位置
@@ -3705,4 +3706,5 @@ tasks:
     - 对话切换、搜索和深浅色桌面检查
     accept:
     - 使用快捷键进入搜索后，延迟打开对话不关闭搜索或改写已输入的字
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue, docs/tasks/T44-report.md]

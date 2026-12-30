@@ -3946,6 +3946,46 @@ try{
     assert.equal(await editor.inputValue(),pending)
     checks.push({recoveryFocus:true})
   }
+  {
+    const editor=page.locator('textarea')
+    const search=page.locator('.search input')
+    await editor.fill('切换前的草稿')
+    let release
+    const gate=new Promise(done=>{release=done})
+    const arrived=page.waitForRequest(req=>req.url().endsWith('/api/chats')&&req.method()==='POST')
+    const slowOpen=async route=>{
+      if(route.request().method()==='POST')await gate
+      await route.continue()
+    }
+    await page.route('**/api/chats',slowOpen)
+    try{
+      await page.emulateMedia({colorScheme:'dark'})
+      await page.keyboard.press('Control+n')
+      await arrived
+      assert(await editor.evaluate(el=>el.readOnly))
+      await page.keyboard.press('Control+k')
+      await search.fill('地块')
+      release()
+      await page.waitForFunction(()=>!document.querySelector('textarea').readOnly)
+      assert(await search.isVisible(),'navigation cleared a newer search')
+      assert(await search.evaluate(el=>el===document.activeElement))
+      await page.keyboard.insertText('面积')
+      assert.equal(await search.inputValue(),'地块面积')
+      assert.equal(await editor.inputValue(),'')
+      await shot('navigation-search')
+      await page.keyboard.press('Escape')
+      await search.waitFor({state:'hidden'})
+      assert(await editor.evaluate(el=>el===document.activeElement))
+      await page.keyboard.press('Alt+ArrowLeft')
+      await page.waitForFunction(()=>document.querySelector('textarea').value==='切换前的草稿')
+      assert.equal(await search.count(),0)
+      checks.push({navigationFocus:true})
+    }finally{
+      release()
+      await page.unroute('**/api/chats',slowOpen)
+      await page.emulateMedia({colorScheme:null})
+    }
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
