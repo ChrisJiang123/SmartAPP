@@ -1,0 +1,30 @@
+"""Read persisted JSON consistently before displaying, checking or reusing it."""
+
+import json
+import math
+from typing import Any
+
+from sa_spec.settings import unique_object
+
+
+def _number(literal: str) -> float:
+    value = float(literal)
+    if not math.isfinite(value):
+        raise ValueError
+    return value
+
+
+def read_record(raw: str) -> Any:
+    if not isinstance(raw, str):
+        raise TypeError
+    try:
+        record = json.loads(
+            raw, object_pairs_hook=unique_object, parse_constant=_number, parse_float=_number
+        )
+        # SQLite TEXT is UTF-8. Escaped surrogate pairs also need to survive
+        # encoding the decoded keys and strings for the desktop API.
+        if r"\uD" in raw or r"\ud" in raw:
+            json.dumps(record, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        return record
+    except RecursionError as exc:
+        raise ValueError from exc

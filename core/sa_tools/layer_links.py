@@ -7,7 +7,8 @@ from collections.abc import Callable
 from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
-from sa_spec.settings import unique_object
+
+from sa_tools.stored_json import read_record
 
 
 def verify_blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -147,8 +148,8 @@ def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result:
 def check_download(entries: str, number: int, dataset: str, record: str) -> None:
     # The same JOIN selects the saved measurement and its layer by role and digest.
     try:
-        receipts = layer_receipts(json.loads(entries, object_pairs_hook=unique_object))
-        result = json.loads(record, object_pairs_hook=unique_object)
+        receipts = layer_receipts(read_record(entries))
+        result = read_record(record)
         if not isinstance(result, dict) or not isinstance(result.get("query"), dict):
             raise Issue("integrity")
         check_layer(receipts, number, dataset, result)

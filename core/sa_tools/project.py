@@ -18,7 +18,6 @@ from sa_data.shp import normalize
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
-from sa_spec.settings import unique_object
 
 from sa_tools.layer_links import (
     check_download,
@@ -31,6 +30,7 @@ from sa_tools.layer_links import (
     version_stamp,
 )
 from sa_tools.snapshot import previous_project
+from sa_tools.stored_json import read_record
 
 
 def encode(value: object) -> str:
@@ -88,7 +88,7 @@ class ChatReadError(Issue):
 
 def saved_object(raw: str) -> object:
     try:
-        return json.loads(raw, object_pairs_hook=unique_object)
+        return read_record(raw)
     except (ValueError, TypeError, RecursionError) as exc:
         raise ChatReadError("integrity") from exc
 
@@ -111,7 +111,7 @@ def stored_files(raw: str) -> list[File]:
     # SQLite and ordinary JSON decoders can disagree about repeated keys.
     # Validate each record including nested ZIP references before using it.
     try:
-        values = json.loads(raw, object_pairs_hook=unique_object)
+        values = read_record(raw)
         if not isinstance(values, list) or not values:
             raise Issue("integrity")
         return [File.model_validate(value) for value in values]
@@ -121,7 +121,7 @@ def stored_files(raw: str) -> list[File]:
 
 def match_sources(files: list[File], raw: str) -> list[Json]:
     try:
-        saved = json.loads(raw, object_pairs_hook=unique_object)
+        saved = read_record(raw)
         sources = fingerprint(files)
         if canonical(sources) != canonical(saved):
             raise Issue("integrity")
@@ -323,7 +323,7 @@ def verify_rename(
     # under the same transaction before it can bind another copy of those values.
     if entries is not None:
         check_download(entries, number, dataset, parent["result"])
-    previous = json.loads(parent["result"], object_pairs_hook=unique_object)
+    previous = read_record(parent["result"])
     if (
         not isinstance(previous, dict)
         or not isinstance(previous.get("query"), dict)
@@ -386,7 +386,7 @@ class ProjectRef:
                 ).fetchone()
                 if row is None:
                     raise Issue("integrity")
-                result = json.loads(row["result"], object_pairs_hook=unique_object)
+                result = read_record(row["result"])
                 return (
                     n,
                     result,
@@ -436,7 +436,7 @@ class ProjectRef:
         n: int = chat["head"] if number is None else number
         if n <= 0:
             raise Issue("version_missing")
-        entries = json.loads(chat["entries"], object_pairs_hook=unique_object)
+        entries = read_record(chat["entries"])
         receipts = layer_receipts(entries)
         turns = version_turns(entries)
         verified: dict[str, list[Json]] = {}
@@ -458,7 +458,7 @@ class ProjectRef:
             dataset = row["dataset"]
             if dataset not in verified:
                 verified[dataset] = checked_sources(db, dataset)
-            result = json.loads(row["result"], object_pairs_hook=unique_object)
+            result = read_record(row["result"])
             verify_action(db, self.chat, row, result)
             check_layer(receipts, n, dataset, result)
             review_exports(db, result, rasters, vectors)

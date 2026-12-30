@@ -178,7 +178,7 @@ def create_app(
         try:
             result = service.db.read(key, num, review=True)
         except Issue as exc:
-            raise HTTPException(409) from exc
+            raise ChatReadError("integrity") from exc
         if result["current"] is None:
             raise HTTPException(404)
         return result

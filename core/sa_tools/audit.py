@@ -1,6 +1,5 @@
 """Read one chat in a single SQLite snapshot, including detached versions."""
 
-import json
 import re
 import sqlite3
 from collections.abc import Callable
@@ -9,10 +8,10 @@ from typing import Literal
 
 from sa_spec.models import Issue, Json, Reply, Strict
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
-from sa_spec.settings import unique_object
 
 from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
 from sa_tools.project import ProjectRef, checked_sources, verify_action, with_readings
+from sa_tools.stored_json import read_record
 
 
 def _blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -60,7 +59,7 @@ def _check(
     state = db.execute("SELECT head,pending,entries FROM chats WHERE id=?", (chat,)).fetchone()
     if state is None:
         raise Issue("version_missing")
-    entries = json.loads(state["entries"], object_pairs_hook=unique_object)
+    entries = read_record(state["entries"])
     if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
         raise Issue("integrity")
     inputs: dict[str, list[Json]] = {}
@@ -94,7 +93,7 @@ def _check(
         if dataset not in inputs:
             inputs[dataset] = checked_sources(db, dataset)
             file_count += len(inputs[dataset])
-        result = json.loads(row["result"], object_pairs_hook=unique_object)
+        result = read_record(row["result"])
         if (
             not isinstance(result, dict)
             or not isinstance(result.get("query"), dict)
