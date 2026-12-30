@@ -21,7 +21,8 @@ def earlier(path):
     # The first of two pixel sizes was used. Reproduce those inputs alongside
     # their old interpretation without disabling current tag checks.
     before = raster("256", name="隐私名称.tif")
-    original = execute("rs.change", Q, [raster("0"), good]).result
+    reply = execute("rs.change", Q, [raster("0", name=before.name), good])
+    original = reply.result | {"notices": reply.notices, "losses": reply.losses, "demo": False}
     assert original["stats"]["valid"] == 3 and original["stats"]["area"] == 0
     app.db.save(
         key,

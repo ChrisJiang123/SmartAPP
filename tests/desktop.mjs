@@ -2531,6 +2531,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_historical_review import earlier',
+      'earlier(Path(sys.argv[1]))',
       'svc=Service(Project(Path(sys.argv[1])))',
       'assert replace(svc,svc.db.create())["current"]["analysis"]=="ndvi"',
     ].join('\n'),swapped],{env,encoding:'utf8'})
@@ -2546,6 +2548,30 @@ try{
     await shot('interrupted-files')
     await page.locator('textarea').fill('')
     checks.push({interruptedFiles:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'比较两期影像'}).first().click()
+    await page.locator('.response > p').filter({hasText:'此前版本'}).waitFor()
+    await ready(1)
+    await say('核对本次对话')
+    const report=page.locator('.response').filter({hasText:'部分旧版影像需复核'})
+    await report.waitFor()
+    const firstReview=await report.locator('.problems li').allTextContents()
+    assert.equal(firstReview.length,2)
+    assert.match(firstReview[0],/第 1 版.*前期影像.*无数据值/)
+    assert.match(firstReview[1],/第 1 版.*后期影像.*定位/)
+    assert.doesNotMatch(await report.innerText(),/隐私名称/)
+    await shot('historical-raster')
+    const [before,,,corrected]=desktopInputs.replacements
+    await drag([before,corrected])
+    await say('比较两期影像，第 1 波段，阈值 5')
+    await ready(2)
+    await say('核对本次对话')
+    await report.nth(1).waitFor()
+    assert.deepEqual(await report.nth(1).locator('.problems li').allTextContents(),firstReview)
+    await ready(2)
+    await shot('historical-corrected')
+    checks.push({historicalLabels:true})
   }
   {
     const [wide,tall,early,late]=desktopInputs.rectangular

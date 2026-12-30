@@ -1,9 +1,9 @@
 # 接力说明
 
-2026-12-30　T01 待试用，T02 待复核，进行 T31。先看 feedback.md 和 questions.md。
+2026-12-30　T01 待试用，T02 待复核，T31 完成标签复查。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.339 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.340 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -20,20 +20,13 @@ T02.08 独立试验记录在本机 out/T02-08/，HC-15 尚未定。依赖不合�
 同一事务复查对话、版本、命令、附件、图层和重做顺序。单独下载时核对来源。失败时按回执恢复草稿。
 开发环境 tools/replay_migration.py --archive <只读目录> 共 28 组。详见 docs/migration/evidence.md。
 --require-contact-parity 要求地块边界判断完全一致。--require-no-pending 因四项待定会返回非零。
-0.0.329 T28.01 测试进程观察退出阶段。T28.02 继续核实本机服务是否退出。
-0.0.330 T28.02 跟踪安装测试启动的进程，按原时限验收。
-0.0.331 T28 退出复查见 docs/tasks/T28-report.md。当前检查覆盖本次运行，不声称之前的退出超时已解决。
-0.0.332 T29 在同一命令内复用投影准备。先查合成题耗时较长的分区、矢量和植被指数组，见 docs/tasks/T29.md。
-0.0.333 T29.02 保留所有影像块解码及掩膜检查。多波段、单层与地图对照见 tests/test_raster_channels.py。
-0.0.334 T29 复测见 docs/tasks/T29-report.md。合成题与实际工程的数据量不同。继续查影像无效值和重复坐标标签。
-0.0.335 T30.01 复现无数据值读取失败后排除真实零值，已在打开影像时拦截，见 docs/tasks/T30.md。
-0.0.336 T30.02 重复定位标签不再按第一份出图，见 tests/test_raster_duplicates.py。
-0.0.337 T30 提示见 docs/tasks/T30-report.md。旧数据的摘要可能完好但标签仍有问题，下一轮处理。
-0.0.338 T31.01 用 0.0.334 生成临时项目，既有摘要一致仍能发现存在歧义的标签。见 docs/tasks/T31.md。
-0.0.339 T31.02 旧版影像需重算时在核对结果中说明版本与时段。普通读取仍保留历史原貌。
+关窗测试跟踪本次桌面和服务退出，同一项目反复重开。早期偶发超时未确定原因，见 docs/tasks/T28-report.md。
+T29 分区和多波段输入减少重复计算。小型缓冲区合成样例耗时有升有降，详见 docs/tasks/T29-report.md。
+T30 核对无数据值、重复定位标签。旧版可能将真实零值当作空白，或误用第一份像元大小。
+0.0.340 说“核对本次对话”按历史版本和时段复查影像标签。普通查看和下载保留旧结果，见 docs/tasks/T31-report.md。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
-每次用 python tools/check_spec.py --next 和 --card T31 核对，改任务状态后 --render。
-0.0.338 已同步远端，Windows CI 52742608465 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+每次用 python tools/check_spec.py --next 和 --card <任务编号> 核对，改任务状态后 --render。
+0.0.339 已同步远端，Windows CI 52744377909 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
