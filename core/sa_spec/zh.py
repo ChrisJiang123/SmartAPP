@@ -38,6 +38,10 @@ FACE_PROBLEMS = {
 }
 OVERLAP_POSITION = "{name} 第 {first} 个要素与第 {second} 个要素的内部重叠。"
 OVERLAP_PACKAGE = "{name} 按主键顺序，第 {first} 行与第 {second} 行的内部重叠。"
+OVERLAP_UNKNOWN_PACKAGE = "{name} 按主键顺序，无法核对第 {first}、{second} 行的相交关系，请检查边界。"
+OVERLAP_BUILD = "{name} 无法核对地块之间的相交关系。请检查图层的几何数据后重试。"
+OVERLAP_QUERY = "{name} 无法核对第 {first} 个地块与其他地块的相交关系，请检查边界。"
+OVERLAP_QUERY_PACKAGE = "{name} 按主键顺序，无法核对第 {first} 行与其他地块的相交关系，请检查边界。"
 OVERLAP_UNKNOWN = "{name} 无法核对第 {first}、{second} 个地块的相交关系，请检查边界。"
 PARCEL_STEPS = ["读取地块边界", "核对编号、坐标和重叠", "整理检查范围"]
 PARCEL_CHECK_NAME = "地块检查"

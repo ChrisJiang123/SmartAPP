@@ -31,6 +31,10 @@ Windows 桌面试用版。新对话里输入“用示例数据试试”，看到
 <details>
 <summary>各版本功能和用法</summary>
 
+## 0.0.277 新增
+
+核对地块时，如果无法建立空间索引或查询某个地块，SmartApp 会停止本次计算并说明能定位到的范围。GeoPackage 按主键顺序给出行号。已确认的重叠按原表顺序报告。
+
 ## 0.0.276 新增
 
 开发环境中使用 `python tools/replay_migration.py --archive "<只读仓库目录>"` 可顺序复核 18 组检查。每组在单独进程和临时目录运行。标准输出只含归档版本、各项名称、退出码与汇总结果。运行环境和范围见 [后端测试对照清单](docs/migration/test-matrix.md)。

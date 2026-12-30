@@ -91,14 +91,25 @@ def topology(item: Any) -> str:
 
 
 def overlap(items: list[Any], name: str) -> str | None:
-    index = sh.STRtree(items)
+    try:
+        index = sh.STRtree(items)
+    except sh.errors.GEOSException:
+        raise DetailedIssue("geometry", zh.OVERLAP_BUILD.format(name=name)) from None
     for i, geom in enumerate(items):
-        for j in sorted(int(n) for n in index.query(geom) if n > i):
+        try:
+            candidates = sorted(int(n) for n in index.query(geom) if n > i)
+        except sh.errors.GEOSException:
+            label = zh.OVERLAP_QUERY_PACKAGE if name.lower().endswith(".gpkg") else zh.OVERLAP_QUERY
+            raise DetailedIssue("geometry", label.format(name=name, first=i + 1)) from None
+        for j in candidates:
             try:
                 collision = geom.relate_pattern(items[j], "T********")
             except sh.errors.GEOSException:
+                label = (
+                    zh.OVERLAP_UNKNOWN_PACKAGE if name.lower().endswith(".gpkg") else zh.OVERLAP_UNKNOWN
+                )
                 raise DetailedIssue(
-                    "geometry", zh.OVERLAP_UNKNOWN.format(name=name, first=i + 1, second=j + 1)
+                    "geometry", label.format(name=name, first=i + 1, second=j + 1)
                 ) from None
             if collision:
                 label = zh.OVERLAP_PACKAGE if name.lower().endswith(".gpkg") else zh.OVERLAP_POSITION
