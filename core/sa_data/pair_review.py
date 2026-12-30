@@ -87,14 +87,15 @@ class Evidence:
             raise Issue("raster_review")
 
 
-def exact_integer_difference(before: Samples, after: Samples, raw: Samples) -> bool:
+def lost_differences(before: Samples, after: Samples, raw: Samples) -> NDArray[np.bool_]:
     """Check valid integer pairs after lossless conversion and before calibration."""
     # Recover the smaller operand from the difference and the larger one.
     # FastTwoSum for after + (-before) makes the residual exact in this order.
     # The reverse order can mask the lost unit in (2**56 - 1) by rounding twice.
-    return bool(
-        np.all(np.where(np.abs(after) >= np.abs(before), after - raw == before, before + raw == after))
+    lost: NDArray[np.bool_] = np.where(
+        np.abs(after) >= np.abs(before), after - raw != before, before + raw != after
     )
+    return lost
 
 
 def reference(
@@ -135,8 +136,16 @@ def reference(
         with np.errstate(over="ignore", invalid="ignore"):
             a, b = left[valid], right[valid]
             diff = np.subtract(b, a)
-            if integer_band is not None and not exact_integer_difference(a, b, diff):
-                raise DetailedIssue("raster", zh.RASTER_DIFFERENCE.format(band=integer_band))
+            if integer_band is not None:
+                lost = lost_differences(a, b, diff)
+                if lost.any():
+                    # Restore skipped NoData positions before adding the tile's offset.
+                    flat = int(np.flatnonzero(valid)[int(lost.argmax())])
+                    row, column = divmod(flat, valid.shape[1])
+                    notice = zh.RASTER_DIFFERENCE.format(
+                        band=integer_band, row=tile[0].start + row + 1, column=tile[1].start + column + 1
+                    )
+                    raise DetailedIssue("raster", notice)
             diff *= scale
             del a, b
         if not np.isfinite(diff).all():

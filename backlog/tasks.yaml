@@ -3381,7 +3381,8 @@ tasks:
     - 混合类型精确整数对照、边界、保留版本及下载检查
     accept:
     - 有效的负值和无符号值不发生回绕，未选波段和无效区不影响计算
-    status: todo
+    status: done
+    evidence: [tests/test_difference_positions.py, core/sa_data/pair_review.py]
   - id: T37.03
     title: 检查恢复与安装版地图
     covers: [RS-D04, K11-04, K18-03]
