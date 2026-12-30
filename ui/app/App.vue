@@ -134,6 +134,7 @@ const hint=computed(()=>{
   if(!result)return t.again
   if(result.analysis==='change')return t.changeHint
   if(result.analysis==='ndvi'||result.analysis==='survey')return t.ndviHint
+  if(result.analysis==='buffer')return t.bufferHint
   if(result.analysis!=='projection')return t.next
   if(result.crs===null)return t.customHint
   if(result.crs===3857)return t.webHint

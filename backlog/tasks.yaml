@@ -3118,3 +3118,48 @@ tasks:
     - 在旧项目复现，记录旧结果能否下载与应如何复核，明确历史数据的验证边界
     status: done
     evidence: [tests/test_raster_history_files.py, tests/desktop.mjs, docs/tasks/T31-report.md]
+- id: T32
+  title: 让输入提示跟随当前任务
+  stage: S8
+  pack: core
+  goal: 得到地图后能继续修改，提交资料时按实际字段补充信息，减少重复输入。
+  say:
+  - user: “用示例数据试试”，再说“改成 800 米”
+    expect: 地图切换到新距离，提示可以查看来源，不再举同一个距离作例子
+  - user: 比较两期影像，补充波段与阈值后说“查看来源”
+    expect: 可以看到设置来自哪条消息，输入框只提示仍需补充的字段
+  - user: 给坐标加带号，查看下一步提示，再去掉带号
+    expect: 只提示与当前带号状态对应的操作，地图及入口保持原位
+  deps:
+  - T31
+  not_doing:
+  - 不为实际资料建议阈值、投影或精度要求
+  - 不增加按钮、参数栏或确认面板
+  - 不改变计算和原件
+  status: doing
+  steps:
+  - id: T32.01
+    title: 避免引导用户重复当前距离、阈值或东加常数
+    covers: [K11-04, K01-05]
+    deliver:
+    - 输入提示与修改后核对来源的桌面及对话检查
+    accept:
+    - 有结果时提示可以继续修改或查看来源，不提供固定数值，查看来源不产生新版本
+    status: done
+    evidence: [tests/test_revision_hints.py, tests/desktop.mjs, ui/app/App.vue, ui/app/zh.ts]
+  - id: T32.02
+    title: 按附件和待确认项提示影像及坐标输入
+    covers: [K07-03, K11-04, K18-03]
+    deliver:
+    - 新附件、待确认参数及更换附件的对照
+    accept:
+    - 提示指出用户需要提供的字段，不把示例值当作当前资料的取值
+    status: todo
+  - id: T32.03
+    title: 根据已知带号状态提示下一步换带操作
+    covers: [K02-02, K11-04]
+    deliver:
+    - 有无带号、撤销重做和保留地图的桌面对照记录
+    accept:
+    - 切换前后操作建议与结果一致，未知情况不猜测
+    status: todo
