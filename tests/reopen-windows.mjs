@@ -52,6 +52,30 @@ for(const [i,text] of turns.entries()){
     assert.equal(sourceHashes.length,2)
     const bytes=await page.screenshot({path:join(work,'reopen-'+(i+1)+'.png')})
     const capture=createHash('sha256').update(bytes).digest('hex')
+    if(i===0){
+      // Unlike cancelling immediately after fetch, wait for response headers
+      // from the installed service before interrupting the body reader.
+      const proof=await page.evaluate(async()=>{
+        async function history(){
+          const reply=await fetch('/api/chats')
+          if(!reply.ok)throw Error('history unavailable')
+          return reply.text()
+        }
+        const before=await history()
+        const controller=new AbortController()
+        const response=await fetch('/api/chats',{signal:controller.signal})
+        controller.abort()
+        let aborted=false
+        try{await response.text()}catch(error){aborted=error.name==='AbortError'}
+        const after=await history()
+        const rows=JSON.parse(after)
+        return {status:response.status,aborted,sameHistory:before===after,
+          version:rows.length===1?rows[0].head:null}
+      })
+      assert.deepEqual(proof,{status:200,aborted:true,sameHistory:true,version})
+      assert.equal(await read(version),parcels)
+      await writeFile(join(work,'interruption.json'),JSON.stringify({...proof,capture}))
+    }
     if(i===2){
       // Only cancel a read of this temporary project's own history.
       const cancelled=await page.evaluate(async()=>{

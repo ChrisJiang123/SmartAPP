@@ -3768,7 +3768,8 @@ tasks:
   not_doing:
   - 不更改关窗时限和原有检查，不终止正常运行的后台，不改其他进程的事件循环
   - 不以故障注入断定所有历史超时都是同一原因
-  status: doing
+  status: done
+  evidence: [docs/tasks/T46-report.md, tests/test_windows_disconnect.py]
   steps:
   - id: T46.01
     title: 复现并避免连接收尾异常阻塞服务退出
@@ -3795,4 +3796,5 @@ tasks:
     - 安装验证记录和重开项目的证据
     accept:
     - 安装版通过中断测试，同一项目重开、续改、撤销均有证据
-    status: todo
+    status: done
+    evidence: [tests/reopen-windows.mjs, tests/test_interrupted_reopen.py, docs/tasks/T46-report.md]
