@@ -12,7 +12,11 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 19 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 20 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+
+## 地理数据库目录
+
+`python tests/replay_geopackage.py --archive <只读仓库目录>` 核实三个文件的摘要，使用归档 B 生成的地块和水源，按同一组参数计算缓冲区，取出覆盖面的 GeoPackage，再由 `data.gpkg_catalog` 核对目录。复跑原版 5 个目录检查函数，参数展开后为 16 项。包括 Pyogrio 写出的混合图层、同一坐标系不同内部编号、12 种登记错误、受损文件，以及图层和字段上限。对照范围限于目录，未复跑旧版服务接口。读取具体地块的测试另见下表。
 
 ## 记录范围
 
@@ -97,7 +101,7 @@
 | test_distance.py | 12 | test_radius_request.py、test_radius_alternatives.py、test_delegated_buffer.py | 距离与授权使用预设的说法 |
 | test_formats.py | 13 | test_formats.py、test_parcel_ids.py、test_identifier_sources.py、test_archive_csv_header.py | 编号、动态表头、字段作用域、来源计数与默认位置 |
 | test_geojson_fields.py | 6 | test_geojson_roles.py、test_formats.py | 嵌套及重复字段 |
-| test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py | 目录、选择与按内存预估 |
+| test_geopackage.py | 6 | test_geopackage.py、test_gpkg_parcels.py、test_gpkg_memory.py、test_gpkg_replay.py | 目录、选择与按内存预估 |
 | test_grid_metadata.py | 2 | test_grid_metadata.py、test_pair_replay.py、test_strip_grid.py、test_grid_diagnostics.py、test_pair_band_records.py、test_tiff_reference.py、test_projection_keys.py | 网格登记、异常原因、块布局和每期定标来源 |
 | test_grid_zones.py | 5 | test_projection_preflight.py、test_layer_bounds.py、test_zone_rasters.py | 分带与登记范围，影像预检及输出投影和像元 |
 | test_identifier_delivery.py | 3 | test_identifier_delivery.py、test_coverage_export.py、test_coverage_reimport.py | 文本编号、表格转义、第 101 行错误拦截、覆盖面下载后按原号重导与完整表格比对 |

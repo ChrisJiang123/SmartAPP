@@ -28,7 +28,7 @@
 | 坐标表与同名点表 | 核对双重解码提示、转码和原文摘要，重开时重新计算。 | tests/test_csv_reading_notice.py、tests/test_pair_reading.py |
 | 解析与补答 | 8 份归档中 456 组输入，另将 3 份归档中的 91 组对话用于检查直接计算、错误拦截及重开后补答。 | `tools/replay_parameters.py` 和 `tests/replay_questions.py` |
 
-使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 19 项开发核对。地块内部重叠仍有一组判断差异，追加 --require-contact-parity 可按新旧结果完全一致的要求复核。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
+使用 `python tools/replay_migration.py --archive <只读仓库目录>` 一次运行 20 项开发核对。地块内部重叠仍有一组判断差异，追加 --require-contact-parity 可按新旧结果完全一致的要求复核。详情见[后端测试对照清单](test-matrix.md)。需要归档的脚本均用 Python 执行并加 `--archive <只读仓库目录>`。复查时使用开发环境，设置 `PYTHONPATH` 包含仓库根目录和 core 目录。归档版本见[盘点清单](inventory.md)。
 
 47 条是代码迁移记录，多条记录可以共用同一命令。三种说法对照的是当前软件内的结果。迁移对账还需逐项复核历史数据和数值差异。重复指定面积单位的版本行为和缺少显式编号时的策略见[待确认事项](../questions.md)。正式交付合同仍待实施。
 
@@ -371,6 +371,7 @@
 | 复查点表的 100 种读取情况 | 0.0.285 首批 | `tests/replay_point_table.py` 新增 72 组转码及歧义提示、6 组 GBK 无法转码、6 组重复控制点和 16 组损坏输入。对照同名点表解算与预检。不复用旧版缓存。 |
 | 让复核脚本独立运行 | 0.0.286 首批 | `tests/test_replay_isolation.py` 验证外部筛选、同级配置、优化标志、成功与失败状态和临时目录清理。`tools/replay_migration.py` 19 组实际重跑，点表 436 项。 |
 | 说明点表为什么读不出来 | 0.0.287 首批 | `tests/test_csv_encoding_diagnosis.py` 在摘要、数据检查、四参数和对话中核实 17 类输入、拒绝后保留结果和重新导入副本。归档点表重跑 436 项。安装后用转换命令复核 17 组拒绝原因。 |
+| 复核地理数据库图层目录 | 0.0.288 首批 | `tests/replay_geopackage.py` 对照 5 个原测试函数，参数展开后 16 项。含混合图层和 12 种登记错误。独立测试验证摘要异常及只读命令。旧 HTTP 服务未复跑。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

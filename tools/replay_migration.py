@@ -27,6 +27,7 @@ ARCHIVE_CHECKS = (
     "tests/replay_change.py",
     "tests/replay_zonal.py",
     "tests/replay_vector_geometry.py",
+    "tests/replay_geopackage.py",
 )
 
 
