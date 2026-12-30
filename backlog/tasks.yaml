@@ -3528,3 +3528,45 @@ tasks:
     - 对照前后下载摘要不变，空白、改名和抽样不产生错误提示
     status: done
     evidence: [tests/test_revision_history.py, tests/desktop.mjs, docs/tasks/T40-report.md]
+- id: T41
+  title: 缩短命令帮助、查询和试跑的启动时间
+  stage: S8
+  pack: core
+  goal: 只查看用法、核对参数或列出命令时，跳过实际计算才需要的模块。
+  say:
+  - user: 查看运行方法和两期变化的参数，先不要读取文件
+    expect: 帮助和命令描述均能独立查看，不加载几何、影像和项目处理模块
+  - user: 先试跑一组缓冲距离，再用示例重算
+    expect: 试跑仍检查参数和输入数量，实际重算经过同一注册表，输出与改动前逐字节一致
+  deps:
+  - T40
+  not_doing:
+  - 不跳过用户明确指定的投影检查，不新增命令表或常驻进程
+  - 不把开发机耗时作为安装机承诺或通过门槛
+  status: doing
+  steps:
+  - id: T41.01
+    title: 帮助在加载注册表和模型前返回
+    covers: [K03-06]
+    deliver:
+    - 新进程加载模块清单与三种帮助测试
+    accept:
+    - 主命令及子命令都能直接显示帮助，项目只读保护不变
+    status: done
+    evidence: [tests/test_cli_startup.py, tests/test_cli_project_read.py, core/sa_tools/cli.py]
+  - id: T41.02
+    title: 按命令加载计算模块
+    covers: [K03-06]
+    deliver:
+    - 列表、描述、批量试跑和出错路径测试
+    accept:
+    - 无投影输入时查询和试跑不加载数值库，参数校验与注册表保持一致
+    status: todo
+  - id: T41.03
+    title: 对照优化前后的输出和耗时
+    covers: [K03-06]
+    deliver:
+    - 新进程对照记录与实际执行回归
+    accept:
+    - 同机交替运行，对照标准输出、错误状态和计算结果，说明适用范围
+    status: todo

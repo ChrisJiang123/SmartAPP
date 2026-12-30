@@ -468,6 +468,7 @@
 | 两版分类位置对照 | 0.0.365 首批 | tests/test_revision_classes.py 和 tests/desktop.mjs 对照变化类别、空值与面积，核实短时轮廓在原图上独立显示。 |
 | 手动比较与减少动态效果 | 0.0.366 首批 | tests/test_revision_exceptions.py 区分有效范围变化。tests/desktop.mjs 检查描边、临时提示和交互。 |
 | 影像对照的例外 | 0.0.367 首批 | tests/test_revision_history.py 复核导出分类，tests/desktop.mjs 检查实际描边所在行列、无数据和抽样例外。 |
+| 加快命令行帮助 | 0.0.368 首批 | tests/test_cli_startup.py 记录各级帮助启动时加载的模块，tests/test_cli_project_read.py 核对项目只读快照。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

@@ -1,5 +1,7 @@
 """Reproduce registered computations. No implicit project writes or file exports."""
 
+from __future__ import annotations
+
 import argparse
 import base64
 import json
@@ -9,19 +11,19 @@ from contextlib import contextmanager
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
-from sa_crs.plane import vector_base
-from sa_data.formats import unique_object
-from sa_data.shp import SUFFIXES
-from sa_spec.models import DetailedIssue, File, Issue, Json
+if TYPE_CHECKING:
+    from sa_spec.models import File, Json
 
-from sa_tools.project import ProjectRef
-from sa_tools.registry import COMMANDS, describe, execute, sample_files, validate
-from sa_tools.snapshot import copy_closed, has_journal
+    from sa_tools.project import ProjectRef
 
 
 @contextmanager
 def project_reader(path: Path, chat: str) -> Iterator[ProjectRef]:
+    from sa_tools.project import ProjectRef
+    from sa_tools.snapshot import copy_closed, has_journal
+
     # SQLite may create shared memory and an empty WAL even in read-only mode.
     # A live WAL must stay with its database. Only snapshot a closed project.
     if not path.is_file() or has_journal(path):
@@ -34,6 +36,8 @@ def project_reader(path: Path, chat: str) -> Iterator[ProjectRef]:
 
 
 def bind_input(files: list[File], suffix: str, fields: Json) -> None:
+    from sa_spec.models import File, Issue
+
     # Resolve the unique target after expansion across all paths, never by ZIP order.
     matches = [i for i, f in enumerate(files) if f.name.lower().endswith(suffix)]
     if len(matches) != 1:
@@ -43,6 +47,11 @@ def bind_input(files: list[File], suffix: str, fields: Json) -> None:
 
 
 def run(args: argparse.Namespace) -> Json:
+    from sa_spec.models import File, Issue
+    from sa_spec.settings import unique_object
+
+    from sa_tools.registry import COMMANDS, execute, sample_files, validate
+
     if args.command not in COMMANDS:
         raise Issue("command")
     payload = json.loads(args.params, object_pairs_hook=unique_object)
@@ -68,6 +77,8 @@ def run(args: argparse.Namespace) -> Json:
     gpkg_count = sum(p.suffix.lower() == ".gpkg" for p in args.input or [])
     has_shp = any(p.suffix.lower() == ".shp" for p in args.input or [])
     if args.source_epsg is not None:
+        from sa_crs.plane import vector_base
+
         vector_base(args.source_epsg)
     if not (csv_count or archives) and (
         args.source_epsg is not None or args.xy_order or (args.encoding and not has_shp)
@@ -119,6 +130,8 @@ def run(args: argparse.Namespace) -> Json:
     if args.dry_run:
         return {"dryRun": True, "command": args.command, "params": params, "inputs": count}
     if project_job:
+        from sa_tools.project import ProjectRef
+
         path = args.project / "project.db"
         if COMMANDS[args.command].modifies:
             target = ProjectRef(path, args.chat)
@@ -129,6 +142,8 @@ def run(args: argparse.Namespace) -> Json:
                     execute(args.command, item, [], workspace=target).model_dump() for item in params
                 ]
         return {"command": args.command, "results": results}
+    from sa_data.shp import SUFFIXES
+
     files = []
     if args.sample:
         files = sample_files()
@@ -227,6 +242,12 @@ def main() -> int:
     sources.add_argument("--input", type=Path, nargs="+", action="extend")
     sources.add_argument("--sample", action="store_true")
     args = cli.parse_args()
+
+    # argparse can display help before loading the schemas or command implementations.
+    from sa_spec.models import DetailedIssue, Issue
+
+    from sa_tools.registry import COMMANDS, describe
+
     try:
         if args.action == "list":
             response: Json = {"commands": list(COMMANDS)}
