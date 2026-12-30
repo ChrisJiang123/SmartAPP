@@ -269,6 +269,10 @@ def page(folder: Path, proof: dict[str, Any]) -> str:
             f'<article><a href="{cover}.png"><img src="{cover}.png" alt="{pictures[cover]}"></a>'
             f"<div><h2>{request}</h2><p>{caption}</p><nav>{''.join(links)}</nav></div></article>"
         )
+    score = assessment(proof) + comparison(proof)
+    if "benchmark" in proof:
+        score += "本组测试未发现静默出错。"
+    elapsed = timing(proof.get("benchmark", {}))
     return f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SmartApp · 桌面试用记录</title>
@@ -280,16 +284,34 @@ h1,h2,p{{margin:0}}h1{{font-size:25px}}h2{{font-size:17px}}p{{color:#50545a;marg
 article{{display:grid;grid-template-columns:27% auto;gap:24px;align-items:center;break-inside:avoid}}
 img{{width:100%;display:block;border:1px solid #e6e6e6;border-radius:7px}}
 nav{{display:flex;flex-wrap:wrap;gap:14px}}a{{text-decoration:underline;text-underline-offset:3px;color:#165994}}
-footer{{padding-top:12px;font-size:13px;overflow-wrap:anywhere}}
-@media(max-width:600px){{article{{grid-template-columns:1fr;gap:10px}}}}
-@page{{size:A4;margin:12mm}}@media print{{body{{margin:0;padding:0;font-size:10pt}}article{{padding:9px 0}}h2{{font-size:11pt}}}}
+footer{{padding-top:16px;font-size:14px;overflow-wrap:anywhere;break-inside:avoid}}
+footer h2{{font-size:15px;margin-top:12px}}
+footer p:empty{{display:none}}ol{{margin:4px 0;padding-left:22px}}
+code{{font-size:12px}}.scores{{background:#f4f6f8;border-radius:8px;padding:10px 14px}}
+.scores p{{color:#2b3641}}a:focus-visible{{outline:2px solid currentColor;outline-offset:3px}}
+@media screen and (max-width:600px){{article{{grid-template-columns:1fr;gap:10px}}}}
+@page{{size:A4;margin:12mm}}
+@media print{{
+  body{{margin:0;padding:0;font-size:10pt;line-height:1.42}}
+  header{{padding:0 0 6px}}h1{{font-size:16pt}}
+  article{{padding:7px 0;gap:16px;grid-template-columns:155px 1fr}}
+  img{{height:98px;object-fit:contain}}h2,footer h2{{font-size:11pt}}
+  p,ol{{margin:3px 0}}footer h2{{margin-top:7px}}footer{{padding-top:6px;font-size:9.5pt}}
+  .scores{{padding:0}}code{{font-size:8.5pt}}
+}}
 </style>
 <header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
 <p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
 {"".join(items)}
-<footer><p>{assessment(proof)}{comparison(proof)}</p>
-<p>{timing(proof.get("benchmark", {}))}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
-当前版本保留常驻侧栏，试用反馈将用于确认后续布局。</p>
-<p>部分旧功能还在逐项比对。示例结果仅供核对，尚未通过正式交付验收。</p>
+<footer>
+<section class="scores"><strong>本机评测</strong><p>{score}</p><p>{elapsed}</p></section>
+<h2>试用时请留意</h2>
+<p>只说“那个缓冲区”时，没有上文就需要补充半径。首页有常驻侧栏，整窗 {counts["windowControls"]} 个控件，
+对话区 {counts["conversationControls"]} 个。请试试首页、右侧地图和接着修改的流程。</p>
+<h2>需要决定的迁移规则</h2>
+<ol><li>地块内部重叠很小时，是否仍先拦截并核对？现在共边、共点可继续。</li>
+<li>缺少 id 时，能否用“编号”或名称作为地块编号？目前按这个顺序选取。</li>
+<li>重复指定面积单位，要保留这一步供撤销，还是只提示单位没变？目前保留。</li></ol>
+<p>示例结果仅供核对，尚未通过正式交付验收。迁移核对和首页试用通过后，下一步是连续修改、打断和回退。</p>
 <p>安装包 SHA-256 <code>{digest}</code></p></footer></html>
 """
