@@ -311,6 +311,17 @@ def field_label(name: str, position: int) -> str:
     return zh.CSV_FIELD_POSITION.format(field=name, columns=position + 1)
 
 
+def text_digest(name: str, text: str) -> Json:
+    # Keep every original quote, line ending and digit. The file BOM belongs to the raw hash.
+    data = text.encode("utf-8")
+    return {"name": name, "utf8Bytes": len(data), "utf8Sha256": hashlib.sha256(data).hexdigest()}
+
+
+def pair_reading(file: File, decoded: tuple[str, str]) -> Json:
+    encoding, text = decoded
+    return text_digest(file.name, text) | {"encoding": encoding}
+
+
 class PointDigest:
     """Hash the archive's three text columns with no BOM or final newline."""
 
@@ -330,11 +341,8 @@ class PointDigest:
         self._length += len(data) + 1
 
     def record(self, name: str, text: str) -> Json:
-        utf8 = text.encode()
         return {
-            "name": name,
-            "utf8Bytes": len(utf8),
-            "utf8Sha256": hashlib.sha256(utf8).hexdigest(),
+            **text_digest(name, text),
             "normalizedBytes": self._length,
             "normalizedSha256": self._digest.hexdigest(),
         }

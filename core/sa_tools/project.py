@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from sa_data.csv_points import convert
+from sa_data.csv_points import convert, decode_table, pair_reading
 from sa_data.encoded import binary
 from sa_data.result_archive import canonical
 from sa_data.shp import normalize
@@ -170,9 +170,40 @@ def shape_sources(
     return [s | {"shapeReading": grouped[s["name"]]} if s["name"] in grouped else s for s in sources]
 
 
+def pair_sources(
+    db: sqlite3.Connection, dataset: str, result: Json, sources: list[Json], cache: dict[str, list[Json]]
+) -> list[Json]:
+    if (
+        result.get("analysis") != "survey"
+        or len(sources) != 1
+        or "pointReadings" in result
+        or "pointDigests" in result
+        or "shapeReadings" in result
+    ):
+        raise Issue("integrity")
+    key = encode([dataset, "pair"])
+    if key not in cache:
+        row = db.execute("SELECT files FROM inputs WHERE id=?", (dataset,)).fetchone()
+        if row is None:
+            raise Issue("integrity")
+        (file,) = stored_files(row[0])
+        if not file.name.lower().endswith(".csv"):
+            raise Issue("integrity")
+        try:
+            cache[key] = [pair_reading(file, decode_table(file))]
+        except Issue as exc:
+            raise Issue("integrity") from exc
+    (reading,) = cache[key]
+    if canonical(result["pairReading"]) != canonical(reading):
+        raise Issue("integrity")
+    return [sources[0] | {"pairReading": reading}]
+
+
 def with_readings(
     db: sqlite3.Connection, dataset: str, result: Json, sources: list[Json], cache: dict[str, list[Json]]
 ) -> list[Json]:
+    if "pairReading" in result:
+        return pair_sources(db, dataset, result, sources, cache)
     sources = shape_sources(db, dataset, result, sources, cache)
     if "pointReadings" not in result:
         if "pointDigests" in result:

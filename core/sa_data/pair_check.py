@@ -8,7 +8,7 @@ import numpy as np
 from sa_spec import zh
 from sa_spec.models import CoordinateIssue, File, Issue, Json, Reply
 
-from sa_data.csv_points import MAX_LINE, RowErrors, alternate_reading, read_line
+from sa_data.csv_points import MAX_LINE, RowErrors, alternate_reading, pair_reading, read_line
 from sa_data.survey import FIELDS, LEGACY, pair_table, prepare, survey_example, verify_pairs
 
 
@@ -31,6 +31,7 @@ def pair_layer(file: File, decoded: tuple[str, str], *, examples: bool = False) 
         "name": file.name,
         "format": "survey",
         "inputColumns": mapping,
+        "pairReading": pair_reading(file, decoded),
         "count": len(rows),
         "encoding": encoding.upper(),
         "controls": count,

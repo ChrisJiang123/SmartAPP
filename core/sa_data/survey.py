@@ -35,6 +35,7 @@ from sa_data.csv_points import (
     alternate_reading,
     coordinate,
     decode_table,
+    pair_reading,
     read_line,
     row_detail,
 )
@@ -461,6 +462,7 @@ def survey(q: SurveyQuery | HelmertQuery, files: list[File], step: Callable[[int
             "exampleChecked": True,
             **({} if spatial else {"residualFormat": "scalar"}),
             "inputColumns": mapping,
+            "pairReading": pair_reading(f, decoded),
             "demo": demo,
             "crs": code,
             "mode": "explore",
