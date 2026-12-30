@@ -3786,7 +3786,8 @@ tasks:
     - 同一服务内提前结束读取、复读与退出检查
     accept:
     - 中断后仍能读取同一项目，退出消息与上级关闭通道两种情况均能结束
-    status: todo
+    status: done
+    evidence: [tests/test_windows_disconnect.py]
   - id: T46.03
     title: 用已安装的服务验证读取中断和项目续改
     covers: [K11-04]

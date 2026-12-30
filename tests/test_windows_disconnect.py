@@ -1,7 +1,10 @@
 """An interrupted local HTTP connection must not keep the desktop service alive."""
 
+import json
 import os
 import secrets
+import socket
+import struct
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -86,3 +89,35 @@ def test_K11_04_disconnect_does_not_hold_the_desktop_open(tmp_path: Path, explic
         response = client.getresponse()
         assert response.status == 200
         assert response.read() == b"[]"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows desktop service")
+@pytest.mark.parametrize("explicit", [True, False])
+def test_K11_04_early_close_then_reopen_the_same_project(tmp_path: Path, explicit: bool) -> None:
+    with service(tmp_path, ["-m", "sa_server"], explicit) as (host, port, headers):
+        payload = b"x" * (1024 * 1024)
+        (tmp_path / "ui" / "read.bin").write_bytes(payload)
+        with closing(HTTPConnection(host, port, timeout=8)) as client:
+            client.request("POST", "/api/chats", headers=headers)
+            created = client.getresponse()
+            assert created.status == 200
+            created.read()
+            client.request("GET", "/api/chats", headers=headers)
+            initial = client.getresponse()
+            assert initial.status == 200
+            history = initial.read()
+            assert len(json.loads(history)) == 1
+        # Exercise a real reset on the private loopback service. Close with
+        # unread bytes still in the response rather than draining it first.
+        with closing(HTTPConnection(host, port, timeout=8)) as client:
+            client.request("GET", "/read.bin", headers=headers)
+            response = client.getresponse()
+            assert response.status == 200 and response.length == len(payload)
+            assert response.read(1) == b"x"
+            assert client.sock is not None
+            client.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("HH", 1, 0))
+        with closing(HTTPConnection(host, port, timeout=8)) as client:
+            client.request("GET", "/api/chats", headers=headers)
+            resumed = client.getresponse()
+            assert resumed.status == 200
+            assert resumed.read() == history
