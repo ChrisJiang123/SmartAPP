@@ -3843,3 +3843,45 @@ tasks:
     - 异常结果不进入版本，改用对照影像后可继续查看和修改
     status: done
     evidence: [tests/test_scale_recovery.py, tests/desktop.mjs, docs/tasks/T47-report.md]
+- id: T48
+  title: 按历史各版的阈值复查整数影像分类
+  stage: S8
+  pack: core
+  goal: 在旧项目中找出比例换算可能改变分类的具体版本和像元，不动已有地图与文件。
+  say:
+  - user: 打开旧版影像项目，说“核对本次对话”
+    expect: 只提示比例换算改变判断的版本，显示波段与行列位置
+  - user: 撤销后复查，再说“重做”
+    expect: 历史复查不消耗重做机会，先前的地图和下载保持不变
+  deps:
+  - T47
+  not_doing:
+  - 不重写历史结果、原件或附件，不更改阈值，不自动发布重算结果
+  - 不把读取失败当成没有问题，不给出测量安全结论
+  status: doing
+  steps:
+  - id: T48.01
+    title: 从历史原件核对每个有效整数差值
+    covers: [K01-05, RS-D04, K18-03]
+    deliver:
+    - 两种顺序、掩膜、整数边界和资源不足的复查
+    accept:
+    - 带阈值时检查选中层，原件标定冲突先报告冲突，内存不足时提示未完成
+    status: done
+    evidence: [tests/test_threshold_history.py, core/sa_tools/raster_sources.py]
+  - id: T48.02
+    title: 让复查结果区分同一批影像的不同阈值
+    covers: [K01-04, K01-05, K18-03]
+    deliver:
+    - 按阈值、图层和原件区分的历史复查与问题提示
+    accept:
+    - 换标题复用检查，不同阈值不混用，复查不改动成果与撤销记录
+    status: todo
+  - id: T48.03
+    title: 安装版重开旧项目并核对下载
+    covers: [K11-04, K01-05, K18-03]
+    deliver:
+    - 旧项目复查、地图截图与历史下载对比
+    accept:
+    - 已知错分的版本有提示，对照版本不误报，查看后可接着编辑
+    status: todo

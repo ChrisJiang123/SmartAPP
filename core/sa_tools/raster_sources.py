@@ -5,8 +5,8 @@ from typing import Literal
 
 from sa_data.bands import IntegerPrecisionLoss, check_block, metadata, open_scene, samples
 from sa_data.ndvi import Calibration, Grid, calibration, grid
-from sa_data.pair_review import HistoricalDifference
-from sa_spec.models import DetailedIssue, File, Issue, Json
+from sa_data.pair_review import HistoricalDifference, HistoricalThreshold, integer_cutoff
+from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, File, Issue, Json
 
 
 def review_headers(
@@ -14,6 +14,7 @@ def review_headers(
     files: list[File],
     *,
     selected: tuple[int, ...] | None = None,
+    threshold: float | None = None,
     step: Callable[[int], None] = lambda _: None,
 ) -> list[Json]:
     """Read headers alone by default. Only explicit band selections request precision checks."""
@@ -72,8 +73,22 @@ def review_headers(
         return issues
     if len(grids) == 2 and grids[0] != grids[1]:
         issues.append({"source": "pair", "reason": "grid"})
-    if any(wide for _, _, wide in layers):
-        _review_integers(layers, grids, selected, step, issues)
+    comparison = None
+    if not issues and len(layers) == 2 and len(coefficients) == 2 and threshold is not None:
+        before, after = coefficients
+        scale = before.declared["scale"]
+        if type(threshold) not in (int, float) or not PAIR_MIN <= threshold <= PAIR_MAX:
+            issues.append({"source": "pair", "reason": "inputs"})
+        elif (
+            before.declared == after.declared
+            and before.record["unit"] == after.record["unit"]
+            and scale.copy_abs() != 1
+        ):
+            # A unit gain cannot move an exact integer across the recorded
+            # threshold. Keep ordinary small-integer reviews header-only.
+            comparison = HistoricalThreshold(float(scale), threshold, integer_cutoff(scale, threshold))
+    if comparison is not None or any(wide for _, _, wide in layers):
+        _review_integers(layers, grids, selected, step, issues, comparison)
 
     # Resolve grid and sample errors first. Their correction can change
     # which sources and which calibration values are comparable.
@@ -91,12 +106,13 @@ def _review_integers(
     selected: tuple[int, ...],
     step: Callable[[int], None],
     issues: list[Json],
+    comparison: HistoricalThreshold | None,
 ) -> None:
     pair: HistoricalDifference | None = None
     if len(layers) == 2 and grids[0] == grids[1]:
         try:
             _, height, width = grids[0]
-            pair = HistoricalDifference(height, width)
+            pair = HistoricalDifference(height, width, comparison)
         except (Issue, MemoryError):
             issues.append({"source": "pair", "reason": "memory"})
 
@@ -123,8 +139,11 @@ def _review_integers(
             issues.append({"source": role, "reason": "memory_read"})
         except Issue:
             issues.append({"source": role, "reason": "read"})
-    if not issues and pair is not None and pair.position is not None:
-        row, column = pair.position
-        issues.append(
-            {"source": "pair", "reason": "difference", "band": selected[0], "row": row, "column": column}
-        )
+    if not issues and pair is not None:
+        position = pair.position or pair.boundary
+        if position is not None:
+            row, column = position
+            reason = "difference" if pair.position is not None else "threshold"
+            issues.append(
+                {"source": "pair", "reason": reason, "band": selected[0], "row": row, "column": column}
+            )

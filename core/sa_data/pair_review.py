@@ -125,13 +125,22 @@ def lost_differences(before: Samples, after: Samples, raw: Samples) -> NDArray[n
     return lost
 
 
+@dataclass(frozen=True)
+class HistoricalThreshold:
+    scale: float
+    limit: float
+    cutoff: float
+
+
 class HistoricalDifference:
     """Keep a single selected layer in memory to align dissimilar TIFF segment layouts."""
 
-    def __init__(self, height: int, width: int):
+    def __init__(self, height: int, width: int, check: HistoricalThreshold | None = None):
         require_raster_memory(height * width * np.dtype(np.float64).itemsize)
         self.before: Samples = np.full((height, width), np.nan)
         self.position: tuple[int, int] | None = None
+        self.check = check
+        self.boundary: tuple[int, int] | None = None
 
     def add(self, first: bool, y: int, x: int, cells: Samples, step: Callable[[int], None]) -> None:
         h, w = cells.shape
@@ -147,11 +156,25 @@ class HistoricalDifference:
             left, right = stored[tile], cells[tile]
             valid = np.isfinite(left) & np.isfinite(right)
             a, b = left[valid], right[valid]
-            position = loss_position(valid, lost_differences(a, b, b - a))
+            raw = b - a
+            position = loss_position(valid, lost_differences(a, b, raw))
             if position is not None:
                 row, column = position
                 self.position = y + tile[0].start + row + 1, x + tile[1].start + column + 1
                 return
+            # Continue to check for subtraction loss even after finding a
+            # threshold discrepancy. Report the earliest failing operation.
+            if self.check is not None and self.boundary is None:
+                with np.errstate(over="ignore"):
+                    delta = raw * self.check.scale
+                if not np.isfinite(delta).all():
+                    raise Issue("raster")
+                changed = np.abs(delta) >= self.check.limit
+                exact = np.abs(raw) >= self.check.cutoff
+                mismatch = loss_position(valid, changed != exact)
+                if mismatch is not None:
+                    row, column = mismatch
+                    self.boundary = y + tile[0].start + row + 1, x + tile[1].start + column + 1
 
 
 def loss_position(valid: NDArray[np.bool_], lost: NDArray[np.bool_]) -> tuple[int, int] | None:
