@@ -3060,7 +3060,8 @@ tasks:
     - 重复空间标签和有效单标签对照
     accept:
     - 不把存在歧义的位置或像元尺寸带进地图面积，预检显示需核对的字段
-    status: todo
+    status: done
+    evidence: [tests/test_raster_duplicates.py, core/sa_data/ndvi.py, core/sa_spec/zh.py]
   - id: T30.03
     title: 复核错误提示、修正后重算与历史结果
     covers: [K01-04, K18-03, RS-D04]

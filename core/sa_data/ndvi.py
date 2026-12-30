@@ -65,6 +65,9 @@ def grid(page: tif.TiffPage) -> Grid:
     if min(w, h, page.samplesperpixel) < 1:
         raise DetailedIssue("grid", zh.RASTER_SCALE)
     tags = page.tags
+    for field in (274, 33550, 33922, 34735):
+        if tags.get(field, index=1) is not None:
+            raise DetailedIssue("grid", zh.RASTER_DUPLICATE.format(field=zh.RASTER_GRID_FIELDS[field]))
     if 34264 in tags or (274 in tags and tags[274].value != 1):
         raise DetailedIssue("grid", zh.RASTER_ORIENTATION)
     if any(k not in tags for k in (33550, 33922, 34735)):

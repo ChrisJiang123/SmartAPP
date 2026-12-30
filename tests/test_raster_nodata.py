@@ -22,7 +22,12 @@ def raster(*nodata, dtype="uint8", extra=(), name="前期.tif", values=((0, 10),
         *extra,
     ]
     tif.imwrite(
-        buf, np.array(values, dtype=dtype), metadata=None, photometric="minisblack", extratags=tags
+        buf,
+        np.array(values, dtype=dtype),
+        metadata=None,
+        photometric="minisblack",
+        planarconfig="contig" if np.ndim(values) == 3 else None,
+        extratags=tags,
     )
     return File(name=name, content=base64.b64encode(buf.getvalue()).decode())
 

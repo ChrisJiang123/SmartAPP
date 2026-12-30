@@ -3,7 +3,7 @@
 2026-12-30　T01 待试用，T02 待复核，进行 T30。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.335 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.336 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -27,9 +27,10 @@ T02.08 独立试验记录在本机 out/T02-08/，HC-15 尚未定。依赖不合�
 0.0.333 T29.02 保留所有影像块解码及掩膜检查。多波段、单层与地图对照见 tests/test_raster_channels.py。
 0.0.334 T29 复测见 docs/tasks/T29-report.md。合成题与实际工程的数据量不同。继续查影像无效值和重复坐标标签。
 0.0.335 T30.01 复现无数据值读取失败后排除真实零值，已在打开影像时拦截，见 docs/tasks/T30.md。
+0.0.336 T30.02 重复定位标签不再按第一份出图，见 tests/test_raster_duplicates.py。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T30 核对，改任务状态后 --render。
-0.0.334 已同步远端，Windows CI 52735446919 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.335 已同步远端，Windows CI 52737270521 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。
