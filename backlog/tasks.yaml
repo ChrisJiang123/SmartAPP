@@ -3318,7 +3318,8 @@ tasks:
   not_doing:
   - 不增加图层开关或按钮，不改动原始数据或导出内容
   - 不把预览中的视觉差异当作新的测量或判定结果
-  status: doing
+  status: done
+  evidence: [docs/tasks/T36-report.md, tests/desktop.mjs, ui/preview/MapPane.vue]
   steps:
   - id: T36.01
     title: 避免旧图挡住唯一的变化
@@ -3345,4 +3346,5 @@ tasks:
     - 新旧版本地图、参数、回退与导出的对照记录
     accept:
     - 拖动滑杆不改写版本，连续修改和撤销重做不会遗留上次遮挡
-    status: todo
+    status: done
+    evidence: [tests/test_comparison_history.py, tests/desktop.mjs, docs/tasks/T36-report.md]

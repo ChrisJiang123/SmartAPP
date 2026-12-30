@@ -89,6 +89,7 @@ export const t={
   zonalTitle:'按地块统计',zonalClass:'观测状态',changePixels:'变化像元',
   statuses:{observed:'有观测',no_valid:'无有效像元',shared_only:'仅共边',no_center:'无像元中心',outside_grid:'影像外'} as Record<string,string>,
   changeFields:{area:'变化面积（平方米）',valid:'共同有效',stable:'未变',increase:'增加',decrease:'减少',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期均无效'},
+  editTarget:(v:number)=>'当前显示改前影像，修改将应用于第 '+v+' 版',
   indexBands:(red:number,nir:number)=>'红光第 '+red+' 层 · 近红外第 '+nir+' 层',
   threshold:(band:number,value:number)=>'第 '+band+' 层 · 阈值 '+value,
   pairValues:'请填写第几波段和绝对差阈值，可以分开说',
