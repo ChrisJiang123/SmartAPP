@@ -41,6 +41,13 @@ def check_storage(page: tif.TiffPage) -> None:
     check_block(page)
 
 
+def wide_integer_pair(left: tif.TiffPage, right: tif.TiffPage) -> bool:
+    a, b = left.dtype, right.dtype
+    if a is None or b is None:
+        raise Issue("pair")
+    return a.kind in "iu" and b.kind in "iu" and max(a.itemsize, b.itemsize) == 8
+
+
 def read_band(page: tif.TiffPage, mask: tif.TiffPage | None, band: int, period: str) -> Values:
     check_storage(page)
     result = np.full((page.imagelength, page.imagewidth), np.nan)
@@ -427,7 +434,12 @@ def change(q: ChangeQuery, files: list[File], step: Callable[[int], None]) -> Re
         if examples:
             notes.append(zh.change_example(examples, False))
         review = ZoneReview(zones) if zones else None
-        evidence = reference(before, after, ca["scale"], q.threshold, step, review)
+        # Signed and unsigned inputs can also be paired. Avoid integer subtraction
+        # in either source type, which could wrap before any precision check.
+        wide = wide_integer_pair(a, b)
+        evidence = reference(
+            before, after, ca["scale"], q.threshold, step, review, integer_band=q.band if wide else None
+        )
         delta, classes, stats = compare(before, after, ca["scale"], q.threshold, step, zones)
         del before, after
         evidence.verify(delta, classes, stats, step)

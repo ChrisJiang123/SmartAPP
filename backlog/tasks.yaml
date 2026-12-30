@@ -3348,3 +3348,45 @@ tasks:
     - 拖动滑杆不改写版本，连续修改和撤销重做不会遗留上次遮挡
     status: done
     evidence: [tests/test_comparison_history.py, tests/desktop.mjs, docs/tasks/T36-report.md]
+- id: T37
+  title: 核实两期整数影像相减时的精度
+  stage: S8
+  pack: core
+  goal: 逐期读入无损时仍检查相减，避免舍入使未到阈值的一格误计为变化。
+  say:
+  - user: 用大整数样例比较两期影像，第 1 波段，阈值 1
+    expect: 指明波段与相减精度问题，既不发布变化图，也不新增面积统计
+  - user: 换用差值恰好达到阈值的对照影像重算
+    expect: 仅一格计入变化，能够查看、下载并核对版本
+  deps:
+  - T36
+  not_doing:
+  - 不调整阈值、比例、偏移、像元值或统计规则
+  - 不把可还原整数差值解释为浮点标定或实际观测没有误差
+  status: doing
+  steps:
+  - id: T37.01
+    title: 阻止相减时的无提示舍入
+    covers: [RS-D04, K18-03]
+    deliver:
+    - 整数精确差值与阈值对照、全图和分区拦截
+    accept:
+    - 仅对两期共同有效像元比较，保留可精确计算的大整数差值
+    status: done
+    evidence: [tests/test_integer_difference.py, core/sa_data/pair_review.py]
+  - id: T37.02
+    title: 核对混合整数、跨块、换层与对话
+    covers: [RS-D04, K07-03, K18-03]
+    deliver:
+    - 混合类型精确整数对照、边界、保留版本及下载检查
+    accept:
+    - 有效的负值和无符号值不发生回绕，未选波段和无效区不影响计算
+    status: todo
+  - id: T37.03
+    title: 检查恢复与安装版地图
+    covers: [RS-D04, K11-04, K18-03]
+    deliver:
+    - 安装回放、复查记录、截图和适用范围
+    accept:
+    - 不能表示的差值不出现新地图，换用精确对照后显示正确变化
+    status: todo

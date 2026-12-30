@@ -456,6 +456,7 @@
 | 完整的新影像 | 0.0.353 首批 | tests/test_current_raster_view.py 直接读取两版 PNG，复核唯一差异位置与撤销重做。tests/desktop.mjs 核对滑杆起点及键盘切换。 |
 | 改前改后参数 | 0.0.354 首批 | tests/test_comparison_parameters.py 验证非连续版本、分支和重开。tests/desktop.mjs 核对只看改前、只看改后及两版同时可见的图头。 |
 | 影像对比与回退 | 0.0.355 首批 | tests/test_comparison_history.py 和 tests/desktop.mjs 检查换层、标题、重做、切换滑杆及按原摘要下载。 |
+| 整数影像的差值 | 0.0.356 首批 | tests/test_integer_difference.py 以分数和原始整数作对照，核对正负方向、空值、负比例、全图与分区。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

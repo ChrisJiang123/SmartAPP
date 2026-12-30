@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 from sa_spec import zh
-from sa_spec.models import Issue, Json
+from sa_spec.models import DetailedIssue, Issue, Json
 
 from sa_data.result_archive import canonical
 from sa_data.zone_review import ZoneReview
@@ -87,6 +87,16 @@ class Evidence:
             raise Issue("raster_review")
 
 
+def exact_integer_difference(before: Samples, after: Samples, raw: Samples) -> bool:
+    """Check valid integer pairs after lossless conversion and before calibration."""
+    # Recover the smaller operand from the difference and the larger one.
+    # FastTwoSum for after + (-before) makes the residual exact in this order.
+    # The reverse order can mask the lost unit in (2**56 - 1) by rounding twice.
+    return bool(
+        np.all(np.where(np.abs(after) >= np.abs(before), after - raw == before, before + raw == after))
+    )
+
+
 def reference(
     before: Samples,
     after: Samples,
@@ -94,6 +104,8 @@ def reference(
     limit: float,
     step: Callable[[int], None],
     zones: ZoneReview | None = None,
+    *,
+    integer_band: int | None = None,
 ) -> Evidence:
     # compare() will re-use the second input as scratch space. Bind class,
     # position and value first, using only the valid positions in each window.
@@ -121,7 +133,12 @@ def reference(
         totals["afterInvalid"] += int(np.count_nonzero(good_left & ~good_right))
         totals["bothInvalid"] += int(np.count_nonzero(~(good_left | good_right)))
         with np.errstate(over="ignore", invalid="ignore"):
-            diff = np.subtract(right[valid], left[valid]) * scale
+            a, b = left[valid], right[valid]
+            diff = np.subtract(b, a)
+            if integer_band is not None and not exact_integer_difference(a, b, diff):
+                raise DetailedIssue("raster", zh.RASTER_DIFFERENCE.format(band=integer_band))
+            diff *= scale
+            del a, b
         if not np.isfinite(diff).all():
             raise Issue("pair_overflow")
         changed = np.abs(diff) >= limit
