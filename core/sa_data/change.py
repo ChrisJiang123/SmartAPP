@@ -25,7 +25,16 @@ from sa_spec.models import (
 from sa_data.bands import check_block, check_layers, metadata, open_scene, overview_notices, samples
 from sa_data.change_review import verify_change
 from sa_data.formats import needs_escape
-from sa_data.ndvi import Grid, Values, calibration, display_sample, geotiff, grid, png_preview
+from sa_data.ndvi import (
+    Calibration,
+    Grid,
+    Values,
+    calibration,
+    display_sample,
+    geotiff,
+    grid,
+    png_preview,
+)
 from sa_data.pair_review import reference
 from sa_data.pixel_table import PAIR, change_table, rounding_losses
 from sa_data.raster_review import write_checked
@@ -192,11 +201,14 @@ def check_pair_grid(left: Grid, right: Grid, a: tif.TiffPage, b: tif.TiffPage) -
         raise DetailedIssue("pair_grid", zh.PAIR_GRID_DETAIL.format(differences="，".join(diff)))
 
 
-def check_pair_calibration(a: Json, b: Json, band: int) -> None:
+def check_pair_calibration(first: Calibration, second: Calibration, band: int) -> None:
+    a, b = first.record, second.record
     diff = []
     for key, template in (("scale", zh.PAIR_SCALE), ("offset", zh.PAIR_OFFSET)):
         if a[key] != b[key]:
             diff.append(template.format(a=a[key], b=b[key]))
+        elif first.declared[key] != second.declared[key]:
+            diff.append(zh.PAIR_ROUNDED[key])
     if a["unit"] != b["unit"]:
         diff.append(zh.PAIR_UNIT)
     if diff:
@@ -248,8 +260,9 @@ def selected_pair(
     for page in (a, b):
         check_storage(page)
         metadata(page, False)
-    ca, cb = calibration(a, band, pair=True), calibration(b, band, pair=True)
-    check_pair_calibration(ca, cb, band)
+    first, second = calibration(a, band, pair=True), calibration(b, band, pair=True)
+    check_pair_calibration(first, second, band)
+    ca, cb = first.record, second.record
     notes = overview_notices(a) or overview_notices(b)
     if same:
         notes.append(zh.CHANGE_SAME)

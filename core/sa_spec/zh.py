@@ -329,6 +329,10 @@ PAIR_ORIGIN = "左上角东、北坐标为（{e1}，{n1}）和（{e2}，{n2}）�
 PAIR_SCALE = "比例为 {a} 和 {b}"
 PAIR_OFFSET = "偏移为 {a} 和 {b}"
 PAIR_UNIT = "原始单位标注不同"
+PAIR_ROUNDED = {
+    "scale": "比例在文件中不同，舍入后才相同",
+    "offset": "偏移在文件中不同，舍入后才相同",
+}
 PAIR_GRID_DETAIL = "前期和后期的{differences}。"
 PAIR_BAND_DETAIL = "前期和后期第 {band} 层的{differences}。"
 CHANGE_SAME = "两份文件内容相同，请核对前后期影像。"

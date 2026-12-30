@@ -7,6 +7,7 @@ import struct
 import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from decimal import Decimal
 from io import BytesIO
 from xml.etree import ElementTree as ET
 
@@ -126,7 +127,15 @@ def grid(page: tif.TiffPage) -> Grid:
     return Grid(code, bounds, dx, dy)
 
 
-def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
+@dataclass(frozen=True)
+class Calibration:
+    # Compare the declarations before cancelling a shared offset. Only the
+    # computation record goes into replies, project history and exported TIFFs.
+    declared: dict[str, Decimal]
+    record: Json
+
+
+def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Calibration:
     attrs: dict[str, str] = {}
     if 42112 in page.tags:
         for item in ET.fromstring(page.tags[42112].value).findall("Item"):
@@ -144,32 +153,36 @@ def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Json:
                     raise Issue("calibration")
                 attrs[key] = value
     try:
-        scale = float(attrs.get("scale", "1"))
-        offset = float(attrs.get("offset", "0"))
-    except ValueError as exc:
+        raw = {"scale": attrs.get("scale", "1"), "offset": attrs.get("offset", "0")}
+        scale, offset = float(raw["scale"]), float(raw["offset"])
+        declared = {key: Decimal(value) for key, value in raw.items()}
+    except (ValueError, ArithmeticError) as exc:
         raise Issue("calibration") from exc
     if not scale or not math.isfinite(scale) or not math.isfinite(offset):
         raise Issue("calibration")
-    return {
-        "band": index,
-        "scale": scale,
-        "offset": offset,
-        "unit": attrs.get("unittype") or None,
-        **(
-            {
-                "description": attrs.get("description", ""),
-                "scaleSource": "file" if "scale" in attrs else "default",
-                "offsetSource": "file" if "offset" in attrs else "default",
-            }
-            if pair
-            else {}
-        ),
-        "defaulted": not {"scale", "offset"}.issubset(attrs),
-    }
+    return Calibration(
+        declared,
+        {
+            "band": index,
+            "scale": scale,
+            "offset": offset,
+            "unit": attrs.get("unittype") or None,
+            **(
+                {
+                    "description": attrs.get("description", ""),
+                    "scaleSource": "file" if "scale" in attrs else "default",
+                    "offsetSource": "file" if "offset" in attrs else "default",
+                }
+                if pair
+                else {}
+            ),
+            "defaulted": not {"scale", "offset"}.issubset(attrs),
+        },
+    )
 
 
 def index_calibration(page: tif.TiffPage, red: int, nir: int) -> tuple[Json, Json]:
-    a, b = calibration(page, red), calibration(page, nir)
+    a, b = calibration(page, red).record, calibration(page, nir).record
     if a["unit"] != b["unit"]:
         raise Issue("calibration")
     return a, b

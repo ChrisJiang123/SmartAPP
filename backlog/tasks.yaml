@@ -3573,3 +3573,45 @@ tasks:
     - 同机交替运行，对照标准输出、错误状态和计算结果，说明适用范围
     status: done
     evidence: [tests/time_cli.py, tests/test_cli_timings.py, docs/tasks/T41-report.md]
+- id: T42
+  title: 防止影像标定参数舍入后误认一致
+  stage: S8
+  pack: core
+  goal: 比较两期影像前核对所选波段原始比例和偏移，拒绝因精度损失而看似相同的标定。
+  say:
+  - user: 比较两期影像，第 1 波段，阈值 1
+    expect: 如果两份文件的偏移数值不同、舍入后才相同，指出层号和偏移问题，不报零变化
+  - user: 换成标定一致的两期影像，再按相同参数计算
+    expect: 能重交，等值的小数和科学计数法按相同数值处理，得到可下载的新结果
+  deps:
+  - T41
+  not_doing:
+  - 不擅自选择标定值、改变阈值或推算传感器参数
+  - 不改动旧项目已保存的输出，不将十进制检查说成整幅影像以任意精度运算
+  status: doing
+  steps:
+  - id: T42.01
+    title: 按文件中记录的十进制数核对两期所选层
+    covers: [K18-03]
+    deliver:
+    - 正反顺序、选层、分区和不同写法的数值对照
+    accept:
+    - 比例或偏移舍入后才相同就拦截，不影响网格单查或数值相等的记录
+    status: done
+    evidence: [tests/test_pair_coefficients.py, core/sa_data/change.py, core/sa_data/ndvi.py]
+  - id: T42.02
+    title: 拒绝有歧义或被读成零的标定数字
+    covers: [K18-03]
+    deliver:
+    - 比例与偏移格式和极小值的正反例
+    accept:
+    - 非零偏移超出表示范围时不当作零，不把下划线拼接的值作为测量数字
+    status: todo
+  - id: T42.03
+    title: 确认旧图保留并能重交
+    covers: [K18-03, K09-09]
+    deliver:
+    - 对话、项目恢复和安装版检查
+    accept:
+    - 无法核对标定时保留原图和下载，重交正确的两期影像后可继续修改
+    status: todo
