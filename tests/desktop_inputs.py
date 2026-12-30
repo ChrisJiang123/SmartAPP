@@ -23,6 +23,8 @@ import test_ndvi
 import test_pair_grid
 import test_parcel_geometry
 import test_parcel_ids
+import test_raster_nodata
+import test_raster_replacement
 import test_shp
 import test_site_columns
 import test_six_degree
@@ -99,5 +101,19 @@ def inputs() -> Json:
     }
 
 
+def raster_rechecks() -> Json:
+    return {
+        "replacements": records([test_raster_nodata.raster(), *test_raster_replacement.replacements()]),
+    }
+
+
+def desktop_dataset() -> Json:
+    # Keep the original demonstration set intact and build the error cases in the same process.
+    base, checks = inputs(), raster_rechecks()
+    if base.keys() & checks.keys():
+        raise ValueError("桌面复查数据与原示例重名")
+    return base | checks
+
+
 if __name__ == "__main__":
-    json.dump(inputs(), sys.stdout, allow_nan=False)
+    json.dump(desktop_dataset(), sys.stdout, allow_nan=False)

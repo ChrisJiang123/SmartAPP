@@ -3248,6 +3248,30 @@ try{
     assert.equal(await warning.count(),0)
     checks.push({rollbackDraft:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [before,bad,duplicate,corrected]=desktopInputs.replacements
+    const compare='比较两期影像，第 1 波段，阈值 5'
+    await drag([before,bad])
+    await say(compare)
+    const answer=page.locator('.response > p').last()
+    await answer.filter({hasText:/后期.tif.*无数据值/}).waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('nodata-refused')
+    await drag([before,duplicate])
+    await say(compare)
+    await page.locator('.problems li').filter({hasText:/后期.*像元大小标签重复/}).waitFor()
+    assert.match(await answer.innerText(),/两期影像/)
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('grid-refused')
+    await drag([before,corrected])
+    await say(compare)
+    await ready(1)
+    assert.match(await answer.innerText(),/变化面积为 100 平方米.*增加 1 个像元.*排除 0 个无效像元/)
+    await shot('raster-replaced')
+    checks.push({correctedTags:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

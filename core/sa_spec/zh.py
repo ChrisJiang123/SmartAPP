@@ -292,6 +292,7 @@ PAIR_INSPECT_TITLE = "两期影像预检"
 PAIR_INSPECT_DESCRIPTION = "核对两期影像的网格与层数，指定波段时核对定标信息。可附一份地块图层，同时核对编号、几何和坐标系，不读取像元或计算变化。"
 PAIR_COUNT_STEPS = ["核对两期网格", "查看波段层数"]
 PAIR_COUNTS = "前期有 {before} 层，后期有 {after} 层。"
+PAIR_LOCATION_CHECK = "请核对两期影像的定位信息，修正后按前期、后期的顺序重新添加影像。"
 PAIR_GRID_SUMMARY = "两期影像网格一致。尚未核对具体波段的定标参数，也未读取像元。"
 PAIR_INSPECT_STEPS = ["核对两期网格", "检查指定波段"]
 PAIR_INSPECT_SUMMARY = "两期网格和第 {band} 层的定标参数一致。EPSG:{crs}，{width} 列 × {height} 行，分辨率 {dx} × {dy} 米。只核对了文件头，未读取像元或计算变化。"

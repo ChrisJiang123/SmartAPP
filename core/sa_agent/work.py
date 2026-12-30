@@ -347,13 +347,15 @@ class Service:
             if reply.error:
                 if len(reply.notices) == 1 and (
                     reply.error
-                    in ("field_repeat", "crs", "web_extent", "source_conflict", "csv_encoding")
+                    in ("field_repeat", "crs", "web_extent", "source_conflict", "csv_encoding", "raster")
                     or (reply.error == "params" and reply.notices[0] == zh.BAND_INTEGER)
                     or (name == "gis.buffer_archive" and reply.error == "integrity")
                 ):
                     raise DetailedIssue(reply.error, reply.notices[0])
                 if reply.notices:
                     entry["problems"] = reply.notices
+                if reply.error == "grid" and name in ("rs.check_pair", "rs.change", "rs.zonal"):
+                    raise DetailedIssue("grid", zh.PAIR_LOCATION_CHECK)
                 raise Issue(reply.error)
             return reply
 

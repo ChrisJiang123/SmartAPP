@@ -3042,7 +3042,8 @@ tasks:
   - 不修改用户影像，不自动猜测缺失值或选取冲突标签
   - 不放宽原有投影、有效性、回读和导出要求
   - 不把测试中的错误计为客户事故
-  status: doing
+  status: done
+  evidence: [docs/tasks/T30-report.md, tests/desktop.mjs, tests/test_raster_replacement.py]
   steps:
   - id: T30.01
     title: 检查无数据值的唯一性、类型和解析结果
@@ -3069,4 +3070,5 @@ tasks:
     - 会话重试和安装版核对记录，含新旧结果对照
     accept:
     - 无效输入不产生结果，合法数据仍能出图，检查原件、修改前的版本和导出
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/test_raster_replacement.py, docs/tasks/T30-report.md]

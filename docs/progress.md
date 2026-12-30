@@ -6,7 +6,9 @@
 | T02 后端迁移 | 2026-12-30 待复核 | `out/SmartApp-0.0.328-win-x64.exe` | [试用说明](tasks/T02-report.md) · [迁移对账](migration/report.md) |
 | T28 Windows 退出与重开 | 2026-12-30 复核完成 | `out/SmartApp-0.0.331-win-x64.exe` | [复核说明](tasks/T28-report.md) |
 | T29 地块与影像耗时 | 2026-12-30 复核完成 | `out/SmartApp-0.0.334-win-x64.exe` | [试验报告](tasks/T29-report.md) |
-| T30 影像标签复核 | 2026-12-30 进行中 | `out/SmartApp-0.0.336-win-x64.exe` | [复核方案](tasks/T30.md) |
+| T30 影像标签复核 | 2026-12-30 复核完成 | `out/SmartApp-0.0.337-win-x64.exe` | [复核说明](tasks/T30-report.md) |
+
+0.0.337 核对错误资料不替换旧版、修正资料重新出图、重开后仍可撤销和下载。5193 项测试及 26 个子用例通过。
 
 0.0.336 多份定位标签不再自动取第一份，保留能独立检查的波段统计。5188 项测试及 26 个子用例通过。
 
