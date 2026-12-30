@@ -42,6 +42,33 @@ CASES = {
 }
 
 
+TASK_NAMES = {
+    "vector": "缓冲区",
+    "survey": "测量",
+    "raster": "两期变化",
+    "raster_ndvi": "植被指数",
+    "raster_zonal": "分区统计",
+    "block": "按预期拦截",
+}
+
+
+def timing(record: dict[str, Any]) -> str:
+    if "timing" not in record:
+        return ""
+    data = record["timing"]
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"goal", "slowestMs"}
+        or not isinstance(data["goal"], str)
+        or data["goal"] not in TASK_NAMES
+        or type(data["slowestMs"]) is not int
+        or data["slowestMs"] < 0
+    ):
+        raise ValueError("对话耗时记录无效")
+    label = TASK_NAMES[data["goal"]]
+    return f"本机最慢一组为{label}，用时 {data['slowestMs']} 毫秒，含建对话、准备数据和核对结果。"
+
+
 def assessment(proof: dict[str, Any]) -> str:
     if "benchmark" not in proof:
         return "本次未运行安装版对话评测。"
@@ -49,7 +76,8 @@ def assessment(proof: dict[str, Any]) -> str:
     keys = {"total", "completed", "blocked"}
     if (
         not isinstance(row, dict)
-        or set(row) != keys | {"installerSha256", "casesSha256", "failedLines", "passed", "quality"}
+        or set(row) - {"timing"}
+        != keys | {"installerSha256", "casesSha256", "failedLines", "passed", "quality"}
         or row["installerSha256"] != proof["sha256"]
         or not isinstance(row["casesSha256"], str)
         or not re.fullmatch("[a-f0-9]{64}", row["casesSha256"])
@@ -60,6 +88,7 @@ def assessment(proof: dict[str, Any]) -> str:
         or not row["completed"]
     ):
         raise ValueError("安装版对话评测记录无效")
+    timing(row)
     quality = row["quality"]
     metrics = {"labeled", "matched", "quotes", "classified", "unexpected"}
     if (
@@ -114,7 +143,7 @@ def comparison(proof: dict[str, Any]) -> str:
         raise ValueError("两次评测题目或标注范围不同")
     tag = ".".join(map(str, version(prior)))
     if all(before[k] == after[k] for k in ("completed", "blocked", "quality")):
-        return f"与 {tag} 相比，以上评测结果相同。"
+        return f"与 {tag} 相比，完成、拦截及参数核对结果相同。"
     return (
         f"与 {tag} 相比，上次完成 {before['completed']} 组，"
         f"按预期拦截 {before['blocked']} 组，命中标注参数 {before['quality']['matched']} 项。"
@@ -258,7 +287,8 @@ footer{{padding-top:12px;font-size:13px;overflow-wrap:anywhere}}
 <header><h1>SmartApp 桌面试用记录</h1><a href="../{installer}">{installer}</a></header>
 <p>Windows 版 · 本机合成数据 · T02 迁移进行中。点开截图可查看完整窗口。运行上方安装包后打开 SmartApp。</p>
 {"".join(items)}
-<footer><p>{assessment(proof)}{comparison(proof)}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
+<footer><p>{assessment(proof)}{comparison(proof)}</p>
+<p>{timing(proof.get("benchmark", {}))}</p><p>请试用首页、地图和接着修改的流程。对话区有 {counts["conversationControls"]} 个控件，首页整窗有 {counts["windowControls"]} 个。
 当前版本保留常驻侧栏，试用反馈将用于确认后续布局。</p>
 <p>部分旧功能还在逐项比对。示例结果仅供核对，尚未通过正式交付验收。</p>
 <p>安装包 SHA-256 <code>{digest}</code></p></footer></html>

@@ -70,8 +70,16 @@ def measure(client: httpx.Client, cases: list[Json]) -> Json:
     assumptions: Counter[str] = Counter()
     origins: Counter[str] = Counter()
     failed = []
+    longest_ns = -1
+    goal = ""
     for i, case in enumerate(cases, 1):
+        start = time.perf_counter_ns()
         status = one(case, app, origins, fields, assumptions)
+        elapsed = time.perf_counter_ns() - start
+        if elapsed > longest_ns:
+            longest_ns = elapsed
+            expected = case["expect"]
+            goal = "block" if expected["behavior"] == "block" else expected["goal"]
         counts[status] += 1
         if status not in ("completed", "blocked"):
             failed.append(i)
@@ -82,6 +90,7 @@ def measure(client: httpx.Client, cases: list[Json]) -> Json:
         "blocked": counts["blocked"],
         "failedLines": failed,
         "quality": scores,
+        "timing": {"goal": goal, "slowestMs": round(longest_ns / 1_000_000)},
         "passed": scores["passed"] and not failed,
     }
 
