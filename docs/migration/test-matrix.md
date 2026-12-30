@@ -16,7 +16,9 @@
 
 ## 地理数据库目录
 
-`python tests/replay_geopackage.py --archive <只读仓库目录>` 核实三个文件的摘要，使用归档 B 生成的地块和水源，按同一组参数计算缓冲区，取出覆盖面的 GeoPackage，再由 `data.gpkg_catalog` 核对目录。复跑原版 5 个目录检查函数，参数展开后为 16 项。包括 Pyogrio 写出的混合图层、同一坐标系不同内部编号、12 种登记错误、受损文件，以及图层和字段上限。对照范围限于目录，未复跑旧版服务接口。读取具体地块的测试另见下表。
+`python tests/replay_geopackage.py --archive <只读仓库目录>` 核实三个文件的摘要，使用归档 B 生成的地块和水源，按同一组参数计算缓冲区，取出覆盖面的 GeoPackage，再由 `data.gpkg_catalog` 核对目录。复跑原版 5 个目录检查函数，参数展开后为 16 项。包括 Pyogrio 写出的混合图层、同一坐标系不同内部编号、12 种登记错误、受损文件，以及图层和字段上限。对照范围限于目录，未复跑旧版服务接口。读取具体地块时，另核对归档 B 的图层选择测试与原分区算法摘要。用原生成器制作含引号的图层名与字段名、子集和另一投影三层数据。新增 22 项核对，其中选择参数 6 组、替换二进制几何 13 组，另核对逐行面积、大端序和第 1 行与第 3 行重叠。共 38 项。未迁移旧缓存与旧交付目录。
+
+归档把 10 万个位置作为上限，按架构第 8 节，当前按内存核对。对原版超限用例以同一批坐标直接调用归档 B 的面积函数，逐行核对地块编号、整块面积、距离、覆盖与剩余面积。对同一矩形稀疏和加密两种输入分别核对。第 1 块覆盖面积分别为 157.19292251567708 和 157.19292251567376 平方米。不同顶点序列造成浮点尾差，逐份输入与对应的归档分区数值一致。此项没有改变输入、容差或原版上限，也不表示原版读表能接受超限输入。
 
 ## 记录范围
 
@@ -118,7 +120,7 @@
 | test_parameter_sources.py | 7 | test_origins.py、test_replay_fields.py、test_survey_origins.py | 保留原话和当前文件证据，不导入旧模板 |
 | test_parcel_contract.py | 5 | test_parcel_geometry.py、test_parcel_parts.py、test_parcel_example.py、test_geometry_reasons.py | 几何部件、孔洞、原始环序、合成地块来源及顶点错误原因 |
 | test_parcel_integrity.py | 2 | test_parcel_parts.py、test_parcel_ids.py、test_parcel_geometry.py | 覆盖与未覆盖几何完整性 |
-| test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py | 按选择图层和字段定位异常 |
+| test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py、test_selected_parcel_replay.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
 | test_plan_revision.py | 7 | test_revision_export.py、test_revised_units.py、test_parallel_history.py | 交替修改与撤销，重复指定单位时保留记录，差异待确认 |
 | test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
