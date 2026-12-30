@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_CHECKS = (
@@ -32,6 +33,11 @@ ARCHIVE_CHECKS = (
 )
 
 
+class CheckResult(TypedDict):
+    name: str
+    exitCode: int | None
+
+
 def jobs(archive: Path) -> dict[str, list[str]]:
     plan = {script: [script, "--archive", str(archive)] for script in ARCHIVE_CHECKS}
     plan["inventory"] = ["tools/check_inventory_calls.py"]
@@ -43,6 +49,47 @@ def jobs(archive: Path) -> dict[str, list[str]]:
         "tests/test_command_equivalence.py",
     ]
     return plan
+
+
+def evidence(text: str, statuses: dict[str, int | None]) -> list[dict[str, object]]:
+    from tools.check_inventory_calls import routes
+
+    claims = {r.original: r.command for r in routes()}
+    assets = {"tests/", "bench/", "examples/", "smartgis/plan_templates.py"}
+    results = []
+    for line in text.splitlines():
+        if not line.startswith("|") or line.startswith(("| 归档条目", "|---")):
+            continue
+        source, method, job, review, scope = (v.strip() for v in line.strip("|").split("|"))
+        if source not in claims or not scope:
+            raise ValueError("缺少核对范围，或归档条目重复或不存在。")
+        if method not in {"原算法", "原测试", "原样例", "当前检查", "清单"}:
+            raise ValueError("复查方法未登记。")
+        if (job == "inventory") != (method == "当前检查") or job == "dialogues":
+            raise ValueError("复查方法与运行组不符。")
+        if review not in {"—", "5", "6", "7"}:
+            raise ValueError("请核实待决定事项。")
+        required = ["inventory"]
+        if source not in assets:
+            required.append("dialogues")
+        if job != "inventory":
+            required.append(job)
+        if not set(required) <= statuses.keys():
+            raise ValueError("复查组没有运行。")
+        results.append(
+            {
+                "original": source,
+                "command": claims.pop(source),
+                "method": method,
+                "checks": required,
+                "checksPassed": all(statuses[k] == 0 for k in required),
+                "questions": [] if review == "—" else [int(review)],
+                "scope": scope,
+            }
+        )
+    if claims:
+        raise ValueError("有迁移条目未列出复查依据。")
+    return results
 
 
 def environment() -> dict[str, str]:
@@ -72,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     if not archive.is_dir():
         cli.error("找不到归档目录。")
     env = environment()
-    checks = []
+    checks: list[CheckResult] = []
     for name, args in jobs(archive).items():
         if name == "tests/replay_vector_geometry.py" and options.require_contact_parity:
             args.append("--require-contact-parity")
@@ -92,12 +139,22 @@ def main(argv: list[str] | None = None) -> int:
             code = None
         checks.append({"name": name, "exitCode": code})
     passed = all(entry["exitCode"] == 0 for entry in checks)
+    try:
+        entries = evidence(
+            (ROOT / "docs/migration/evidence.md").read_text("utf8"),
+            {row["name"]: row["exitCode"] for row in checks},
+        )
+    except (OSError, ValueError) as exc:
+        print(f"迁移依据清单无法核实。{exc}", file=sys.stderr)
+        entries = []
+        passed = False
     # stdout is the machine-readable receipt. Paths and logs stay out of it.
     print(
         json.dumps(
             {
                 "revision": REVISION,
                 "checks": checks,
+                "evidence": entries,
                 "passed": passed,
                 "contactParityRequired": options.require_contact_parity,
                 "contactReview": {"document": "docs/questions.md", "question": 7},
