@@ -152,12 +152,19 @@ def calibration(page: tif.TiffPage, index: int, *, pair: bool = False) -> Calibr
                 if key in attrs and attrs[key] != value:
                     raise Issue("calibration")
                 attrs[key] = value
+    raw = {"scale": attrs.get("scale", "1"), "offset": attrs.get("offset", "0")}
+    # Python also accepts digit separators and non-ASCII digits. A TIFF
+    # calibration field must be readable without those Python conventions.
+    if any(not text.isascii() or "_" in text for text in raw.values()):
+        raise DetailedIssue("calibration", zh.CALIBRATION_NUMBER.format(band=index))
     try:
-        raw = {"scale": attrs.get("scale", "1"), "offset": attrs.get("offset", "0")}
         scale, offset = float(raw["scale"]), float(raw["offset"])
         declared = {key: Decimal(value) for key, value in raw.items()}
     except (ValueError, ArithmeticError) as exc:
         raise Issue("calibration") from exc
+    for key, converted in (("scale", scale), ("offset", offset)):
+        if converted == 0 and not declared[key].is_zero():
+            raise DetailedIssue("calibration", zh.CALIBRATION_ZERO[key].format(band=index))
     if not scale or not math.isfinite(scale) or not math.isfinite(offset):
         raise Issue("calibration")
     return Calibration(

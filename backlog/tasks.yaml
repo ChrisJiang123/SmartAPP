@@ -3606,7 +3606,8 @@ tasks:
     - 比例与偏移格式和极小值的正反例
     accept:
     - 非零偏移超出表示范围时不当作零，不把下划线拼接的值作为测量数字
-    status: todo
+    status: done
+    evidence: [tests/test_coefficient_format.py, core/sa_data/ndvi.py, core/sa_spec/zh.py]
   - id: T42.03
     title: 确认旧图保留并能重交
     covers: [K18-03, K09-09]
