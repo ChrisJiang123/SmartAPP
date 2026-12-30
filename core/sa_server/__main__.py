@@ -32,7 +32,10 @@ def main() -> None:
                 access_log=False,
                 proxy_headers=False,
                 ws="none",
-                loop="asyncio",
+                # On Windows a reset inside Proactor's final socket.shutdown
+                # can skip detaching the connection and strand wait_closed().
+                # Only this desktop HTTP server needs a socket-only loop.
+                loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "asyncio",
                 http="h11",
             )
         )

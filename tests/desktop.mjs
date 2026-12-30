@@ -2645,6 +2645,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_coefficient_audit import prior as prior_coefficients',
+      'prior_coefficients(Path(sys.argv[1]))',
       'from test_difference_audit import previous',
       'previous(Path(sys.argv[1]),prompt="差值复查样例，第 1 波段，阈值 1")',
       'from test_integer_audit import prior',
@@ -2782,6 +2784,31 @@ try{
     assert.equal(await page.locator('.compare input').inputValue(),'0')
     await shot('prior-difference-current')
     checks.push({reviewDifference:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'标定复查样例'}).click()
+    await page.locator('.response > p').filter({hasText:'旧项目'}).waitFor()
+    await ready(1)
+    await say('核对本次对话')
+    const report=page.locator('.response').filter({hasText:'部分旧版影像需复核'})
+    await report.first().waitFor()
+    const warnings=await report.first().locator('.problems li').allTextContents()
+    assert.equal(warnings.length,1)
+    assert.match(warnings[0],/第 1 版.*两期影像.*第 2 层.*原始偏移不同/)
+    assert.doesNotMatch(warnings[0],/\.tif|900719925474099/)
+    await shot('previous-calibration')
+    await say('比较两期影像，第 1 波段，阈值 1')
+    await ready(2)
+    assert.match(await page.locator('.response > p').last().innerText(),/未变 6 个/)
+    await say('撤销')
+    await page.locator('.mapname').filter({hasText:/第 1 版.*第 2 层/}).waitFor()
+    await say('核对本次对话')
+    await report.nth(1).waitFor()
+    assert.deepEqual(await report.nth(1).locator('.problems li').allTextContents(),warnings)
+    await say('重做')
+    await page.locator('.mapname').filter({hasText:/第 2 版.*第 1 层/}).waitFor()
+    await shot('previous-calibration-current')
+    checks.push({reviewCoefficients:true})
   }
   {
     const [wide,tall,early,late]=desktopInputs.rectangular
