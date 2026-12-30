@@ -3723,7 +3723,8 @@ tasks:
   not_doing:
   - 不新增控件，不改变搜索范围与匹配规则，不改变历史记录排序
   - 不把局部键盘测试当作整个应用的无障碍认证
-  status: doing
+  status: done
+  evidence: [docs/tasks/T45-report.md, ui/app/App.vue, tests/desktop.mjs]
   steps:
   - id: T45.01
     title: 进入搜索和改词时同步显示当前选择
@@ -3750,4 +3751,5 @@ tasks:
     - 设置、搜索和输入框的键盘往返检查
     accept:
     - 退出设置后可以接着输入，原搜索词和草稿保持独立
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue, docs/tasks/T45-report.md]

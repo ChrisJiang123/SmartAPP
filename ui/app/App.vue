@@ -611,9 +611,16 @@ function edit(value:string){
 function escape(event:KeyboardEvent){
   if(opening.value||event.isComposing||event.keyCode===229)return
   if(full.value)full.value=false
-  else if(settings.value)settings.value=false
-  else if(search.value)leaveSearch()
-  else if(window.innerWidth<=1080 && drawer.value)dismissDrawer()
+  else if(settings.value&&search.value){
+    settings.value=false
+    nextTick(()=>searchBox.value?.focus())
+  }
+  else if(settings.value||search.value||(!wide.matches&&drawer.value)){
+    settings.value=false
+    if(!wide.matches)drawer.value=false
+    if(search.value)leaveSearch()
+    else nextTick(()=>input.value?.focus({preventScroll:true}))
+  }
   else if(files.value.length||reading.value){
     if(state.value)readQueues.delete(state.value.id)
     files.value=[]
