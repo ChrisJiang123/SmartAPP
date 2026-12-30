@@ -36,6 +36,10 @@ class Attachments(Strict):
         return files
 
 
+class ChatSearch(Strict):
+    text: str = Field(min_length=1, max_length=2000)
+
+
 class Turn(Attachments):
     text: str = Field(min_length=1, max_length=2000)
     seen: int | None = Field(default=None, ge=0)
@@ -166,6 +170,10 @@ def create_app(
     @app.post("/api/chats")
     def create() -> Json:
         return service.state(service.db.create())
+
+    @app.post("/api/chats/search")
+    def search_chats(query: ChatSearch) -> Json:
+        return service.db.search_chats(query.text)
 
     @app.get("/api/chats/{key}")
     def read(key: str) -> Json:

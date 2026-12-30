@@ -3935,3 +3935,45 @@ tasks:
     - 比对两条路径的统计与来源，追问不生成版本，补答后不再要求重传
     status: done
     evidence: [tests/test_parcel_worksheet.py, tests/desktop.mjs, docs/tasks/T49-report.md]
+- id: T50
+  title: 从项目对话中找回标题之外的内容
+  stage: S8
+  pack: core
+  goal: 在原有搜索框里查找长消息的后半段、补充条件和已有答复，区分开头相同的对话。
+  say:
+  - user: 用两句话分别提交地块统计和宗地坐标系，再按 Ctrl+K 搜索宗地坐标系
+    expect: 从现有项目找到补答，原话保留全角编号，可用键盘选中
+  - user: 搜索答复中的“地块内变化面积”，回车，接着说“阈值改为4”
+    expect: 能看到之前的成果，修改后得到第二版，隔壁对话不受影响
+  deps:
+  - T49
+  not_doing:
+  - 不新增控件，不把全部消息发给前端，不存搜索历史或另建索引
+  - 不跨项目，不搜索文件正文、内部步骤或隐藏参数，不调用模型
+  status: doing
+  steps:
+  - id: T50.01
+    title: 只搜索当前项目内已保存的消息和答复
+    covers: [K07-12, K01-04, K01-05]
+    deliver:
+    - 按最近使用排序的结果、匹配原文片段和读取不完整提示
+    accept:
+    - 全半角等价，支持标题以外的原话，单个会话损坏不影响其他结果，不改时间或文件
+    status: done
+    evidence: [tests/test_conversation_search.py, core/sa_tools/chat_search.py, core/sa_tools/project.py]
+  - id: T50.02
+    title: 在现有搜索列表展示匹配片段
+    covers: [K07-12]
+    deliver:
+    - 标题快速筛选、消息片段、输入变化和迟到结果的处理
+    accept:
+    - 不重复列出同一对话，迟到的旧搜索不覆盖新查询，键盘选择和草稿都保留
+    status: todo
+  - id: T50.03
+    title: 重启后从补答和统计说明找回地图
+    covers: [K07-12, K11-04]
+    deliver:
+    - 两段同名对话、搜索续接、重启验证和截图
+    accept:
+    - 输入全角或半角编号均能找回，选中后可以改阈值，旧版和另一个会话保持不变
+    status: todo

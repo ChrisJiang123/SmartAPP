@@ -20,6 +20,7 @@ from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
+from sa_tools.chat_search import conversation_hit, folded
 from sa_tools.layer_links import (
     check_download,
     check_layer,
@@ -633,6 +634,29 @@ class Project:
         with closing(self.connect()) as db, db:
             db.execute("INSERT INTO chats(id,label,touched) VALUES(?,?,?)", (key, "", time.time_ns()))
         return key
+
+    def search_chats(self, text: str) -> Json:
+        needle = folded(text).strip()
+        hits: list[Json] = []
+        partial = False
+        if needle:
+            with closing(self.connect()) as db:
+                rows = db.execute(
+                    "SELECT id, CASE WHEN typeof(entries)='text' THEN CAST(entries AS BLOB) END AS body "
+                    "FROM chats WHERE label <> '' ORDER BY touched DESC"
+                )
+                for row in rows:
+                    try:
+                        if row["body"] is None:
+                            raise ValueError
+                        turns = saved_turns(row["body"].decode("utf-8"))
+                        hit = conversation_hit(turns, needle)
+                    except (ChatReadError, ValueError):
+                        partial = True
+                        continue
+                    if hit:
+                        hits.append({"id": row["id"], **hit})
+        return {"hits": hits, "partial": partial}
 
     def chats(self) -> list[Json]:
         with closing(self.connect()) as db:
