@@ -4,15 +4,13 @@ import argparse
 import ast
 import base64
 import hashlib
-import os
 import subprocess
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import pytest
 from replay_professional import DIGESTS, select
+from replay_runner import run_generated
 from sa_agent.intent import parse
 from sa_spec.models import File, Json
 from sa_tools.registry import execute
@@ -111,13 +109,7 @@ def run(archive: Path) -> int:
         )
 
     source = prepare(read)
-    os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-    with tempfile.TemporaryDirectory(prefix="smartapp-difference-") as folder:
-        script = Path(folder) / "test_archive_difference.py"
-        script.write_text(source, encoding="utf8")
-        return int(
-            pytest.main(["-q", "--noconftest", "-p", "no:cacheprovider", "--tb=short", str(script)])
-        )
+    return run_generated(source)
 
 
 if __name__ == "__main__":

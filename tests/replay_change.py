@@ -5,17 +5,15 @@ import base64
 import csv
 import hashlib
 import io
-import os
 import subprocess
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
-import pytest
 from replay_professional import DIGESTS, select
+from replay_runner import run_generated
 from sa_data.pixel_table import change_partition
 from sa_spec import zh
 from sa_spec.models import File, Issue, Json
@@ -138,13 +136,7 @@ def run(archive: Path, builder: Callable[[Callable[[str], bytes]], str] = prepar
         )
 
     source = builder(read)
-    os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-    with tempfile.TemporaryDirectory(prefix="smartapp-change-") as folder:
-        script = Path(folder) / "test_archive_change.py"
-        script.write_text(source, encoding="utf8")
-        return int(
-            pytest.main(["-q", "--noconftest", "-p", "no:cacheprovider", "--tb=short", str(script)])
-        )
+    return run_generated(source)
 
 
 if __name__ == "__main__":
