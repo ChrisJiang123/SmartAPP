@@ -77,6 +77,13 @@ textarea::placeholder{color:var(--mute)}
 .drawer button.selected,.drawer .chosen{background:var(--selected)}
 .drawer kbd{font:11px "Segoe UI",sans-serif;margin-left:auto;color:var(--mute);visibility:hidden}
 .drawer button:hover kbd{visibility:visible}
+.drawer .search:focus-within{outline:2px solid var(--mute);outline-offset:-2px}
+.drawer .recent button:focus-visible{outline-offset:-2px}
+.drawer .recent [aria-selected=true]{position:relative}
+.drawer .recent [aria-selected=true]::before{
+  content:"";position:absolute;left:17px;top:10px;height:14px;
+  border-left:3px solid currentColor;border-radius:2px
+}
 .drawer .sectionHeading{font-size:12px;margin:23px 10px 4px;color:var(--mute)}
 .drawer .folder svg:last-child{margin-left:auto;width:13px;height:13px;color:var(--mute)}
 .drawer .recent{display:flex;flex-direction:column;gap:1px}

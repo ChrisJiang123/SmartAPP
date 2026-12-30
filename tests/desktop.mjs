@@ -4029,6 +4029,41 @@ try{
     await list.getByText('河道核查 54',{exact:true}).waitFor({state:'detached'})
     checks.push({searchKeepsSelectionVisible:true})
   }
+  {
+    const editor=page.locator('textarea')
+    await page.locator('[data-control=new_chat]').click()
+    await page.waitForFunction(()=>!document.querySelector('textarea').readOnly&&
+      !document.querySelector('textarea').value&&!document.querySelector('.attachments'))
+    await say('用示例数据试试')
+    await ready(1)
+    await page.keyboard.press('Control+k')
+    const search=page.locator('.search input')
+    await search.waitFor()
+    const option=page.locator('.recent [role=option][aria-selected=true]')
+    await option.waitFor()
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme})
+      await search.focus()
+      assert(await search.evaluate(el=>{
+        const box=getComputedStyle(el.parentElement)
+        return box.outlineStyle!=='none'&&parseFloat(box.outlineWidth)>0&&box.outlineColor!=='transparent'
+      }),'missing search focus outline')
+      assert(await option.evaluate(el=>{
+        const marker=getComputedStyle(el,'::before')
+        const focus=getComputedStyle(el)
+        return marker.content!=='none'&&parseFloat(marker.height)>0&&
+          parseFloat(marker.borderLeftWidth)>0&&focus.position==='relative'
+      }),'missing selection marker')
+      await shot('search-focus-'+colorScheme)
+      await page.keyboard.press('Tab')
+      assert(await page.evaluate(()=>document.activeElement?.tagName==='BUTTON'))
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'none')
+    }
+    await page.emulateMedia({colorScheme:null})
+    await search.press('Escape')
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    checks.push({searchKeyboardFocus:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

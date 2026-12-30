@@ -3741,7 +3741,8 @@ tasks:
     - 两种外观的焦点和切换检查
     accept:
     - 能看清搜索框何时获得焦点，选中的结果不只依赖底色
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/desktop.css]
   - id: T45.03
     title: 退出设置后回到当前搜索或原草稿
     covers: [K11-03, K11-07]
