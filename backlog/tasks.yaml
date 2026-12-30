@@ -3696,7 +3696,8 @@ tasks:
     - 提交失败时的输入位置和原文检查
     accept:
     - 恢复完整内容且不抢走当前输入位置
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]
   - id: T44.03
     title: 核对快速切换对话和侧栏时的输入去向
     covers: [K11-03, K11-07]

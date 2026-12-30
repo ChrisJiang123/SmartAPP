@@ -3911,6 +3911,41 @@ try{
     assert.equal((await attachment.first().innerText()).trim(),files[0].name)
     checks.push({importFocus:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    const editor=page.locator('textarea')
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('textarea')&&
+      !document.querySelector('textarea').value&&!document.querySelector('.attachments'))
+    const pending='  回到这一版\n保留附件  '
+    await editor.fill(pending)
+    await drag([files[1]])
+    let release
+    const gate=new Promise(done=>{release=done})
+    const arrived=page.waitForRequest(req=>req.url().endsWith('/say'))
+    await page.route('**/api/chats/*/say',async route=>{
+      await gate
+      await route.fulfill({status:200,contentType:'application/json',body:'{'})
+    },{times:1})
+    await editor.press('Enter')
+    await arrived
+    await page.keyboard.press('Control+k')
+    const search=page.locator('.search input')
+    await search.fill('河流')
+    release()
+    await page.locator('.dock [role=alert]').waitFor()
+    assert(await search.evaluate(el=>el===document.activeElement),'recovery stole search focus')
+    await page.keyboard.insertText('地块')
+    assert.equal(await search.inputValue(),'河流地块')
+    assert.equal(await editor.inputValue(),pending)
+    assert.equal(await page.locator('.attachments button').count(),1)
+    assert.equal((await page.locator('.attachments button').innerText()).trim(),files[1].name)
+    await shot('recovery-search')
+    await page.keyboard.press('Escape')
+    await search.waitFor({state:'hidden'})
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    assert.equal(await editor.inputValue(),pending)
+    checks.push({recoveryFocus:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

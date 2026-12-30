@@ -302,8 +302,10 @@ function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string)
   if(id===state.value?.id){
     error.value=message
     if(!text.value&&!files.value.length&&!reading.value){
-      edit(sentence)
+      // The failed request can finish while the user is typing elsewhere.
+      text.value=sentence
       files.value=uploads
+      nextTick(resize)
       return
     }
   }else if(!drafts.has(id)&&!readQueues.has(id)){
