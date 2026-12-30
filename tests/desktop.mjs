@@ -4113,6 +4113,33 @@ try{
     await drawer.waitFor()
     checks.push({settingsReturn:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const [before,ambiguous,after,control]=desktopInputs.scaledPairs
+    const words='比较两期影像，第 1 波段，阈值 0.9'
+    const answer=page.locator('.response > p').last()
+    await drag([before,ambiguous])
+    await say(words)
+    await answer.filter({hasText:/第 2 行.*第 2 列.*比例.*阈值/}).waitFor()
+    assert.equal(await page.locator('.preview').count(),0)
+    await shot('scale-boundary')
+    await drag([after,control])
+    await say(words)
+    await ready(1)
+    assert.match(await answer.innerText(),/100 平方米.*增加 1 个像元/)
+    await drag([ambiguous,before])
+    await say(words)
+    await answer.filter({hasText:/比例.*阈值.*仍保留第 1 版/}).waitFor()
+    assert.equal(await page.locator('.card').count(),1)
+    assert.match(await page.locator('.mapname').innerText(),/第 1 版.*阈值 0\.9/)
+    await shot('scale-unchanged')
+    await say('阈值改成 2')
+    await ready(2)
+    assert.match(await answer.innerText(),/变化面积为 0 平方米/)
+    await shot('scale-edited')
+    checks.push({scaleBoundary:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

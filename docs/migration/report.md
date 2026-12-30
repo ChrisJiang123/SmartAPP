@@ -488,6 +488,7 @@
 | 安装版中断读取 | 0.0.385 首批 | tests/reopen-windows.mjs 取得响应头后取消本机对话读取，复查历史和地图。tests/test_interrupted_reopen.py 拒绝过期截图和异常记录。 |
 | 比例换算与变化阈值 | 0.0.386 首批 | tests/test_scale_threshold.py 用有理数核对正负比例、两期顺序和阈值边界。详见 docs/tasks/T47.md。 |
 | 比例换算的边界复查 | 0.0.387 首批 | tests/test_scale_positions.py 检查负比例、混合整数、无效区与精确有理数结果。 |
+| 比例核对和恢复 | 0.0.388 首批 | tests/test_scale_recovery.py 和 tests/desktop.mjs 复查行列提示、原图、下载、修改和恢复。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

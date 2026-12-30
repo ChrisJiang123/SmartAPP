@@ -1,9 +1,9 @@
 # 接力说明
 
-2026-12-31　T01 待试用，T02 待复核，进行 T47。先看 feedback.md 和 questions.md。
+2026-12-31　T01 待试用，T02 待复核，T47 完成比例与阈值复查。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.387 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.388 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -31,9 +31,10 @@ T41 延后加载命令实现。T42 和 T43 核对标定。T44 和 T45 保留当�
 T46 本机读取中断后复查关窗。Windows 桌面本机服务使用 Selector 循环，见 docs/tasks/T46-report.md。
 0.0.386 T47 按原始十进制比例核对整数差值是否达到阈值。下一步核实跨块、选层和掩膜。
 0.0.387 T47.02 已复查有效区域和大整数分界。下一步验证换图和恢复。
+0.0.388 T47 新运算的比例与阈值复查见 docs/tasks/T47-report.md。下一步核对历史版本。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
-每次用 python tools/check_spec.py --next 和 --card T47 核对，改任务状态后 --render。
-0.0.386 已同步远端，Windows CI 52843462496 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+每次用 python tools/check_spec.py --next 和 --card <任务编号> 核对，改任务状态后 --render。
+0.0.387 已同步远端，Windows CI 52845396409 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

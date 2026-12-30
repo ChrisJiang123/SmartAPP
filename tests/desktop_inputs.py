@@ -33,6 +33,7 @@ import test_raster_replacement
 import test_revision_classes
 import test_revision_exceptions
 import test_revision_history
+import test_scale_threshold
 import test_shp
 import test_site_columns
 import test_six_degree
@@ -115,6 +116,12 @@ def raster_rechecks() -> Json:
         "classValidity": records(test_revision_exceptions.validity_only()),
         "classSample": records(test_revision_history.sampled()),
         "corners": records(test_raster_edges.corner_pair()[2]),
+        "scaledPairs": records(
+            [
+                *test_scale_threshold.scaled_pair(3, "0.3"),
+                *test_scale_threshold.scaled_pair(4, "0.3"),
+            ]
+        ),
         "calibrationPairs": records(
             [
                 *test_pair_coefficients.misaligned(),
