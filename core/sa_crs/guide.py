@@ -32,19 +32,24 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
     # 从随程序安装的 EPSG 库取编号及适用区，不用经度拼接编号。
     zones = []
     seen_codes: set[int] = set()
-    for info in query_crs_info(auth_name="EPSG", pj_types=PJType.PROJECTED_CRS):
-        if not isinstance(info.name, str):
+    entries = query_crs_info(auth_name="EPSG", pj_types=PJType.PROJECTED_CRS)
+    if not entries:
+        raise ProjError(zh.GUIDE_UNAVAILABLE)
+    for info in entries:
+        if not isinstance(getattr(info, "name", None), str):
             raise ProjError(zh.GUIDE_UNAVAILABLE)
         match = _PATTERNS[source].fullmatch(info.name)
         if not match:
             continue
         # 不能跳过已匹配但损坏的登记项，否则可能把其余项误作唯一候选。
+        registration = getattr(info, "area_of_use", None)
+        bounds = getattr(registration, "bounds", None)
         if (
-            info.auth_name != "EPSG"
-            or info.deprecated
-            or not isinstance(info.code, str)
+            getattr(info, "auth_name", None) != "EPSG"
+            or getattr(info, "deprecated", None) is not False
+            or not isinstance(getattr(info, "code", None), str)
             or not re.fullmatch(r"[1-9][0-9]{3,4}", info.code)
-            or info.area_of_use is None
+            or not isinstance(bounds, tuple)
         ):
             raise ProjError(zh.GUIDE_UNAVAILABLE)
         code = int(info.code)
@@ -54,7 +59,7 @@ def _zones(source: int) -> tuple[tuple[int, str, Limits], ...]:
         # to this EPSG definition before caching the index as a valid suggestion.
         definition = CRS.from_epsg(code)
         area = definition.area_of_use
-        if area is None or definition.name != info.name or area.bounds != info.area_of_use.bounds:
+        if area is None or definition.name != info.name or area.bounds != bounds:
             raise ProjError(zh.GUIDE_UNAVAILABLE)
         registered = area.bounds
         if source == 4490:
