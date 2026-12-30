@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from replay_change import run as run_tests
+from replay_registered import prepare as registered_checks
 from sa_crs import guide
 from sa_spec.models import File, Json
 from sa_tools.registry import execute
@@ -83,6 +84,7 @@ from sa_crs import guide as projection_guide
         names.remove(node.name)
     if names:
         raise ValueError(sorted(names))
+    parts.append(registered_checks(read))
     return "\n\n".join(parts)
 
 

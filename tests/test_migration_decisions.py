@@ -27,7 +27,8 @@ def test_K18_03_visible_questions_even_if_a_check_fails(tmp_path, monkeypatch, c
     assert result["checksPassed"] == (not failure)
     assert result["noPendingRequired"] == strict
     questions = result["pendingReviews"]
-    assert [row["question"] for row in questions] == [5, 6, 7]
+    assert [row["question"] for row in questions] == [5, 6, 7, 8]
+    assert questions[3]["sources"] == ["smartgis/projected_crs.py"]
     for item in questions:
         assert item["document"] == "docs/questions.md"
         assert item["sources"] == sorted(

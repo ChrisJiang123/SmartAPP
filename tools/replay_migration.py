@@ -74,7 +74,7 @@ def evidence(text: str, statuses: dict[str, int | None]) -> list[dict[str, objec
             raise ValueError("复查方法未登记。")
         if (job == "inventory") != (method == "当前检查") or job == "dialogues":
             raise ValueError("复查方法与运行组不符。")
-        if review not in {"—", "5", "6", "7"}:
+        if review not in {"—", "5", "6", "7", "8"}:
             raise ValueError("请核实待决定事项。")
         required = ["inventory"]
         if source not in assets:

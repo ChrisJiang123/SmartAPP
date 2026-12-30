@@ -25,7 +25,8 @@ def test_K18_02_K18_03_each_route_has_a_check_and_comparison_scope():
     assert all(r["checksPassed"] and r["scope"] and set(r["checks"]) <= set(checks) for r in rows)
     assert set(Counter(r["method"] for r in rows)) == {"原测试", "原算法", "原样例", "清单"}
     assert all(set(r["checks"]) - {"inventory", "dialogues"} for r in rows)
-    assert {q for row in rows for q in row["questions"]} == {5, 6, 7}
+    assert {q for row in rows for q in row["questions"]} == {5, 6, 7, 8}
+    assert [row["original"] for row in rows if 8 in row["questions"]] == ["smartgis/projected_crs.py"]
     assert not any("equivalent" in row for row in rows)
     assert all(
         ("dialogues" in row["checks"])

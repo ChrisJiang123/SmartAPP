@@ -1,6 +1,6 @@
 {
   "name": "smartapp",
-  "version": "0.0.325",
+  "version": "0.0.326",
   "private": true,
   "type": "module",
   "main": "ui/shell/main.cjs",

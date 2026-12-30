@@ -42,7 +42,7 @@
 | smartgis/parcel_ids.py | 原算法 | tests/replay_parcel_identifiers.py | 6 | 比对两种计算的 24 组 GeoJSON 编号取值与拒绝，另见地理数据库检查。编号和 name 有 4 项差异。 |
 | smartgis/plan_contract.py | 原测试 | tools/replay_migrated.py | — | 复跑旧字段校验，不含旧方案格式。 |
 | smartgis/plan_templates.py | 原样例 | tests/replay_template_exports.py | — | 按五个模板检查输入角色、参数键及导出文件。未载入旧方案，预设值不直接带入。 |
-| smartgis/projected_crs.py | 原样例 | tests/replay_questions.py | — | 投影声明及补答场景，未复用旧对话。 |
+| smartgis/projected_crs.py | 原算法 | tests/replay_projection_guide.py | 8 | 187 种投影的范围内外点和墨卡托边界。太平洋投影有两项超界东坐标的处理不同。 |
 | smartgis/projection_guide.py | 原测试 | tests/replay_projection_guide.py | — | 原候选分带、半径和超出范围的拒绝断言。 |
 | smartgis/radius_request.py | 原样例 | tools/replay_parameters.py | — | 单位、多个候选及冲突提示。 |
 | smartgis/raster.py | 原测试 | tests/replay_raster_validity.py | — | 原掩膜、有效性和分区断言。 |
