@@ -124,4 +124,13 @@ textarea::placeholder{color:var(--mute)}
   .split .error{margin:3px 0;max-height:3.2em;overflow:auto}
   .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:8px}
   .compare{bottom:10px}
+  /* In the stacked layout, let the legend and scale reserve their own width. */
+  .preview.raster:has(.compare){
+    display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 10px 8px
+  }
+  .preview.raster:has(.compare) :is(.legend,.scale,.compare){position:static;z-index:1}
+  .preview.raster:has(.compare) .legend{min-width:0}
+  .preview.raster:has(.compare) .legend span{margin-right:9px}
+  .preview.raster .compare{order:2;transform:none;flex-shrink:0;max-width:none}
+  .preview.raster:has(.compare) .scale{order:3;flex-shrink:0}
 }

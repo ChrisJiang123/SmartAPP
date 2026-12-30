@@ -259,7 +259,7 @@ watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='par
 onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',mount)})
 </script>
 <template>
-  <aside class="preview">
+  <aside class="preview" :class="{raster:rasterView()}">
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>

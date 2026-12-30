@@ -3471,7 +3471,8 @@ tasks:
     - 窄窗口、全屏预览、对比参数与光暗外观测试
     accept:
     - 布局变化后仍能检查原图范围，图例不与版本滑杆重叠
-    status: todo
+    status: done
+    evidence: [tests/test_raster_title_edges.py, tests/desktop.mjs, ui/app/desktop.css]
   - id: T39.03
     title: 核对手动缩放和案例回放
     covers: [K09-09, K11-04, K18-03]

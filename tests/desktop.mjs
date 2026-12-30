@@ -3580,6 +3580,46 @@ try{
     await assertRasterVisible()
     await slider.press('Home')
     checks.push({rasterCorners:true})
+    await say('标题改成沿江试验范围北区两期影像变化示例成果与四角像元对照记录')
+    await ready(3)
+    await slider.fill('50')
+    for(const [width,height] of [[980,700],[840,620],[720,640]]){
+      await page.setViewportSize({width,height})
+      if(width===720)await page.emulateMedia({colorScheme:'dark'})
+      await shot('raster-layout-'+width)
+      await assertRasterVisible()
+      const boxes=await page.evaluate(()=>{
+        const root=document.querySelector('.preview')
+        const rect=node=>{const {left,top,right,bottom}=node.getBoundingClientRect()
+          return {left,top,right,bottom}}
+        return ['.legend','.compare','.scale'].map(s=>{
+          const node=root.querySelector(s)
+          const box=rect(node)
+          const hit=document.elementFromPoint((box.left+box.right)/2,(box.top+box.bottom)/2)
+          return {...box,visible:node.contains(hit)}
+        })
+      })
+      for(let i=0;i<boxes.length;i++){
+        const p=boxes[i]
+        assert(p.visible,JSON.stringify(boxes))
+        for(const q of boxes.slice(i+1))
+          assert(p.right<=q.left||q.right<=p.left||p.bottom<=q.top||q.bottom<=p.top,JSON.stringify(boxes))
+      }
+      assert.equal(await slider.inputValue(),'50')
+      assert.match(await page.locator('.mapname').innerText(),/像元对照记录.*改后.*第 3 版.*改前.*第 2 版/s)
+    }
+    const expand=page.locator('[data-control=expand]')
+    await expand.click()
+    await page.locator('main.full').waitFor()
+    await shot('raster-compact-full')
+    await assertRasterVisible()
+    await expand.click()
+    await page.locator('main.full').waitFor({state:'hidden'})
+    await page.emulateMedia({colorScheme:null})
+    await page.setViewportSize({width:1366,height:768})
+    await shot('raster-restored')
+    await assertRasterVisible()
+    checks.push({rasterLayout:true})
   }
   assert.deepEqual(errors,[])
   const t02={
