@@ -469,6 +469,7 @@
 | 手动比较与减少动态效果 | 0.0.366 首批 | tests/test_revision_exceptions.py 区分有效范围变化。tests/desktop.mjs 检查描边、临时提示和交互。 |
 | 影像对照的例外 | 0.0.367 首批 | tests/test_revision_history.py 复核导出分类，tests/desktop.mjs 检查实际描边所在行列、无数据和抽样例外。 |
 | 加快命令行帮助 | 0.0.368 首批 | tests/test_cli_startup.py 记录各级帮助启动时加载的模块，tests/test_cli_project_read.py 核对项目只读快照。 |
+| 命令查询与试跑 | 0.0.369 首批 | tests/test_cli_queries.py 在新进程检查列表、描述、未知命令和试跑，用 tests/test_cli_catalog.py 对照实际运行。导出失败检查随按需加载改为在写出模块注入原有异常，并验证确实进入写出步骤，撤销与重做断言保持不变。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

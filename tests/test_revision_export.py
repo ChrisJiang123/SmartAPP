@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 from sa_agent.intent import parse
 from sa_server.api import create_app
 from sa_spec.models import Issue
-from sa_tools import registry
 from test_lineage import run
 from test_uncovered import dataset
 
@@ -59,11 +58,19 @@ def test_K03_04_no_partial_change_on_package_failure(tmp_path, monkeypatch):
     prior = run(service, k, "改成20米")["current"]
     assert run(service, k, "撤销")["current"] == first
 
+    # Patch the defining module. Command handlers import the writer on demand.
+    from sa_data import result_archive
+
+    attempted = False
+
     def fail(*args, **kw):
+        nonlocal attempted
+        attempted = True
         raise Issue("integrity")
 
-    monkeypatch.setattr(registry, "buffer_package", fail)
+    monkeypatch.setattr(result_archive, "buffer_package", fail)
     state = run(service, k, "半径改成30米，并导出成果包")
+    assert attempted
     assert state["current"] == first and "bufferBundle" not in state["entries"][-1]
     assert run(service, k, "重做")["current"] == prior
 

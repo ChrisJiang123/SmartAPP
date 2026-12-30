@@ -3561,7 +3561,8 @@ tasks:
     - 列表、描述、批量试跑和出错路径测试
     accept:
     - 无投影输入时查询和试跑不加载数值库，参数校验与注册表保持一致
-    status: todo
+    status: done
+    evidence: [tests/test_cli_queries.py, core/sa_tools/registry.py, core/sa_tools/handlers.py]
   - id: T41.03
     title: 对照优化前后的输出和耗时
     covers: [K03-06]

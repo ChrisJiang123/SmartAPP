@@ -1,33 +1,12 @@
+from __future__ import annotations
+
 import base64
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
-from sa_crs.plane import extent_scope
-from sa_data.archive import unordered, unpack
-from sa_data.change import change, inspect_pair
-from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
-from sa_data.encoded import check_batch
-from sa_data.formats import needs_escape
-from sa_data.geopackage import GpkgChoice, catalog
-from sa_data.inspect import inspect, inspect_bands, inspect_raster, parcel_check
-from sa_data.ndvi import ndvi
-from sa_data.pair_check import inspect_pairs, pair_header
-from sa_data.parcels import buffer, buffer_projection, nearby
-from sa_data.projection import custom, project, recommend, suggest, suggest_utm
-from sa_data.result_archive import (
-    buffer_package,
-    canonical,
-    ndvi_package,
-    restore_lengths,
-    survey_package,
-)
-from sa_data.sample import example
-from sa_data.shp import EncodingChoice, normalize
-from sa_data.summary import summarize
-from sa_data.survey import SavedPairTable, survey
 from sa_spec import zh
 from sa_spec.models import (
     MAX_FILES,
@@ -61,10 +40,34 @@ from sa_spec.models import (
     bind_files,
 )
 
-from sa_tools.audit import audit
 from sa_tools.description import OUTPUTS, parameters, workload
-from sa_tools.project import ProjectRef
-from sa_tools.records import clear, expire, review
+from sa_tools.handlers import (
+    audit,
+    buffer,
+    buffer_projection,
+    catalog,
+    change,
+    clear,
+    custom,
+    expire,
+    inspect,
+    inspect_bands,
+    inspect_pair,
+    ndvi,
+    nearby,
+    parcel_check,
+    project,
+    recommend,
+    review,
+    suggest,
+    suggest_utm,
+    summarize,
+    survey,
+    unpack,
+)
+
+if TYPE_CHECKING:
+    from sa_tools.project import ProjectRef
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,9 @@ def _buffer_replay(request: Json, files: list[File]) -> Reply:
 
 
 def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    from sa_data.formats import needs_escape
+    from sa_data.result_archive import buffer_package, canonical
+
     step(0)
     n, record, files = project.checked_version(query.version)
     if record.get("analysis") != "buffer":
@@ -173,6 +179,8 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
 
 
 def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    from sa_data.result_archive import canonical, ndvi_package
+
     step(0)
     n, record, files = project.checked_version(query.version)
     if record.get("analysis") != "ndvi":
@@ -222,6 +230,10 @@ def ndvi_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int],
 
 
 def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
+    from sa_data.formats import needs_escape
+    from sa_data.result_archive import canonical, restore_lengths, survey_package
+    from sa_data.survey import SavedPairTable
+
     step(0)
     n, record, files = project.checked_version(query.version)
     if record.get("analysis") != "survey" or "variant" in record["query"]:
@@ -294,7 +306,9 @@ def survey_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
 
 def lineage(query: LineageQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     if query.branches:
-        return audit(Strict(), project, step, with_branches=True)
+        from sa_tools.audit import audit as inspect_history
+
+        return inspect_history(Strict(), project, step, with_branches=True)
     step(0)
     step(1)
     chain = project.trace(query.version)
@@ -583,6 +597,8 @@ def describe(command: str) -> Json:
 
 
 def sample_files() -> list[File]:
+    from sa_data.sample import example
+
     return example()
 
 
@@ -615,6 +631,8 @@ def execute(
     *,
     workspace: ProjectRef | None = None,
 ) -> Reply:
+    from sa_crs.plane import extent_scope
+
     with extent_scope():
         return _execute(command, params, files, step, workspace)
 
@@ -626,6 +644,14 @@ def _execute(
     step: Callable[[int], None],
     workspace: ProjectRef | None,
 ) -> Reply:
+    from sa_data.archive import unordered
+    from sa_data.csv_points import CsvChoice, RowErrors, convert, decode_table
+    from sa_data.encoded import check_batch
+    from sa_data.geopackage import GpkgChoice
+    from sa_data.inspect import inspect_raster
+    from sa_data.pair_check import inspect_pairs, pair_header
+    from sa_data.shp import EncodingChoice, normalize
+
     try:
         query = validate(command, params)
         item_spec = COMMANDS[command]
