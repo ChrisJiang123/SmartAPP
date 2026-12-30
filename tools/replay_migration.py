@@ -15,6 +15,7 @@ ARCHIVE_CHECKS = (
     "tools/replay_migrated.py",
     "tools/replay_parameters.py",
     "tests/replay_parameter_records.py",
+    "tests/replay_template_exports.py",
     "tests/replay_questions.py",
     "tests/replay_professional.py",
     "tests/replay_plane.py",

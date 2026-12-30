@@ -41,7 +41,7 @@
 | smartgis/parcel_geometry.py | 原算法 | tests/replay_vector_geometry.py | 7 | 原面积判别和七组相交判断，其中一组不同。 |
 | smartgis/parcel_ids.py | 原样例 | tests/replay_geopackage.py | 6 | 地理数据库编号选取。无显式编号的处理待决定。 |
 | smartgis/plan_contract.py | 原测试 | tools/replay_migrated.py | — | 复跑旧字段校验，不含旧方案格式。 |
-| smartgis/plan_templates.py | 当前检查 | inventory | — | 核对当前命令说明、参数与默认值，未复用旧模板入口。 |
+| smartgis/plan_templates.py | 原样例 | tests/replay_template_exports.py | — | 按五个模板检查输入角色、参数键及导出文件。未载入旧方案，预设值不直接带入。 |
 | smartgis/projected_crs.py | 原样例 | tests/replay_questions.py | — | 投影声明及补答场景，未复用旧对话。 |
 | smartgis/projection_guide.py | 原测试 | tests/replay_projection_guide.py | — | 原候选分带、半径和超出范围的拒绝断言。 |
 | smartgis/radius_request.py | 原样例 | tools/replay_parameters.py | — | 单位、多个候选及冲突提示。 |

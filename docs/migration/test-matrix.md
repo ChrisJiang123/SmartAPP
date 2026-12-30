@@ -16,7 +16,7 @@
 
 七组地块边界有六组一致。另一组的相交面积约为 5.24e-9 平方米。归档放行，当前拦截。旧判据未写入当前产品。详见 [待确认事项](../questions.md) 第 7 项。
 
-汇总工具现在运行 24 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
+汇总工具现在运行 25 组检查，输出 `contactReview` 指明待核实条目。默认检查能否复现已记录的结果。给汇总工具或本项脚本加 `--require-contact-parity` 时，要求地块判断完全一致。当前两者均应返回 1，不能据默认汇总的通过标志宣称所有新旧结果相同。
 
 ## 地理数据库目录
 
@@ -39,6 +39,10 @@
 ## 参数取值依据
 
 `python tests/replay_parameter_records.py --archive <只读仓库目录>` 从归档 B 取出参数记录类型、来源判断和三项原版测试。另用七组请求比较半径取值、委托、重开后的修改、共用与独立的投影以及高程基准。已给出的参数逐一核实类型和值。旧模板没有明确距离时设为 300 米，当前先等用户给出距离或委托选择。当前保存原话与提供参数的轮次，不复用旧版置信度和确认流程。
+
+## 五类方案的导出内容
+
+`python tests/replay_template_exports.py --archive <只读仓库目录>` 从归档 B 读取原模板的输入角色、字段键和导出物文件名。按同一任务的参数用途对照当前命令说明，再用本机合成数据执行缓冲叠加、四参数、两期变化、按地块分区及单景植被指数。逐包检查 16 份原定文件和新版另增的分区对账表，检查文件名、非空内容和 ZIP 读回。具体数值与坐标的核对另见各项测试。未复用旧版默认值和输入数量上限。
 
 ## 记录范围
 
@@ -143,7 +147,7 @@
 | test_parcel_selection.py | 9 | test_gpkg_parcels.py、test_gpkg_geometry_diagnosis.py、test_selected_parcel_replay.py、test_gpkg_layer_retry.py | 按选择图层和字段定位异常 |
 | test_plan_constraints.py | 6 | test_radius_guidance.py、test_area_roles.py、test_analysis_conditions.py | 统计条件、范围、波段用途及来源 |
 | test_plan_revision.py | 7 | test_revision_export.py、test_revised_units.py、test_parallel_history.py | 交替修改与撤销，重复指定单位时保留记录，差异待确认 |
-| test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py | 命令参数说明和默认值，不导入旧方案 |
+| test_plan_templates.py | 6 | test_cli_catalog.py、test_command_descriptions.py、test_template_exports.py | 命令参数说明和默认值，不导入旧方案 |
 | test_projected_crs.py | 8 | test_layer_bounds.py、test_projection_preflight.py、test_plane_oracle.py、test_registered_grid.py | 带号、中央经线、东偏移量与登记单位 |
 | test_projection_contract.py | 7 | test_buffer_guide.py、test_crs_advice.py、test_projection_report.py | 图层范围、投影建议及实际计算投影核对 |
 | test_projection_guide.py | 19 | test_buffer_guide.py、test_six_advice.py、test_projection_registry.py、test_incomplete_registry.py、test_projection_guide_replay.py | 缓冲范围、候选编号与登记范围 |
