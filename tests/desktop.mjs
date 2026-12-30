@@ -1417,6 +1417,35 @@ try{
   await historical.hover({position:{x:300,y:310}})
   await parcelRow.filter({hasText:'1'}).waitFor()
   checks.push({zonalPreviewIsolated:true})
+  {
+    const task='比较两期影像，第 1 波段，阈值 5，按地块统计变化面积'
+    for (const clarify of [false,true]) {
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await drag(regions)
+      await say(task+(clarify?'，源 EPSG:4547':'，地块的源坐标系为 EPSG:4547'))
+      if(clarify){
+        await page.locator('.response > p').filter({hasText:'这个编号指的是影像还是地块'}).waitFor()
+        assert.equal(await page.locator('.card,.preview').count(),0)
+        await shot('parcel-question')
+        await say('宗地坐标系是 ＥＰＳＧ：４５４７')
+      }
+      await ready(1)
+      await page.locator('.table summary').click()
+      await page.locator('table.zonal').waitFor()
+      assert.deepEqual(await page.locator('table.zonal tbody tr td:last-child').allTextContents(),areaSum)
+      assert.equal(await page.locator('.card').count(),1)
+      if(clarify)await shot('parcel-answer')
+      await say('查看来源')
+      const trace=page.locator('.lineage .origins').last()
+      await trace.locator('summary').click()
+      const words=await trace.innerText()
+      assert.match(words,/第 1 条消息.*第 1 波段/)
+      assert.match(words,clarify?/第 2 条消息.*ＥＰＳＧ：４５４７/:/第 1 条消息.*EPSG:4547/)
+      if(clarify)await shot('parcel-reference')
+    }
+    checks.push({parcelClarification:true})
+  }
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
   const shapePair=desktopInputs.shapePair

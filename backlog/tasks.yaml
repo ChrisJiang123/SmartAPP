@@ -3905,7 +3905,8 @@ tasks:
   not_doing:
   - 不替用户猜坐标系，不更改影像或地块的标注，不新增窗口控件
   - 不省略附加条件，不把预检当成计算请求
-  status: doing
+  status: done
+  evidence: [docs/tasks/T49-report.md, tests/test_parcel_phrasing.py, tests/test_parcel_clarification.py]
   steps:
   - id: T49.01
     title: 识别用户明确指定的地块坐标系
@@ -3932,4 +3933,5 @@ tasks:
     - 完整请求、分次补答和地图截图
     accept:
     - 比对两条路径的统计与来源，追问不生成版本，补答后不再要求重传
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_worksheet.py, tests/desktop.mjs, docs/tasks/T49-report.md]

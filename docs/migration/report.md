@@ -494,6 +494,7 @@
 | 旧图分类复查 | 0.0.391 首批 | tests/test_threshold_downloads.py 比对两个版本的分类图和下载。tests/desktop.mjs 核对提示和重做。 |
 | 地块坐标系原话 | 0.0.392 首批 | tests/test_parcel_phrasing.py 核对五种明确说法、全角原话与角色冲突。 tests/test_threshold_precision.py 对照临界值和重开后的修改。 |
 | 多份输入的源编号 | 0.0.393 首批 | tests/test_parcel_clarification.py 覆盖错号后续答、原文件冲突和换新数据。 |
+| 地块追问和地图 | 0.0.394 首批 | tests/test_parcel_worksheet.py 和 tests/desktop.mjs 核对两条路径，含 parcel-question、parcel-answer、parcel-reference。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

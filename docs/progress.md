@@ -25,7 +25,9 @@
 | T46 中断和退出 | 2026-12-31 复核完成 | `out/SmartApp-0.0.385-win-x64.exe` | [试用说明](tasks/T46-report.md) |
 | T47 比例与阈值 | 2026-12-31 复核完成 | `out/SmartApp-0.0.388-win-x64.exe` | [试用说明](tasks/T47-report.md) |
 | T48 历史阈值 | 2026-12-31 复核完成 | `out/SmartApp-0.0.391-win-x64.exe` | [试用说明](tasks/T48-report.md) |
-| T49 地块坐标系 | 2026-12-31 进行中 | `out/SmartApp-0.0.393-win-x64.exe` | [复查方案](tasks/T49.md) |
+| T49 地块坐标系 | 2026-12-31 复核完成 | `out/SmartApp-0.0.394-win-x64.exe` | [试用说明](tasks/T49-report.md) |
+
+0.0.394 在两个会话中比对各地块面积，重开另一个合成项目后比对原图、分类与下载。5410 项测试及 26 个子用例通过。
 
 0.0.393 核实 GeoJSON、Shapefile 和 GeoPackage，重开后能更正编号。地理坐标、与原件冲突和附加任务不计算。5409 项测试及 26 个子用例通过。
 
