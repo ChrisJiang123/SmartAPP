@@ -3426,7 +3426,8 @@ tasks:
     - 旧版误计、换层、重开、下载和资源受限时的证据
     accept:
     - 不能完成复核时明确说明，按版本报告，查看和下载都不改写历史
-    status: todo
+    status: done
+    evidence: [tests/test_difference_audit.py, core/sa_tools/raster_sources.py]
   - id: T38.03
     title: 对照升级前后的项目与地图
     covers: [K01-05, K11-04, K18-03]

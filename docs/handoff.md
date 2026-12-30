@@ -3,7 +3,7 @@
 2026-12-30　T01 待试用，T02 待复核，进行 T38。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.359 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.360 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -29,9 +29,10 @@ T34 核对原始波段整数，T35 保留可用地图并缩短失败说明。见
 T36 先看完整的新影像。滑杆查看旧版不切换编辑目标，见 docs/tasks/T36-report.md。
 T37 防止整数相减时舍入导致误计。旧样例可能多计一格，见 docs/tasks/T37-report.md。
 0.0.359 T38 按历史波段核对旧版整数差值，跨版本测试确认两例误计可定位。下一步核对资源不足和重做。
+0.0.360 T38.02 内存不足时分别说明未完成的是单期读图还是两期相减。换标题和多波段案例见 tests/test_difference_audit.py。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T38 核对，改任务状态后 --render。
-0.0.358 已同步远端，Windows CI 52782456128 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.359 已同步远端，Windows CI 52784523529 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

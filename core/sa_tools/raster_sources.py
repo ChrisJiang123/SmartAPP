@@ -77,9 +77,18 @@ def review_headers(
                 for _, y, x, cells in samples(page, mask, bands=selected):
                     step(1)
                     if pair is not None:
-                        pair.add(role == "before", y, x, cells, step)
+                        try:
+                            pair.add(role == "before", y, x, cells, step)
+                        except MemoryError:
+                            # Release the saved band, but keep checking each source
+                            # independently for loss on conversion.
+                            pair = None
+                            issues.append({"source": "pair", "reason": "memory"})
         except IntegerPrecisionLoss as exc:
             issues.append({"source": role, "reason": "integer", "band": exc.band})
+        except MemoryError:
+            pair = None
+            issues.append({"source": role, "reason": "memory_read"})
         except Issue:
             issues.append({"source": role, "reason": "read"})
     if not issues and pair is not None and pair.position is not None:
