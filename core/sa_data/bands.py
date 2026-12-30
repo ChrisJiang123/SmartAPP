@@ -95,6 +95,26 @@ def check_layers(width: int, height: int, *, change: bool) -> None:
     require_raster_memory(max(layers, output))
 
 
+def _check_integers(
+    cells: NDArray[np.int64 | np.uint64],
+    keep: NDArray[np.bool_],
+    values: NDArray[np.float64],
+    band: int,
+) -> None:
+    # Two distinct 64-bit samples may round to the same Float64 before subtraction.
+    # Compare in the original integer type, in windows to bound temporary copies.
+    stop = float(np.iinfo(cells.dtype).max + 1)
+    for y in range(0, cells.shape[0], 256):
+        for x in range(0, cells.shape[1], 256):
+            window = np.s_[y : y + 256, x : x + 256]
+            visible = keep[window]
+            converted = values[window][visible]
+            if np.any(converted >= stop) or not np.array_equal(
+                converted.astype(cells.dtype), cells[window][visible]
+            ):
+                raise DetailedIssue("raster", zh.RASTER_INTEGER.format(band=band))
+
+
 def samples(
     page: tif.TiffPage, mask: tif.TiffPage | None, *, bands: tuple[int, ...] | None = None
 ) -> Iterator[tuple[int, int, int, NDArray[np.float64]]]:
@@ -126,7 +146,10 @@ def samples(
                 keep &= visible
             if missing is not None:
                 keep &= cells != missing
-            yield sample + offset, y, x, np.where(keep, cells, np.nan).astype(np.float64, copy=False)
+            values = np.where(keep, cells, np.nan).astype(np.float64, copy=False)
+            if cells.dtype.kind in "iu" and cells.dtype.itemsize == 8:
+                _check_integers(cells, keep, values, sample + offset + 1)
+            yield sample + offset, y, x, values
 
 
 def statistics(

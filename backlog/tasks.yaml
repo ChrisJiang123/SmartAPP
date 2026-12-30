@@ -3166,3 +3166,45 @@ tasks:
     - 切换前后操作建议与结果一致，未知情况不猜测
     status: done
     evidence: [tests/test_followup_prefix.py, tests/desktop.mjs, ui/app/App.vue, ui/app/zh.ts]
+- id: T33
+  title: 防止大整数像元的变化被舍入丢失
+  stage: S8
+  pack: core
+  goal: 在做波段统计、植被指数和两期变化之前核对整数像元，避免静默漏算。
+  say:
+  - user: 添加两期大整数测试影像，说“比较两期影像，第 1 波段，阈值 5”
+    expect: 不能无损读取的有效像元触发提示，说明期次和波段，不生成零变化地图
+  - user: 改用已核实的测试影像，按同一条件重算
+    expect: 一格变化的差值、面积与已知输入相符，原始影像不变
+  deps:
+  - T32
+  not_doing:
+  - 不自动更改比例、偏移、无数据值或比较阈值
+  - 不修改既有结果或把核实精度当成精度达标证明
+  status: doing
+  steps:
+  - id: T33.01
+    title: 比对有效像元转换前后的整数值
+    covers: [RS-D04, K18-03]
+    deliver:
+    - 有符号、无符号整数、无数据值与可精确表示的大数对照
+    accept:
+    - 不能还原原值时拦截，能够还原的值保留差值和面积
+    status: done
+    evidence: [tests/test_integer_raster.py, core/sa_data/bands.py]
+  - id: T33.02
+    title: 指出具体期次和波段并验证遮罩
+    covers: [RS-D04, K07-03, K18-03]
+    deliver:
+    - 分期提示和遮罩、波段选择、分块读取测试
+    accept:
+    - 按实际参与运算的有效像元核对，未选波段或被遮挡的值不影响其他结果
+    status: todo
+  - id: T33.03
+    title: 从错误提示到重算检查地图和源数据
+    covers: [K11-04, RS-D04, K18-03]
+    deliver:
+    - 桌面对话、安装回放和试用说明
+    accept:
+    - 提示后可以重交影像，地图只显示经过本次核对的计算结果
+    status: todo
