@@ -806,6 +806,14 @@ class Project:
             dataset = row["pending"]
             if expected != ChatPosition(len(entries), head, dataset):
                 raise Issue("chat_changed")
+
+            def redo_numbers() -> list[int]:
+                return [
+                    item[0]
+                    for item in db.execute("SELECT num FROM redo WHERE chat=? ORDER BY seq", (key,))
+                ]
+
+            queue = redo_numbers()
             batch = InputWrite.insert(db, files, demo) if files else None
             if batch is not None:
                 dataset = batch.dataset
@@ -816,10 +824,13 @@ class Project:
                 ).fetchone()
                 if not target:
                     raise Issue("redo")
+                if not queue or queue.pop() != target["num"]:
+                    raise Issue("integrity")
                 ProjectRef(self.path, key).check_restore(db, target["num"], parent=head)
                 head = target["num"]
                 entry["version"] = head
             if undo:
+                queue.append(head)
                 db.execute("INSERT INTO redo(chat,num) VALUES(?,?)", (key, head))
                 previous = db.execute(
                     "SELECT parent FROM versions WHERE chat=? AND num=?", (key, head)
@@ -859,6 +870,7 @@ class Project:
                 db.execute("INSERT INTO versions VALUES(?,?,?,?,?)", revision)
                 db.execute("INSERT INTO actions VALUES(?,?,?)", (key, number, command))
                 db.execute("DELETE FROM redo WHERE chat=?", (key,))
+                queue.clear()
                 head = number
                 entry["version"] = head
                 if stamp := version_stamp(head, dataset, output):
@@ -883,7 +895,7 @@ class Project:
             chat = db.execute(
                 "SELECT label,touched,head,pending,entries,id FROM chats WHERE id=?", (key,)
             ).fetchone()
-            if chat is None or tuple(chat) != saved:
+            if chat is None or tuple(chat) != saved or redo_numbers() != queue:
                 raise ChatReadError("integrity")
             if batch is not None:
                 batch.verify(db)
