@@ -2,6 +2,7 @@
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
+import {useChatSearch} from './chatSearch'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
@@ -90,11 +91,7 @@ function areaValue(squareMetres?:number){
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
-const searchKey=(value:string)=>value.normalize('NFKC').trim().toLowerCase()
-const filtered=computed(()=>{
-  const key=searchKey(query.value)
-  return chats.value.filter(c=>c.label&&searchKey(c.label).includes(key))
-})
+const {filtered,searching,notice:searchNotice}=useChatSearch(query,chats)
 const parcelId=ref<string>()
 // The expanded statistics table always describes the active result, even while previewing history.
 const tableParcelId=computed({
@@ -162,7 +159,13 @@ function ago(stamp:number){
 }
 const searchIndex=ref(0)
 const highlighted=computed(()=>expanded.value?filtered.value[searchIndex.value]:undefined)
-watch(query,()=>{searchIndex.value=0;expanded.value=true})
+let openSearchHit=false
+watch(query,()=>{searchIndex.value=0;expanded.value=true;openSearchHit=false})
+watch(searching,busy=>{
+  if(busy||!openSearchHit)return
+  openSearchHit=false
+  if(search.value&&document.activeElement===searchBox.value&&highlighted.value)void select(highlighted.value.id)
+},{flush:'post'})
 watch(filtered,rows=>{if(searchIndex.value>=rows.length)searchIndex.value=0})
 function searchKeys(event:KeyboardEvent){
   if(event.isComposing||event.keyCode===229){
@@ -172,6 +175,7 @@ function searchKeys(event:KeyboardEvent){
   if(event.key==='Enter'){
     event.preventDefault()
     if(highlighted.value)void select(highlighted.value.id)
+    else if(searching.value)openSearchHit=true
     return
   }
   if(!['ArrowDown','ArrowUp'].includes(event.key)||!filtered.value.length)return
@@ -671,19 +675,22 @@ onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('chan
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
       <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="keepSidebar" @input="keepSidebar" :placeholder="t.search" :aria-label="t.search"
         role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
-        :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @keydown="searchKeys"/></label>
+        :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @blur="openSearchHit=false" @keydown="searchKeys"/></label>
       <button data-control="suggestion" @click="say(t.suggestions[0],'action')"><Icon name="spark"/>{{t.suggestions[0]}}</button>
       <div class="sectionHeading">{{t.project}}</div>
       <button class="folder" data-control="chat_item" :aria-expanded="expanded" @click="expanded=!expanded">
         <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
       </button>
       <div class="recent" v-if="expanded" id="chat-matches" :role="search?'listbox':undefined" :aria-label="search?t.search:undefined">
-        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.label" :id="'match-'+c.id"
+        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||c.label" :id="'match-'+c.id"
           :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
           :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id)">
-          <span>{{c.label}}</span><small>{{ago(c.updated)}}</small>
+          <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine">{{c.hit.snippet}}</span></span>
+          <span v-else>{{c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
-        <small v-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>
+        <small v-if="searchNotice" role="status">{{searchNotice}}</small>
+        <small v-else-if="searching" role="status">{{t.searchingMessages}}</small>
+        <small v-else-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>
       </div>
       <div class="settingsFoot" @focusin="keepSidebar" @input="keepSidebar">
         <button data-control="settings" :class="{selected:settings}" @click="preferences"><Icon name="settings"/>{{t.settings}}</button>

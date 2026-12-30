@@ -3968,7 +3968,8 @@ tasks:
     - 标题快速筛选、消息片段、输入变化和迟到结果的处理
     accept:
     - 不重复列出同一对话，迟到的旧搜索不覆盖新查询，键盘选择和草稿都保留
-    status: todo
+    status: done
+    evidence: [ui/app/chatSearch.ts, ui/app/App.vue, tests/test_conversation_search.py]
   - id: T50.03
     title: 重启后从补答和统计说明找回地图
     covers: [K07-12, K11-04]
