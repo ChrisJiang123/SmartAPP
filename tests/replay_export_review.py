@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 from replay_professional import select
 from replay_runner import run_generated
+from replay_stored_versions import SOURCE, generate
 from replay_template_exports import TEMPLATE, templates
 from sa_spec.models import Json
 
@@ -71,6 +72,7 @@ zh_cn=SimpleNamespace(RUN_MISMATCH="mismatch")""",
             *select(sources[STORE], ("_require", "_check_bundle")),
             f"REQUIRED={required!r}",
             CASE,
+            generate(read(SOURCE)),
         ]
     )
 

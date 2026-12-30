@@ -46,7 +46,7 @@
 | smartgis/projection_guide.py | 原测试 | tests/replay_projection_guide.py | — | 原候选分带、半径和超出范围的拒绝断言。 |
 | smartgis/radius_request.py | 原样例 | tools/replay_parameters.py | — | 单位、多个候选及冲突提示。 |
 | smartgis/raster.py | 原测试 | tests/replay_raster_validity.py | — | 原掩膜、有效性和分区断言。 |
-| smartgis/run_store.py | 原算法 | tests/replay_export_review.py | — | 核对压缩包内容及 73 种损坏情形，临时补齐旧检查所需元数据。未复用旧项目库。 |
+| smartgis/run_store.py | 原算法 | tests/replay_export_review.py | — | 核对压缩包内容及 73 种损坏情形，临时补齐旧检查所需元数据。另用原测试的 15 项错配和 4 项写入故障复核现有项目，未复用旧项目库。 |
 | smartgis/site_columns.py | 原算法 | tests/replay_point_table.py | — | 原点表选列、摘要、行列错误及取值。 |
 | smartgis/survey.py | 原算法 | tests/replay_plane.py | — | 68 组平面解算、逐点残差和统计。 |
 | smartgis/survey_basis.py | 原测试 | tools/replay_migrated.py | — | 复跑测绘基准识别断言。 |
