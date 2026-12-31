@@ -4964,6 +4964,7 @@ try{
               right=Math.max(right,x)
             }
           }
+          if(desired==='point'&&(right-left+1)/window.devicePixelRatio>10)return false
           if(right-left>canvas.width*.4)wide=true
         }
         if(desired==='hidden')return hits===0
@@ -4986,6 +4987,38 @@ try{
     await split.press('Home')
     await segmentVisible('across')
     await shot('distance-segment')
+    await page.emulateMedia({colorScheme:'dark'})
+    await page.setViewportSize({width:720,height:768})
+    await page.waitForFunction(()=>window.innerWidth===720)
+    await segmentVisible('across')
+    await shot('distance-narrow')
+    await page.emulateMedia({colorScheme:null})
+    await page.setViewportSize({width:1366,height:768})
+    await askParcel('第1版的地块1离学校多远','未入选')
+    await segmentVisible('hidden')
+    assert.equal(await caption.count(),0)
+    await askParcel('地块1的整块面积是多少','整块面积为 10000')
+    await segmentVisible('hidden')
+    await outline(true)
+    const distanceSample=async points=>{
+      await newChat()
+      await drag([data('水源',points.map((coordinates,index)=>({
+        type:'Feature',id:'点'+index,properties:{},geometry:{type:'Point',coordinates}
+      }))),data('地块',[block('0',500500)])])
+      await say('离水源500米以内的地块有哪些')
+      await ready(1)
+    }
+    await distanceSample([[500700,3300050],[500400,3300040]])
+    await askParcel('地块0的距离是多少','2 个参照地物并列最近')
+    await caption.filter({hasText:'100 米'}).waitFor()
+    await segmentVisible('short')
+    await shot('distance-tied')
+    await distanceSample([[500530,3300040]])
+    await askParcel('地块0离水源多远','最近距离为 0')
+    await caption.filter({hasText:'最近距离 0 米'}).waitFor()
+    await segmentVisible('point')
+    await shot('distance-zero')
+    checks.push({distanceTies:true,zeroLength:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

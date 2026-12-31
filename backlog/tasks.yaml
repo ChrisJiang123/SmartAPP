@@ -4767,7 +4767,8 @@ tasks:
   - T67
   not_doing:
   - 不画行车路线，不移动坐标，不更改已保存的距离、阈值或查询结果，不新增控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T68-report.md, tests/test_parcel_segment.py, tests/desktop.mjs]
   steps:
   - id: T68.01
     title: 核对最近距离和两端坐标
@@ -4794,4 +4795,5 @@ tasks:
     - 两种距离、版本切换及窗口变化的复测记录
     accept:
     - 核对零距离、并列说明、跨版本查询与恢复。窄窗和深色仍能区分两端
-    status: todo
+    status: done
+    evidence: [tests/test_segment_reopen.py, tests/desktop.mjs]

@@ -44,7 +44,9 @@
 | T65 分区表 | 2026-12-31 复核完成 | `out/SmartApp-0.0.442-win-x64.exe` | [试用说明](tasks/T65-report.md) |
 | T66 地块明细 | 2026-12-31 复核完成 | `out/SmartApp-0.0.445-win-x64.exe` | [试用说明](tasks/T66-report.md) |
 | T67 参照地物 | 2026-12-31 待复核 | `out/SmartApp-0.0.448-win-x64.exe` | [试用说明](tasks/T67-report.md) |
-| T68 最近距离 | 2026-12-31 进行中 | `out/SmartApp-0.0.450-win-x64.exe` | [复查方案](tasks/T68.md) |
+| T68 最近距离 | 2026-12-31 复核完成 | `out/SmartApp-0.0.451-win-x64.exe` | [试用说明](tasks/T68-report.md) |
+
+0.0.451 复查深色窄窗、相交点和距离相同的多个地物。5837 项测试及 26 个子用例通过。
 
 0.0.450 复用原图层控制，不新增按钮。5835 项测试及 26 个子用例通过。
 
