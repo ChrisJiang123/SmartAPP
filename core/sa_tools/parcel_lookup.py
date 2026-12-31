@@ -91,6 +91,9 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
             zone_report["identifierSource"] = origin
             if origin["trimmed"]:
                 notes.append(zh.PARCEL_ID_TRIMMED)
+            if not zone_report["mapped"]:
+                outside = zone_report["zone"]["status"] == "outside_grid"
+                notes.append(zh.ZONE_ID_OUTSIDE if outside else zh.ZONE_TABLE_ONLY)
         step(2)
         return Reply(outcome="unchanged", result=zone_report, notices=notes)
     if query.change_only:

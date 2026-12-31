@@ -5383,7 +5383,8 @@ tasks:
     - 区分地块落在影像外、旧版仅有表格、图中有轮廓但没有有效像元
     accept:
     - 解释图上未定位的原因，不将无观测说成变化面积为零
-    status: todo
+    status: done
+    evidence: [tests/test_zone_identifier_extent.py, core/sa_tools/parcel_lookup.py]
   - id: T81.03
     title: 在地图和历史版本中复查原编号
     covers: [K01-04, K07-06, K11-03]

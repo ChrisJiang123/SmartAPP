@@ -250,7 +250,7 @@ PARCEL_ID_SHP = (
 )
 PARCEL_ID_PACKAGE = (
     "第 {version} 版的地块“{id}”取自第 {position} 个文件“{name}”的“{layer}”图层，"
-    "编号字段为“{field}”。按主键“{orderBy}”升序排列，它在第 {feature} 行。"
+    "编号字段为“{field}”，按主键“{orderBy}”升序排列，它在第 {feature} 行。"
 )
 PARCEL_ID_LOCATION = "第 {version} 版的地块“{id}”对应第 {position} 个文件“{name}”的第 {feature} 个要素"
 PARCEL_ID_ZONE = PARCEL_ID_LOCATION + "，编号取自 GeoJSON 字段 {field}。"
@@ -274,6 +274,7 @@ ZONE_STATUS = {
 }
 ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，变化面积为 {area} 平方米。"
 ZONE_PARTIAL = "影像只覆盖了部分地块。"
+ZONE_ID_OUTSIDE = "这块地在影像范围外，图上没有轮廓。"
 ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
 PARCEL_TIE = "有 {count} 个参照地物并列最近，本次取其中在图层中排最前的一个。"
