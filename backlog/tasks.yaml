@@ -5227,7 +5227,8 @@ tasks:
   - T77
   not_doing:
   - 不修改原文件、字段优先级或分区统计的要求，不把结果的行号当作编号
-  status: doing
+  status: done
+  evidence: [docs/tasks/T78-report.md, tests/test_identifier_source.py, tests/test_identifier_reopen.py]
   steps:
   - id: T78.01
     title: 核对 GeoJSON 中每个地块的来源
@@ -5254,4 +5255,5 @@ tasks:
     - 核对重开、撤销、重做后的编号来源和定位
     accept:
     - 旧版的来源只取自旧版文件。当前地图保留原版次，历史追问不误标
-    status: todo
+    status: done
+    evidence: [tests/test_identifier_reopen.py, tests/desktop.mjs]

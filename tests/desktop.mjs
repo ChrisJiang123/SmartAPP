@@ -5286,6 +5286,21 @@ try{
     assert(await parcelColumn(1))
     await shot('numbered-parcel')
     checks.push({numberedParcel:true})
+    const mixedParcels=[block(' 001 ',500500),block(undefined,500700),block(undefined,499000)]
+    mixedParcels[1].properties={'编号':'东区'}
+    await newChat()
+    await drag([parcels[0],data('地块',mixedParcels)])
+    await say('离水源500米以内的地块有哪些')
+    await ready(1)
+    await askParcel('地块001的编号从哪来','去除了首尾空白')
+    await caption.filter({hasText:'“001”'}).waitFor()
+    await askParcel('地块东区的编号来源','字段 properties.编号')
+    await caption.filter({hasText:'“东区”'}).waitFor()
+    await askParcel('3号地块的编号是自动生成的吗','临时编号')
+    await caption.filter({hasText:'“3”'}).waitFor()
+    assert.match(await page.locator('article .answer').last().innerText(),/第 2 个文件“地块\.geojson”的第 3 个要素/)
+    await shot('identifier-source')
+    checks.push({identifierSources:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]
