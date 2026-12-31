@@ -21,6 +21,7 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "misaligned",
         "pair",
         "thresholdPair",
+        "tangent",
         "sparsePair",
         "rectangular",
         "survey",
@@ -46,6 +47,8 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
     assert data["fineGrid"]["name"].endswith(".tif")
     assert len(data["rectangular"]) == 4
     assert [row["name"] for row in data["files"]] == ["地块.geojson", "水源.geojson"]
+    assert [f["name"] for f in data["tangent"]] == ["水源.geojson", "地块.geojson"]
+    assert data["tangent"] != data["files"]
     assert [f["name"] for f in data["sparsePair"]] == ["前期.tif", "后期.tif"]
     assert [f["name"] for f in data["thresholdPair"]] == ["前期.tif", "后期.tif"]
     assert data["thresholdPair"] != data["pair"]

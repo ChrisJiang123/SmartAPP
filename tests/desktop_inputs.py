@@ -81,6 +81,7 @@ def inputs() -> Json:
         "misaligned": records(test_pair_grid.misaligned()),
         "pair": records(test_change.demo()),
         "thresholdPair": records(test_change.pair()),
+        "tangent": records(test_gis.files()),
         "sparsePair": records([first, last]),
         "rectangular": records(
             [

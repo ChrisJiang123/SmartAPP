@@ -4170,7 +4170,8 @@ tasks:
   - T54
   not_doing:
   - 不增加容差，不移动点或边界，不改动面积计算或既有的距离范围
-  status: doing
+  status: done
+  evidence: [docs/tasks/T55-report.md, tests/test_radius_precision.py, tests/test_radius_command.py, tests/test_radius_boundary_replay.py]
   steps:
   - id: T55.01
     title: 在换算距离后检查新请求并在答复中保留有效数位
@@ -4197,4 +4198,5 @@ tasks:
     - 地图、下载与命令行对照
     accept:
     - 两个版本分别保留正确的数值、选中地块与原始文件，重开和撤销结果可核对
-    status: todo
+    status: done
+    evidence: [tests/test_radius_boundary_replay.py, tests/desktop.mjs, docs/tasks/T55-report.md]

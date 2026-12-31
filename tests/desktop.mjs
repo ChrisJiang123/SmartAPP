@@ -4505,6 +4505,34 @@ try{
     await title.filter({hasText:/第 2 版.*阈值 5\.000000000000001/}).waitFor()
     checks.push({commandThreshold:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(desktopInputs.tangent)
+    const search=radius=>'找出水源周边'+radius+'米内的地块'
+    await say(search('499.99999999999999'))
+    await page.getByText(/当前精度无法完整保留这个距离/).first().waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('radius-precision')
+    await say(search('499.99999999999994'))
+    await ready(1)
+    const name=page.locator('.mapname')
+    const below=/第 1 版.*499\.99999999999994 米/
+    const exact=/第 2 版.*500 米/
+    await name.filter({hasText:below}).waitFor()
+    await page.locator('.response .answer').filter({hasText:/499\.99999999999994 米以内.*0 个地块/}).waitFor()
+    await shot('radius-below')
+    await say('改为500米')
+    await ready(2)
+    await name.filter({hasText:exact}).waitFor()
+    await page.locator('.response .answer').filter({hasText:/500 米以内.*1 个地块.*15\.00 亩/}).waitFor()
+    await shot('radius-tangent')
+    await say('撤销')
+    await name.filter({hasText:below}).waitFor()
+    await say('重做')
+    await name.filter({hasText:exact}).waitFor()
+    checks.push({radiusBoundary:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

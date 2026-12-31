@@ -512,6 +512,7 @@
 | 临界数值的地图对照 | 0.0.409 首批 | tests/test_cli_threshold_replay.py 和 tests/desktop.mjs 核对两次计算与对话的地图和结果。 |
 | 地块查询的实际距离 | 0.0.410 首批 | tests/test_radius_precision.py 对照米、公里、全角数字、候选回复和修改导出。 |
 | 命令行的距离参数 | 0.0.411 首批 | tests/test_radius_command.py 核对试算、实算和批量校验。 |
+| 相切地块的距离复算 | 0.0.412 首批 | tests/test_radius_boundary_replay.py 和 tests/desktop.mjs 核对地图、回答和原文件。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
