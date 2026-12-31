@@ -225,7 +225,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if re.search(
         rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
         rf"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})"
-        rf"|(?:缓冲区)?覆盖(?:率|比例)|被?覆盖了(?:百分之)?多少|有?多少(?:{UNIT_PATTERN.pattern}))",
+        rf"|(?:缓冲区)?覆盖(?:率|比例)|被?覆盖了(?:百分之)?多少|有?多大|有?多少(?:{UNIT_PATTERN.pattern}))",
         raw,
     ):
         raise Issue("parcel_or_radius")

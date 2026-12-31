@@ -5165,3 +5165,46 @@ tasks:
     - 展开明细能读到所问行，草稿保留。新消息继续显示在对话末尾，历史版不误标当前行
     status: done
     evidence: [ui/app/App.vue, tests/desktop.mjs]
+- id: T77
+  title: 用口语和前置编号询问地块
+  stage: S8
+  pack: core
+  goal: 让“地块0有多大”和“0号地块有多大”指向同一个原始编号。区分所问的面积、历史版本和修改操作。
+  say:
+  - user: 地块0有多大
+    expect: 在现有明细中回答整块面积 10000 平方米，不再要求输入半径
+  - user: 第1版的001号地块面积按亩算
+    expect: 回答编号 001 的原版整块面积 15 亩，不改变当前地图
+  - user: 1号地块离水源多远
+    expect: 读取编号 1 的最近距离，不与 001 混用。定位时沿用原始地块轮廓
+  deps:
+  - T76
+  not_doing:
+  - 不把第几块当作原始编号，不改半径、筛选和地图单位，不猜测多块地的合计
+  status: doing
+  steps:
+  - id: T77.01
+    title: 问一块地或覆盖部分有多大
+    covers: [K07-03, K07-06, K18-03]
+    deliver:
+    - 复用原有地块查询与显示单位，支持简短的面积问法
+    accept:
+    - 核对整块、覆盖和未覆盖三项，保留常规单位修改。混合条件不能改变当前版
+    status: done
+    evidence: [tests/test_parcel_size_words.py, core/sa_agent/point_request.py]
+  - id: T77.02
+    title: 保留写在地块前面的编号
+    covers: [K07-03, K07-06, K07-16]
+    deliver:
+    - 在定位和单项查询中识别编号在前的问法
+    accept:
+    - 区分编号和版本号，原样保留前导零、全角和引号内空格。拒绝含糊的距离编号
+    status: todo
+  - id: T77.03
+    title: 复核多个相近编号和不同版次
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 核对重开项目、原版与当前地图中指定的原始地块
+    accept:
+    - 区分 001 和 1，核对查询结果及地图。历史追问不误标当前地图
+    status: todo

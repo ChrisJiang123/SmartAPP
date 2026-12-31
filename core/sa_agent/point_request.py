@@ -34,19 +34,26 @@ _PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
 _CHANGE_AREA = re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:的?变化面积是多少|变化了多少)")
 _MEASURE_TARGET = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION + _PARCEL + r"\s*"
 _AREA_VALUE = r"(?:(?:是|有)?多少|换算成|换算为)\s*(?P<area_unit>\S+)"
+_AREA_FIELDS = (
+    ("area", r"的?(?:整块|地块)?面积"),
+    ("covered", r"的?已?覆盖面积"),
+    ("remaining", r"的?未覆盖面积"),
+)
+_AREA_WORDS = (
+    _AREA_VALUE,
+    r"(?:按|用)\s*(?P<area_unit>\S+?)\s*(?:计算|算|表示|显示)",
+    r"有?多大",
+    r"(?:(?:是|有)?多少)?",
+)
 _MEASURES = {
     re.compile(_MEASURE_TARGET + suffix): field
     for field, suffix in (
         ("coverage_percent", r"的?(?:缓冲区)?覆盖(?:率|比例)(?:(?:是|有)?多少)?"),
         ("coverage_percent", r"被?覆盖了百分之多少"),
-        ("area", r"的?(?:整块|地块)?面积" + _AREA_VALUE),
+        *((field, noun + words) for field, noun in _AREA_FIELDS for words in _AREA_WORDS),
+        ("area", r"有?多大"),
         ("area", r"有?多少\s*(?P<area_unit>\S+)"),
-        ("covered", r"的?已?覆盖面积" + _AREA_VALUE),
-        ("covered", r"被?覆盖了多少\s*(?P<area_unit>\S+)"),
-        ("remaining", r"的?未覆盖面积" + _AREA_VALUE),
-        ("area", r"(?:的?(?:整块|地块)?面积(?:(?:是|有)?多少(?:平方米)?)?|有?多少平方米)"),
-        ("covered", r"(?:的?已?覆盖面积(?:(?:是|有)?多少(?:平方米)?)?|覆盖了多少(?:平方米)?)"),
-        ("remaining", r"的?未覆盖面积(?:(?:是|有)?多少(?:平方米)?)?"),
+        ("covered", r"被?覆盖了多少(?:\s*(?P<area_unit>\S+))?"),
         ("distance", r"的?距离(?:(?:是|有)?多少米?)?"),
         ("distance", rf"(?:距(?:离)?|离)(?P<site>{SITE})(?:有?多远|(?:是|有)?多少米)"),
     )
