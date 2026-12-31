@@ -239,6 +239,13 @@ AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批�
 AUDIT_PACKAGES = "，另核对了 {total} 条压缩包记录的版本和数量，下载时复核文件摘要。"
 AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
+POINTS_TITLE = "查看成果中的测点"
+POINTS_DESCRIPTION = "统计指定版本的测点，或按完整点号查看图上位置。点号按原文匹配，保留前导零。"
+POINTS_STEPS = ["核对成果版本", "读取测点记录", "核对查询结果"]
+POINT_COUNT = "第 {version} 版共有 {count} 个测点。"
+POINT_POSITION = "第 {version} 版的测点“{id}”位于东坐标 {east} 米、北坐标 {north} 米（{basis}）。"
+POINT_DEGREES = "第 {version} 版的测点“{id}”位于经度 {east}°、纬度 {north}°（{basis}）。"
+POINT_LOCAL = "自定义投影"
 LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
 NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指数", "保存影像"]
 NDVI_REVIEWED = "文件标注为红光第 {red_band} 层、近红外第 {nir_band} 层。按你核对后的说明，本次使用红光第 {red} 层、近红外第 {nir} 层。"
@@ -634,6 +641,7 @@ ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 PARAMETER_LABELS: dict[str, str] = {
     "title": "成果标题",
+    "point_id": "原始点号，区分大小写、全角字符和前导零",
     "version": "项目中的成果版本号，从 1 起",
     "branches": "是否列出全部分支",
     "datum": "控制点和检查点统一使用的高程基准",
@@ -687,6 +695,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "gaussian_latitude": "不推断代表纬度。",
     "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
+    "point_id": "未指定点号时只统计测点数量。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
     "branches": "默认追溯指定成果的来源。",
     "epsg": "未声明时先核对输入和坐标要求。",
@@ -779,6 +788,11 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_format": "请一次定位一个完整点号。点号含空格或汉字时请加引号，例如，定位点号“北塘 1”。",
+    "point_result": "请先完成点表坐标转换或公共点拟合，再按点号查看位置。",
+    "point_inputs": "按点号查找会使用已生成的点图。请先说明要怎样处理新附件。",
+    "point_duplicate": "这版图里有相同的点号，无法确定唯一位置。请核对原始点表。",
+    "point_missing": "这版图中找不到完全相同的点号。请核对大小写、全角字符和前导零。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",
     "duplicate_file": "文件名重复，无法区分各份数据。请分别命名后重新拖入。",
     "site_column": "请为点号、东坐标和北坐标分别选择表里不同的列。坐标系列保留用于核对。",

@@ -1,6 +1,9 @@
 """Only visible saved conversation text belongs in a project's search results."""
 
 from contextlib import closing
+from unicodedata import normalize
+from unittest.mock import patch
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,7 +31,9 @@ def add(db, text, answer="已记录"):
 def test_K07_12_K01_04_search_replies_after_restart_without_changing_chat_order(tmp_path):
     path = tmp_path / "三个会话.smartapp"
     app = Service(Project(path))
-    direct = app.db.create()
+    # A chat identifier can contain the same digits as a coordinate system.
+    with patch("sa_tools.project.uuid4", return_value=UUID("00000000-0000-4547-8000-000000000001")):
+        direct = app.db.create()
     assert run(app, direct, REQUEST + "，地块的源坐标系为 EPSG:4547", batch())["current"]
     pending = app.db.create()
     assert run(app, pending, REQUEST, batch())["pending"]
@@ -36,7 +41,8 @@ def test_K07_12_K01_04_search_replies_after_restart_without_changing_chat_order(
     other = add(app.db, "其他地块")
     before = app.db.chats()
     saved = app.db.read(pending)
-    assert "4547" not in str(before)
+    assert all(set(chat) == {"id", "label", "head", "updated"} for chat in before)
+    assert all("4547" not in normalize("NFKC", chat["label"]) for chat in before)
     db = Project(path)
     result = db.search_chats("  epsg:4547 ")
     assert result["partial"] is False

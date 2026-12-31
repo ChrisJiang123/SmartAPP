@@ -25,6 +25,7 @@ from sa_spec.models import (
     LineageQuery,
     NdviQuery,
     PairInspection,
+    PointLookup,
     ProjectionQuery,
     Query,
     Reply,
@@ -65,6 +66,7 @@ from sa_tools.handlers import (
     survey,
     unpack,
 )
+from sa_tools.point_lookup import points
 
 if TYPE_CHECKING:
     from sa_tools.project import ProjectRef
@@ -453,6 +455,9 @@ COMMANDS: dict[str, Command[Any]] = {
     ),
     "project.audit": Command(
         zh.AUDIT_NAME, zh.AUDIT_DESCRIPTION, None, Strict, False, ("project",), (0,), audit
+    ),
+    "project.points": Command(
+        zh.POINTS_TITLE, zh.POINTS_DESCRIPTION, None, PointLookup, False, ("project",), (0,), points
     ),
     "project.lineage": Command(
         "成果来源",

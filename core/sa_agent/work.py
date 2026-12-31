@@ -305,6 +305,8 @@ class Service:
                     if job.plan and job.plan.action == "raster_check"
                     else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
+                    else zh.POINTS_STEPS
+                    if job.plan and job.plan.action == "point_lookup"
                     else zh.AUDIT_STEPS
                     if job.plan and job.plan.action == "audit"
                     else zh.BUFFER_ZIP_STEPS
@@ -334,6 +336,7 @@ class Service:
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
             if name in (
                 "project.lineage",
+                "project.points",
                 "project.audit",
                 "survey.archive",
                 "rs.ndvi_archive",
@@ -345,6 +348,12 @@ class Service:
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
+                if (
+                    name == "project.points"
+                    and reply.error == "version_missing"
+                    and not params.get("version")
+                ):
+                    raise Issue("point_result")
                 if (
                     name in ("rs.change", "rs.zonal")
                     and reply.error == "pair_calibration"
@@ -874,7 +883,7 @@ class Service:
                         plan.query, job.words, {}, [*state["entries"], entry]
                     )
                 opts.update(files=job.files, pending=True)
-            elif plan.action in ("lineage", "audit"):
+            elif plan.action in ("lineage", "audit", "point_lookup"):
                 if last.get("checkedBand") and not job.files:
                     entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
                 if state["pending"]:
@@ -910,7 +919,16 @@ class Service:
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
-                if plan.action == "audit":
+                if plan.action == "point_lookup":
+                    lookup = command("project.points", plan.query, job.files).result
+                    if point := lookup.get("point"):
+                        basis = zh.POINT_LOCAL if lookup["crs"] is None else f"EPSG:{lookup['crs']}"
+                        template = zh.POINT_DEGREES if lookup["unit"] == "degree" else zh.POINT_POSITION
+                        answer = template.format(version=lookup["version"], basis=basis, **point)
+                    else:
+                        answer = zh.POINT_COUNT.format(**lookup)
+                    entry.update(answer=answer, pointLookup=lookup, steps=job.steps, notices=[])
+                elif plan.action == "audit":
                     checked = command("project.audit", {}, job.files).result
                     answer = zh.AUDIT_SUMMARY.format(**checked)
                     if checked["rasters"] or checked["vectors"]:

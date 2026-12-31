@@ -71,6 +71,17 @@ class VersionQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
 
 
+class PointLookup(VersionQuery):
+    point_id: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @field_validator("point_id")
+    @classmethod
+    def literal_id(cls, value: str | None) -> str | None:
+        if value is not None and (not value.isprintable() or value != value.strip()):
+            raise ValueError
+        return value
+
+
 class LineageQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
     branches: bool = False

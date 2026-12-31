@@ -4244,3 +4244,46 @@ tasks:
     - 按版本列出需要复核的距离，重开后能修订和撤销，旧版结果保持原样
     status: done
     evidence: [tests/test_radius_branches.py, tests/desktop.mjs, docs/tasks/T56-report.md]
+- id: T57
+  title: 在点图上按点号查看测点
+  stage: S8
+  pack: core
+  goal: 用一句话查本版测点数量或定位指定点号，保留图上实际坐标和版本。
+  say:
+  - user: 把点表投影到 EPSG:4547。问“这张图有几个测点”
+    expect: 报告版本和点数，保持坐标成果和地图
+  - user: 定位点号 001。再说“测点1在哪里”
+    expect: 分别标出两个不同的点。没有完全匹配的点号时不选其他点
+  - user: 修改坐标成果后说“定位第1版的测点001”
+    expect: 报告第一版坐标，保留当前图，撤销和重做仍可用
+  deps:
+  - T56
+  not_doing:
+  - 不猜相似点号，不移动测点，不自动切换旧图，不扩展手动编辑控件
+  status: doing
+  steps:
+  - id: T57.01
+    title: 将点数和精确点号查询注册为只读命令
+    covers: [K03-01, K03-02, K03-06, K07-06, K07-16]
+    deliver:
+    - 指定版本的坐标查询和文字答复
+    accept:
+    - 只取完整相同的点号，保留前导零和全角，命令行与对话结果一致
+    status: done
+    evidence: [tests/test_project_points.py, core/sa_tools/point_lookup.py, core/sa_agent/point_request.py]
+  - id: T57.02
+    title: 在当前点图标出查询结果
+    covers: [K07-06, K07-16, K11-04]
+    deliver:
+    - 现有地图上的点位与点号标记
+    accept:
+    - 与当前版本一致的测点在图中可见，不匹配的版本和后续编辑不沿用旧标记
+    status: todo
+  - id: T57.03
+    title: 核对修订前后查点与项目重开
+    covers: [K03-06, K01-04, K07-06]
+    deliver:
+    - 版本对照和地图复测
+    accept:
+    - 核对点号、坐标、窗口变化、历史查询、项目重开和撤销重做
+    status: todo

@@ -516,6 +516,7 @@
 | 旧版计算距离与原话 | 0.0.413 首批 | tests/test_radius_history.py 对照历史地块、影像、等值单位和混合对话。 |
 | 地块旧版的修改和导出 | 0.0.414 首批 | tests/test_radius_confirmation.py 核对历史改名、重新输入相同数值、导出和追问。 |
 | 历史距离与地图复查 | 0.0.415 首批 | tests/test_radius_branches.py 与 tests/desktop.mjs 核对原版和两种修订。 |
+| 查看点数与点号 | 0.0.416 首批 | tests/test_project_points.py 及 tests/test_command_phrases.py 核对点号、版本和三种点数问法。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
