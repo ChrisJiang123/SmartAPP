@@ -5273,7 +5273,8 @@ tasks:
   - T78
   not_doing:
   - 不修改数据库、代选编号列或显示其他属性，不把主键值当成排序位置
-  status: doing
+  status: done
+  evidence: [docs/tasks/T79-report.md, tests/test_gpkg_identifier.py, tests/test_gpkg_id_reopen.py]
   steps:
   - id: T79.01
     title: 保留选定的列和主键顺序
@@ -5300,4 +5301,5 @@ tasks:
     - 在已有图层选择对话中核对地块的来源
     accept:
     - 在重开、历史版和当前版核对图层、字段和地图定位
-    status: todo
+    status: done
+    evidence: [tests/test_gpkg_id_reopen.py, tests/desktop.mjs]

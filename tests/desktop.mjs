@@ -1038,6 +1038,13 @@ try{
   assert.match(await page.locator('.lineage').innerText(),/图层 田块.*编号字段 宗地号/)
   await shot('gpkg-map')
   checks.push({gpkgLayer:true,gpkgField:true,gpkgIdsInExport:true})
+  await say('地块“地-001”的编号用的是哪个字段')
+  const chosenParcelField=page.locator('article .answer').last()
+  await chosenParcelField.filter({hasText:'“田块”图层，编号字段为“宗地号”'}).waitFor()
+  assert.match(await chosenParcelField.innerText(),/按主键“fid”升序排列，它在第 1 行/)
+  await page.locator('.mapname .locatedParcel').filter({hasText:'“地-001”'}).waitFor()
+  await shot('gpkg-identifier')
+  checks.push({gpkgIdentifier:true})
   await newChat()
   const badFields=desktopInputs.badFields
   await drag([gpkgBatch[0],badFields])
