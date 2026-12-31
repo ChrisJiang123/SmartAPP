@@ -4352,6 +4352,37 @@ try{
     await page.setViewportSize({width:1366,height:768})
     checks.push({searchLongText:true})
   }
+  {
+    const editor=page.locator('textarea')
+    await editor.fill('窗口切换时的地图草稿')
+    const field=page.locator('.search input')
+    const resizeSearch=async width=>{
+      await page.evaluate(width=>{
+        window.resizedSearch=false
+        const resize=()=>{
+          if(window.innerWidth!==width)return
+          window.removeEventListener('resize',resize)
+          window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{window.resizedSearch=true}))
+        }
+        window.addEventListener('resize',resize)
+      },width)
+      await page.setViewportSize({width,height:704})
+      await page.waitForFunction(()=>window.resizedSearch)
+      assert(await field.isVisible(),'late breakpoint event dismissed a newer Ctrl+K')
+      assert(await field.evaluate(el=>el===document.activeElement))
+      await page.keyboard.insertText('地块')
+      assert.equal(await field.inputValue(),'地块')
+      assert.equal(await editor.inputValue(),'窗口切换时的地图草稿')
+      await field.press('Escape')
+      await field.waitFor({state:'hidden'})
+    }
+    await resizeSearch(912)
+    await resizeSearch(1366)
+    await page.setViewportSize({width:1366,height:768})
+    assert(await editor.evaluate(el=>el===document.activeElement))
+    checks.push({searchAfterResize:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

@@ -34,9 +34,14 @@ function dismissDrawer(){
   settings.value=false
   leaveSearch()
 }
+let appliedWide=wide.matches
 function adapt(){
+  // During resize the query already reports the new width before its change
+  // callback runs. Apply each transition once, before a newer sidebar action.
+  if(appliedWide===wide.matches)return
+  appliedWide=wide.matches
   dismissDrawer()
-  drawer.value=wide.matches
+  drawer.value=appliedWide
 }
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
@@ -195,6 +200,7 @@ function keepSidebar(){
   if(opening.value)opening.value.keepSidebar=true
 }
 function find(){
+  adapt()
   clearMatch()
   keepSidebar()
   full.value=false
