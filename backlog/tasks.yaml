@@ -5365,7 +5365,8 @@ tasks:
   - T80
   not_doing:
   - 不使用排序名次或裁剪后轮廓序号，不在缺失编号时补号，不更改面积与像元归属
-  status: doing
+  status: done
+  evidence: [docs/tasks/T81-report.md, tests/test_zone_identifier.py, tests/test_zone_identifier_reopen.py]
   steps:
   - id: T81.01
     title: 按原矢量顺序核对分区编号
@@ -5392,4 +5393,5 @@ tasks:
     - 在桌面复查原文件、分区表格和地图上的同一编号
     accept:
     - 原图层位置随版本核对，历史问答不会改变当前图像
-    status: todo
+    status: done
+    evidence: [tests/test_zone_identifier_reopen.py, tests/desktop.mjs]
