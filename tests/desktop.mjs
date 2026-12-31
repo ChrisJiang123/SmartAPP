@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash as captureHash } from 'node:crypto'
+import {capture,checksum,verifyCaptures,visibleControls} from './desktop-captures.mjs'
 import {observeBackend} from './backend-exit.mjs'
 import {waitForContent} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
@@ -53,7 +53,6 @@ const start=async(project)=>{
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const captures=new Map()
-const checksum=bytes=>captureHash('sha256').update(bytes).digest('hex')
 async function rasterClearance(){
   return page.evaluate(()=>{
     const pane=document.querySelector('.preview')
@@ -103,16 +102,14 @@ async function shot(name){
     if(fade&&getComputedStyle(fade.effect.target).opacity!=='1')throw Error('Incomplete preview fade')
     return seen||!!fade
   },observedFade)
-  const tags=await page.locator('button:visible,textarea:visible,summary:visible,input:visible,select:visible,a:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.control))
-  assert(tags.every(n=>whitelist.includes(n)),JSON.stringify(tags))
+  const tags=await visibleControls(page,whitelist)
   if(name==='empty'){
     const conversationControls=await page.locator('.chat button:visible,.chat textarea:visible,.chat input:visible').count()
     checks.push({conversationControls,windowControls:tags.length,originalWindowLimitMet:tags.length<=6})
     assert(conversationControls<=6)
     assert.equal(await page.locator('.drawer:visible').count(),1)
   }
-  const image=await page.screenshot({path:join(resultDir,name+'.png')})
-  captures.set(name,checksum(image))
+  await capture(page,resultDir,captures,name)
   console.log(name,tags.length)
 }
 async function resizeDuring(width,action){
@@ -1563,7 +1560,8 @@ try{
   // Submit while the first computation is still active. Writing a screenshot
   // before the follow-up can let that first version finish on a fast machine.
   await say('等等，只算东边那片')
-  await page.screenshot({path:join(resultDir,'working.png')})
+  await visibleControls(page,whitelist)
+  await capture(page,resultDir,captures,'working')
   await page.locator('.mapname').filter({hasText:'东侧'}).waitFor({timeout:25000})
   assert.equal(await page.locator('article').count(),1)
   assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
@@ -4991,6 +4989,7 @@ try{
     coordinates:['projection'],encoding:['encoding','shape-source'],
     inspection:['inspect','inspect-choice','inspect-again'],buffer:['question','buffer']
   }
+  checks.push({verifiedCaptures:await verifyCaptures(resultDir,captures)})
   const screenshots={}
   for(const tag of Object.values(t02).flat()){
     assert(captures.has(tag),'Missing capture in this run: '+tag)

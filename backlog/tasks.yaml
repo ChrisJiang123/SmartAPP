@@ -4600,7 +4600,8 @@ tasks:
     - 截图和异常情况的复测
     accept:
     - 重名、损坏、错配和缺失均报错，保留原有验收图以及实际控件检查
-    status: todo
+    status: done
+    evidence: [tests/desktop-captures.mjs, tests/desktop-captures.test.mjs, tests/desktop.mjs]
   - id: T64.03
     title: 对照同一组桌面对话
     covers: [K11-03, K11-08]

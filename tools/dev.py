@@ -50,6 +50,7 @@ if __name__ == "__main__":
                 "tests/desktop-exit.test.mjs",
                 "tests/backend-exit.test.mjs",
                 "tests/desktop-content.test.mjs",
+                "tests/desktop-captures.test.mjs",
             )
             run("npm", "test", "--", task or "T01")
         if target == "package":
