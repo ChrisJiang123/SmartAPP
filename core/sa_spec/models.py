@@ -241,6 +241,7 @@ def _command_radius(value: object) -> object:
 
 
 class Query(Titled):
+    site_label: str | None = Field(default=None, pattern=rf"^(?:{SITE})$")
     radius: float = Field(gt=0, description="m")
     unit: Literal["m"]
     side: Literal["all", "east", "west"]

@@ -1341,7 +1341,7 @@ class Service:
                     )
                     out["query"] = model.model_validate(plan.query).model_dump(
                         exclude_unset=out.get("analysis") == "ndvi",
-                        exclude_none=out.get("analysis") in ("buffer", "projection"),
+                        exclude_none=out.get("analysis") in ("near", "buffer", "projection"),
                     )
                     if out.get("analysis") in ("change", "ndvi", "survey"):
                         out["origins"] = complete_origins(

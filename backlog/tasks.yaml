@@ -4704,3 +4704,46 @@ tasks:
     - 询问旧版数值不改变当前图。重开和重做后核对同一条明细
     status: done
     evidence: [tests/test_measure_reopen.py, tests/desktop.mjs]
+- id: T67
+  title: 核对周边查询实际使用的参照地物
+  stage: S8
+  pack: core
+  goal: 查询前核对地物，查询后在答复、明细、地图和历史中使用同一名称。
+  say:
+  - user: 拖入学校点位和地块，问“离水源500米以内的地块有哪些”
+    expect: 提示核对参照图层，不把学校当成水源，不产生版本
+  - user: 离学校500米以内的地块有哪些
+    expect: 回答学校周边的地块数量和面积，地图标出学校
+  - user: 改成800米。接着问“地块1离学校多远”
+    expect: 接着用学校作为参照，回答 700 米，不改变已有的地图
+  deps:
+  - T66
+  not_doing:
+  - 不根据可编辑图名认定地物，不识别任意新地物类别，不增加控件，不改输入文件和测距方法
+  status: doing
+  steps:
+  - id: T67.01
+    title: 让命令核对参照地物和图层
+    covers: [K03-01, K03-02, K03-06, K07-03, K18-03]
+    deliver:
+    - 周边查询接受可选的参照地物名称，沿用缓冲区的名称核对
+    accept:
+    - 先分清参照图层与地块，再核对地物。附件顺序不影响判断，未指定名称的原调用仍然可用
+    status: done
+    evidence: [tests/test_near_subject.py, core/sa_data/parcels.py]
+  - id: T67.02
+    title: 在查询、修改和追问中保留地物名称
+    covers: [K07-03, K07-06, K18-03]
+    deliver:
+    - 记录用户指明的地物及其原文，保留版本关系
+    accept:
+    - 学校不能当作水源。修改距离、方向和标题后仍可对照原文与对象。没有明确名称时使用中性说明
+    status: todo
+  - id: T67.03
+    title: 复查地物图例、版本和重开
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 实际地图和对话复测记录
+    accept:
+    - 核对地图图例、图层名称和答复。缺少名称时不补成水源
+    status: todo

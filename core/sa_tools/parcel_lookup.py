@@ -107,11 +107,15 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
             # A renamed map title cannot establish the target of a distance.
             from sa_data.parcels import reference_categories
 
-            target = data["query"].get("site_label") if kind == "buffer" else None
+            target = data["query"].get("site_label")
             names = reference_categories(files)
-            if kind == "near" and names == {zh.WATER_SITE}:
+            if kind == "near" and target is None and names == {zh.WATER_SITE}:
+                # Old near searches had no typed target. A name in the
+                # parcel file or a changed title cannot identify the sites.
                 target = zh.WATER_SITE
-            if query.site_label != target or names.difference({target}):
+            if names.difference({query.site_label}):
+                raise Issue("parcel_site")
+            if query.site_label != target:
                 raise Issue("parcel_site")
             report["site_label"] = target
         report["measurement"] = query.measurement

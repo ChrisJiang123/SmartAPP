@@ -579,9 +579,7 @@ COMMANDS: dict[str, Command[Any]] = {
         ("points",),
         (1,),
     ),
-    "gis.near": Command(
-        "周边地块", "按距水源最近距离筛选地块，含边界，统计整块平面面积。", nearby, Query
-    ),
+    "gis.near": Command("周边地块", zh.NEAR_DESCRIPTION, nearby, Query),
     "gis.buffer": Command(
         "缓冲区分析", "合并水源缓冲区，按地块切分覆盖和剩余面积。", buffer, BufferQuery
     ),

@@ -241,6 +241,7 @@ AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
 SITE = r"消防站|道路|水源|医院|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
 WATER_SITE = "水源"
+NEAR_DESCRIPTION = "按地块到参照地物的最近距离筛选地块，含边界，统计整块平面面积。"
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCELS_DESCRIPTION = (
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
@@ -737,6 +738,7 @@ PARAMETER_LABELS: dict[str, str] = {
 }
 
 PARAMETER_ROLES = {
+    ("gis.near", "site_label"): "按最近距离查询的参照地物名称，核对的是参照图层，不是地块图层。",
     ("project.parcels", "site_label"): "限定最近距离的参照地物，只能与 distance 同用。",
     ("data.check", "epsg"): "矢量预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("data.parcel_check", "epsg"): "地块预检的计算投影 EPSG 编号，须同时声明源坐标系",
@@ -924,7 +926,7 @@ ERRORS = {
     "transform_missing": "本机无法建立指定的坐标转换，请核对源坐标系和计算投影。",
     "check_vector_only": CHECK_VECTOR_ONLY,
     "source_conflict": "输入图层的坐标系与指定的源 EPSG 不一致，请核对原始文件和编号。",
-    "site_conflict": "缓冲对象与文件名不符，请核实选择的图层。",
+    "site_conflict": "查询对象与参照图层的文件名不符，请核实选择的图层。",
     "crs": "没法可靠地对齐这两份数据。请核对坐标系、投影带和坐标顺序。",
     "roles": "分不清两份数据的用途。请将文件分别命名为“地块”和“水源”。",
     "duplicate": "地块编号有重复，请先核对编号。",

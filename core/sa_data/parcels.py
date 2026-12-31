@@ -371,12 +371,9 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             raise Issue("metric_required")
         if specified.shared_crs and specified.epsg != specified.source:
             raise Issue("target_conflict")
-    if (
-        specified
-        and specified.site_label
-        and specified.site_label not in sites.name
-        and re.search(SITE, sites.name)
-    ):
+    # The parcel file may mention a different kind of feature in its name.
+    # Only the layer used for distances can conflict with the requested target.
+    if q.site_label and any(name != q.site_label for name in re.findall(SITE, sites.name)):
         raise Issue("site_conflict")
     try:
         for layer in layers:
