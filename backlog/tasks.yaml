@@ -4831,7 +4831,8 @@ tasks:
     - 在对话中说明实际参照文件和距离
     accept:
     - 改名、修改距离、复制项目和追问早期版本仍按当时图层说明
-    status: todo
+    status: done
+    evidence: [tests/test_reference_history.py, core/sa_agent/work.py]
   - id: T69.03
     title: 复核图层、重开与历史版本
     covers: [K07-06, K11-03, K18-03]

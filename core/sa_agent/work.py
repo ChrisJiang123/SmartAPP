@@ -986,6 +986,8 @@ class Service:
                             site_label=lookup.get("site_label"),
                             **(row or {"id": lookup["id"]}),
                         )
+                    if lookup.get("row") and (measured_from := lookup.get("referenceFile")):
+                        answer += zh.MEASURE_FILE.format(**measured_from)
                     entry.update(
                         answer=answer + "".join(detail_reply.notices),
                         parcelLookup=lookup,
@@ -1510,7 +1512,12 @@ class Service:
                     )
                     radius_label = zh.radius_text(plan.query["radius"])
                     answer = (zh.BUFFER_ANSWER if is_buffer else zh.ANSWER).format(
-                        site=plan.query.get("site_label", zh.WATER_SITE if demo else zh.NEAR_REFERENCE),
+                        site=plan.query.get("site_label")
+                        or (
+                            zh.WATER_SITE
+                            if out.get("siteExample")
+                            else zh.NEAR_FILE.format(**out["referenceFile"])
+                        ),
                         radius=radius_label,
                         side=zh.SIDES[plan.query["side"]],
                         count=out["count"],
