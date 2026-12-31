@@ -304,6 +304,23 @@ async function saveResult(data:MapData,uncovered=false){
 }
 const {atBottom,bottom,pause,reveal}=useLogPosition(log)
 const toggleStatistics=useZonePosition(log,locatedZone,bottom,reveal)
+function toggleParcels(event:Event){
+  const details=event.currentTarget
+  if(!(details instanceof HTMLDetailsElement)||!locatedParcel.value){
+    bottom()
+    return
+  }
+  if(!details.open||!log.value)return
+  // Only the reader opening the old details should move the conversation.
+  // A tall balance may leave room for just the table and its column labels.
+  const panel=details.querySelector<HTMLElement>('.parcelTable')
+  if(!panel)return
+  const viewport=log.value.getBoundingClientRect()
+  const table=details.getBoundingClientRect()
+  if(table.top<viewport.top||table.bottom>viewport.bottom){
+    reveal(table.height>viewport.height?panel:details)
+  }
+}
 function resize(){
   if(input.value){
     input.value.style.height='auto'
@@ -891,7 +908,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                     <template #default="{row}"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></template>
                   </WindowTable>
                 </details>
-                <details v-else class="table" @toggle="bottom">
+                <details v-else class="table" @toggle="toggleParcels">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="current.analysis==='buffer'"> · {{current.rowOrder==='source'?t.parcelOrder:t.distanceOrder}}</template><template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
                   <dl v-if="current.analysis==='buffer'&&current.zoneArea!=null&&current.covered!=null&&current.remaining!=null&&current.outside!=null" class="balance" :aria-label="t.balanceTitle">
                     <div v-for="key in t.balanceKeys" :key="key">

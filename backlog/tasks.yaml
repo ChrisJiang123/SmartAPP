@@ -5135,7 +5135,8 @@ tasks:
   - T75
   not_doing:
   - 不加控件，不自动展开明细，不修改地图、计算、表格内容、列顺序或导出文件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T76-report.md, ui/app/WindowTable.vue, tests/desktop.mjs]
   steps:
   - id: T76.01
     title: 按已核对的地块和测量项定位表格
@@ -5162,4 +5163,5 @@ tasks:
     - 在长对话里核对较早的地块表和最新追问
     accept:
     - 展开明细能读到所问行，草稿保留。新消息继续显示在对话末尾，历史版不误标当前行
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]

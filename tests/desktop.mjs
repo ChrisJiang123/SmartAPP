@@ -5216,6 +5216,31 @@ try{
     await page.emulateMedia({colorScheme:null})
     await resizeDetails(1366)
     checks.push({parcelResize:true})
+    await smallDetails.locator('summary').click()
+    await askParcel('地块0的覆盖面积是多少平方公里','覆盖面积约为 0.0000015 平方公里')
+    const noteBox=page.locator('textarea')
+    await noteBox.fill('还要对照第 1 版')
+    const tableInView=()=>parcelPanel.locator('tr[aria-current=true]').evaluate(row=>{
+      const frame=row.closest('.log').getBoundingClientRect()
+      const title=row.closest('table').querySelector('th').getBoundingClientRect()
+      const line=row.getBoundingClientRect()
+      return title.top>=frame.top-1&&line.top>=title.bottom-1&&line.bottom<=frame.bottom+1
+    })
+    await smallDetails.locator('summary').click()
+    await parcelPanel.locator('tr[aria-current=true]').waitFor()
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert(await tableInView(),'the earlier detail row and title should be visible after opening')
+    assert(await parcelColumn(3))
+    assert.equal(await noteBox.inputValue(),'还要对照第 1 版')
+    await shot('parcel-table-reopen')
+    await askParcel('第1版的地块0的覆盖面积是多少平方公里','第 1 版的地块“0”覆盖面积约为 0.0000015 平方公里')
+    await page.waitForFunction(()=>{
+      const log=document.querySelector('.log')
+      return Math.abs(log.scrollTop+log.clientHeight-log.scrollHeight)<=1
+    })
+    assert.equal(await parcelPanel.locator('tr[aria-current=true]').count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    checks.push({parcelReading:true})
     await newChat()
     const riverLine=data('河流',[{type:'Feature',id:'河流',properties:{},geometry:{type:'LineString',coordinates:[
       [500000,3299900],[500000,3301000]
