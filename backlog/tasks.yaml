@@ -4935,3 +4935,46 @@ tasks:
     - 核对多个面、同距、相交和改版后追问。窄窗和深色能看清两个轮廓
     status: done
     evidence: [tests/test_reference_versions.py, tests/desktop.mjs]
+- id: T72
+  title: 用指定单位询问单块地的面积
+  stage: S8
+  pack: core
+  goal: 只换算所问地块和面积项。保留原平方米记录、地图、版本和重做位置。
+  say:
+  - user: 地块0的面积是多少亩
+    expect: 回答整块面积 15 亩，保留原始平方米明细
+  - user: 地块2的未覆盖面积是多少公顷
+    expect: 对 800 米缓冲区回答 1 公顷，另问覆盖面积为 0 公顷
+  - user: 第1版的地块0的覆盖面积是多少平方公里
+    expect: 回答原版本的 0.01 平方公里。当前版和历史位置不变
+  deps:
+  - T71
+  not_doing:
+  - 不转换距离和变化量，不根据缺失记录补零，不修改图层、项目或导出表格的单位
+  status: doing
+  steps:
+  - id: T72.01
+    title: 按明细原值换算所问的面积
+    covers: [K03-01, K03-02, K03-06, K07-06, K07-16, K18-03]
+    deliver:
+    - 只读地块命令支持四种面积单位，沿用既有换算规则
+    accept:
+    - 区分整块、覆盖、未覆盖和未列入明细。命令和命令行结果一致，不改变原值
+    status: done
+    evidence: [tests/test_parcel_area_units.py, core/sa_tools/parcel_lookup.py]
+  - id: T72.02
+    title: 识别单块地的单位和所问范围
+    covers: [K07-03, K07-06, K07-16, K18-03]
+    deliver:
+    - 识别完整问题和常见单位写法，说明换算值及其来源
+    accept:
+    - 原样保留引号内的编号和原来的单位修改指令。拒绝混用单位、距离和筛选等不明确请求
+    status: todo
+  - id: T72.03
+    title: 复查多个面积项和版本
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 复核历史、项目副本和当前地图的单项面积
+    accept:
+    - 分别核对 15 亩、1 公顷、零和 0.01 平方公里。可继续修改半径、撤销及重做
+    status: todo

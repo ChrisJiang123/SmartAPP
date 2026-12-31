@@ -6,6 +6,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from sa_spec import area as areas
 from sa_spec import zh
 from sa_spec.models import Issue, Json, ParcelLookup, Reply
 
@@ -146,4 +147,18 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     step(2)
     ties = report.get("segment", {}).get("ties", 0)
     notices = [zh.PARCEL_TIE.format(count=ties)] if ties > 1 else []
+    if row is not None and query.area_unit is not None:
+        metric = query.measurement
+        if metric not in ("area", "covered", "remaining"):
+            raise Issue("params")
+        # Keep the original square metres and convert just this field once.
+        # A missing row must never acquire a synthetic display value.
+        original = report["row"][metric]
+        factor = areas.factor(query.area_unit)
+        shown = original * factor
+        if not math.isfinite(shown) or (original and not shown):
+            raise Issue("integrity")
+        report.update(displayArea=shown, displayFactor=factor, displayUnit=query.area_unit)
+        if query.area_unit != "平方米":
+            notices.append(zh.PARCEL_UNIT_NOTE.format(unit=query.area_unit))
     return Reply(outcome="unchanged", result=report, notices=notices)

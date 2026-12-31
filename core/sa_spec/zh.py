@@ -243,7 +243,9 @@ SITE = r"消防站|道路|水源|医院|学校|车站|水井|站点|村道|河�
 WATER_SITE = "水源"
 NEAR_DESCRIPTION = "按地块到参照地物的最近距离筛选地块，含边界，统计整块平面面积。"
 PARCELS_TITLE = "按编号核对图上的地块"
+PARCEL_UNIT_NOTE = "这次按{unit}回答，原始明细仍用平方米。"
 PARCELS_DESCRIPTION = (
+    "可指定单块地的整块、覆盖或未覆盖面积的显示单位，不修改当前地图。"
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
     "询问最近距离时附上两端的投影东、北坐标、并列地物数和所选地物在参照图层中的顺序（从 1 起）。"
 )
@@ -741,6 +743,7 @@ PARAMETER_LABELS: dict[str, str] = {
 
 PARAMETER_ROLES = {
     ("gis.near", "site_label"): "按最近距离查询的参照地物名称，核对的是参照图层，不是地块图层。",
+    ("project.parcels", "area_unit"): "本次查询的面积单位，只能与 area、covered 或 remaining 同用。",
     ("project.parcels", "site_label"): "限定最近距离的参照地物，只能与 distance 同用。",
     ("data.check", "epsg"): "矢量预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("data.parcel_check", "epsg"): "地块预检的计算投影 EPSG 编号，须同时声明源坐标系",
