@@ -22,7 +22,7 @@ import {t} from '../app/zh'
 import Icon from '../app/Icon.vue'
 import 'ol/ol.css'
 
-const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean;target?:PointLocation & {turn:number}}>()
+const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean;target?:PointLocation & {turn:number};parcelTarget?:{id:string;geometry:Geometry;turn:number}}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const heading=ref<HTMLElement>(),legend=ref<HTMLElement>(),scaleBox=ref<HTMLElement>(),comparison=ref<HTMLElement>()
@@ -48,6 +48,9 @@ const layerKeys=computed(():(keyof typeof visible.value)[]=>{
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
 let pointLabels:VectorLayer|undefined
+let parcelOutline:VectorLayer|undefined
+let parcelFrame:number[]|undefined
+const showParcel=computed(()=>p.parcelTarget&&visible.value.parcels&&split.value===0)
 let timer:number
 const markVisible=ref(false)
 let stopMark:(()=>void)|undefined
@@ -66,12 +69,12 @@ function rasterView(){
 function verticalPadding(el:HTMLElement,height:number){
   const top=Math.min(82,height*0.23)
   const bottom=Math.min(p.before?94:72,height*0.22)
-  if(!rasterView()||!heading.value)return [top,bottom]
+  if((!rasterView()&&!parcelFrame)||!heading.value)return [top,bottom]
   const viewport=el.getBoundingClientRect()
   const labels=heading.value.querySelectorAll('.mapname small')
   // Reserve a second parameter line so sliding between versions keeps
   // the same geographic point under the thumb.
-  const extra=p.before&&labels.length===1?labels[0].getBoundingClientRect().height:0
+  const extra=rasterView()&&p.before&&labels.length===1?labels[0].getBoundingClientRect().height:0
   const upper=Math.ceil(heading.value.getBoundingClientRect().bottom-viewport.top+extra)+8
   const lower=Math.ceil(Math.max(0,...[legend.value,scaleBox.value,comparison.value]
     .map(node=>node?viewport.bottom-node.getBoundingClientRect().top:0)))+8
@@ -80,22 +83,23 @@ function verticalPadding(el:HTMLElement,height:number){
 }
 function fitFrame(){
   const el=host.value
-  if(!el||!autoFit||!frame.every(Number.isFinite))return
+  const region=parcelFrame??frame
+  if(!el||!autoFit||!region.every(Number.isFinite))return
   const width=el.clientWidth,height=el.clientHeight
   if(!width||!height)return
   fitting=true
   try{
     for(const layerMap of maps)layerMap.updateSize()
-    const side=Math.min(40,width*0.08)
+    const side=parcelFrame?width*.16:Math.min(40,width*0.08)
     const [top,bottom]=verticalPadding(el,height)
     // A centimetre buffer can otherwise disappear at the same zoom as a tiny raster.
     // Keep a bounded context for a lone point or coincident points.
-    const target=view.getResolutionForExtent(frame,[width-2*side,height-top-bottom])
+    const target=view.getResolutionForExtent(region,[width-2*side,height-top-bottom])
     if(target>0){
       const zoom=Math.ceil(view.getZoomForResolution(target)??view.getMaxZoom())
       if(Number.isFinite(zoom)&&zoom>view.getMaxZoom())view.setMaxZoom(zoom)
     }
-    view.fit(frame,{size:[width,height],padding:[top,side,bottom,side],maxZoom:target>0?view.getMaxZoom():19})
+    view.fit(region,{size:[width,height],padding:[top,side,bottom,side],maxZoom:target>0?view.getMaxZoom():19})
   }finally{fitting=false}
 }
 function style(fill:string,stroke:string,width=1,dash?:number[]){
@@ -225,6 +229,8 @@ function destroy(){
   maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
   groups.value=[]
   pointLabels=undefined
+  parcelOutline=undefined
+  parcelFrame=undefined
 }
 const targetPixel=shallowRef<number[]>()
 function placeTarget(){
@@ -246,6 +252,33 @@ function focusTarget(){
   view.setCenter([p.target.east,p.target.north])
   maps[0].renderSync()
   placeTarget()
+}
+function showOutline(){
+  parcelOutline?.setVisible(!!showParcel.value)
+}
+function focusParcel(){
+  if(!maps.length)return
+  if(parcelOutline){
+    maps[0].removeLayer(parcelOutline)
+    parcelOutline=undefined
+    parcelFrame=undefined
+    autoFit=false
+  }
+  if(!p.parcelTarget)return
+  // Use the full parcel geometry, including uncovered parts and separate islands.
+  const boundary=read(p.parcelTarget.geometry)
+  parcelFrame=boundary.getGeometry()!.getExtent()
+  parcelOutline=new VectorLayer({
+    source:new VectorSource({features:[boundary]}),
+    style:[style('transparent','#ffffff',6),style('transparent','#6739cc',3)]
+  })
+  split.value=0
+  maps[0].addLayer(parcelOutline)
+  showOutline()
+  view.cancelAnimations()
+  autoFit=true
+  fitFrame()
+  maps[0].renderSync()
 }
 function mount(){
   destroy()
@@ -272,7 +305,8 @@ function mount(){
   maps[0].on('pointerdrag',()=>{autoFit=false})
   observer=new ResizeObserver(fitFrame)
   observer.observe(host.value!)
-  if(rasterView()){
+  if('parcels' in p.data)focusParcel()
+  if(rasterView()||'parcels' in p.data){
     for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
   }
   update()
@@ -282,6 +316,11 @@ function mount(){
   }
   if(!p.target&&p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
 }
+watch([()=>p.parcelTarget?.turn,()=>p.parcelTarget?.id],()=>{
+  if(p.parcelTarget)visible.value.parcels=true
+  focusParcel()
+},{flush:'post'})
+watch(showParcel,showOutline,{flush:'sync'})
 watch([()=>p.target?.turn,()=>p.target?.id],focusTarget,{flush:'post'})
 watch(split,(value,previous)=>{
   stopMark?.()
@@ -319,6 +358,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
+        <small v-if="showParcel&&parcelTarget" class="locatedParcel" role="status" :title="t.locatedParcel(parcelTarget.id)">{{t.locatedParcel(parcelTarget.id)}}</small>
         <small v-if="markVisible" role="status" class="revision-note">{{t.changeHighlight}}</small>
         <small v-if="shown!==data">{{t.editTarget(data.version)}}</small>
         <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>
@@ -357,6 +397,8 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   </aside>
 </template>
 <style scoped>
+.mapname:has(.locatedParcel){min-width:0}
+.mapname .locatedParcel{white-space:pre;text-overflow:ellipsis;overflow:hidden;border-left:3px solid #6739cc;padding-left:6px}
 .locatedPoint{
   pointer-events:none;position:absolute;transform:translate(-50%,-50%);
   width:28px;height:28px;border-radius:50%;box-sizing:border-box;

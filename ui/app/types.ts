@@ -68,7 +68,8 @@ export type Branch={version:number;parent:number;title:string;command:string|nul
 type PairCoordinate = {east:number; north:number; height:number}
 type PairExample = {id:string; line:number; role:'control'|'check'; source:PairCoordinate; reference:PairCoordinate}
 export type PointLocation={id:string;east:number;north:number}
-export type Entry = {user:string;pointLookup?:{version:number;point?:PointLocation}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
+export type ParcelLocation={id:string;version:number;analysis:'near'|'buffer';hit:boolean;crs:number;row?:Row}
+export type Entry = {user:string;parcelLookup?:ParcelLocation;pointLookup?:{version:number;point?:PointLocation}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   bufferRequest?:{source?:number;epsg?:number;radius?:number}
   checkedVector?:{action:'check'|'parcel_check';query:{source:number;epsg?:number}}
   pairPending?:{needPairValues?:boolean;band?:number}; zonalPending?:object; parcelInspection?:{grid_only?:boolean;band?:number}; checkedBand?:number

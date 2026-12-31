@@ -96,6 +96,15 @@ function areaValue(squareMetres?:number){
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
+const locatedParcel=computed(()=>{
+  const result=last.value?.parcelLookup,data=preview.value
+  if(!result||!data||!('parcels' in data)||data.version!==result.version||
+     data.version!==current.value?.version||data.analysis!==result.analysis||data.crs!==result.crs)return
+  // Resolve the real outline from the current map, never from an answer or row number.
+  const shape=data.parcels.find(item=>item.id===result.id)
+  if(!shape||shape.hit!==result.hit)return
+  return {id:shape.id,geometry:shape.geometry,turn:entries.value.length}
+})
 const locatedPoint=computed(()=>{
   const lookup=last.value?.pointLookup, point=lookup?.point, data=preview.value
   if(!data||!point||data.version!==lookup?.version||data.version!==current.value?.version||
@@ -402,12 +411,13 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
     :{...response,current:result}
   const changed=value.current?.version!==current.value?.version||
     value.before?.version!==state.value?.before?.version
-  const lookup=value.entries.at(-1)?.pointLookup
-  const showPoint=lookup?.point&&lookup.version===value.current?.version&&
+  const entry=value.entries.at(-1)
+  const lookup=entry?.pointLookup?.point?entry.pointLookup:entry?.parcelLookup
+  const showLocation=lookup&&lookup.version===value.current?.version&&
     value.entries.length>entries.value.length&&preview.value?.version!==lookup.version
   state.value=value
   settle(response)
-  if(initial || changed || showPoint)display(value,!initial&&changed)
+  if(initial || changed || showLocation)display(value,!initial&&changed)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
   else if(initial)pause()
@@ -860,7 +870,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                     </div>
                   </dl>
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>
-                  <WindowTable class="parcelTable" :rows="current.rows">
+                  <WindowTable class="parcelTable" :rows="current.rows" :target="locatedParcel">
                     <template #heading>
                       <th>{{t.id}}</th>
                       <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
@@ -921,7 +931,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
       </div>
     </div>
   </section>
-  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :target="locatedPoint" :revision="freshRevision" :full="full" @close="close" @expand="full=!full"/>
+  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :target="locatedPoint" :parcel-target="locatedParcel" :revision="freshRevision" :full="full" @close="close" @expand="full=!full"/>
   <div v-if="drag" class="drop">{{t.drop}}</div>
 </main>
 </template>

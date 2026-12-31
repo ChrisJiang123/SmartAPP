@@ -4462,7 +4462,8 @@ tasks:
     - 现有地块图层和明细表内的按编号定位
     accept:
     - 只标记当前图中的对应地块。有对应明细时显示行位置，不为未入选的地块添加记录
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T61.03
     title: 复测改版、撤销重做、重开与编号错误
     covers: [K01-04, K07-06, K07-16]

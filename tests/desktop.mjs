@@ -4863,6 +4863,78 @@ try{
     assert.equal(await page.locator('.result .table tr[aria-current=true]').count(),0)
     checks.push({literalPointId:true,locatedTableVersion:true})
   }
+  {
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    const block=(id,x)=>({id,type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [x,3300000],[x+100,3300000],[x+100,3300100],[x,3300100],[x,3300000]
+    ]]}})
+    const parcels=[
+      data('水源',[{type:'Feature',id:'井',properties:{},geometry:{type:'Point',coordinates:[500000,3300000]}}]),
+      data('地块',[block('001',500500),block('1',500700),block('西  2',499000)])
+    ]
+    const loadQuery=async words=>{
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await drag(parcels)
+      await say(words)
+      await ready(1)
+    }
+    const askParcel=async (words,reply)=>{
+      await say(words)
+      await page.locator('article .answer').last().filter({hasText:reply}).waitFor()
+    }
+    const caption=page.locator('.mapname .locatedParcel')
+    const selection=page.locator('.parcelTable tr[aria-current=true] td:first-child')
+    const outline=async visible=>{
+      await page.waitForFunction(want=>{
+        const canvases=document.querySelectorAll('.preview .canvas:not(.old) canvas')
+        if(!canvases.length)return false
+        return Array.from(canvases).some(canvas=>{
+          const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+          let count=0
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i]===103&&pixels[i+1]===57&&pixels[i+2]===204&&pixels[i+3]===255)count++
+          }
+          return count>100
+        })===want
+      },visible)
+    }
+    await loadQuery('离水源500米以内的地块有哪些')
+    await page.locator('.result .table summary').click()
+    await askParcel('定位地块001','已入选')
+    await caption.waitFor()
+    assert.equal(await selection.innerText(),'001')
+    await outline(true)
+    await shot('parcel-hit')
+    await askParcel('地块1在哪里','未入选')
+    assert((await caption.innerText()).includes('“1”'))
+    assert.equal(await selection.count(),0)
+    assert.equal(await page.locator('.parcelTable tbody tr').count(),1)
+    await outline(true)
+    await shot('parcel-miss')
+    await page.locator('button[data-control=layers]').click()
+    const visible=page.locator('.layers label').first().locator('input')
+    await visible.uncheck()
+    await caption.waitFor({state:'hidden'})
+    await outline(false)
+    await visible.check()
+    await page.locator('button[data-control=layers]').click()
+    await caption.waitFor()
+    await outline(true)
+    await askParcel('定位地块01','完全相同的地块编号')
+    assert.equal(await caption.count(),0)
+    await outline(false)
+    await loadQuery('半径800米缓冲区')
+    await askParcel('在图上标出地块“西  2”','覆盖面积为 0')
+    await page.locator('.result .table summary').click()
+    assert.equal(await selection.innerText(),'西  2')
+    assert((await caption.innerText()).includes('“西  2”'))
+    await outline(true)
+    await shot('parcel-uncovered')
+    checks.push({locatedParcel:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
