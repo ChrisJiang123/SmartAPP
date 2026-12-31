@@ -4628,7 +4628,8 @@ tasks:
   - T64
   not_doing:
   - 不重算面积，不改表格内容和导出顺序，不自动打开折叠表格，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T65-report.md, tests/test_zone_reopen.py, tests/desktop.mjs, ui/app/zonePosition.ts]
   steps:
   - id: T65.01
     title: 让对应编号和所问的列同时可见
@@ -4655,4 +4656,5 @@ tasks:
     - 表格与地图对照记录
     accept:
     - 窄窗和深色下显示所问的列，缩放后仍能看清，核对版本不会误标当前结果
-    status: todo
+    status: done
+    evidence: [docs/tasks/T65-report.md, tests/desktop.mjs, ui/app/zonePosition.ts]
