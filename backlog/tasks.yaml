@@ -4582,7 +4582,8 @@ tasks:
   - T63
   not_doing:
   - 不增加产品控件，不跳过点击、等待、动画、窗口退出或截图，不改变安装时限和验收答案
-  status: doing
+  status: done
+  evidence: [docs/tasks/T64-report.md, tests/desktop-content.test.mjs, tests/desktop-captures.test.mjs, tests/test_capture_summary.py, tests/desktop.mjs]
   steps:
   - id: T64.01
     title: 在对话或成果出现后核实可见性
@@ -4609,4 +4610,5 @@ tasks:
     - 用时、画面和关窗情况的对照
     accept:
     - 比对相同场景下的等待记录，复查各版卡片和已安装的应用
-    status: todo
+    status: done
+    evidence: [docs/tasks/T64-report.md, tools/checkpoint.py, tests/test_capture_summary.py]

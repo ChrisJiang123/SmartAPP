@@ -163,6 +163,20 @@ def baseline(path: Path, proof: dict[str, Any]) -> dict[str, Any]:
     return selected
 
 
+def _review_size() -> int:
+    return sum(len(pictures) for _, _, pictures in CASES.values())
+
+
+def _capture_count(checks: list[dict[str, Any]]) -> int | None:
+    # Earlier versions only recorded the pictures attached to the review.
+    seen = [row["verifiedCaptures"] for row in checks if "verifiedCaptures" in row]
+    if not seen:
+        return None
+    if len(seen) != 1 or type(seen[0]) is not int or seen[0] < _review_size():
+        raise ValueError("桌面截图核对数量与本次试用不符")
+    return int(seen[0])
+
+
 def installed_page(folder: Path, proof: dict[str, Any]) -> str:
     """Require each link in the installed review to match a capture from this run."""
     records = proof.get("screenshots")
@@ -229,6 +243,9 @@ def preserve_review(folder: Path, proof: dict[str, Any]) -> Path:
         {k: controls[k] for k in ("conversationControls", "windowControls")},
         {"closedWindows": next(c["closedWindows"] for c in proof["checks"] if "closedWindows" in c)},
     ]
+    captured = _capture_count(proof["checks"])
+    if captured is not None:
+        receipt["checks"].append({"verifiedCaptures": captured})
     # Publish the page last. A new run, even of the same version, gets its own directory.
     saved = Path(tempfile.mkdtemp(prefix=setup.stem + "-review-", dir=folder.parent))
     for tag in receipt["screenshots"]:
@@ -273,6 +290,10 @@ def page(folder: Path, proof: dict[str, Any]) -> str:
     if "benchmark" in proof:
         score += "本组测试未发现静默出错。"
     elapsed = timing(proof.get("benchmark", {}))
+    captured = _capture_count(proof["checks"])
+    evidence = ""
+    if captured is not None:
+        evidence = f"<p>本次逐一核对了 {captured} 张桌面截图，本页附 {_review_size()} 张。</p>"
     return f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SmartApp · 桌面试用记录</title>
@@ -304,7 +325,7 @@ code{{font-size:12px}}.scores{{background:#f4f6f8;border-radius:8px;padding:10px
 <p>Windows 未签名试用包 · 合成数据 · T02 待试用。运行上方安装包后打开 SmartApp。点截图可放大。</p>
 {"".join(items)}
 <footer>
-<section class="scores"><strong>本机评测</strong><p>{score}</p><p>{elapsed}</p></section>
+<section class="scores"><strong>本机评测</strong><p>{score}</p><p>{elapsed}</p>{evidence}</section>
 <h2>试用时请留意</h2>
 <p>只说“那个缓冲区”时，没有上文就需要补充半径。首页有常驻侧栏，整窗 {counts["windowControls"]} 个控件，
 对话区 {counts["conversationControls"]} 个。请试试首页、右侧地图和接着修改的流程。</p>
