@@ -44,7 +44,13 @@ if __name__ == "__main__":
         if target == "run":
             run("npm", "start")
         else:
-            run("node", "--test", "tests/desktop-exit.test.mjs", "tests/backend-exit.test.mjs")
+            run(
+                "node",
+                "--test",
+                "tests/desktop-exit.test.mjs",
+                "tests/backend-exit.test.mjs",
+                "tests/desktop-content.test.mjs",
+            )
             run("npm", "test", "--", task or "T01")
         if target == "package":
             run("python", "tools/package.py")

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash as captureHash } from 'node:crypto'
 import {observeBackend} from './backend-exit.mjs'
+import {waitForContent} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -41,7 +42,7 @@ const start=async(project)=>{
   await observeClosure(app,closedWindows+1)
   observedFade=false
   if(installed)backend=await observeBackend(app,installed)
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(contentBudget)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
   await page.waitForSelector('textarea')
@@ -138,11 +139,18 @@ async function say(text){
   await input.fill(text)
   await input.press('Enter')
 }
+const contentBudget=7500
+async function newChat(){
+  await page.locator('[data-control=new_chat]').click()
+  const deadline=performance.now()+contentBudget
+  await page.waitForFunction(waitForContent,{label:null,timeout:contentBudget})
+  const remaining=Math.ceil(deadline-performance.now())
+  assert(remaining>0,'Opening blank conversation timed out')
+  await page.locator('main.blank').waitFor({timeout:remaining})
+}
 async function ready(version){
-  // Revisions normally render within a few frames. Watch the DOM on each
-  // frame before checking visibility to avoid a locator's idle backoff.
   const label='第 '+version+' 版'
-  await page.waitForFunction(text=>document.querySelector('.card small')?.textContent.includes(text),label)
+  await page.waitForFunction(waitForContent,{label,timeout:contentBudget})
   await page.locator('.card').filter({hasText:label}).waitFor()
   await page.locator('.preview .canvas canvas').first().waitFor()
   assert.equal(await page.locator('.preview').count(),1)
@@ -303,8 +311,7 @@ try{
   await page.locator('.mapname').filter({hasText:'水源周边地块'}).waitFor()
   assert.equal(await page.locator('tbody tr').count(),first)
   await shot('sample')
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await page.locator('.navigation button').nth(1).click()
   await page.locator('.card').waitFor()
   await page.locator('.navigation button').nth(2).click()
@@ -408,8 +415,7 @@ try{
   await page.locator('[data-control=expand]').click()
   await page.locator('main.full').waitFor()
   await page.locator('[data-control=close_preview]').click()
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const longShape=desktopInputs.longShape
   await drag(longShape)
   await say('500米')
@@ -424,8 +430,7 @@ try{
   await ready(1)
   await page.setViewportSize({width:1366,height:768})
   checks.push({longEncoding:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const unicodeShape=desktopInputs.unicodeShape
   await drag(unicodeShape)
   await page.locator('.overview p').filter({hasText:'GB18030'}).waitFor()
@@ -435,8 +440,7 @@ try{
   await page.getByText('检查记录').click()
   await page.getByText(/GB18030/).last().waitFor()
   checks.push({shpExtendedChinese:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const shapeFiles=desktopInputs.shapeFiles
   await drag(shapeFiles)
   await say('500米')
@@ -451,8 +455,7 @@ try{
   assert.match(await page.locator('.lineage').last().innerText(),/4 个配套文件/)
   await shot('shape-source')
   checks.push({shapeFileReading:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag(shapeFiles)
   await say('这份数据有什么问题')
   await page.getByText(/乱码.*原文件/).waitFor()
@@ -467,8 +470,7 @@ try{
   await ready(1)
   assert.equal(await page.locator('tbody tr').count(),1)
   checks.push({inspectAfterChoice:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const positions=[[114,30],[114.003,30.002],[114.006,30.0005],[114.004,30.005],[114.001,30.004]]
   await drag([{name:'测点.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
@@ -518,8 +520,7 @@ try{
   assert.match(originSummary,/第 2 条消息.*加带号/)
   assert.match(originSummary,/原始点坐标系.*EPSG:4490/)
   await shot('projection-origins')
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const transferPoints=desktopInputs.transferPoints
   await drag(transferPoints)
   await say('换带到六度带，加带号')
@@ -552,8 +553,7 @@ try{
   await ready(3)
   await page.locator('.mapname').filter({hasText:'EPSG:4547'}).waitFor()
   checks.push({sixDegreeZone:20,hasPrefix:true,backToThree:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const planePoints=[[38500000,3320113.3978450196],[38500289.453,3320335.1066],[38500578.9148,3320168.8392]]
   await drag([{name:'三度带点表.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4526'}},
@@ -581,8 +581,7 @@ try{
   assert.equal(await page.locator('input[type=range]').count(),0)
   assert.match(await page.locator('.scale span').innerText(),/米$/)
   checks.push({geographicPoints:planePoints.length,geographicCsv:true,bandChoice:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await say('武汉用什么坐标系')
   await page.locator('.response > p').filter({hasText:'仅凭地名'}).waitFor()
   await drag([{name:'勘测点.csv',content:'点号,经度,纬度,EPSG\n01,114.31,30.54,4490\n02,114.33,30.55,4490'}])
@@ -626,8 +625,7 @@ try{
   await page.locator('.response').last().filter({hasText:'近似设置比例'}).waitFor()
   await shot('custom-surface')
   checks.push({customGrid:true,wktCsv:true,offsetRevision:true,explicitScale:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([{name:'手簿.csv',content:'id,x,y\r\n001,3320113.397845,500000\r\n002,3320335.1066,500289.453'}])
   await page.locator('.overview .issue').filter({hasText:'X、Y'}).waitFor()
   await say('转成经纬度')
@@ -641,8 +639,7 @@ try{
   assert.equal(await page.locator('tbody tr').first().locator('td').first().innerText(),'001')
   assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'114.000000000')
   await shot('csv-points')
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([{name:'导出的经纬度.csv',content:geoCsv}])
   await say('投影到 EPSG:999999')
   await page.getByText(/请指定一个可用的目标坐标系/).waitFor()
@@ -667,8 +664,7 @@ try{
   assert.equal(await page.locator('.problems li').count(),2)
   await ready(2)
   checks.push({csvReimport:planePoints.length,csvSourcePrompt:true,csvInvalidRows:2})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const scenes=desktopInputs.scenes
   await drag([scenes[0]])
   await page.locator('.suggestions button').filter({hasText:'B04'}).click()
@@ -698,8 +694,7 @@ try{
   await say('红光第3层，近红外第1层')
   await page.getByText(/红光在第 3 层，近红外在第 1 层/).waitFor()
   checks.push({labelPair:[3,2],validPixels:304,userPair:[3,1]})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const raster=desktopInputs.raster
   await drag([raster])
   await say('检查这张影像')
@@ -761,8 +756,7 @@ try{
   await ready(2)
   await page.locator('.mapname').filter({hasText:'测区植被指数'}).waitFor()
   checks.push({rasterBytes:exportInfo.size,ndvi:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([raster])
   await say('计算NDVI，红光第1层，近红外第2层')
   await page.locator('.problems li').filter({hasText:'红光第 2 层'}).waitFor()
@@ -775,8 +769,7 @@ try{
   await roleTable.scrollIntoViewIfNeeded()
   await shot('band-review')
   checks.push({reviewedBands:true,originalLabels:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const unlabelled=desktopInputs.unlabelled
   await drag([unlabelled])
   await say('求 NDVI，红光第２波段')
@@ -813,8 +806,7 @@ try{
     checks.push({indexTitleHistory:true})
   }
   checks.push({filledMissingNir:true,preservedBothAnswers:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const misaligned=desktopInputs.misaligned
   await drag(misaligned)
   await say('比较两期影像，第 1 波段，阈值 5')
@@ -823,8 +815,7 @@ try{
   assert.match(await warning.innerText(),/2×2.*3×1.*左上角/)
   await shot('pair-grid')
   checks.push({alignmentBeforePixels:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const pair=desktopInputs.pair
   await drag(pair)
   await say('核对两期影像，第1波段')
@@ -881,8 +872,7 @@ try{
   await say('重做')
   await page.locator('.mapname').filter({hasText:'阈值 5'}).waitFor()
   checks.push({auditAllVersions:true,retainedRedo:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const survey=desktopInputs.survey
   await drag([{name:'公共点.csv',content:survey}])
   await say('这份数据有什么问题')
@@ -935,8 +925,7 @@ try{
   await say('撤销')
   await ready(1)
   checks.push({fourParameter:true,independentChecks:4,archive:surveyZip.size,titleUndo:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const commonPoints=desktopInputs.commonPoints
   await drag([{name:'公共点.csv',content:commonPoints}])
   await page.locator('.overview').filter({hasText:'4 个控制点，4 个检查点'}).waitFor()
@@ -973,8 +962,7 @@ try{
   assert.doesNotMatch(fittingText,/position_vector|target_epsg/)
   await shot('helmert-origins')
   checks.push({helmert:true,holdoutCount:4,parameterSources:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([{name:'导航点.csv',content:'点号,经度,纬度,EPSG\n01,114,30,4326\n02,114.01,30.01,4326'}])
   await say('转成 Web 墨卡托')
   await ready(1)
@@ -987,8 +975,7 @@ try{
   await page.locator('.mapname').filter({hasText:'EPSG:4326'}).waitFor()
   assert.match(await readCsv(),/"EPSG:4326","EPSG:4326"/)
   checks.push({webPointRoundtrip:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([{name:'南区点.csv',content:'点号,经度,纬度,EPSG\n01,153,-33,4326\n=1+1,153.01,-33.01,4326\n\'001,153.02,-33.02,4326'}])
   await say('转成 WGS 84 UTM')
   const south=page.locator('.options button').filter({hasText:'EPSG:32756'})
@@ -1011,8 +998,7 @@ try{
   await page.locator('.mapname').filter({hasText:'EPSG:4326'}).waitFor()
   assert.match(await readCsv(),/"01","153","-33","EPSG:4326","EPSG:4326"/)
   checks.push({utmSuggestion:32756,hemisphere:'S',originalRestored:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const gpkgFixture=desktopInputs.gpkgFixture
   await drag([gpkgFixture])
   await page.locator('.overview').filter({hasText:'1 个矢量图层'}).waitFor()
@@ -1029,8 +1015,7 @@ try{
   assert.equal(await page.locator('.card').count(),0)
   await shot('gpkg-parcel-check')
   checks.push({checkedParcelRows:true,noResultVersion:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const staleParcel=desktopInputs.staleParcel
   await drag([staleParcel])
   await say('检查地块')
@@ -1039,8 +1024,7 @@ try{
   assert.equal(await page.locator('.card').count(),0)
   await shot('gpkg-extent')
   checks.push({staleBoundsReported:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const gpkgBatch=desktopInputs.gpkgBatch
   await drag(gpkgBatch)
   await say('学校周边500米缓冲，面积按公顷显示')
@@ -1057,8 +1041,7 @@ try{
   assert.match(await page.locator('.lineage').innerText(),/图层 田块.*编号字段 宗地号/)
   await shot('gpkg-map')
   checks.push({gpkgLayer:true,gpkgField:true,gpkgIdsInExport:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const badFields=desktopInputs.badFields
   await drag([gpkgBatch[0],badFields])
   await say('学校周边500米缓冲，面积按公顷显示')
@@ -1073,8 +1056,7 @@ try{
   await page.locator('.response > p').filter({hasText:/覆盖 2 个地块.*2 公顷/}).waitFor()
   assert.match(await readCsv(),/"001"/)
   checks.push({gpkgRetry:true,keptOriginalRequest:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const siteBatch=desktopInputs.siteBatch
   siteBatch[0].content=Buffer.from(siteBatch[0].content,'base64').toString('utf8')
   await drag(siteBatch)
@@ -1107,8 +1089,7 @@ try{
   }
   await shot('site-sources')
   checks.push({siteColumns:true,checkedColumnSources:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([siteBatch[1],{name:'核对.csv',content:'北坐标,点号,东坐标,备注\n3300000,Q,待查,样例\n3300010,,500030,样例'}])
   const csvBuffer='用 CSV 点表做 240 米缓冲区，与地块相交并统计覆盖面积。'
   await say(csvBuffer)
@@ -1129,8 +1110,7 @@ try{
   await ready(2)
   await page.locator('.mapname').filter({hasText:'120 米'}).waitFor()
   checks.push({csvBuffer:true,wrongRowsBlocked:true,sourceAfterCorrection:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const malformed='{"type":"FeatureCollection","features":[],"features":[]}'
   await drag([{name:'字段核对.geojson',content:malformed}])
   await page.locator('.overview .issue').filter({hasText:'重复字段'}).waitFor()
@@ -1138,8 +1118,7 @@ try{
   await page.locator('.response > p').filter({hasText:'重复字段'}).waitFor()
   assert.equal(await page.locator('.card').count(),0)
   await shot('duplicate-fields')
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   checks.push({duplicateFields:true,escapedIdentifiers:true})
   const idSet=desktopInputs.idSet
   const collision=JSON.parse(idSet[1].content)
@@ -1155,8 +1134,7 @@ try{
   await ready(1)
   assert.match(await readCsv(),/"1"/)
   checks.push({parcelIdConflict:true,temporaryIdsDisclosed:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const crossingSet=desktopInputs.crossingSet
   await drag(crossingSet)
   await page.locator('.overview .issue').filter({hasText:'自相交'}).waitFor()
@@ -1166,8 +1144,7 @@ try{
   assert.doesNotMatch(await page.locator('.problems').innerText(),/3300|5000|隐私编号/)
   await shot('parcel-geometry')
   checks.push({locatedSelfIntersection:true,hiddenRawCoordinates:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const mislabelled=JSON.parse(files[0].content)
   mislabelled.crs.properties.name='EPSG:4526'
   await drag([{name:'带号核对.geojson',content:JSON.stringify(mislabelled)},files[1]])
@@ -1181,8 +1158,7 @@ try{
   await say('离水源 500 米以内的地块有哪些')
   await ready(1)
   checks.push({layerPrefix:true,correctedWithoutOverwrite:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag([files[0],{name:'水渠.geojson',content:files[1].content}])
   await say('水渠两侧做缓冲，半径 300 米，源 EPSG:4547，面积按公顷显示')
   await page.getByText(/请填写计算投影的 EPSG 编号/).waitFor()
@@ -1278,8 +1254,7 @@ try{
   await ready(3)
   await gpkg.waitFor()
   checks.push({coverageBytes:areaFile.size,restoredComplement:true,archive:bufferZip.size})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const guideInput=desktopInputs.guideInput
   await drag(guideInput)
   await say('学校周边100米缓冲，源 EPSG:4490')
@@ -1301,8 +1276,7 @@ try{
   assert.match(sourceText,/半径 · 100 米.*用户指定\s+第 1 条消息.*100米/)
   await shot('buffer-origins')
   checks.push({suggestedProjection:4547,explicitChoice:true,bufferOrigins:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag(guideInput)
   await say('学校周边做缓冲区，源 EPSG:4490，计算投影 EPSG:4547，半径请你来定。')
   await ready(1)
@@ -1313,8 +1287,7 @@ try{
   await delegatedRadius.getByText(/选择预设的依据.*第 1 条消息.*半径请你来定/).waitFor()
   await shot('delegated-radius')
   checks.push({delegatedRadius:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag(guideInput)
   await say('目标投影采用 EPSG 4547，学校周边一百米缓冲')
   await page.locator('.response > p').filter({hasText:'源 EPSG 编号'}).waitFor()
@@ -1331,8 +1304,7 @@ try{
   assert.match(reversedText,/计算投影 · EPSG:4547.*用户指定\s+第 1 条消息.*目标投影采用 EPSG 4547/)
   await shot('crs-roles')
   checks.push({reversedCrsRoles:true,competingCodesRefused:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   await drag(guideInput)
   await say('源 EPSG:4490，计算投影 EPSG:4547，学校周边 ０．２ＫＭ ／ ３００米 做缓冲，按公顷显示')
   const radiusButtons=page.locator('.options button')
@@ -1349,8 +1321,7 @@ try{
   await radiusTrace.locator('summary').click()
   assert.match(await radiusTrace.innerText(),/半径 · 200 米.*用户指定\s+第 2 条消息.*０．２ＫＭ/)
   checks.push({radiusChoice:true,originalUnits:true,keptAreaUnit:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const regions=desktopInputs.regions
   await drag(regions)
   assert.match(await page.locator('textarea').getAttribute('placeholder'),/按地块统计/)
@@ -1452,8 +1423,7 @@ try{
   {
     const task='比较两期影像，第 1 波段，阈值 5，按地块统计变化面积'
     for (const clarify of [false,true]) {
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await drag(regions)
       await say(task+(clarify?'，源 EPSG:4547':'，地块的源坐标系为 EPSG:4547'))
       if(clarify){
@@ -1478,8 +1448,7 @@ try{
     }
     checks.push({parcelClarification:true})
   }
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const shapePair=desktopInputs.shapePair
   await drag(shapePair)
   await say('比较两期影像，第 1 波段，阈值 5，按地块统计变化面积')
@@ -1503,8 +1472,7 @@ try{
   assert.match(originText,/默认值/)
   await shot('change-origins')
   checks.push({shpChange:true,parameterSources:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const zonesPackage=desktopInputs.zonesPackage
   await drag([regions[0],zonesPackage,regions[1]])
   await say('比较两期影像，第 1 波段，阈值 5，按地块统计变化面积')
@@ -1520,8 +1488,7 @@ try{
   assert.match(await gpkgSources.innerText(),/GeoPackage.*4547/)
   assert.doesNotMatch(await gpkgSources.innerText(),/PRJ/)
   checks.push({gpkgChange:true,sameParcelAreas:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const folder=await mkdtemp(join(root,'项目 中文-'))
   const dragFolder=async path=>{
     const session=await page.context().newCDPSession(page)
@@ -1544,8 +1511,7 @@ try{
   await say('离水源 500 米以内的地块有哪些')
   await ready(1)
   assert.equal(await page.locator('tbody tr').count(),first)
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const scenesFolder=await mkdtemp(join(root,'两期 影像-'))
   await writeFile(join(scenesFolder,'前期.tif'),'a')
   await writeFile(join(scenesFolder,'后期.tif'),'b')
@@ -1568,8 +1534,7 @@ try{
   await page.getByRole('alert').filter({hasText:'10 个'}).waitFor()
   assert.equal(await page.locator('.attachments button').count(),0)
   checks.push({folder:true,orderChecked:true,atomicImport:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   // The previous conversation was also blank. Wait for the new one to replace it.
   await page.getByRole('alert').filter({hasText:'10 个'}).waitFor({state:'hidden'})
   const zippedInput=desktopInputs.zippedInput
@@ -1586,8 +1551,7 @@ try{
   assert.notEqual(digests[0],digests[2])
   await shot('zip-sources')
   checks.push({zip:true,verifiedMemberHashes:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const parcels=JSON.parse(files[0].content)
   parcels.features=Array.from({length:5500},(_,i)=>{
     const e=499500+i%100*10,n=3319700+Math.floor(i/100)*10
@@ -1652,8 +1616,7 @@ try{
   await page.locator('.mapname').filter({hasText:'异地复核区'}).waitFor()
   await shot('moved-project')
   checks.push({movedProject:true,editedCopy:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   const identifiers=["=10","'=10","''=10","001",'含,"号']
   await drag([{name:'特殊编号.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
@@ -1670,8 +1633,7 @@ try{
   assert.deepEqual(await page.locator('tbody td:first-child').allTextContents(),identifiers)
   await shot('csv-identifiers')
   checks.push({preservedIds:true})
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   {
   const longSurvey=Array.from({length:640},(_,i)=>{
     const e=500000+i%32*5,n=3320000+Math.floor(i/32)*5
@@ -1752,8 +1714,7 @@ try{
   await shot('point-row-middle')
   checks.push({locatedResidualRow:true})
   }
-  await page.locator('[data-control=new_chat]').click()
-  await page.locator('main.blank').waitFor()
+  await newChat()
   {
     const features=Array.from({length:289},(_,i)=>({
       type:'Feature',id:'T'+String(i).padStart(3,'0'),properties:{},
@@ -1799,8 +1760,7 @@ try{
     checks.push({staleWindow:true,draftRetained:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     const composer=page.locator('textarea')
@@ -1808,8 +1768,7 @@ try{
     const forward=page.locator('.navigation button').nth(2)
     await composer.fill('图层甲，暂不发出')
     await drag([files[0]])
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     assert.equal(await composer.inputValue(),'')
     assert.equal(await page.locator('.attachments button').count(),0)
     await composer.fill('图层乙，暂不发出')
@@ -1860,8 +1819,7 @@ try{
   }
   {
     for(const n of ['３８１','３８２']){
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await say('查一下示例水源附近'+n+'米的地块')
       await ready(1)
       await page.locator('.recent button').filter({hasText:n+'米'}).first().waitFor()
@@ -1894,8 +1852,7 @@ try{
     checks.push({searchKeyboard:true,imePreserved:true,normalizedSearch:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     await say('改成 725 米')
@@ -1947,8 +1904,7 @@ try{
     })
     assert.match(await name.innerText(),/825 米/)
     await delayFirst(async()=>{
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await page.locator('textarea').fill('下一张图')
     },true)
     assert.equal(await page.locator('[role=alert]').count(),0)
@@ -1966,8 +1922,7 @@ try{
   }
   {
     const create=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const {id}=await (await create).json()
     await say('用示例数据试试')
     await ready(1)
@@ -2007,8 +1962,7 @@ try{
     await processing.waitFor()
     await requested
     const stale=page.waitForResponse(r=>r.url().endsWith(path))
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await editor.fill('另一个对话')
     release()
     await (await stale).finished()
@@ -2047,8 +2001,7 @@ try{
     checks.push({pollResumed:true,stalePollIsolated:true,failedStopRecovered:true,failedSelectionRecovered:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     const editor=page.locator('textarea')
@@ -2104,8 +2057,7 @@ try{
     checks.push({fullMapSearch:true,sidebarFilterCleared:true,draftReflow:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const tiny=desktopInputs.tiny
     await drag([{name:'微小外推.csv',content:tiny}])
     await say('求四参数，EPSG:4547，椭球高')
@@ -2144,8 +2096,7 @@ try{
   }
   {
     const create=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const {id}=await (await create).json()
     await say('用示例数据试试')
     await ready(1)
@@ -2211,8 +2162,7 @@ try{
     checks.push({sameFrameSidebar:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     // Hold the first acknowledgement until all three edits have been composed.
@@ -2251,12 +2201,10 @@ try{
     checks.push({queuedEdits:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const input=page.locator('textarea')
     const pending=page.locator('.dock [role=alert]').filter({hasText:'Alt+↑'})
     const back=page.locator('.navigation button').nth(1)
@@ -2322,8 +2270,7 @@ try{
         ['平面.csv','点号,E,N,EPSG\n1,500100,3300100,4547\n0,500000,3300000,4547\n','转成 2000 三度带 114 度，加带号',2,'目标点与示例一致，仅供演示'],
         ['同名点.csv',survey.replace('x,y,z,ref_x,ref_y,ref_z','e,n,h,ref_e,ref_n,ref_h'),'求四参数，EPSG:4547，椭球高',8,'示例数据，地点虚构'],
       ]){
-        await page.locator('[data-control=new_chat]').click()
-        await page.locator('main.blank').waitFor()
+        await newChat()
         // Both the unsent draft and a new chat can have the blank layout.
         await page.waitForFunction(()=>document.querySelector('textarea').value==='')
         await drag([{name,content}])
@@ -2338,8 +2285,7 @@ try{
     checks.push({exampleCsvRows:10})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const draft=page.locator('textarea')
     const note='再单独检查这个附件'
     await draft.fill(note)
@@ -2385,8 +2331,7 @@ try{
     checks.push({separateDraft:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     const batch=Array.from({length:10},(_,i)=>({
@@ -2423,8 +2368,7 @@ try{
     checks.push({compactAttachments:10})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await page.locator('textarea').fill('离水源 500 米以内的地块有哪些')
     await page.locator('main').evaluate((root,data)=>{
       const read=File.prototype.arrayBuffer
@@ -2460,8 +2404,7 @@ try{
     const back=page.locator('.navigation button').nth(1)
     const forward=page.locator('.navigation button').nth(2)
     for(const finishInBackground of [false,true]){
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       // Both chats are empty. Wait for the previous draft to leave the composer.
       await page.waitForFunction(()=>document.querySelector('textarea').value===''&&!document.querySelector('.attachments'))
       await input.fill('只检查甲的地块')
@@ -3044,8 +2987,7 @@ try{
     const input=page.locator('textarea')
     const prompt=()=>input.getAttribute('placeholder')
     const startPair=async files=>{
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await drag(files)
     }
     await startPair(desktopInputs.regions)
@@ -3093,8 +3035,7 @@ try{
     checks.push({pairHints:true,freshAttachmentHint:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag([desktopInputs.fineGrid])
     await say('算一下这张影像的植被指数，出张图')
     await ready(1)
@@ -3124,8 +3065,7 @@ try{
     checks.push({fineGridArea:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag([desktopInputs.rareInvalid])
     await say('算一下这张影像的植被指数，出张图')
     await ready(1)
@@ -3135,8 +3075,7 @@ try{
     checks.push({rareInvalidShare:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag([{name:'相邻测点.csv',content:'点号,经度,纬度,EPSG\n01,114,30,4490\n02,114.00001,30,4490'}])
     const spread=async unit=>{
       assert((await page.locator('.scale span').innerText()).endsWith(unit))
@@ -3166,8 +3105,7 @@ try{
     checks.push({nearbyPoints:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const layer=(name,type,coordinates)=>({name:name+'.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},
       features:[{id:'1',type:'Feature',properties:{},geometry:{type,coordinates}}]
@@ -3264,8 +3202,7 @@ try{
       assert.doesNotMatch(hint,/\d/)
     }
     const water=[files[0],{name:'水渠.geojson',content:files[1].content}]
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(water)
     await say('水渠周边2，按地块统计覆盖面积，计算投影 EPSG:4548')
     await page.getByText(/填写源 EPSG 编号/).waitFor()
@@ -3280,8 +3217,7 @@ try{
     await say('改用计算投影 EPSG:4526')
     await ready(1)
     await page.locator('.response > p').filter({hasText:/2 米缓冲区覆盖.*EPSG:4547.*EPSG:4526/}).waitFor()
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(desktopInputs.guideInput)
     await say('学校周边100米缓冲，源 EPSG:4490')
     await page.locator('.options button').filter({hasText:'计算投影 EPSG:4547'}).waitFor()
@@ -3290,8 +3226,7 @@ try{
   }
   {
     const created=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const empty=await (await created).json()
     const path='/api/chats/'+empty.id
     const pending={...empty,busy:{words:['用示例数据试试'],steps:[],total:1}}
@@ -3337,8 +3272,7 @@ try{
     }
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     const layerButton=page.locator('button[data-control=layers]')
@@ -3373,8 +3307,7 @@ try{
     checks.push({layerFocus:true,activeLegend:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const surveyPoint={type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[114,30]}}
     await drag([{name:'站址.geojson',content:JSON.stringify({type:'FeatureCollection',features:[surveyPoint]})}])
     await say('检查数据，源 EPSG:4490，计算投影 EPSG:4547')
@@ -3399,8 +3332,7 @@ try{
     checks.push({checkedVectorExtents:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const p={type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[114,30]}}
     const data=[{name:'检查点.geojson',content:JSON.stringify({type:'FeatureCollection',features:[p]})}]
     const hint=()=>page.locator('textarea').getAttribute('placeholder')
@@ -3424,8 +3356,7 @@ try{
     checks.push({vectorPreflightHints:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
     })})
@@ -3448,8 +3379,7 @@ try{
     checks.push({parcelOrder:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag([desktopInputs.raster])
     await say('查看波段')
     const panel=page.locator('.bands').last()
@@ -3472,8 +3402,7 @@ try{
     checks.push({bandFactors:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
     })})
@@ -3514,8 +3443,7 @@ try{
     checks.push({pinnedParcelId:true,wideIdScrollable:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
     })})
@@ -3539,8 +3467,7 @@ try{
     checks.push({compactParcelColumns:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const prompt=()=>page.locator('textarea').getAttribute('placeholder')
     await drag(desktopInputs.regions)
     await say('先看看这两张图和地块能不能一起算，第1层')
@@ -3563,8 +3490,7 @@ try{
     checks.push({parcelPreflight:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const body=desktopInputs.survey.replace('x,y,z,ref_x,ref_y,ref_z','e,n,h,ref_e,ref_n,ref_h').replace(/^\uFEFF/,'')
     const content='\uFEFF'+body
     await drag([{name:'联测原表.csv',content}])
@@ -3585,8 +3511,7 @@ try{
     await shot('pair-sources')
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [site]=desktopInputs.gpkgBatch
     await drag([site,desktopInputs.damagedLayer])
     await say('学校周边500米缓冲，面积按公顷显示')
@@ -3614,14 +3539,12 @@ try{
     checks.push({layerRetry:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     await say('改成550米')
     await ready(2)
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await page.evaluate(()=>{
       const previous=window.fetch
       window.fetch=async(path,options)=>{
@@ -3645,8 +3568,7 @@ try{
   }
   {
     // The POST has been accepted. Only a later read sees the failed commit.
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await say('用示例数据试试')
     await ready(1)
     const input=page.locator('textarea')
@@ -3698,8 +3620,7 @@ try{
     checks.push({rollbackDraft:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [before,bad,duplicate,corrected]=desktopInputs.replacements
     const compare='比较两期影像，第 1 波段，阈值 5'
     await drag([before,bad])
@@ -3722,8 +3643,7 @@ try{
     checks.push({correctedTags:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [a,b,control,changed]=desktopInputs.integerPairs
     const question='比较两期影像，第 1 波段，阈值 5'
     const response=page.locator('.response > p').last()
@@ -3757,8 +3677,7 @@ try{
     checks.push({integerPrecision:true,retryHint:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [a,b,c,d]=desktopInputs.differencePairs
     const question='比较两期影像，第 1 波段，阈值 1'
     const response=page.locator('.response > p').last()
@@ -3783,8 +3702,7 @@ try{
     checks.push({differenceRecovery:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(desktopInputs.corners)
     await say('比较两期影像，第 1 波段，阈值 11')
     await ready(1)
@@ -3882,8 +3800,7 @@ try{
     checks.push({keepRasterZoom:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await page.emulateMedia({reducedMotion:'no-preference'})
     await drag(desktopInputs.classes)
     await say('比较两期影像，第 1 波段，阈值 10')
@@ -3972,8 +3889,7 @@ try{
       [desktopInputs.classValidity,10,'比较两期影像，第 2 波段，阈值 10','validity'],
       [desktopInputs.classSample,11,'阈值改成 10','sampled']
     ]){
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await drag(files)
       await say('比较两期影像，第 1 波段，阈值 '+first)
       await ready(1)
@@ -3989,8 +3905,7 @@ try{
     checks.push({revisionExceptions:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [a,b,c,d,e,f]=desktopInputs.calibrationPairs
     const question='比较两期影像，第 1 波段，阈值 1'
     const answer=page.locator('.response > p').last()
@@ -4022,8 +3937,7 @@ try{
     checks.push({calibrationRetry:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const editor=page.locator('textarea')
     const attachment=page.locator('.attachments button')
     const holdDrop=async()=>{
@@ -4280,8 +4194,7 @@ try{
     checks.push({settingsReturn:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const [before,ambiguous,after,control]=desktopInputs.scaledPairs
     const words='比较两期影像，第 1 波段，阈值 0.9'
     const answer=page.locator('.response > p').last()
@@ -4425,8 +4338,7 @@ try{
     assert(!await present())
     await say('撤销')
     await page.locator('.mapname').filter({hasText:/第 8 版.*阈值 4/}).waitFor()
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const note='外业资料📍'+'西侧待核对，'.repeat(210)+'深处的测点Ａ１０'+'，东侧待核对'.repeat(50)
     await say(note)
     await page.locator('article .response .answer').waitFor()
@@ -4587,15 +4499,13 @@ try{
   {
     const images=desktopInputs.thresholdPair
     const ask='比较两期影像，第 1 波段，阈值 '
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(images)
     await say(ask+'5.0000000000000001')
     await page.getByText(/当前精度无法完整保留这个阈值/).first().waitFor()
     assert.equal(await page.locator('.card').count(),0)
     await shot('command-threshold-blocked')
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(images)
     await say(ask+'5')
     await ready(1)
@@ -4615,8 +4525,7 @@ try{
     checks.push({commandThreshold:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag(desktopInputs.tangent)
     const search=radius=>'找出水源周边'+radius+'米内的地块'
     await say(search('499.99999999999999'))
@@ -4669,8 +4578,7 @@ try{
     checks.push({radiusHistory:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const locations=[['001',[114,30]],['1',[114.004,30.005]],['Ａ１０',[114.001,30.004]]]
     await drag([{name:'点号对照.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
@@ -4778,8 +4686,7 @@ try{
   {
     const rows="id,role,e,n,h,ref_e,ref_n,ref_h\nC0,control,500000,3320000,10,500002,3319996,11\nC1,control,500064,3320000,10,500066,3319996,11\nC2,control,500064,3320064,10,500066,3320060,11\nC3,control,500000,3320064,10,500002,3320060,11\nJ0,check,500010,3320020,10,500012,3320016,11\nJ1,check,500030,3320060,10,500035,3320060,11\nJ2,check,500103,3320040,10,500105,3320036,18\nJ3,check,499997,3319996,10,499999,3319995,12\n"
     const fit=async content=>{
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await drag([{name:'逐点对照.csv',content}])
       await say('求四参数，EPSG:4547，椭球高')
       await ready(1)
@@ -4829,8 +4736,7 @@ try{
     checks.push({checkPeak:true})
   }
   {
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     const locations=[['A  10',[114,30]],['A 10',[114.004,30.005]],['10  米',[114.001,30.004]]]
     await drag([{name:'点号对照.geojson',content:JSON.stringify({
       type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
@@ -4884,8 +4790,7 @@ try{
       data('地块',[block('001',500500),block('1',500700),block('西  2',499000)])
     ]
     const loadQuery=async words=>{
-      await page.locator('[data-control=new_chat]').click()
-      await page.locator('main.blank').waitFor()
+      await newChat()
       await drag(parcels)
       await say(words)
       await ready(1)
@@ -4990,8 +4895,7 @@ try{
         ].map(([x,y])=>[500000+x,3321000+y])]}
       })).reverse()
     })}
-    await page.locator('[data-control=new_chat]').click()
-    await page.locator('main.blank').waitFor()
+    await newChat()
     await drag([...desktopInputs.thresholdPair,areas])
     await say('比较两期影像，第1波段，阈值5，按地块统计变化面积，地块的源坐标系为 EPSG:4547')
     await ready(1)

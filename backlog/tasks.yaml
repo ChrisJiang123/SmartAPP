@@ -4566,3 +4566,46 @@ tasks:
     - 改阈值后查询旧版与本版，统计量按各自的版本回答，不误标当前地图
     status: done
     evidence: [tests/test_zone_reopen.py, tests/desktop.mjs, docs/tasks/T63-report.md]
+- id: T64
+  title: 缩短桌面验收等待并核对本轮画面
+  stage: S8
+  pack: core
+  goal: 页面切换和地图就绪时立即核实可见性。检查本轮每一幅画面，不能让旧截图代替当前结果。
+  say:
+  - user: 用示例数据试试
+    expect: 在新对话看到第 1 版成果和地图，记录当前窗口的实际画面
+  - user: 改成 800 米
+    expect: 等到第 2 版和地图可见，再检查地块数量和对比画面
+  - user: 撤销，再重做
+    expect: 核对两次版本变动，复测记录和画面与本轮一致
+  deps:
+  - T63
+  not_doing:
+  - 不增加产品控件，不跳过点击、等待、动画、窗口退出或截图，不改变安装时限和验收答案
+  status: doing
+  steps:
+  - id: T64.01
+    title: 在对话或成果出现后核实可见性
+    covers: [K11-02, K11-03]
+    deliver:
+    - 空会话、指定版本和地图的等待逻辑与失败测试
+    accept:
+    - 旧版、缺少地图或未打开的空对话均不能通过。成功和超时均释放观察器
+    status: done
+    evidence: [tests/desktop-content.mjs, tests/desktop-content.test.mjs, tests/desktop.mjs]
+  - id: T64.02
+    title: 核对每幅本轮画面和控件清单
+    covers: [K11-03, K11-08]
+    deliver:
+    - 截图和异常情况的复测
+    accept:
+    - 重名、损坏、错配和缺失均报错，保留原有验收图以及实际控件检查
+    status: todo
+  - id: T64.03
+    title: 对照同一组桌面对话
+    covers: [K11-03, K11-08]
+    deliver:
+    - 用时、画面和关窗情况的对照
+    accept:
+    - 比对相同场景下的等待记录，复查各版卡片和已安装的应用
+    status: todo
