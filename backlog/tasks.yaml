@@ -4144,7 +4144,8 @@ tasks:
     - 试算、实算和批量任务在读文件前检查精度
     accept:
     - 批次中有一个不合法的阈值就不执行，指数表示与等值末尾零正常接受
-    status: todo
+    status: done
+    evidence: [tests/test_cli_threshold.py, core/sa_tools/cli.py]
   - id: T54.03
     title: 两种统计范围对照命令行与对话结果
     covers: [K03-06, K18-03]
