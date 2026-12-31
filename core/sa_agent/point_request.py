@@ -39,7 +39,10 @@ _CHANGE_AREA = tuple(
     for target in _PARCEL_TARGETS
 )
 _MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
-_ORIGIN_SUFFIX = r"编号(?:从哪(?:里)?来(?:的)?|来源|是怎么来的|是自动生成的吗)"
+_ORIGIN_SUFFIX = (
+    r"编号(?:从哪(?:里)?来(?:的)?|来源|是怎么来的|是自动生成的吗"
+    r"|(?:取自|来自|是|用的是|用了)哪(?:一?列|个字段))"
+)
 # A single Chinese name with an explicit 的 has a clear end. Keep compound
 # names and names containing spaces in quotes, as for ordinary locations.
 _NAMED_ORIGIN = re.compile(

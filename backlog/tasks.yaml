@@ -5291,7 +5291,8 @@ tasks:
     - 用户选好图层和字段后，可以按原编号追问实际取值列
     accept:
     - 字段问法复用只读查询，不要求再次选择，不混入修改
-    status: todo
+    status: done
+    evidence: [tests/test_identifier_columns.py, core/sa_agent/point_request.py]
   - id: T79.03
     title: 重开项目后复查选过的图层
     covers: [K01-04, K07-06, K11-03]
