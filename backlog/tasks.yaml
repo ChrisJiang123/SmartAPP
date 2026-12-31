@@ -4260,7 +4260,8 @@ tasks:
   - T56
   not_doing:
   - 不猜相似点号，不移动测点，不自动切换旧图，不扩展手动编辑控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T57-report.md, tests/test_project_points.py, tests/test_point_reopen.py, tests/desktop.mjs]
   steps:
   - id: T57.01
     title: 将点数和精确点号查询注册为只读命令
@@ -4287,4 +4288,5 @@ tasks:
     - 版本对照和地图复测
     accept:
     - 核对点号、坐标、窗口变化、历史查询、项目重开和撤销重做
-    status: todo
+    status: done
+    evidence: [tests/test_point_reopen.py, tests/desktop.mjs, docs/tasks/T57-report.md]
