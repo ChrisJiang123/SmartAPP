@@ -4417,6 +4417,40 @@ try{
     await page.setViewportSize({width:1366,height:768})
     checks.push({drawerAfterResize:true})
   }
+  {
+    const editor=page.locator('textarea')
+    const field=page.locator('.search input')
+    const attachments=page.locator('.attachments button')
+    const activeMap=page.locator('.preview .mapname')
+    const draft='附上两期影像，先保留第八版'
+    await editor.fill(draft)
+    await drag(desktopInputs.regions)
+    const names=await attachments.allTextContents()
+    assert.equal(names.length,desktopInputs.regions.length)
+    const start=await activeMap.innerText()
+    assert.match(start,/第 8 版.*阈值 4/)
+    const texts=await page.locator('article .promptText').allTextContents()
+    const drawer=page.locator('.drawer')
+    for(const width of [940,1310,860,1366]){
+      await resizeDuring(width,'search')
+      assert(await field.evaluate(el=>el===document.activeElement))
+      await field.fill('宗地坐标系是')
+      await page.locator('.recent .hitLine').filter({hasText:'宗地坐标系是'}).first().waitFor()
+      if(width===940)await shot('resize-map-search')
+      await field.press('Escape')
+      await field.waitFor({state:'hidden'})
+      if(width<1081)await drawer.waitFor({state:'hidden'})
+      else await drawer.waitFor()
+      assert.equal(await editor.inputValue(),draft)
+      assert(await editor.evaluate(el=>el===document.activeElement))
+      assert.deepEqual(await attachments.allTextContents(),names)
+      assert.equal(await activeMap.innerText(),start)
+      assert.deepEqual(await page.locator('article .promptText').allTextContents(),texts)
+    }
+    await page.setViewportSize({width:1366,height:768})
+    await shot('resize-map-draft')
+    checks.push({resizeMapDraft:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

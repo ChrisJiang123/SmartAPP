@@ -4038,7 +4038,8 @@ tasks:
   - T51
   not_doing:
   - 不新增控件，不调整窗口分界宽度，不持久化草稿或搜索内容
-  status: doing
+  status: done
+  evidence: [docs/tasks/T52-report.md, tests/desktop.mjs]
   steps:
   - id: T52.01
     title: 修复刚调整宽度后首次搜索丢失
@@ -4065,4 +4066,5 @@ tasks:
     - 安装后宽窄切换的对照画面和重开检查
     accept:
     - 过渡期间和之后发出的操作均有效，当前成果、草稿、附件与历史版本不受影响
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, docs/tasks/T52-report.md]
