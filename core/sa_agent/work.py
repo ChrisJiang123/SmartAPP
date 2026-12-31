@@ -4,7 +4,9 @@ import threading
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from decimal import Decimal
 
+from sa_spec import area as areas
 from sa_spec import zh
 from sa_spec.models import (
     BUFFER_MAX,
@@ -52,6 +54,11 @@ from sa_agent.survey_basis import question as basis_question
 from sa_agent.survey_origins import survey_origins
 from sa_agent.survey_request import reenter_projection, survey_request, uncertain_basis
 from sa_agent.vegetation import refusal as vegetation_refusal
+
+
+def converted_area_text(value: float) -> str:
+    """Render the existing display precision without rounding to six decimal places again."""
+    return format(Decimal(str(value)), ",f").removesuffix(".0")
 
 
 def area_text(area: float) -> str:
@@ -976,7 +983,7 @@ class Service:
                             version=lookup["version"],
                             id=lookup["id"],
                             field=zh.PARCEL_AREA_NAMES[lookup["measurement"]],
-                            value=str(value).removesuffix(".0"),
+                            value=converted_area_text(value),
                             unit=lookup["displayUnit"],
                         )
                     else:
@@ -1537,13 +1544,16 @@ class Service:
                     )
                     if reference := out.get("referenceReview"):
                         answer = zh.REFERENCE_REVIEW.format(name=reference)
+                    area_label = mu
                     if "displayUnit" in out:
-                        value = area_text(out["displayArea"])
+                        area_label = converted_area_text(
+                            areas.convert(out["covered"], out["displayUnit"])
+                        )
                         answer = zh.GRID_AREA.format(
                             radius=radius_label,
                             side=zh.SIDES[plan.query["side"]],
                             count=out["count"],
-                            value=value,
+                            value=area_label,
                             unit=out["displayUnit"],
                         )
                     if plan.query.get("source"):
@@ -1589,7 +1599,7 @@ class Service:
                             radius=radius_label,
                             side=zh.SIDES[plan.query["side"]],
                             count=out["count"],
-                            value=area_text(out["displayArea"]) if "displayArea" in out else mu,
+                            value=area_label,
                             unit=out.get("displayUnit", zh.MU_LABEL),
                         )
                         if zh.GRID_WEB in notices:
