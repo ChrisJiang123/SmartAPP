@@ -4398,7 +4398,8 @@ tasks:
   - T59
   not_doing:
   - 不增控件，不改输入和导出，不改用户选定的地图版本，不自动展开表格
-  status: doing
+  status: done
+  evidence: [docs/tasks/T60-report.md, tests/test_point_identifiers.py, tests/desktop.mjs]
   steps:
   - id: T60.01
     title: 保留编号内部空格并核对点表、定位和搜索
@@ -4425,4 +4426,5 @@ tasks:
     - 版本、残差、复制重开和表格复测记录
     accept:
     - 更换版本或没有唯一结果时无错误标记。复制重开后保留不同的点号
-    status: todo
+    status: done
+    evidence: [tests/test_point_identifiers.py, tests/desktop.mjs, docs/tasks/T60-report.md]
