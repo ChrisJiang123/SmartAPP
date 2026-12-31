@@ -33,6 +33,7 @@ const split=ref(initialSplit(p.data)),showLayers=ref(false),scale=ref(''),bar=re
 const mixed=computed(()=>p.before!==null&&split.value>0&&split.value<100)
 const shown=computed(()=>p.before&&split.value===100&&
   (p.data.analysis==='change'||p.data.analysis==='ndvi')?p.before:p.data)
+const referenceFile=computed(()=>'parcels' in p.data?p.data.referenceFile:undefined)
 const referenceName=computed(()=>'parcels' in p.data
   ?p.data.query.site_label||(p.data.siteExample?t.water:t.referenceLayer)
   :t.referenceLayer)
@@ -401,6 +402,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
         <label v-for="key in layerKeys" :key="key">
           <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water'?referenceName:t[key]}}
         </label>
+        <small class="referenceSource" v-if="referenceFile">
+          {{t.referenceFile(referenceFile.position)}}
+          <span :title="referenceFile.name">{{referenceFile.name}}</span>
+        </small>
       </div>
     </div>
     <div class="legend" ref="legend">

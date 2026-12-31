@@ -5019,6 +5019,44 @@ try{
     await segmentVisible('point')
     await shot('distance-zero')
     checks.push({distanceTies:true,zeroLength:true})
+    const measureSource=async(position,name,label)=>{
+      const button=page.locator('button[data-control=layers]')
+      await button.click()
+      const panel=page.locator('.layers')
+      await panel.waitFor()
+      assert.equal(await panel.locator('.referenceSource').count(),1)
+      const note=panel.locator('.referenceSource')
+      assert.match(await note.innerText(),new RegExp('第 '+position+' 份'))
+      assert.equal(await note.locator('span').textContent(),name)
+      assert.equal(await note.locator('span').getAttribute('title'),name)
+      assert.equal(await panel.locator('input').count(),3)
+      assert.ok(await panel.evaluate(el=>{
+        const bounds=el.getBoundingClientRect()
+        const parent=el.closest('.preview').getBoundingClientRect()
+        return bounds.left>=parent.left&&bounds.right<=parent.right&&bounds.bottom<=parent.bottom&&el.scrollWidth<=el.clientWidth
+      }))
+      await shot(label)
+      await button.click()
+      await panel.waitFor({state:'hidden'})
+    }
+    await measureSource(1,'水源.geojson','reference-file')
+    const longName='村  东'+('参照点位数据'.repeat(7))+'.geojson'
+    await newChat()
+    await drag([parcels[1],{...sites[0],name:longName}])
+    await say('500米以内的地块有哪些')
+    await ready(1)
+    await askParcel('地块1的距离是多少','未入选')
+    await say('改成800米')
+    await ready(2)
+    await askParcel('地块1的距离是多少','最近距离为 700')
+    assert.match(await page.locator('article .answer').last().innerText(),/第 2 份/)
+    await page.emulateMedia({colorScheme:'dark'})
+    await page.setViewportSize({width:720,height:768})
+    await page.waitForFunction(()=>window.innerWidth===720)
+    await measureSource(2,longName,'reference-file-narrow')
+    await page.emulateMedia({colorScheme:null})
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({referenceFile:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

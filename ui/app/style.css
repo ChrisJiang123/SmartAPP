@@ -128,7 +128,9 @@ td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
 .toolbar,.layers,.compare{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .toolbar{display:flex;gap:2px;border-radius:14px;padding:3px;pointer-events:auto}
 .toolbar button{border-radius:11px;width:35px;height:35px}.toolbar svg{width:18px}
-.layers{position:absolute;right:0;top:52px;border-radius:14px;pointer-events:auto;padding:9px 16px}
+.layers{position:absolute;right:0;top:52px;border-radius:14px;pointer-events:auto;padding:9px 16px;width:max-content;max-width:100%}
+.referenceSource{display:block;border-top:1px solid var(--line);margin:6px 0 2px;padding-top:9px;font-size:12px;line-height:1.5;color:var(--mute)}
+.referenceSource span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;max-width:236px;overflow:hidden;overflow-wrap:anywhere;white-space:break-spaces;margin-top:3px;font-size:13px;color:var(--ink)}
 .layers label{display:flex;gap:9px;align-items:center;font-size:14px;line-height:2.3;cursor:pointer}
 .legend{left:18px;bottom:18px;font-size:13px}.legend span{margin-right:15px;display:inline-flex;gap:6px;align-items:center}
 .legend i{display:inline-block;width:12px;border-radius:3px}.orange{height:12px;background:#ef704e}.blue{height:4px;background:#247db4}

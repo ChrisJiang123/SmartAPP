@@ -4813,7 +4813,8 @@ tasks:
   - T68
   not_doing:
   - 不作地物用途鉴定，不改变问题 9 待复核的预览行为，不添加控件或将目录写入参照说明
-  status: doing
+  status: done
+  evidence: [docs/tasks/T69-report.md, tests/test_reference_history.py, tests/desktop.mjs]
   steps:
   - id: T69.01
     title: 记录实际参与测距的文件
@@ -4840,4 +4841,5 @@ tasks:
     - 在原有地图图层说明中核对来源并复测窗口变化
     accept:
     - 深浅色和窄窗下可读，长文件名不会挤出地图。无来源的旧记录仍能打开
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/preview/MapPane.vue]
