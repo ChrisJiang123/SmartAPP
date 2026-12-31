@@ -264,8 +264,15 @@ function focusParcel(){
     parcelFrame=undefined
     autoFit=false
   }
-  if(!p.parcelTarget)return
-  // Use the full parcel geometry, including uncovered parts and separate islands.
+  if(!p.parcelTarget){
+    if(rasterView()&&!autoFit){
+      autoFit=true
+      fitFrame()
+    }
+    return
+  }
+  stopMark?.()
+  // Use the stored outline, already clipped to the scene on a change map.
   const boundary=read(p.parcelTarget.geometry)
   parcelFrame=boundary.getGeometry()!.getExtent()
   parcelOutline=new VectorLayer({
@@ -305,7 +312,7 @@ function mount(){
   maps[0].on('pointerdrag',()=>{autoFit=false})
   observer=new ResizeObserver(fitFrame)
   observer.observe(host.value!)
-  if('parcels' in p.data)focusParcel()
+  if(p.parcelTarget)focusParcel()
   if(rasterView()||'parcels' in p.data){
     for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
   }
@@ -314,7 +321,7 @@ function mount(){
     maps[0].on('postrender',placeTarget)
     focusTarget()
   }
-  if(!p.target&&p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
+  if(!p.target&&!p.parcelTarget&&p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
 }
 watch([()=>p.parcelTarget?.turn,()=>p.parcelTarget?.id],()=>{
   if(p.parcelTarget)visible.value.parcels=true

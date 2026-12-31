@@ -96,7 +96,32 @@ function areaValue(squareMetres?:number){
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
+const locatedZone=computed(()=>{
+  const lookup=last.value?.parcelLookup,data=preview.value
+  if(lookup?.analysis!=='change'||data?.analysis!=='change'||!data.zonal||
+     data.version!==lookup.version||current.value?.version!==lookup.version||data.crs!==lookup.crs)return
+  const row=data.zonal.rows.find(item=>item.id===lookup.id)
+  if(!row||row.valid!==lookup.zone.valid||row.status!==lookup.zone.status||
+     row.changed!==lookup.zone.changed||row.area!==lookup.zone.area)return
+  return {id:row.id,mapped:lookup.mapped,turn:entries.value.length}
+})
+function showZoneRow(){
+  const panel=log.value?.querySelector<HTMLDivElement>('.result .scroll:has(.zonal)')
+  if(!panel?.clientHeight||!locatedZone.value)return
+  const row=panel.querySelector('tr[aria-current=true]')?.getBoundingClientRect()
+  const head=panel.querySelector('thead')
+  if(!row||!head)return
+  panel.scrollLeft=0
+  const top=panel.getBoundingClientRect().top+head.clientHeight
+  panel.scrollTop+=row.top-top-(panel.clientHeight-head.clientHeight-row.height)/2
+}
+watch(locatedZone,showZoneRow,{flush:'post'})
 const locatedParcel=computed(()=>{
+  if(locatedZone.value?.mapped&&preview.value?.analysis==='change'){
+    const {id,turn}=locatedZone.value
+    const shape=preview.value.zonal?.parcels?.find(item=>item.id===id)
+    return shape?{id,geometry:shape.geometry,turn}:undefined
+  }
   const result=last.value?.parcelLookup,data=preview.value
   if(!result||!data||!('parcels' in data)||data.version!==result.version||
      data.version!==current.value?.version||data.analysis!==result.analysis||data.crs!==result.crs)return
@@ -806,7 +831,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 </div>
                 <p class="csvNotice" v-if="needsCsvNotice(current)">{{t.csvNotice}}</p>
                 <SurveyResults v-if="current.analysis==='survey'" :data="current" :target="locatedPoint" @resize="bottom"/>
-                <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom">
+                <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom();showZoneRow()">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
                     <table v-if="current.analysis==='change' && current.zonal" class="zonal">
@@ -815,6 +840,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                         <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>
                         <th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
                       <tbody @mouseleave="tableParcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
+                        :aria-current="row.id===locatedZone?.id?true:undefined"
                         :class="{focused:row.id===tableParcelId}" @mouseenter="tableParcelId=row.id">
                         <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
                         <template v-if="current.zonal.inside">

@@ -4980,6 +4980,80 @@ try{
     await shot('parcel-uncovered')
     checks.push({locatedParcel:true})
   }
+  {
+    const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]
+    const areas={name:'地块.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},
+      features:boxes.map(([w,s,e,n],index)=>({
+        type:'Feature',id:String(index),properties:{},geometry:{type:'Polygon',coordinates:[[
+          [w,s],[e,s],[e,n],[w,n],[w,s]
+        ].map(([x,y])=>[500000+x,3321000+y])]}
+      })).reverse()
+    })}
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag([...desktopInputs.thresholdPair,areas])
+    await say('比较两期影像，第1波段，阈值5，按地块统计变化面积，地块的源坐标系为 EPSG:4547')
+    await ready(1)
+    const caption=page.locator('.mapname .locatedParcel')
+    const selected=page.locator('table.zonal tr[aria-current=true]')
+    const summary=page.locator('.result .table summary')
+    const ask=async(id,text)=>{
+      await say('地块'+id+'的变化面积是多少')
+      await page.locator('article .answer').last().filter({hasText:text}).waitFor()
+    }
+    const outline=async visible=>{
+      await page.waitForFunction(want=>{
+        const canvases=document.querySelectorAll('.preview .canvas:not(.old) canvas')
+        if(!canvases.length)return false
+        return Array.from(canvases).some(canvas=>{
+          const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+          let count=0
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i]===103&&pixels[i+1]===57&&pixels[i+2]===204&&pixels[i+3]===255)count++
+          }
+          return count>100
+        })===want
+      },visible)
+    }
+    await ask(5,'变化面积为 100')
+    await caption.filter({hasText:'“5”'}).waitFor()
+    await summary.click()
+    const selectedCell=selected.locator('td').first()
+    assert.equal(await selectedCell.innerText(),'5')
+    assert.equal(await selected.locator('td').last().innerText(),'100')
+    await outline(true)
+    const checkVisible=()=>selected.evaluate(row=>{
+      const box=row.closest('.scroll').getBoundingClientRect()
+      const head=row.closest('table').querySelector('th').getBoundingClientRect()
+      const rect=row.getBoundingClientRect()
+      return rect.top>=head.bottom-1&&rect.bottom<=box.bottom+1
+    })
+    assert(await checkVisible(),'地块5超出分区表视口')
+    await shot('zone-selected')
+    await ask(0,'没有有效像元')
+    assert.equal(await selectedCell.innerText(),'0')
+    assert.equal(await selected.locator('td').last().innerText(),'—')
+    await caption.filter({hasText:'“0”'}).waitFor()
+    await outline(true)
+    await shot('zone-invalid')
+    await ask(2,'变化面积为 0')
+    assert.equal(await selectedCell.innerText(),'2')
+    assert.equal(await selected.locator('td').last().innerText(),'0')
+    const other=page.locator('table.zonal tbody tr').nth(1)
+    await other.hover()
+    assert(await other.evaluate(el=>el.classList.contains('focused')))
+    assert.equal(await selectedCell.innerText(),'2')
+    await outline(true)
+    await shot('zone-observed-zero')
+    await ask(4,'影像范围外')
+    assert.equal(await selectedCell.innerText(),'4')
+    assert.equal(await caption.count(),0)
+    await outline(false)
+    assert(await checkVisible(),'地块4超出分区表视口')
+    await shot('zone-outside')
+    checks.push({locatedZone:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

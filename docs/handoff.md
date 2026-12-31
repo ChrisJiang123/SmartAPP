@@ -3,7 +3,7 @@
 2026-12-31　T01 待试用，T02 待复核，进行 T63。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.434 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.435 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -30,9 +30,10 @@ T36 先看完整的新影像。T37 至 T46 核对影像和地图、键盘操作�
 T47 至 T56 核对历史搜索和旧结果的阈值及距离。T57 至 T61 对照编号、阅读位置、检查点和地块。
 T62 首次进度读取随任务结束返回。见 docs/tasks/T62-report.md。
 0.0.434 T63 按编号核对影像变化和观测状态，下一步在图表中定位。
+0.0.435 T63 逐地块核对变化图和分区表。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
 每次用 python tools/check_spec.py --next 和 --card T63 核对，改任务状态后 --render。
-0.0.433 已同步远端，Windows CI 52928138224 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+0.0.434 已同步远端，Windows CI 52930058543 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

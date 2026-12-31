@@ -4554,7 +4554,8 @@ tasks:
     - 影像中的地块轮廓、分区表记录和范围说明
     accept:
     - 只用图层保存的裁切边界。图外地块只标记表中已有的记录，与悬停提示分开
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T63.03
     title: 复核阈值修改、部分覆盖、恢复和地图版本
     covers: [K01-04, K07-06, K18-03]

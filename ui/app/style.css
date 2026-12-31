@@ -96,6 +96,8 @@ details[open] summary::after{transform:rotate(135deg)}
 .zonal th{z-index:2}
 .zonal th:first-child{z-index:3}
 .zonal .focused td:first-child{background:var(--soft);box-shadow:inset 3px 0 var(--ink),1px 0 var(--line)}
+.zonal tr[aria-current=true] td{background:var(--soft)}
+.zonal tr[aria-current=true] td:first-child{box-shadow:inset 3px 0 #6739cc,1px 0 var(--line);font-weight:600}
 .zonal .focused{background:var(--soft);box-shadow:inset 3px 0 0 var(--ink)}
 .table{border-top:1px solid var(--line);padding:8px 14px}
 .legend i.survey-control,.legend i.survey-check,.legend i.survey-outside{width:9px;height:9px;border-radius:50%;background:#247db4}

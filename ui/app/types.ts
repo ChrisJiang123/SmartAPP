@@ -68,7 +68,10 @@ export type Branch={version:number;parent:number;title:string;command:string|nul
 type PairCoordinate = {east:number; north:number; height:number}
 type PairExample = {id:string; line:number; role:'control'|'check'; source:PairCoordinate; reference:PairCoordinate}
 export type PointLocation={id:string;east:number;north:number}
-export type ParcelLocation={id:string;version:number;analysis:'near'|'buffer';hit:boolean;crs:number;row?:Row}
+export type ParcelLocation={id:string;version:number;crs:number}&(
+  {analysis:'near'|'buffer';hit:boolean;row?:Row}|
+  {analysis:'change';mapped:boolean;zone:{status:string;valid:number;changed:number;area:number|null}}
+)
 export type Entry = {user:string;parcelLookup?:ParcelLocation;pointLookup?:{version:number;point?:PointLocation}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
   bufferRequest?:{source?:number;epsg?:number;radius?:number}
   checkedVector?:{action:'check'|'parcel_check';query:{source:number;epsg?:number}}
