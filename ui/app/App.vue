@@ -103,7 +103,7 @@ const locatedZone=computed(()=>{
   const row=data.zonal.rows.find(item=>item.id===lookup.id)
   if(!row||row.valid!==lookup.zone.valid||row.status!==lookup.zone.status||
      row.changed!==lookup.zone.changed||row.area!==lookup.zone.area)return
-  return {id:row.id,mapped:lookup.mapped,turn:entries.value.length}
+  return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,hasArea:row.valid>0&&row.area!=null}
 })
 function showZoneRow(){
   const panel=log.value?.querySelector<HTMLDivElement>('.result .scroll:has(.zonal)')
@@ -111,7 +111,9 @@ function showZoneRow(){
   const row=panel.querySelector('tr[aria-current=true]')?.getBoundingClientRect()
   const head=panel.querySelector('thead')
   if(!row||!head)return
-  panel.scrollLeft=0
+  // The identifier remains pinned. A measured zero belongs with the
+  // area column. For missing observations show the reason beside the ID.
+  panel.scrollLeft=locatedZone.value.hasArea?panel.scrollWidth:0
   const top=panel.getBoundingClientRect().top+head.clientHeight
   panel.scrollTop+=row.top-top-(panel.clientHeight-head.clientHeight-row.height)/2
 }

@@ -4925,6 +4925,17 @@ try{
     assert.equal(await selectedCell.innerText(),'5')
     assert.equal(await selected.locator('td').last().innerText(),'100')
     await outline(true)
+    const readableField=async area=>selected.evaluate((row,area)=>{
+      const panel=row.closest('.scroll')
+      const frame=panel.getBoundingClientRect()
+      const id=row.cells[0].getBoundingClientRect()
+      const value=row.cells[area?row.cells.length-1:1].getBoundingClientRect()
+      const header=row.closest('table').tHead.rows[0]
+      const label=header.cells[area?header.cells.length-1:1].getBoundingClientRect()
+      const right=frame.left+panel.clientWidth
+      return id.left>=frame.left-1&&id.right<=value.left+1&&value.right<=right+1&&
+        Math.abs(label.left-value.left)<=1&&Math.abs(label.right-value.right)<=1
+    },area)
     const checkVisible=()=>selected.evaluate(row=>{
       const box=row.closest('.scroll').getBoundingClientRect()
       const head=row.closest('table').querySelector('th').getBoundingClientRect()
@@ -4932,12 +4943,14 @@ try{
       return rect.top>=head.bottom-1&&rect.bottom<=box.bottom+1
     })
     assert(await checkVisible(),'地块5超出分区表视口')
+    assert(await readableField(true),'zone-selected 对照列不可见')
     await shot('zone-selected')
     await ask(0,'没有有效像元')
     assert.equal(await selectedCell.innerText(),'0')
     assert.equal(await selected.locator('td').last().innerText(),'—')
     await caption.filter({hasText:'“0”'}).waitFor()
     await outline(true)
+    assert(await readableField(false),'zone-invalid 对照列不可见')
     await shot('zone-invalid')
     await ask(2,'变化面积为 0')
     assert.equal(await selectedCell.innerText(),'2')
@@ -4947,12 +4960,14 @@ try{
     assert(await other.evaluate(el=>el.classList.contains('focused')))
     assert.equal(await selectedCell.innerText(),'2')
     await outline(true)
+    assert(await readableField(true),'zone-observed-zero 对照列不可见')
     await shot('zone-observed-zero')
     await ask(4,'影像范围外')
     assert.equal(await selectedCell.innerText(),'4')
     assert.equal(await caption.count(),0)
     await outline(false)
     assert(await checkVisible(),'地块4超出分区表视口')
+    assert(await readableField(false),'zone-outside 对照列不可见')
     await shot('zone-outside')
     await say('阈值改成4')
     await ready(2)
@@ -4967,6 +4982,7 @@ try{
     await summary.click()
     assert.equal(await selected.locator('td').last().innerText(),'200')
     await outline(true)
+    assert(await readableField(true),'zone-revised 对照列不可见')
     await shot('zone-revised')
     await page.locator('input[data-control=compare]').press('End')
     await outline(false)

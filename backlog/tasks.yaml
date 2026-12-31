@@ -4612,3 +4612,46 @@ tasks:
     - 比对相同场景下的等待记录，复查各版卡片和已安装的应用
     status: done
     evidence: [docs/tasks/T64-report.md, tools/checkpoint.py, tests/test_capture_summary.py]
+- id: T65
+  title: 在分区统计表中看到问到的变化面积
+  stage: S8
+  pack: core
+  goal: 在已有表格里同时看到指定地块的编号、回答依据和列名。主动展开表格时留在表格处。
+  say:
+  - user: 地块5的变化面积是多少
+    expect: 沿用两期影像的分区表，展开后同时看到编号和变化面积列
+  - user: 地块2的变化面积是多少
+    expect: 有效观测下的零变化也能直接看到数值和单位
+  - user: 地块4变化了多少
+    expect: 图外地块先显示编号和观测状态，不用空值代替观测说明
+  deps:
+  - T64
+  not_doing:
+  - 不重算面积，不改表格内容和导出顺序，不自动打开折叠表格，不增加控件
+  status: doing
+  steps:
+  - id: T65.01
+    title: 让对应编号和所问的列同时可见
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 依照存储的观测情况定位分区表的列
+    accept:
+    - 有效值和零值看面积，无观测时看状态。表头与选中行的内容对齐
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
+  - id: T65.02
+    title: 展开上一条结果时保留阅读位置
+    covers: [K07-06, K11-03]
+    deliver:
+    - 在长对话中定位统计表，不抢走用户的滚动位置
+    accept:
+    - 主动打开分区表时能看见对应行。追问时继续看到最新答复
+    status: todo
+  - id: T65.03
+    title: 复测窄窗、深色和不同版本
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 表格与地图对照记录
+    accept:
+    - 窄窗和深色下显示所问的列，缩放后仍能看清，核对版本不会误标当前结果
+    status: todo
