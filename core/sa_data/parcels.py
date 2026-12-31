@@ -2,6 +2,7 @@ import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from pathlib import PureWindowsPath
 from typing import Any
 
 import shapely as sh  # type: ignore[import-untyped]
@@ -206,11 +207,22 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
         raise Issue("json") from exc
 
 
+def _leaf(name: str) -> str:
+    # A folder (including a Windows path on a different host) cannot
+    # identify a reference. Never add it to the displayed filename.
+    leaf = PureWindowsPath(name).name
+    if not leaf or not leaf.isprintable():
+        raise Issue("files")
+    return leaf
+
+
 def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     polygons = [i for i, v in enumerate(layers) if all("Polygon" in g.geom_type for g in v.items)]
     if len(polygons) == 2:
         water = [
-            i for i, v in enumerate(layers) if re.search("水|河|water|river|lake", v.name, re.IGNORECASE)
+            i
+            for i, v in enumerate(layers)
+            if re.search("水|河|water|river|lake", _leaf(v.name), re.IGNORECASE)
         ]
         if len(water) == 1:
             polygons.remove(water[0])
@@ -222,12 +234,22 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     return parcels, sites
 
 
-def reference_categories(files: list[File]) -> set[str]:
-    """Read the same reference role as the original calculation, in either input order."""
+def _reference(layers: list[Layer], sites: Layer) -> Json:
+    return {"position": 1 if sites is layers[0] else 2, "name": _leaf(sites.name)}
+
+
+def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
+    """Verify the role from the original layers, including older saved results."""
     if len(files) != 2:
         raise Issue("integrity")
-    _, sites = roles([parse(file) for file in files])
-    return set(re.findall(SITE, sites.name))
+    layers = [parse(file) for file in files]
+    _, sites = roles(layers)
+    source = _reference(layers, sites)
+    if "referenceFile" in data:
+        stored = data["referenceFile"]
+        if stored != source or type(stored["position"]) is not int:
+            raise Issue("integrity")
+    return source, set(re.findall(SITE, source["name"]))
 
 
 def check_source(layer: Layer, *, calculation: int | None = None) -> None:
@@ -373,7 +395,9 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             raise Issue("target_conflict")
     # The parcel file may mention a different kind of feature in its name.
     # Only the layer used for distances can conflict with the requested target.
-    if q.site_label and any(name != q.site_label for name in re.findall(SITE, sites.name)):
+    reference = _reference(layers, sites)
+    categories = set(re.findall(SITE, reference["name"]))
+    if q.site_label and categories.difference({q.site_label}):
         raise Issue("site_conflict")
     try:
         for layer in layers:
@@ -453,7 +477,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     notices = [zh.PROJECTION.format(code=plane), zh.BUFFER_NOTE if split else zh.BUFFER]
     if specified and specified.source is not None:
         notices.insert(
-            0, zh.GRID_DECLARATION.format(source=specified.source, epsg=plane, name=sites.name)
+            0, zh.GRID_DECLARATION.format(source=specified.source, epsg=plane, name=reference["name"])
         )
         if specified.shared_crs:
             notices.append(zh.GRID_SHARED)
@@ -469,6 +493,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         notices.append(zh.SIDE_NOTE)
     result: Json = {
         "analysis": "buffer" if split else "near",
+        "referenceFile": reference,
         **({"siteExample": True} if site_example else {}),
         **({"parcelExample": True} if parcels.parcel_example else {}),
         **({"demo": True} if site_example or parcels.parcel_example else {}),
@@ -486,14 +511,17 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
     if (
         not split
         and not q.site_label
-        and any(word != zh.WATER_SITE for word in re.findall(SITE, sites.name))
+        and (
+            categories.difference({zh.WATER_SITE})
+            or (q.title == zh.TITLE and not categories and not site_example)
+        )
     ):
         # Legacy callers do not supply a site label. The role of a reference
         # layer is known, but its real-world use cannot be proven by a filename.
-        result["referenceReview"] = sites.name
+        result["referenceReview"] = reference["name"]
         if q.title == zh.TITLE:
             result["query"]["title"] = zh.NEAR_TITLE
-        notices.append(zh.REFERENCE_REVIEW.format(name=sites.name))
+        notices.append(zh.REFERENCE_REVIEW.format(name=reference["name"]))
     if specified and specified.source is not None:
         result["sourceCrs"] = specified.source
         if guide:

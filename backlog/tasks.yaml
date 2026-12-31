@@ -4797,3 +4797,46 @@ tasks:
     - 核对零距离、并列说明、跨版本查询与恢复。窄窗和深色仍能区分两端
     status: done
     evidence: [tests/test_segment_reopen.py, tests/desktop.mjs]
+- id: T69
+  title: 说清测量距离用的是哪份文件
+  stage: S8
+  pack: core
+  goal: 周边查询、缓冲区和距离追问能找到原版使用的参照文件。不同名称和输入顺序下仍能分清参照图层与地块。
+  say:
+  - user: 离水源500米以内的地块有哪些
+    expect: 拖入水源区地块和点位两份文件时，说明实际采用的点位文件，不能把地块文件名当作水源证据
+  - user: 地块0的距离是多少
+    expect: 说明最近距离和参照文件。名称不明时不推断用途
+  - user: 改成800米。地块1的距离是多少
+    expect: 更改距离后能在地图上核对本版参照文件。查旧版用原来的文件
+  deps:
+  - T68
+  not_doing:
+  - 不作地物用途鉴定，不改变问题 9 待复核的预览行为，不添加控件或将目录写入参照说明
+  status: doing
+  steps:
+  - id: T69.01
+    title: 记录实际参与测距的文件
+    covers: [K03-01, K03-02, K03-06, K07-03, K07-06, K18-03]
+    deliver:
+    - 根据原图层角色记录文件名和输入序号，按原版本核对
+    accept:
+    - 文件名相同仍能分清角色。交换顺序后跟随参照文件。旧版能查，记录有出入时不误报
+    status: done
+    evidence: [tests/test_reference_file.py, core/sa_data/parcels.py]
+  - id: T69.02
+    title: 在回答中保留参照文件
+    covers: [K01-04, K07-06, K18-03]
+    deliver:
+    - 在对话中说明实际参照文件和距离
+    accept:
+    - 改名、修改距离、复制项目和追问早期版本仍按当时图层说明
+    status: todo
+  - id: T69.03
+    title: 复核图层、重开与历史版本
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 在原有地图图层说明中核对来源并复测窗口变化
+    accept:
+    - 深浅色和窄窗下可读，长文件名不会挤出地图。无来源的旧记录仍能打开
+    status: todo
