@@ -95,6 +95,23 @@ def survey_package(result: Json) -> bytes:
     return bundle(files)
 
 
+def _rounded_boundary(
+    row: Json, area: float, covered: float, percent: float, remaining: float
+) -> str | None:
+    # Use the same endpoint values that actually go into parcels.csv.
+    if area == 0 and row["area"] > 0:
+        return zh.ZIP_AREA_ZERO
+    if covered == 0 and row["covered"] > 0:
+        return zh.ZIP_COVERED_ZERO
+    if remaining == 0 and row["remaining"] > 0:
+        return zh.ZIP_REMAINING_ZERO
+    if percent == 0 and row["covered"] > 0:
+        return zh.ZIP_PERCENT_ZERO
+    if percent == 100 and row["remaining"] > 0:
+        return zh.ZIP_PERCENT_FULL
+    return None
+
+
 def buffer_package(
     rows: list[Json],
     coverage: bytes,
@@ -102,20 +119,28 @@ def buffer_package(
     *,
     site_example: bool = False,
     parcel_example: bool = False,
-) -> bytes:
+) -> tuple[bytes, list[str]]:
     # Four decimals for areas and three for percent, as in archive B vector.
+    # Keep loss reports outside the archive so old downloads are reproducible.
+    count = 0
+    example = ""
+
+    def parcels() -> Iterable[Iterable[object]]:
+        nonlocal count, example
+        for row in rows:
+            area = round(row["area"], 4)
+            covered = round(row["covered"], 4)
+            percent = round(min(row["covered"] / row["area"], 1.0) * 100, 3)
+            remaining = round(row["remaining"], 4)
+            if reason := _rounded_boundary(row, area, covered, percent, remaining):
+                if not count:
+                    example = zh.ZIP_EXAMPLE.format(id=row["id"], reason=reason)
+                count += 1
+            yield row["id"], area, covered, percent, remaining
+
     metrics = checked_table(
         ["parcel_id", "area_m2", "covered_m2", "percent", "uncovered_m2"],
-        (
-            [
-                row["id"],
-                round(row["area"], 4),
-                round(row["covered"], 4),
-                round(min(row["covered"] / row["area"], 1.0) * 100, 3),
-                round(row["remaining"], 4),
-            ]
-            for row in rows
-        ),
+        parcels(),
     )
     files = {"coverage.gpkg": coverage, "parcels.csv": metrics}
     if missing is not None:
@@ -127,7 +152,8 @@ def buffer_package(
             else (zh.SITE_EXAMPLE if site_example else zh.PARCEL_EXAMPLE)
         )
         files["sample.txt"] = warning.encode("utf-8-sig")
-    return bundle(files)
+    losses = [zh.ZIP_ROUNDED.format(count=count, example=example)] if count else []
+    return bundle(files), losses
 
 
 def ndvi_package(result: Json, geotiff: bytes) -> bytes:

@@ -167,7 +167,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     parcel_example = record.get("parcelExample") is True
     if parcel_example and (not replay.result.get("parcelExample") or record.get("demo") is not True):
         raise Issue("integrity")
-    binary = buffer_package(
+    binary, losses = buffer_package(
         record["rows"], layer, missing, site_example=example, parcel_example=parcel_example
     )
     notices = [zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else []
@@ -175,6 +175,7 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
         notices.append(zh.OLD_RADIUS)
     return Reply(
         notices=notices,
+        losses=losses,
         outcome="unchanged",
         result={
             "version": n if project.buffer_draft is None else None,
