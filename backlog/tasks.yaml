@@ -5319,7 +5319,8 @@ tasks:
   - T79
   not_doing:
   - 不重新猜测列、坐标轴或编码，不将成组数据的图层序号说成文件次序
-  status: doing
+  status: done
+  evidence: [docs/tasks/T80-report.md, tests/test_table_reference.py, tests/test_shape_reference.py, tests/test_grouped_reopen.py]
   steps:
   - id: T80.01
     title: 按保存的选择重新读取参照点表
@@ -5346,4 +5347,5 @@ tasks:
     - 核对两种数据更换前后、项目重开及地图上的最近距离
     accept:
     - 原始点表和成组参照文件各自可追溯，核对历史版不切换当前地图
-    status: todo
+    status: done
+    evidence: [tests/test_grouped_reopen.py, tests/desktop.mjs]
