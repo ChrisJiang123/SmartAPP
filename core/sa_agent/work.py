@@ -443,6 +443,8 @@ class Service:
                 words = last["retry"]
             if not job.files and last.get("checkedBand") and "阈值" in job.text:
                 previous = {"checkedBand": last["checkedBand"]}
+            if not job.files and state["pending"] and last.get("pendingSite"):
+                previous = {"site_label": last["pendingSite"]}
             if not job.files and last.get("askMeridian"):
                 previous = {
                     "needMeridian": True,
@@ -517,7 +519,12 @@ class Service:
             ):
                 plan = Intent(
                     "buffer",
-                    plan.query | {"title": plan.query["title"] if previous else zh.BUFFER_TITLE},
+                    plan.query
+                    | {
+                        "title": plan.query["title"]
+                        if previous and "radius" in previous
+                        else plan.query.get("site_label", "") + zh.GRID_TITLE
+                    },
                     plan.example,
                     plan.defaulted,
                 )
@@ -922,6 +929,7 @@ class Service:
                         "askUtm",
                         "prefix",
                         "pendingBuffer",
+                        "pendingSite",
                         "surveyParams",
                         "needNdvi",
                         "pendingBands",
@@ -1288,8 +1296,19 @@ class Service:
             elif plan.action in ("ask", "ask_buffer"):
                 if not job.files and not state["pending"]:
                     raise Issue("missing")
+                target = plan.query.get("site_label")
+                if target:
+                    entry.update(
+                        pendingSite=target,
+                        pendingOrigins=gis_origins(
+                            plan.query,
+                            job.words,
+                            last.get("pendingOrigins", {}) if not job.files else {},
+                            [*state["entries"], entry],
+                        ),
+                    )
                 entry.update(
-                    answer=zh.ERRORS["need"],
+                    answer=zh.NEAR_ASK.format(site=target or zh.NEAR_REFERENCE),
                     options=zh.ASK_OPTIONS,
                     pendingBuffer=plan.action == "ask_buffer",
                 )
@@ -1485,6 +1504,7 @@ class Service:
                     )
                     radius_label = zh.radius_text(plan.query["radius"])
                     answer = (zh.BUFFER_ANSWER if is_buffer else zh.ANSWER).format(
+                        site=plan.query.get("site_label", zh.WATER_SITE if demo else zh.NEAR_REFERENCE),
                         radius=radius_label,
                         side=zh.SIDES[plan.query["side"]],
                         count=out["count"],
@@ -1804,6 +1824,7 @@ class Service:
                             "codecs",
                             "retry",
                             "pendingBuffer",
+                            "pendingSite",
                             "gisRetry",
                             "pickLayer",
                             "otherLayers",

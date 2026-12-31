@@ -4720,7 +4720,8 @@ tasks:
   - T66
   not_doing:
   - 不根据可编辑图名认定地物，不识别任意新地物类别，不增加控件，不改输入文件和测距方法
-  status: doing
+  status: review
+  evidence: [docs/tasks/T67-report.md, tests/test_near_reference.py, tests/test_subject_history.py]
   note: 已有周边查询在参照名称存疑时提示复核。直接阻止生成版本与已有用例冲突，见待决定事项第 9 项。
   steps:
   - id: T67.01
@@ -4748,4 +4749,5 @@ tasks:
     - 实际地图和对话复测记录
     accept:
     - 核对地图图例、图层名称和答复。缺少名称时不补成水源
-    status: todo
+    status: done
+    evidence: [tests/test_subject_history.py, tests/desktop.mjs, ui/preview/MapPane.vue]

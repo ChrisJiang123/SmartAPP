@@ -32,6 +32,9 @@ const split=ref(initialSplit(p.data)),showLayers=ref(false),scale=ref(''),bar=re
 const mixed=computed(()=>p.before!==null&&split.value>0&&split.value<100)
 const shown=computed(()=>p.before&&split.value===100&&
   (p.data.analysis==='change'||p.data.analysis==='ndvi')?p.before:p.data)
+const referenceName=computed(()=>'parcels' in p.data
+  ?p.data.query.site_label||(p.data.siteExample?t.water:t.referenceLayer)
+  :t.referenceLayer)
 const visible=ref({parcels:true,zone:true,water:true})
 const layerButton=ref<HTMLButtonElement>()
 function dismissLayers(event:KeyboardEvent){
@@ -378,7 +381,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
       </div>
       <div v-if="showLayers && layerKeys.length" class="layers">
         <label v-for="key in layerKeys" :key="key">
-          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water' && 'site_label' in data.query?(data.query.site_label||t.water):t[key]}}
+          <input data-control="layers" type="checkbox" v-model="visible[key]"/>{{key==='water'?referenceName:t[key]}}
         </label>
       </div>
     </div>
@@ -390,7 +393,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
         <span><i class="stable"></i>{{t.changeFields.stable}}</span>
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
-      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{data.query.site_label||t.water}}</span></template>
+      <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{referenceName}}</span></template>
       <small v-if="(shown.analysis==='ndvi'||shown.analysis==='change')&&shown.previewGrid">{{shown.previewWarning?t.previewMiss[shown.previewWarning]:t.sampledGrid(shown.previewGrid.width,shown.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>

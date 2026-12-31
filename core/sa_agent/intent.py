@@ -367,6 +367,17 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if len(sides) > 1:
         raise Issue("scope")
     buffer = bool(re.search("缓冲区?|覆盖面积", raw))
+    sites = set(re.findall(SITE, raw))
+    if len(sites) > 1:
+        raise Issue("scope")
+    target = next(iter(sites), old.get("site_label"))
+    if old.get("site_label") and old["site_label"] != target:
+        raise Issue("site_conflict")
+    subject: Json = {"site_label": target} if target else {}
+    # Preserve the original water search's input contract. It checks the
+    # actual reference file and flags conflicting names in the preview.
+    if target == zh.WATER_SITE and not buffer and "export_uncovered" not in old:
+        subject = {}
     if not (buffer or numbers or sides or sample or re.search(r"水源|河流|河边|地块|附近|你定", raw)):
         raise Issue("unknown")
     # A short direction-only edit applies to an existing distance query.
@@ -375,15 +386,15 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         normalized = normalized.replace("只看", "只算", 1)
     # Never execute a partially understood filter or a second, unparsed action.
     residual = re.sub(
-        r"\d+(?:\.\d+)?米|我要那个|我要|缓冲区?|覆盖面积|请|帮我|找出|查找|看看|查询|查一下|查|哪些|所有|有|地块|田块|水源|河流|河边|水井|周边|周围|附近|距离|离|距|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",
+        rf"{SITE}|\d+(?:\.\d+)?米|我要那个|我要|缓冲区?|覆盖面积|请|帮我|找出|查找|看看|查询|查一下|查|哪些|所有|有|地块|田块|河边|周边|周围|附近|距离|离|距|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",
         "",
         normalized,
     )
     if residual:
         raise Issue("unknown")
     default = not numbers and (sample or "你定" in raw)
-    if not (numbers or default or old):
-        return Intent("ask_buffer" if buffer else "ask", {})
+    if not (numbers or default or old.get("radius")):
+        return Intent("ask_buffer" if buffer else "ask", subject)
     radius = checked_radius(Decimal(numbers[0][:-1])) if numbers else 500 if default else old["radius"]
     if (
         "sites_format" in old
@@ -394,6 +405,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent(
             "buffer",
             old
+            | subject
             | {
                 "radius": radius,
                 "side": sides[0] if sides else old["side"],
@@ -404,9 +416,12 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         {
             "radius": radius,
             "side": sides[0] if sides else old.get("side", "all"),
-            "title": zh.BUFFER_TITLE if buffer else old.get("title", zh.TITLE),
-            # Preserve explicit water references across all short buffer phrasings.
-            **({"site_label": zh.WATER_SITE} if buffer and zh.WATER_SITE in raw else {}),
+            "title": (
+                (target or "") + zh.GRID_TITLE
+                if buffer
+                else old.get("title", zh.TITLE if sample else (target or "") + zh.NEAR_TITLE)
+            ),
+            **subject,
             "unit": "m",
         },
         sample,

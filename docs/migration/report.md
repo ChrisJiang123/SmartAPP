@@ -548,6 +548,7 @@
 | 核对不同版本的地块明细 | 0.0.445 首批 | tests/test_measure_reopen.py 和 tests/desktop.mjs 核对历史查询、地图选中与撤销重做。 |
 | 核对查询对象 | 0.0.446 首批 | tests/test_near_subject.py 对照七种名称和两种附件顺序。 |
 | 核对周边查询的参照文件 | 0.0.447 首批 | tests/test_near_reference.py 和 tests/test_area_display.py 复测文件名提示与旧有面积规则。 |
+| 按地物查询周边地块 | 0.0.448 首批 | tests/test_subject_history.py 和 tests/desktop.mjs 核对地物、原话与同一版本的图例。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
