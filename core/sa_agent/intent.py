@@ -1,11 +1,12 @@
 import re
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sa_crs.plane import vector_base
 from sa_crs.roles import split_vector
 from sa_spec import zh
-from sa_spec.models import Issue, Json
+from sa_spec.models import Issue, Json, checked_radius
 from sa_spec.phrases import fragments
 
 from sa_agent.buffer_request import declared_buffer, export_revision
@@ -351,6 +352,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     default = not numbers and (sample or "你定" in raw)
     if not (numbers or default or old):
         return Intent("ask_buffer" if buffer else "ask", {})
+    radius = checked_radius(Decimal(numbers[0][:-1])) if numbers else 500 if default else old["radius"]
     if (
         "sites_format" in old
         or "export_uncovered" in old
@@ -361,11 +363,10 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
             "buffer",
             old
             | {
-                "radius": float(numbers[0][:-1]) if numbers else old["radius"],
+                "radius": radius,
                 "side": sides[0] if sides else old["side"],
             },
         )
-    radius = float(numbers[0][:-1]) if numbers else 500 if default else old["radius"]
     return Intent(
         "buffer" if buffer else "query",
         {

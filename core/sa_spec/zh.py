@@ -1,5 +1,7 @@
 """简体中文。"""
 
+from decimal import Decimal
+
 NDVI_CLASSES = ("有效", "仅红光无效", "仅近红外无效", "两波段均无效", "分母为零", "分母不稳定")
 CHANGE_DIRECTION_ONLY = "当前按绝对差同时统计增加和减少，不能只算“{term}”。"
 CHANGE_INVALID_INCLUDED = "变化面积只统计两期共同有效的像元，“{term}”单独列出。"
@@ -536,7 +538,7 @@ ZIP_BOTH = "覆盖面、未覆盖面"
 ZIP_COVERAGE = "覆盖面"
 CSV_ID_ESCAPE = "统计表中部分编号前加了一个单引号。按文本读取编号，再去掉开头的一个单引号即可还原。"
 MU_LABEL = "亩"
-BUFFER_ZIP_CHANGED = "{radius:g} 米缓冲区覆盖{side} {count} 个地块，去重后约 {value} {unit}。已备好覆盖包，表内面积用平方米，仅供探索核对。"
+BUFFER_ZIP_CHANGED = "{radius} 米缓冲区覆盖{side} {count} 个地块，去重后约 {value} {unit}。已备好覆盖包，表内面积用平方米，仅供探索核对。"
 BUFFER_ZIP_READY = "已核对第 {version} 版的 {parcels} 个地块。压缩包内有{layers}和逐地块统计表，面积以平方米计，保留四位小数，覆盖率保留三位小数。仅供探索核对。"
 NDVI_ZIP_TITLE = "植被指数统计包"
 NDVI_ZIP_DESCRIPTION = "复核历史版本的单景 NDVI 原网格和统计，导出 GeoTIFF 和 CSV。"
@@ -952,6 +954,15 @@ SHARED_PROJECTION_CHOICE = (
 )
 PARCEL_PROJECTION_CHOICE = "地块源 EPSG 有多个候选。请按地块文件的原始坐标系给出一个投影编号。"
 GRID_DECLARATION = "按指定的源 EPSG:{source} 和计算投影 EPSG:{epsg} 处理，缓冲对象为 {name}。"
+RADIUS_PRECISION = "当前精度无法完整保留这个距离，舍入可能改变统计范围。请核对后重新说明距离和单位。"
+
+
+def radius_text(value: float) -> str:
+    # Keep the shortest stored decimal in plain notation, including all
+    # significant digits near a parcel boundary.
+    return format(Decimal(str(value)), "f").removesuffix(".0")
+
+
 DISTANCE_AMBIGUOUS = "距离有歧义，请写明一个数值和长度单位。"
 DISTANCE_AREA = "这里需要长度，不能用面积或体积。"
 AREA_HEADING = "缓冲叠加面积核对（全部输入地块）"
@@ -966,18 +977,18 @@ AREA_LINE = "{label}　{number} m²"
 AREA_APPROX = "　≈ {value} {unit}"
 AREA_DISPLAY_NOTE = "表格按{unit}显示，CSV 与空间文件保留原始平方米数值。"
 SAME_DISPLAY_UNIT = "面积单位仍为{unit}，"
-GRID_AREA = "{radius:g} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"
+GRID_AREA = "{radius} 米缓冲区覆盖{side} {count} 个地块。去除重叠后，覆盖面积约 {value} {unit}。"
 GRID_MERCATOR = "墨卡托投影变形会影响图面距离和面积，不能作为实地测量结果。"
 GRID_WEB = "已按明确指定的 Web 墨卡托计算图面距离和面积，投影变形会影响数值，不能作为实地测量结果。"
 BUFFER_TITLE = "水源缓冲区分析"
-BUFFER_ANSWER = "{radius:g} 米缓冲区覆盖{side} {count} 个地块，实际覆盖约 {mu} 亩，已将重叠部分去重。"
+BUFFER_ANSWER = "{radius} 米缓冲区覆盖{side} {count} 个地块，实际覆盖约 {mu} 亩，已将重叠部分去重。"
 BUFFER_NOTE = "按每象限 64 段近似圆弧，只统计有面积的交集，相切不计入。"
 TITLE = "水源周边地块"
 ASSUMPTION = "未声明坐标系的 GeoJSON 按经纬度读取，东经在前。"
 PROJECTION = "按 {code} 的投影平面计算距离和整块面积。"
 SIDES = {"all": "", "east": "东侧", "west": "西侧"}
 SIDE_NOTE = "按全部地块范围的东西中线划分，以地块中心所在一侧为准。"
-ANSWER = "距水源 {radius:g} 米以内，{side}有 {count} 个地块，整块面积共 {mu} 亩。"
+ANSWER = "距水源 {radius} 米以内，{side}有 {count} 个地块，整块面积共 {mu} 亩。"
 EXPLORATION = "探索预览，按地块到水源的最近距离筛选，含边界。"
 BUFFER = "虚线范围是近似示意，筛选使用实际距离。"
 DEMO = "演示数据"

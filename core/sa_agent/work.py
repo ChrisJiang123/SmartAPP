@@ -1376,8 +1376,9 @@ class Service:
                     mu = (
                         f"{out['mu']:,.2f}" if out["mu"] >= 0.01 or not out["mu"] else f"{out['mu']:.6g}"
                     )
+                    radius_label = zh.radius_text(plan.query["radius"])
                     answer = (zh.BUFFER_ANSWER if is_buffer else zh.ANSWER).format(
-                        radius=plan.query["radius"],
+                        radius=radius_label,
                         side=zh.SIDES[plan.query["side"]],
                         count=out["count"],
                         mu=mu,
@@ -1385,7 +1386,7 @@ class Service:
                     if "displayUnit" in out:
                         value = area_text(out["displayArea"])
                         answer = zh.GRID_AREA.format(
-                            radius=plan.query["radius"],
+                            radius=radius_label,
                             side=zh.SIDES[plan.query["side"]],
                             count=out["count"],
                             value=value,
@@ -1431,7 +1432,7 @@ class Service:
                         entry["bufferBundle"] = packed.result
                         out["notices"].extend(packed.notices)
                         answer = zh.BUFFER_ZIP_CHANGED.format(
-                            radius=plan.query["radius"],
+                            radius=radius_label,
                             side=zh.SIDES[plan.query["side"]],
                             count=out["count"],
                             value=area_text(out["displayArea"]) if "displayArea" in out else mu,

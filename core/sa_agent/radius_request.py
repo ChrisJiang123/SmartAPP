@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sa_spec import zh
 from sa_spec.buffer_preset import REQUEST_PRESET
-from sa_spec.models import BUFFER_MAX, BUFFER_MIN, Issue
+from sa_spec.models import BUFFER_MAX, BUFFER_MIN, Issue, checked_radius
 from sa_spec.phrases import fragments
 
 from sa_agent.distance import NUMBER, RAW_DISTANCE, normalize
@@ -74,6 +74,7 @@ def metres(token: str) -> str:
     value = Decimal(raw)
     if not Decimal(str(BUFFER_MIN)) <= value <= Decimal(str(BUFFER_MAX)):
         raise Issue("radius_range")
+    checked_radius(value)
     return (raw.rstrip("0").rstrip(".") if "." in raw else raw) + "米"
 
 

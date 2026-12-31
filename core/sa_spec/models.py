@@ -179,6 +179,14 @@ class NdviQuery(Titled):
     nir_band: int | None = Field(default=None, gt=0)
 
 
+def checked_radius(value: Decimal) -> float:
+    # The selected set can change if the radius rounds up to a parcel edge.
+    radius = float(value)
+    if Decimal(str(radius)) != value:
+        raise DetailedIssue("params", zh.RADIUS_PRECISION)
+    return radius
+
+
 class Query(Titled):
     radius: float = Field(gt=0, description="m")
     unit: Literal["m"]

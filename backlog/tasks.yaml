@@ -4156,3 +4156,44 @@ tasks:
     - 两种入口保留相同阈值，阈值相邻的两次复算分别与对话中的地图和面积一致
     status: done
     evidence: [tests/test_cli_threshold_replay.py, tests/desktop.mjs, docs/tasks/T54-report.md]
+- id: T55
+  title: 周边查询和缓冲范围保留输入距离
+  stage: S8
+  pack: core
+  goal: 不能因半径舍入改变地块选择，答复显示计算实际使用的距离。
+  say:
+  - user: 用最近边界恰好在 500 米的点和地块，找出水源周边499.99999999999999米内的地块
+    expect: 提醒核对距离精度，保留文件，不按 500 米执行
+  - user: 找出水源周边499.99999999999994米内的地块。再说“改为500米”
+    expect: 第一次为零块，修改后包含相切的一块，核对两个版本各自使用的距离
+  deps:
+  - T54
+  not_doing:
+  - 不增加容差，不移动点或边界，不改动面积计算或既有的距离范围
+  status: doing
+  steps:
+  - id: T55.01
+    title: 在换算距离后检查新请求并在答复中保留有效数位
+    covers: [K07-01, K07-20, K18-03]
+    deliver:
+    - 周边查询和缓冲区的距离检查、原值回显
+    accept:
+    - 拦截会被舍入的米数，保留原文件和旧成果。答复与实际距离一致
+    status: done
+    evidence: [tests/test_radius_precision.py, core/sa_agent/radius_request.py, core/sa_agent/intent.py]
+  - id: T55.02
+    title: 注册表和命令行在计算前核对米数
+    covers: [K03-02, K03-06]
+    deliver:
+    - 查询、缓冲、投影建议的十进制预检
+    accept:
+    - 试算和批量运行均能拦截舍入，不误拒合法的范围边界
+    status: todo
+  - id: T55.03
+    title: 相切地块的边界复算
+    covers: [K03-06, K07-20, K18-03]
+    deliver:
+    - 地图、下载与命令行对照
+    accept:
+    - 两个版本分别保留正确的数值、选中地块与原始文件，重开和撤销结果可核对
+    status: todo
