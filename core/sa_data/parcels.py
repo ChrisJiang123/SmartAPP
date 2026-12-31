@@ -220,7 +220,7 @@ def _parcel_name(layer: Layer) -> bool:
     return bool(re.search(r"地块|宗地|parcel", _leaf(layer.name), re.IGNORECASE))
 
 
-def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
+def roles(layers: list[Layer], *, named: bool = False) -> tuple[Layer, Layer]:
     polygons = [i for i, v in enumerate(layers) if all("Polygon" in g.geom_type for g in v.items)]
     if len(polygons) == 2:
         water = [
@@ -234,6 +234,14 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
             if _parcel_name(layers[water[0]]):
                 raise Issue("roles")
             polygons.remove(water[0])
+        elif not water and named:
+            # Resolve only a previously unassigned pair. A user-selected
+            # category must still match the actual reference below.
+            marked = [i for i in polygons if _parcel_name(layers[i])]
+            if len(marked) == 1:
+                ref = 1 - marked[0]
+                if len(set(re.findall(SITE, _leaf(layers[ref].name)))) == 1:
+                    polygons.remove(ref)
     if len(polygons) != 1:
         raise Issue("roles")
     parcels, sites = layers[polygons[0]], layers[1 - polygons[0]]
@@ -242,8 +250,8 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     return parcels, sites
 
 
-def _reference(layers: list[Layer], sites: Layer) -> Json:
-    return {"position": 1 if sites is layers[0] else 2, "name": _leaf(sites.name)}
+def _layer_file(layers: list[Layer], layer: Layer) -> Json:
+    return {"position": 1 if layer is layers[0] else 2, "name": _leaf(layer.name)}
 
 
 def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
@@ -251,8 +259,12 @@ def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
     if len(files) != 2:
         raise Issue("integrity")
     layers = [parse(file) for file in files]
-    _, sites = roles(layers)
-    source = _reference(layers, sites)
+    parcels, sites = roles(layers, named=bool(data.get("query", {}).get("site_label")))
+    source = _layer_file(layers, sites)
+    if "parcelFile" in data:
+        record = data["parcelFile"]
+        if record != _layer_file(layers, parcels) or type(record["position"]) is not int:
+            raise Issue("integrity")
     if "referenceFile" in data:
         stored = data["referenceFile"]
         if stored != source or type(stored["position"]) is not int:
@@ -366,7 +378,7 @@ def buffer_projection(q: BufferGuideQuery, files: list[File], step: Callable[[in
         raise Issue("files")
     step(0)
     layers = [parse(f) for f in files]
-    parcels, sites = roles(layers)
+    parcels, sites = roles(layers, named=True)
     source_layers(layers, q.source)
     for layer in layers:
         check_source(layer)
@@ -374,7 +386,10 @@ def buffer_projection(q: BufferGuideQuery, files: list[File], step: Callable[[in
     if conflict := overlap(parcels.items, parcels.name):
         raise DetailedIssue("overlap", conflict)
     result = projection_guide(sites, parcels, q.radius)
-    return Reply(outcome="unchanged", result=result, notices=[result["reason"]])
+    notices = [result["reason"]]
+    if all("Polygon" in item.geom_type for item in sites.items):
+        notices.append(zh.POLYGON_ROLES.format(parcels=_leaf(parcels.name), reference=_leaf(sites.name)))
+    return Reply(outcome="unchanged", result=result, notices=notices)
 
 
 def nearby(q: Query, files: list[File], step: Callable[[int], None]) -> Reply:
@@ -390,7 +405,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         raise Issue("files")
     step(0)
     layers = [parse(f) for f in files]
-    parcels, sites = roles(layers)
+    parcels, sites = roles(layers, named=bool(q.site_label))
     site_example = sites.site_example
     specified = q if isinstance(q, BufferQuery) else None
     if specified and specified.sites_format == "csv" and not sites.name.lower().endswith(".csv"):
@@ -403,7 +418,7 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
             raise Issue("target_conflict")
     # The parcel file may mention a different kind of feature in its name.
     # Only the layer used for distances can conflict with the requested target.
-    reference = _reference(layers, sites)
+    reference = _layer_file(layers, sites)
     categories = set(re.findall(SITE, reference["name"]))
     if q.site_label and categories.difference({q.site_label}):
         raise Issue("site_conflict")
@@ -516,6 +531,11 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         "zone": mapping(zone),
         "mode": "explore",
     }
+    if all("Polygon" in item.geom_type for item in sites.items):
+        result["parcelFile"] = _layer_file(layers, parcels)
+        notices.append(
+            zh.POLYGON_ROLES.format(parcels=result["parcelFile"]["name"], reference=reference["name"])
+        )
     if (
         not split
         and not q.site_label

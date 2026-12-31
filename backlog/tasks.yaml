@@ -4877,7 +4877,8 @@ tasks:
     - 按地块与具名参照面的分工处理，说明判定依据
     accept:
     - 正序和倒序计算同一批地块。多个候选或名称不明时不猜。旧版的距离与来源不被新规则改写
-    status: todo
+    status: done
+    evidence: [tests/test_named_polygons.py, core/sa_data/parcels.py]
   - id: T70.03
     title: 从地图、明细和项目副本复测
     covers: [K01-04, K07-06, K11-03]

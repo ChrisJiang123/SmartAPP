@@ -1091,6 +1091,7 @@ BUFFER_ANSWER = "{radius} 米缓冲区覆盖{side} {count} 个地块，实际覆
 BUFFER_NOTE = "按每象限 64 段近似圆弧，只统计有面积的交集，相切不计入。"
 TITLE = "水源周边地块"
 NEAR_REFERENCE = "查询对象"
+POLYGON_ROLES = "统计“{parcels}”中的地块，参照面为“{reference}”。"
 NEAR_FILE = "“{name}”中的地物"
 MEASURE_FILE = "参照的是第 {position} 份文件“{name}”。"
 NEAR_ASK = "要查离{site}多远的地块？"

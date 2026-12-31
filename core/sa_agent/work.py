@@ -1595,6 +1595,10 @@ class Service:
                         and out["origins"].get("area_unit", {}).get("turn") == len(state["entries"]) + 1
                     ):
                         answer = zh.SAME_DISPLAY_UNIT.format(unit=out["displayUnit"]) + answer
+                    if parcel_file := out.get("parcelFile"):
+                        answer += zh.POLYGON_ROLES.format(
+                            parcels=parcel_file["name"], reference=out["referenceFile"]["name"]
+                        )
                     if preset:
                         answer = zh.PRESET_PREFIX + answer
                     if out.get("parcelExample"):
