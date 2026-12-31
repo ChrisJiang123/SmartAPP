@@ -521,6 +521,7 @@
 | 点图查找复测 | 0.0.418 首批 | tests/test_point_reopen.py 和 tests/desktop.mjs 核对副本、窗口变化、追问和撤销重做。 |
 | 查看最新答复 | 0.0.419 首批 | tests/desktop.mjs 检查滚动差、答复边界、草稿和主动上翻，见 follow-draft.png 和 point-id-narrow.png。 |
 | 长消息查找 | 0.0.420 首批 | tests/desktop.mjs 检查窄窗查找与上翻，见 search-resized.png 和 search-resized-reading.png。 |
+| 对话位置复测 | 0.0.421 首批 | tests/desktop.mjs 核对计算中和连续修改的窗口变化，见 reading-while-busy.png 和 follow-next-result.png。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

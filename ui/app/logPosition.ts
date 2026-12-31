@@ -14,7 +14,10 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
   function bottom(){
     anchor=undefined
     following=true
-    nextTick(()=>{if(log.value&&following)log.value.scrollTop=log.value.scrollHeight})
+    nextTick(()=>{
+      const el=log.value
+      if(el&&following)el.scrollTop=el.scrollHeight-el.clientHeight
+    })
   }
 
   function pause(){
@@ -51,7 +54,8 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
     const layout=new ResizeObserver(()=>{
       if(following&&scrolledBack())pause()
       end=extent()
-      if(following)el.scrollTop=el.scrollHeight
+      // Use the same bounds as atBottom on fractional Windows display scales.
+      if(following)el.scrollTop=end
       // Re-measure the original characters after wrapping. A later search or
       // a reader moving away from this line takes precedence.
       else if(anchor){

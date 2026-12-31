@@ -2120,19 +2120,33 @@ try{
     await say('改成 706 米')
     await page.locator('details.processing').waitFor()
     await requestStarted
+    const widthChange=async width=>{
+      await page.setViewportSize({width,height:768})
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+    }
     try{
       await page.locator('textarea').fill('我还在对照第一版')
       await scroll.evaluate(el=>{el.scrollTop=0})
       assert(await gap()>100)
+      await widthChange(720)
+      assert.equal(await scroll.evaluate(el=>el.scrollTop),0)
+      await shot('reading-while-busy')
     }finally{resume()}
     await ready(6)
     assert.equal(await scroll.evaluate(el=>el.scrollTop),0)
     assert.equal(await page.locator('textarea').inputValue(),'我还在对照第一版')
+    await widthChange(1366)
+    assert.equal(await scroll.evaluate(el=>el.scrollTop),0)
     await shot('reading-history')
     await say('改成 707 米')
     await ready(7)
     assert(Math.abs(await gap())<=1)
-    checks.push({readingHistory:true,followOwnMessage:true})
+    await widthChange(720)
+    assert(Math.abs(await gap())<=1)
+    await shot('follow-next-result')
+    await widthChange(1366)
+    assert(Math.abs(await gap())<=1)
+    checks.push({readingHistory:true,followOwnMessage:true,resizeBusy:true})
   }
   {
     await page.locator('[data-control=new_chat]').click()

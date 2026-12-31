@@ -4306,7 +4306,8 @@ tasks:
   - T57
   not_doing:
   - 不新增按钮，不记录阅读历史，不移动测点，不改变对话或地图版本
-  status: doing
+  status: done
+  evidence: [docs/tasks/T58-report.md, tests/desktop.mjs, ui/app/logPosition.ts]
   steps:
   - id: T58.01
     title: 窗口、输入框与地图变化时保留最新答复
@@ -4333,4 +4334,5 @@ tasks:
     - 桌面对话、地图与输入框的复测记录
     accept:
     - 计算期间改变窗口和草稿不打断历史阅读，发新消息后跟随新答复
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/logPosition.ts, docs/tasks/T58-report.md]
