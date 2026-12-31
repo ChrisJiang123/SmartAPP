@@ -240,7 +240,7 @@ AUDIT_PACKAGES = "，另核对了 {total} 条压缩包记录的版本和数量�
 AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
 POINTS_TITLE = "查看成果中的测点"
-POINTS_DESCRIPTION = "统计指定版本的测点，或按完整点号查看图上位置。点号按原文匹配，保留前导零。"
+POINTS_DESCRIPTION = "统计指定版本的测点，按原始点号定位，或查检查点逐点残差的最大值。点号保留前导零。"
 POINTS_STEPS = ["核对成果版本", "读取测点记录", "核对查询结果"]
 POINT_COUNT = "第 {version} 版共有 {count} 个测点。"
 POINT_POSITION = "第 {version} 版的测点“{id}”位于东坐标 {east} 米、北坐标 {north} 米（{basis}）。"
@@ -642,6 +642,7 @@ ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 PARAMETER_LABELS: dict[str, str] = {
     "title": "成果标题",
     "point_id": "原始点号，区分大小写、全角字符和前导零",
+    "peak": "只比较检查点的逐点记录。horizontal 为平面残差，height 为高程残差绝对值，spatial 为地心残差长度。不能与点号同用。并列时返回总数和表中前 3 个点号。",
     "version": "项目中的成果版本号，从 1 起",
     "branches": "是否列出全部分支",
     "datum": "控制点和检查点统一使用的高程基准",
@@ -695,7 +696,8 @@ DEFAULT_REASONS: dict[str, str] = {
     "gaussian_latitude": "不推断代表纬度。",
     "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
-    "point_id": "未指定点号时只统计测点数量。",
+    "point_id": "未指定点号和残差类型时只统计测点数量。",
+    "peak": "默认不比较检查点的残差。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
     "branches": "默认追溯指定成果的来源。",
     "epsg": "未声明时先核对输入和坐标要求。",
@@ -788,6 +790,8 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_survey": "请先用公共点完成拟合，再查看检查点残差。",
+    "point_spatial": "这版只做了平面拟合，没有地心残差。可以问“哪个检查点的平面残差最大”。",
     "point_format": "请一次定位一个完整点号。点号含空格或汉字时请加引号，例如，定位点号“北塘 1”。",
     "point_result": "请先完成点表坐标转换或公共点拟合，再按点号查看位置。",
     "point_inputs": "按点号查找会使用已生成的点图。请先说明要怎样处理新附件。",

@@ -12,10 +12,46 @@ if TYPE_CHECKING:
     from sa_tools.project import ProjectRef
 
 
+def _peak(rows: list[Json], metric: str) -> Json:
+    # Use the actual per-point report. The vector reduction in some older
+    # summaries and the scalar row lengths can differ in the last digit.
+    field = {"horizontal": "horizontal", "height": "deltaH", "spatial": "spatial"}[metric]
+    best: Json = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("role") not in ("control", "check"):
+            raise Issue("integrity")
+        if row["role"] != "check":
+            continue
+        value = row.get(field)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise Issue("integrity")
+        magnitude = abs(value) if metric == "height" else value
+        if magnitude < 0 or not isinstance(row.get("id"), str):
+            raise Issue("integrity")
+        if not best or magnitude > best["magnitude"]:
+            best = {
+                "metric": metric,
+                "magnitude": magnitude,
+                "value": value,
+                "ids": [row["id"]],
+                "count": 1,
+            }
+        elif magnitude == best["magnitude"]:
+            best.pop("value", None)
+            best["count"] += 1
+            if len(best["ids"]) < 3:
+                best["ids"].append(row["id"])
+    if not best:
+        raise Issue("integrity")
+    return best
+
+
 def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     step(0)
     version, result, _ = project.checked_version(query.version)
     kind = result.get("analysis")
+    if query.peak and kind != "survey":
+        raise Issue("point_survey")
     if kind not in ("projection", "survey"):
         raise Issue("point_result")
     step(1)
@@ -36,10 +72,21 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
         "unit": unit,
         "crs": crs,
     }
+    selected = query.point_id
+    if query.peak:
+        stats = result.get("stats")
+        if not isinstance(stats, dict):
+            raise Issue("integrity")
+        if query.peak == "spatial" and "maxCheckSpatial" not in stats:
+            raise Issue("point_spatial")
+        peak = _peak(rows, query.peak)
+        report["peak"] = peak
+        if peak["count"] == 1:
+            selected = peak["ids"][0]
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("id"), str):
             raise Issue("integrity")
-        if row["id"] != query.point_id:
+        if row["id"] != selected:
             continue
         if "point" in report:
             raise Issue("point_duplicate")
@@ -53,6 +100,6 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
                 raise Issue("integrity")
         report["point"] = {field: row[field] for field in ("id", "east", "north")}
     step(2)
-    if query.point_id is not None and "point" not in report:
+    if selected is not None and "point" not in report:
         raise Issue("point_missing")
     return Reply(outcome="unchanged", result=report)

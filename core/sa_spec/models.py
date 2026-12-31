@@ -73,6 +73,13 @@ class VersionQuery(Strict):
 
 class PointLookup(VersionQuery):
     point_id: str | None = Field(default=None, min_length=1, max_length=80)
+    peak: Literal["horizontal", "height", "spatial"] | None = None
+
+    @model_validator(mode="after")
+    def select_one(self) -> "PointLookup":
+        if self.peak is not None and self.point_id is not None:
+            raise ValueError
+        return self
 
     @field_validator("point_id")
     @classmethod
