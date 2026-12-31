@@ -4951,7 +4951,8 @@ tasks:
   - T71
   not_doing:
   - 不转换距离和变化量，不根据缺失记录补零，不修改图层、项目或导出表格的单位
-  status: doing
+  status: done
+  evidence: [docs/tasks/T72-report.md, tests/test_parcel_area_units.py, tests/desktop.mjs]
   steps:
   - id: T72.01
     title: 按明细原值换算所问的面积
@@ -4978,4 +4979,5 @@ tasks:
     - 复核历史、项目副本和当前地图的单项面积
     accept:
     - 分别核对 15 亩、1 公顷、零和 0.01 平方公里。可继续修改半径、撤销及重做
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_area_reopen.py, tests/desktop.mjs]
