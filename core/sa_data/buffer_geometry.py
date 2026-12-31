@@ -47,6 +47,11 @@ def remainder(total: float, covered: float) -> float:
     return max(0.0, total - covered)
 
 
+def check_remainder(total: float, covered: float, remaining: float) -> None:
+    if not math.isclose(remaining, remainder(total, covered), rel_tol=1e-8, abs_tol=1e-5):
+        raise Issue("balance")
+
+
 def _cut(key: str, parcel: Any, zone: Any, export: bool) -> ParcelPart:
     hit = parcel.intersection(zone)
     area = float(parcel.area)
@@ -62,9 +67,10 @@ def _cut(key: str, parcel: Any, zone: Any, export: bool) -> ParcelPart:
         # 同一地块的全部剩余面仍对应同一编号。无面积交集时保留原地块。
         rest = parcel.difference(zone) if covered else parcel
         geom = MultiPolygon(polygon_parts(rest))
-        if not geom.is_valid or not math.isclose(geom.area, remaining, rel_tol=1e-8, abs_tol=1e-5):
+        if not geom.is_valid:
             raise Issue("balance")
         remaining = float(geom.area)
+        check_remainder(area, covered, remaining)
         if remaining > 0:
             uncovered = geom
     return ParcelPart(key, area, covered, remaining, coverage, uncovered)

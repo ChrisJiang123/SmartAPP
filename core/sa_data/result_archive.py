@@ -9,6 +9,7 @@ from zipfile import BadZipFile, ZipFile, ZipInfo
 
 import numpy as np
 from sa_spec import zh
+from sa_spec.area import coverage_percent
 from sa_spec.models import Issue, Json
 
 from sa_data.formats import csv_bytes, needs_escape
@@ -130,7 +131,7 @@ def buffer_package(
         for row in rows:
             area = round(row["area"], 4)
             covered = round(row["covered"], 4)
-            percent = round(min(row["covered"] / row["area"], 1.0) * 100, 3)
+            percent = round(coverage_percent(row["area"], row["covered"]), 3)
             remaining = round(row["remaining"], 4)
             if reason := _rounded_boundary(row, area, covered, percent, remaining):
                 if not count:

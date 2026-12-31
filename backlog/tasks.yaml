@@ -5073,3 +5073,46 @@ tasks:
     - 下载可按原校验值复现。旧版和新版各自提示，重新查看不写入旧文件
     status: done
     evidence: [tests/test_rounding_reopen.py, tests/desktop.mjs]
+- id: T75
+  title: 追问一个地块的缓冲区覆盖率
+  stage: S8
+  pack: core
+  goal: 用原始覆盖面积和整块面积回答单个地块的覆盖率。区分完全覆盖、部分覆盖和未覆盖。
+  say:
+  - user: 地块0的覆盖率是多少
+    expect: 用 T74 的窄条样例回答约 99.9996%，说明仍有部分未覆盖
+  - user: 地块0被覆盖了百分之多少
+    expect: 半径改成 20 米后，回答这块地覆盖率为 100%
+  - user: 第1版的地块0的覆盖比例是多少
+    expect: 按原版原始面积回答，不改变当前地图
+  deps:
+  - T74
+  not_doing:
+  - 不按表格舍入值反算，不做覆盖率筛选，不混用影像覆盖率或周边查询的整块面积
+  status: doing
+  steps:
+  - id: T75.01
+    title: 用原始面积计算单块覆盖率
+    covers: [K03-01, K03-02, K03-06, K07-06, K18-03]
+    deliver:
+    - 只读命令按覆盖面积与整块面积之比给出百分数，与覆盖包沿用同一公式
+    accept:
+    - 核对不同地块、不同半径、边界相切、接近零和百分之百。原值不自洽时拒绝给出比例
+    status: done
+    evidence: [tests/test_parcel_rate.py, core/sa_tools/parcel_lookup.py]
+  - id: T75.02
+    title: 用覆盖率、比例和百分之多少追问
+    covers: [K07-03, K07-06, K18-03]
+    deliver:
+    - 识别单个编号和所问版本，明确回答零、全覆盖或部分覆盖
+    accept:
+    - 保留编号和原始精度，不将筛选或影像问题当作单块地的缓冲区覆盖率
+    status: todo
+  - id: T75.03
+    title: 打包后再查原始覆盖率
+    covers: [K01-04, K07-06, K11-03, K18-03]
+    deliver:
+    - 复核统计表、重开项目和桌面上的不同版本
+    accept:
+    - 追问旧版不改变地图，重开后可撤销和重做。原始覆盖率与被舍入的表格可区分
+    status: todo

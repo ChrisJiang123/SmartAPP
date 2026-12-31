@@ -75,7 +75,7 @@ class VersionQuery(Strict):
 class ParcelLookup(VersionQuery):
     change_only: bool = False
     area_unit: Literal["平方米", "亩", "公顷", "平方公里"] | None = None
-    measurement: Literal["distance", "area", "covered", "remaining"] | None = None
+    measurement: Literal["distance", "area", "covered", "remaining", "coverage_percent"] | None = None
     site_label: str | None = Field(default=None, pattern=rf"^(?:{SITE})$")
     parcel_id: str = Field(min_length=1, max_length=80)
 

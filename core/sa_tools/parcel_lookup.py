@@ -102,7 +102,7 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
         raise Issue("integrity")
     report: Json = {"id": key, "version": version, "crs": data["crs"], "analysis": kind, "hit": hit}
     if query.measurement:
-        if kind == "near" and query.measurement in ("covered", "remaining"):
+        if kind == "near" and query.measurement in ("covered", "remaining", "coverage_percent"):
             raise Issue("parcel_coverage")
         if query.measurement == "distance":
             from sa_data.parcels import checked_reference
@@ -138,6 +138,15 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
                 raise Issue("integrity")
             values[field] = value
         report["row"] = values
+        if query.measurement == "coverage_percent":
+            from sa_data.buffer_geometry import check_remainder
+
+            check_remainder(values["area"], values["covered"], values["remaining"])
+            percent = areas.coverage_percent(values["area"], values["covered"])
+            # Never turn a stored sliver into a claim of complete or zero coverage.
+            if (percent == 100 and values["remaining"]) or (percent == 0 and values["covered"]):
+                raise Issue("balance")
+            report["coveragePercent"] = percent
         if query.measurement == "distance":
             from sa_data.distance_line import nearest_segment
 

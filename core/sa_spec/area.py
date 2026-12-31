@@ -36,6 +36,11 @@ _FACTORS: dict[AreaUnit, tuple[int, int]] = {
 }
 
 
+def coverage_percent(area: float, covered: float) -> float:
+    """Archive B's parcel percentage before formatting. Inputs are checked square metres."""
+    return min(covered / area, 1.0) * 100
+
+
 def factor(unit: AreaUnit) -> float:
     multiplier, divisor = _FACTORS[unit]
     return multiplier / divisor
