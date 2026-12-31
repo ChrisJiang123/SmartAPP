@@ -4382,3 +4382,46 @@ tasks:
     - 唯一结果只在对应的当前图上定位，已修改的图上不显示旧标记。并列和无对应结果均不定位
     status: done
     evidence: [tests/test_peak_reopen.py, tests/desktop.mjs, docs/tasks/T59-report.md]
+- id: T60
+  title: 在逐点表与地图间核对完整点号
+  stage: S8
+  pack: core
+  goal: 区分只有空格数量不同的点号，定位后直接在当前版表中查到对应行。
+  say:
+  - user: 定位点号“A  10”，再定位点号“A 10”
+    expect: 答复、地图、点表和搜索原话保留各自的空格，坐标分别对应两个点
+  - user: 在 640 个公共点的图上定位末尾和中间的检查点
+    expect: 逐点表展开后能看到对应记录，无需在长表中逐屏寻找
+  - user: 在改图后询问第 1 版的点，再问当前版哪个检查点平面残差最大
+    expect: 不在新版标记旧行，唯一的当前检查点可同时对照地图和表格
+  deps:
+  - T59
+  not_doing:
+  - 不增控件，不改输入和导出，不改用户选定的地图版本，不自动展开表格
+  status: doing
+  steps:
+  - id: T60.01
+    title: 保留编号内部空格并核对点表、定位和搜索
+    covers: [K07-06, K07-12, K07-16]
+    deliver:
+    - 表格、问答和搜索结果按原文显示编号
+    accept:
+    - 同一项目内一个空格和两个空格对应的点号可区分，搜索结果跳到原文
+    status: done
+    evidence: [ui/app/style.css, ui/app/desktop.css, tests/desktop.mjs]
+  - id: T60.02
+    title: 在逐点表中显示当前定位行
+    covers: [K07-06, K07-12]
+    deliver:
+    - 对应版本的定位、长表滚动及行提示
+    accept:
+    - 表格保持开合状态，能找到长表的末尾和中间行，不拉动外层对话
+    status: todo
+  - id: T60.03
+    title: 核对表格、原文、历史版本和不同的编号
+    covers: [K01-04, K07-06, K07-12]
+    deliver:
+    - 版本、残差、复制重开和表格复测记录
+    accept:
+    - 更换版本或没有唯一结果时无错误标记。复制重开后保留不同的点号
+    status: todo

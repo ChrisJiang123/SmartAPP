@@ -66,6 +66,8 @@ details[open] summary::after{transform:rotate(135deg)}
 .step p{margin:0 0 6px}
 .pairExamples{container-type:inline-size;margin:12px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .pairExamples b{font-weight:500;color:var(--ink)}
+/* Keep literal identifiers distinct, including inside single-line virtual rows. */
+.pairExample b,table[aria-rowcount] tbody td:first-child,.zonal tbody td:first-child{white-space-collapse:preserve}
 .pairExample{padding:9px 0;border-top:1px solid var(--line);line-height:1.65}
 .pairExample small{display:inline;margin:0 0 0 8px;color:var(--mute)}
 .pairExample span{display:inline-block;min-width:4em}

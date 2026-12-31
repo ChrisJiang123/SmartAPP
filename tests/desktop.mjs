@@ -4768,6 +4768,44 @@ try{
     await shot('peak-tied')
     checks.push({checkPeak:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const locations=[['A  10',[114,30]],['A 10',[114.004,30.005]],['10  米',[114.001,30.004]]]
+    await drag([{name:'点号对照.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
+      features:locations.map(([id,coordinates])=>({type:'Feature',id,properties:{},geometry:{type:'Point',coordinates}}))
+    })}])
+    await say('请将点表投影至EPSG：4547')
+    await ready(1)
+    const pin=page.locator('.preview .locatedPoint')
+    await page.locator('.result .table summary').first().click()
+    const names=()=>page.locator('.result .table tbody tr td:first-child').allInnerTexts()
+    assert.deepEqual(await names(),locations.map(([id])=>id))
+    const exact=async id=>{
+      await say('定位点号“'+id+'”')
+      await page.waitForFunction(value=>document.querySelector('.locatedPoint span')?.innerText===value,id)
+      const answer=page.locator('article .answer').last()
+      assert((await answer.innerText()).includes('“'+id+'”'))
+      assert.equal(await pin.innerText(),id)
+      assert.deepEqual(await names(),locations.map(([key])=>key))
+    }
+    await exact('A  10')
+    await shot('point-id-spaces')
+    await exact('A 10')
+    await exact('10  米')
+    await page.keyboard.press('Control+k')
+    const box=page.locator('input[data-control=search_chat]')
+    await box.fill('A  10')
+    const hit=page.locator('.recent .hitLine').first()
+    await hit.waitFor()
+    assert((await hit.innerText()).includes('A  10'))
+    await shot('point-search-spaces')
+    await box.press('Enter')
+    await page.waitForFunction(()=>CSS.highlights.get('chat-hit')?.values().next().value?.toString()==='A  10')
+    assert.equal(await pin.innerText(),'10  米')
+    checks.push({literalPointId:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
