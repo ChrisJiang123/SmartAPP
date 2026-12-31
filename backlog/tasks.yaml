@@ -4100,7 +4100,8 @@ tasks:
     - 旧参数提示、原始成果保护和更正后的新版本
     accept:
     - 重开或撤销后提出修改仍检查参数，明确指定可保存的数值后可以正常修改
-    status: todo
+    status: done
+    evidence: [tests/test_threshold_reentry.py, core/sa_agent/work.py, core/sa_spec/zh.py]
   - id: T53.03
     title: 从早期项目重开核对地图和下载
     covers: [K11-04, K01-05, K18-03]

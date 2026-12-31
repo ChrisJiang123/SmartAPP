@@ -29,7 +29,7 @@ from sa_spec.models import (
     bind_files,
     is_utm,
 )
-from sa_spec.provenance import resolved_params, verify_origins
+from sa_spec.provenance import resolved_params, rounded_threshold, verify_origins
 from sa_tools.project import (
     ChatPosition,
     ChatReadError,
@@ -510,6 +510,7 @@ class Service:
             if unavailable and plan.action != "undo":
                 raise Issue("integrity")
             job.plan = plan
+            ask_precise_limit = False
             if plan.action == "buffer" and not BUFFER_MIN <= plan.query["radius"] <= BUFFER_MAX:
                 raise Issue("radius_range")
             if plan.action in ("ask_grid", "query", "buffer"):
@@ -572,6 +573,17 @@ class Service:
                     plan.action == "rename",
                 )
                 verify_origins(origins, {k: plan.query[k] for k in origins}, [*state["entries"], entry])
+                if plan.action in ("change", "ask_zonal") and rounded_threshold(origins):
+                    # This can occur while finishing a question saved by an old
+                    # version. Keep the newly supplied layer or parcel source.
+                    query = dict(plan.query)
+                    del query["threshold"]
+                    del origins["threshold"]
+                    if plan.action == "ask_zonal":
+                        query["needParcelSource"] = True
+                    plan = Intent("ask_change", query, validity=plan.validity)
+                    job.plan = plan
+                    ask_precise_limit = True
             if plan.action in (
                 "ask_meridian",
                 "custom",
@@ -639,6 +651,8 @@ class Service:
                     if "band" in plan.query
                     else zh.PAIR_ASK_BAND.format(**plan.query)
                 )
+                if ask_precise_limit:
+                    question = zh.RECHECK_THRESHOLD
                 entry.update(
                     answer=layer_counts + question, pairPending=plan.query, pendingOrigins=origins
                 )
@@ -1451,6 +1465,15 @@ class Service:
                     entry["answer"] = answer
                 step(3)
                 entry.update(steps=job.steps, notices=out["notices"])
+                # A rename must preserve the entire payload apart from title and
+                # title origin. The warning belongs to this turn, not the old map.
+                if (
+                    plan.action == "rename"
+                    and out.get("analysis") == "change"
+                    and rounded_threshold(out["origins"])
+                ):
+                    entry["answer"] += zh.RENAMED_THRESHOLD
+                    entry["notices"] = [*out["notices"], zh.RENAMED_THRESHOLD]
                 opts.update(
                     files=source,
                     output=out,
