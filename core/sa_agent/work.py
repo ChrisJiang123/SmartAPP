@@ -148,6 +148,7 @@ class Job:
     steps: list[str] = field(default_factory=list)
     total: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
+    finished: threading.Event = field(default_factory=threading.Event)
     plan: Intent | None = None
     interrupted: list[str] = field(default_factory=list)
 
@@ -203,6 +204,14 @@ class Service:
                 result["ticket"] = token
             return result
 
+    def wait_for_turn(self, key: str) -> None:
+        # Use the desktop's existing first-read window. The worker must be able
+        # to acquire the lock to save, and a correction owns a different event.
+        with self.lock:
+            job = self.jobs.get(key)
+        if job is not None:
+            job.finished.wait(0.032)
+
     def state(self, key: str, *, strict_result: bool = False) -> Json:
         with self.lock:
             job = self.jobs.get(key)
@@ -222,6 +231,7 @@ class Service:
             job = self.jobs.pop(key, None)
             if job:
                 job.stopped.set()
+                job.finished.set()
                 self._save(key, job, job.message() | {"answer": zh.ERRORS["stopped"]}, {})
 
     def submit(
@@ -256,6 +266,7 @@ class Service:
             job = Job(text, bind_files(files), [text], ChatPosition.from_state(state))
             if prior:
                 prior.stopped.set()
+                prior.finished.set()
                 if prior.expected != job.expected:
                     self.jobs.pop(key, None)
                     self._unsaved[key] = ("chat_changed", None)
@@ -1881,6 +1892,7 @@ class Service:
                     self._save(key, job, entry, opts)
                 finally:
                     self.jobs.pop(key, None)
+                    job.finished.set()
 
     def _save(self, key: str, job: Job, entry: Json, opts: Json) -> None:
         try:

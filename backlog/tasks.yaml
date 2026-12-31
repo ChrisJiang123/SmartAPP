@@ -4474,3 +4474,46 @@ tasks:
     - 旧版、查找失败和改版后均不留错误标记，项目重开后可继续核对
     status: done
     evidence: [tests/test_parcel_reopen.py, tests/desktop.mjs, docs/tasks/T61-report.md]
+- id: T62
+  title: 缩短连续修改后看到结果的时间
+  stage: S8
+  pack: core
+  goal: 在任务已完成时立即返回首次进度读取，继续处理中的作业仍可停止、插话和切换对话。
+  say:
+  - user: 查周边地块后把距离改成 510 米，接着改成 530 米
+    expect: 每次修改都只有一次提交，保存后尽快看到新版本
+  - user: 做 500 米的缓冲区，中途改成 800 米，或要求停止
+    expect: 原来的进度读取及时结束，后来的指令和最新版本不被覆盖
+  - user: 对比两期影像后把阈值改成 4，再改为 5
+    expect: 比较修改前后到达结果的用时，核对影像内容、版本和读取次数
+  deps:
+  - T61
+  not_doing:
+  - 不缩减核对步骤，不放宽超时，不改变提交和重试约定，不新增控件，不承诺所有环境都提速
+  status: doing
+  steps:
+  - id: T62.01
+    title: 首次进度读取在保存、停止或插话时提前返回
+    covers: [K07-09, K07-13, K11-03, K17-07]
+    deliver:
+    - 可选的本地进度读取与任务完成信号
+    accept:
+    - 只等待读取开始时对应的任务，最多沿用原首次读取间隔。保持原有身份校验、普通读取和其他会话的独立性
+    status: done
+    evidence: [tests/test_wait_for_turn.py, core/sa_agent/work.py, core/sa_server/api.py]
+  - id: T62.02
+    title: 桌面发出消息后尽快显示已保存结果
+    covers: [K07-09, K07-13]
+    deliver:
+    - 仅首次读取使用完成信号，保留失败恢复和旧响应隔离
+    accept:
+    - 问题追问和版本切换正常，失败后重试只读请求，不重复发话或覆盖草稿
+    status: todo
+  - id: T62.03
+    title: 复测地块、缓冲、影像和保存失败
+    covers: [K07-09, K07-13, K17-07]
+    deliver:
+    - 三组连续修改的桌面对照和保存失败的复测
+    accept:
+    - 给出同样输入的延迟和请求数，检查每轮版本。保存失败能看到原有警告并保留重试依据
+    status: todo

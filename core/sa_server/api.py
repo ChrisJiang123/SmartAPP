@@ -177,7 +177,9 @@ def create_app(
         return service.db.search_chats(query.text, locate=query.locate)
 
     @app.get("/api/chats/{key}")
-    def read(key: str) -> Json:
+    def read(key: str, request: Request) -> Json:
+        if request.headers.get("X-SmartApp-Wait") == "turn":
+            service.wait_for_turn(key)
         return service.state(key, strict_result=True)
 
     @app.get("/api/chats/{key}/version/{num}")
