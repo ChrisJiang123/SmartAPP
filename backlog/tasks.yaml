@@ -4082,7 +4082,8 @@ tasks:
   - T52
   not_doing:
   - 不替用户选择精度或阈值，不把参数舍入直接判为面积有误，不改写原始文件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T53-report.md, tests/test_recorded_threshold.py, tests/test_threshold_reentry.py]
   steps:
   - id: T53.01
     title: 在核对历史时按原话检查每次阈值输入
@@ -4109,4 +4110,5 @@ tasks:
     - 旧版样例对照、复查截图和可重开的更正结果
     accept:
     - 对照组无误报，重开可继续修改，历史地图和文件保持不变
-    status: todo
+    status: done
+    evidence: [tests/test_input_review_downloads.py, tests/desktop.mjs, docs/tasks/T53-report.md]

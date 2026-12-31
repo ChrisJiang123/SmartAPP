@@ -2699,6 +2699,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_recorded_threshold import earlier as earlier_threshold',
+      'earlier_threshold(Path(sys.argv[1]),zonal=True)',
       'from test_search_resume import seed as seed_search',
       'seed_search(Path(sys.argv[1]))',
       'from test_coefficient_audit import prior as prior_coefficients',
@@ -4450,6 +4452,28 @@ try{
     await page.setViewportSize({width:1366,height:768})
     await shot('resize-map-draft')
     checks.push({resizeMapDraft:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'阈值5.0000000000000001'}).click()
+    await ready(1)
+    await say('核对本次对话')
+    const finding=page.locator('.problems li').filter({hasText:/第 1 版.*阈值.*原话/})
+    await finding.waitFor()
+    assert.equal(await finding.count(),1)
+    await shot('input-precision-history')
+    await say('标题改成待核对')
+    await ready(2)
+    await page.locator('.response .answer').filter({hasText:/待核对.*阈值.*原话/}).waitFor()
+    await say('阈值改为5.000000000000001')
+    await ready(3)
+    const answer=page.locator('.response .answer').last()
+    assert.match(await answer.innerText(),/地块内变化面积为 0 平方米/)
+    await shot('input-precision-corrected')
+    await say('撤销')
+    await page.locator('.mapname').filter({hasText:/第 2 版.*阈值 5/}).waitFor()
+    await say('重做')
+    await page.locator('.mapname').filter({hasText:/第 3 版.*阈值 5/}).waitFor()
+    checks.push({inputThresholdReview:true})
   }
   assert.deepEqual(errors,[])
   const t02={

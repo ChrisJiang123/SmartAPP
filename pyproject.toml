@@ -1,6 +1,6 @@
 [project]
 name = "smartapp"
-version = "0.0.405"
+version = "0.0.406"
 requires-python = ">=3.12,<3.13"
 dependencies = [
  "fastapi", "uvicorn", "httpx", "pydantic>=2", "shapely>=2", "pyproj", "pyshp>=3", "mcp>=2",
