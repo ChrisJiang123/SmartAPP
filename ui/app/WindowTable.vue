@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Row extends { id: string }">
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue'
-const props=defineProps<{rows: Row[];target?:{id:string;turn:number}}>()
+const props=defineProps<{rows: Row[];target?:{id:string;turn:number;field?:string}}>()
 const scroll=ref<HTMLDivElement>()
 const offset=ref(0)
 const pinId=ref(false)
@@ -40,6 +40,15 @@ watch(()=>props.rows,()=>{
   offset.value=0
   scroll.value?.scrollTo(0,0)
 })
+function showField(panel:HTMLDivElement,row:Element,field?:string){
+  panel.scrollLeft=0
+  if(!field)return
+  const cell=Array.from(row.children).find(child=>child.getAttribute('data-field')===field)
+  if(!cell)return
+  const right=panel.getBoundingClientRect().left+panel.clientLeft+panel.clientWidth
+  const hidden=cell.getBoundingClientRect().right-right
+  if(hidden>0)panel.scrollLeft=Math.ceil(hidden)
+}
 // Move only the inner panel. scrollIntoView would also shift the conversation.
 function reveal(){
   const panel=scroll.value, target=props.target
@@ -58,7 +67,7 @@ function reveal(){
     if(!row||!head)return
     const top=panel.getBoundingClientRect().top+head.clientHeight
     const rect=row.getBoundingClientRect()
-    panel.scrollLeft=0
+    showField(panel,row,target.field)
     panel.scrollTop+=rect.top-top-(panel.clientHeight-head.clientHeight-rect.height)/2
   })
 }

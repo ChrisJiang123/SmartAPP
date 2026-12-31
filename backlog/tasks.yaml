@@ -5119,3 +5119,46 @@ tasks:
     - 追问旧版不改变地图，重开后可撤销和重做。原始覆盖率与被舍入的表格可区分
     status: done
     evidence: [tests/test_rate_reopen.py, tests/desktop.mjs]
+- id: T76
+  title: 在地块明细中直接看到问到的那一列
+  stage: S8
+  pack: core
+  goal: 在 Codex 风格的窄对话区内展开原有明细，同时核对所问的数值、列名和地块编号。
+  say:
+  - user: 地块0的未覆盖面积是多少平方公里
+    expect: 打开地块明细时能看到剩余面积、单位和地块编号
+  - user: 地块0的距离是多少
+    expect: 在已展开的明细中回到最近距离列，窗口变窄时仍能看到数字和单位
+  - user: 地块0的覆盖面积是多少平方公里
+    expect: 在较长对话中手动打开较早的明细时可留在表格处核对
+  deps:
+  - T75
+  not_doing:
+  - 不加控件，不自动展开明细，不修改地图、计算、表格内容、列顺序或导出文件
+  status: doing
+  steps:
+  - id: T76.01
+    title: 按已核对的地块和测量项定位表格
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 在现有地块行内显示对应的距离、整块面积、覆盖面积或剩余面积
+    accept:
+    - 所问列的标题、单位和数值在表格内可见，回到距离列时编号仍然可见
+    status: done
+    evidence: [ui/app/WindowTable.vue, tests/desktop.mjs]
+  - id: T76.02
+    title: 关合表格和调整宽度后仍见所问的列
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 表格宽度改变时重新核对选中行的显示范围
+    accept:
+    - 复查宽窄切换、深色窗口和用户手动横向滚动，不抢走手动位置
+    status: todo
+  - id: T76.03
+    title: 展开先前的地块明细时保留阅读位置
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 在长对话里核对较早的地块表和最新追问
+    accept:
+    - 展开明细能读到所问行，草稿保留。新消息继续显示在对话末尾，历史版不误标当前行
+    status: todo

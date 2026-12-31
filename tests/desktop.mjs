@@ -5172,6 +5172,27 @@ try{
     assert.equal(await smallDetails.locator('tbody tr td').nth(3).innerText(),'0.0000015')
     await shot('small-coverage')
     checks.push({smallCoverage:true})
+    const parcelColumn=async index=>page.locator('.parcelTable tr[aria-current=true]').evaluate((row,index)=>{
+      const panel=row.closest('.scroll')
+      const left=panel.getBoundingClientRect().left+panel.clientLeft
+      const id=row.cells[0].getBoundingClientRect()
+      const value=row.cells[index].getBoundingClientRect()
+      const heading=row.closest('table').tHead.rows[0].cells[index].getBoundingClientRect()
+      return id.left>=left-1&&id.right<=value.left+1&&value.right<=left+panel.clientWidth+1&&
+        Math.abs(heading.left-value.left)<=1&&Math.abs(heading.right-value.right)<=1
+    },index)
+    await page.setViewportSize({width:1060,height:768})
+    await page.waitForFunction(()=>window.innerWidth===1060)
+    await smallDetails.locator('summary').click()
+    await askParcel('地块0的未覆盖面积是多少平方公里','未覆盖面积为 0')
+    await smallDetails.locator('summary').click()
+    await page.waitForFunction(()=>document.querySelector('.parcelTable .pinId'))
+    assert(await parcelColumn(4),'the requested remaining area and its label must fit')
+    await shot('parcel-remaining-column')
+    await askParcel('地块0的距离是多少','最近距离为 10')
+    assert(await parcelColumn(1))
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({parcelColumns:true})
     await newChat()
     const riverLine=data('河流',[{type:'Feature',id:'河流',properties:{},geometry:{type:'LineString',coordinates:[
       [500000,3299900],[500000,3301000]

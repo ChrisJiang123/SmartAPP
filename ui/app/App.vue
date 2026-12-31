@@ -118,7 +118,8 @@ const locatedParcel=computed(()=>{
   // Resolve the real outline from the current map, never from an answer or row number.
   const shape=data.parcels.find(item=>item.id===result.id)
   if(!shape||shape.hit!==result.hit)return
-  const outline={id:shape.id,geometry:shape.geometry,turn:entries.value.length}
+  const field=result.row?.id===shape.id?result.measurement:undefined
+  const outline={id:shape.id,geometry:shape.geometry,turn:entries.value.length,field}
   const segment=result.segment
   if(result.measurement!=='distance'||!segment||!result.row||result.row.id!==shape.id)return outline
   const metres=data.rows.find(row=>row.id===shape.id)?.distance
@@ -905,7 +906,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <th>{{t.id}}</th>
                       <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
                     </template>
-                    <template #default="{row}"><td>{{row.id}}</td><td>{{metricValue(row.distance)}}</td><td>{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td>{{areaValue(row.covered)}}</td><td>{{areaValue(row.remaining)}}</td></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{metricValue(row.distance)}}</td><td data-field="area">{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered)}}</td><td data-field="remaining">{{areaValue(row.remaining)}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>
                 </details>
