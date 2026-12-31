@@ -22,7 +22,7 @@ def _endpoint(coords: tuple[float, ...]) -> Json:
     return {"east": east, "north": north}
 
 
-def nearest_segment(outline: object, references: object, distance: float) -> Json:
+def nearest_segment(outline: object, references: object, distance: float) -> tuple[Json, int]:
     """Use the same projected snapshot and exact GEOS distance as the saved row."""
     if not isinstance(references, list) or not references:
         raise Issue("integrity")
@@ -36,10 +36,12 @@ def nearest_segment(outline: object, references: object, distance: float) -> Jso
         matches = sh.STRtree(sites).query_nearest(parcel, all_matches=True)
         if not len(matches):
             raise Issue("integrity")
-        nearest = sites[int(min(matches))]
+        selected = int(min(matches))
+        nearest = sites[selected]
         if parcel.distance(nearest) != distance:
             raise Issue("integrity")
         start, end = sh.shortest_line(parcel, nearest).coords
-        return {"parcel": _endpoint(start), "reference": _endpoint(end), "ties": len(matches)}
+        segment = {"parcel": _endpoint(start), "reference": _endpoint(end), "ties": len(matches)}
+        return segment, selected + 1
     except (ValueError, TypeError, KeyError, IndexError, OverflowError, sh.errors.GEOSException) as exc:
         raise Issue("integrity") from exc

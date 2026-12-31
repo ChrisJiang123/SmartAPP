@@ -987,7 +987,9 @@ class Service:
                             **(row or {"id": lookup["id"]}),
                         )
                     if lookup.get("row") and (measured_from := lookup.get("referenceFile")):
-                        answer += zh.MEASURE_FILE.format(**measured_from)
+                        answer += zh.MEASURE_FILE.format(
+                            feature=lookup["referenceFeature"], **measured_from
+                        )
                     entry.update(
                         answer=answer + "".join(detail_reply.notices),
                         parcelLookup=lookup,

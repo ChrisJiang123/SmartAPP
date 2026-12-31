@@ -140,7 +140,7 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
         if query.measurement == "distance":
             from sa_data.distance_line import nearest_segment
 
-            report["segment"] = nearest_segment(
+            report["segment"], report["referenceFeature"] = nearest_segment(
                 shape.get("geometry"), data.get("water"), values["distance"]
             )
     step(2)

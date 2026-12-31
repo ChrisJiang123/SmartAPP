@@ -245,7 +245,7 @@ NEAR_DESCRIPTION = "按地块到参照地物的最近距离筛选地块，含边
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCELS_DESCRIPTION = (
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
-    "询问最近距离时附上两端的投影东、北坐标及并列地物数。"
+    "询问最近距离时附上两端的投影东、北坐标、并列地物数和所选地物在参照图层中的顺序（从 1 起）。"
 )
 PARCEL_CHANGE = "第 {version} 版的地块“{id}”{detail}"
 ZONE_STATUS = {
@@ -258,7 +258,7 @@ ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，
 ZONE_PARTIAL = "影像只覆盖了部分地块。"
 ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
-PARCEL_TIE = "有 {count} 个参照地物并列最近，本次按图层顺序取第一个。"
+PARCEL_TIE = "有 {count} 个参照地物并列最近，本次取其中在图层中排最前的一个。"
 PARCEL_MEASUREMENTS = {
     "area": "第 {version} 版的地块“{id}”整块面积为 {area} 平方米。",
     "covered": "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米。",
@@ -1093,7 +1093,7 @@ TITLE = "水源周边地块"
 NEAR_REFERENCE = "查询对象"
 POLYGON_ROLES = "统计“{parcels}”中的地块，参照面为“{reference}”。"
 NEAR_FILE = "“{name}”中的地物"
-MEASURE_FILE = "参照的是第 {position} 份文件“{name}”。"
+MEASURE_FILE = "参照的是第 {position} 份文件“{name}”中的第 {feature} 个地物。"
 NEAR_ASK = "要查离{site}多远的地块？"
 NEAR_TITLE = "周边地块"
 REFERENCE_REVIEW = "本图按“{name}”预览距离，无法确认该图层是水源，请核对参照图层。"
