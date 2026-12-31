@@ -265,6 +265,10 @@ PARCEL_TIE = "有 {count} 个参照地物并列最近，本次取其中在图层
 PARCEL_AREA_NAMES = {"area": "整块面积", "covered": "覆盖面积", "remaining": "未覆盖面积"}
 PARCEL_CONVERTED = "第 {version} 版的地块“{id}”{field}约为 {value} {unit}。"
 PARCEL_ZERO = "第 {version} 版的地块“{id}”{field}为 0 {unit}。"
+PARCEL_RATE = "第 {version} 版的地块“{id}”缓冲区覆盖率为 {value}%。"
+PARCEL_PARTIAL_RATE = (
+    "第 {version} 版的地块“{id}”缓冲区覆盖率约为 {value}%。按这块地的整块面积计算，仍有部分未覆盖。"
+)
 PARCEL_MEASUREMENTS = {
     "area": "第 {version} 版的地块“{id}”整块面积为 {area} 平方米。",
     "covered": "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米。",
@@ -882,7 +886,7 @@ ERRORS = {
     "parcel_missing": "这版图中找不到完全相同的地块编号。请核对大小写、空格和前导零。",
     "parcel_result": "请先查询周边地块、生成缓冲区或按地块统计两期影像变化，再按编号查看。",
     "parcel_site": "这版的距离记录无法确认是到所问地物的距离。请核对地物名称或指定另一版。",
-    "parcel_measure": "这版只有影像变化统计。要查距离或整块面积，请指明周边查询或缓冲区的版本。",
+    "parcel_measure": "这版只有影像变化统计。要查缓冲区的覆盖情况，请指明缓冲区版本。距离和整块面积也可从周边查询中查看。",
     "parcel_coverage": "周边查询只记录整块面积。要查覆盖面积、未覆盖面积或覆盖率，请指明缓冲区的版本。",
     "parcel_change": "请先按地块统计两期影像的变化面积，或指明已有分区结果的版本。",
     "parcel_or_radius": (

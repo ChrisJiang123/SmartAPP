@@ -976,6 +976,16 @@ class Service:
                             and detail.get("extent") != "partial"
                         ):
                             answer += zh.ZONE_TABLE_ONLY
+                    elif "coveragePercent" in lookup:
+                        percent = lookup["coveragePercent"]
+                        partial = 0 < percent < 100
+                        label = float(f"{percent:.6g}")
+                        if partial and label == 100:
+                            label = percent
+                        template = zh.PARCEL_PARTIAL_RATE if partial else zh.PARCEL_RATE
+                        answer = template.format(
+                            version=lookup["version"], id=lookup["id"], value=converted_area_text(label)
+                        )
                     elif "displayValue" in lookup:
                         value = lookup["displayValue"]
                         template = zh.PARCEL_CONVERTED if value else zh.PARCEL_ZERO

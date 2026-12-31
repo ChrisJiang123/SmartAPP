@@ -5107,7 +5107,8 @@ tasks:
     - 识别单个编号和所问版本，明确回答零、全覆盖或部分覆盖
     accept:
     - 保留编号和原始精度，不将筛选或影像问题当作单块地的缓冲区覆盖率
-    status: todo
+    status: done
+    evidence: [tests/test_rate_questions.py, core/sa_agent/point_request.py]
   - id: T75.03
     title: 打包后再查原始覆盖率
     covers: [K01-04, K07-06, K11-03, K18-03]

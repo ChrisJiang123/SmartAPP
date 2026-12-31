@@ -37,6 +37,8 @@ _AREA_VALUE = r"(?:(?:是|有)?多少|换算成|换算为)\s*(?P<area_unit>\S+)"
 _MEASURES = {
     re.compile(_MEASURE_TARGET + suffix): field
     for field, suffix in (
+        ("coverage_percent", r"的?(?:缓冲区)?覆盖(?:率|比例)(?:(?:是|有)?多少)?"),
+        ("coverage_percent", r"被?覆盖了百分之多少"),
         ("area", r"的?(?:整块|地块)?面积" + _AREA_VALUE),
         ("area", r"有?多少\s*(?P<area_unit>\S+)"),
         ("covered", r"的?已?覆盖面积" + _AREA_VALUE),
