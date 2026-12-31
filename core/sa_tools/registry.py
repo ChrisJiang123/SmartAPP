@@ -774,6 +774,10 @@ def _execute(
             reply.result["pointReadings"] = readings
             reply.result["pointDigests"] = digests
         if shape_readings and reply.result and not reply.error and item_spec.modifies:
+            if command in {"gis.near", "gis.buffer"}:
+                from sa_data.parcels import record_attachments
+
+                record_attachments(files, inputs, reply.result)
             reply.result["shapeReadings"] = shape_readings
         reply.notices.extend(notes)
         return reply

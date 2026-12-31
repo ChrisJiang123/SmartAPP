@@ -244,6 +244,10 @@ WATER_SITE = "水源"
 NEAR_DESCRIPTION = "按地块到参照地物的最近距离筛选地块，含边界，统计整块平面面积。"
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCEL_UNIT_NOTE = "这次按{unit}回答，原始明细仍用平方米。"
+PARCEL_ID_SHP = (
+    "第 {version} 版的地块“{id}”对应第 {position} 个文件“{name}”的第 {feature} 条记录，"
+    "编号取自配套属性表“{attributes[name]}”的字段 {field}。"
+)
 PARCEL_ID_PACKAGE = (
     "第 {version} 版的地块“{id}”取自第 {position} 个文件“{name}”的“{layer}”图层，"
     "编号字段为“{field}”。按主键“{orderBy}”升序排列，它在第 {feature} 行。"
@@ -254,7 +258,7 @@ PARCEL_ID_GENERATED = PARCEL_ID_LOCATION + "，原文件中这个要素没有编
 PARCEL_ID_TEMPORARY = "这是按原文件要素顺序生成的临时编号。调整顺序后，编号可能改变。"
 PARCEL_ID_TRIMMED = "读取编号时去除了首尾空白，原文件未改动。"
 PARCELS_DESCRIPTION = (
-    "可核对周边查询或缓冲区中单个 GeoJSON 或 GeoPackage 地块的编号来源和要素顺序（从 1 起）。"
+    "可核对周边查询或缓冲区中单个 GeoJSON、GeoPackage 或 Shapefile 地块的编号来源和要素顺序（从 1 起）。"
     "查询缓冲区单块地的覆盖率时按原始覆盖面积除以整块面积，返回百分数。"
     "可指定单块地的整块、覆盖或未覆盖面积的显示单位，不修改当前地图。"
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
@@ -899,7 +903,7 @@ ERRORS = {
     "parcel_result": "请先查询周边地块、生成缓冲区或按地块统计两期影像变化，再按编号查看。",
     "parcel_site": "这版的距离记录无法确认是到所问地物的距离。请核对地物名称或指定另一版。",
     "parcel_measure": "这版只有影像变化统计。要查缓冲区的覆盖情况，请指明缓冲区版本。距离和整块面积也可从周边查询中查看。",
-    "parcel_origin": "请指明用 GeoJSON 或 GeoPackage 地块做周边查询或缓冲区分析的版本，才能核对这个编号的来源。",
+    "parcel_origin": "请指明用 GeoJSON、GeoPackage 或 Shapefile 地块做周边查询或缓冲区分析的版本，才能核对这个编号的来源。",
     "parcel_coverage": "周边查询只记录整块面积。要查覆盖面积、未覆盖面积或覆盖率，请指明缓冲区的版本。",
     "parcel_change": "请先按地块统计两期影像的变化面积，或指明已有分区结果的版本。",
     "parcel_or_radius": (

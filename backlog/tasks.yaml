@@ -5337,7 +5337,8 @@ tasks:
     - 复查时按原有规则组合几何与属性文件，核对图层角色及主文件位置
     accept:
     - 兼容旧项目里的图层次序，缺失配套文件或角色记录冲突时不猜测
-    status: todo
+    status: done
+    evidence: [tests/test_shape_reference.py, core/sa_data/parcels.py]
   - id: T80.03
     title: 复查多个附件、历史量算和定位
     covers: [K01-04, K07-06, K11-03]

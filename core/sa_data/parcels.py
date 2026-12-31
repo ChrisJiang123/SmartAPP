@@ -46,6 +46,7 @@ from sa_data.formats import (
 )
 from sa_data.geopackage import PackageSource, read_parcels
 from sa_data.parcel_geometry import overlap, polygon, vertex_issue
+from sa_data.shp import normalize
 from sa_data.uncovered import layer as uncovered_layer
 
 
@@ -279,22 +280,48 @@ def _saved_layer(file: File, data: Json) -> Layer:
     return parse(file)
 
 
-def _checked_layers(files: list[File], data: Json) -> tuple[list[Layer], Layer, Json]:
-    """Verify the role from the original layers, including older saved results."""
-    if len(files) != 2:
+def _attachment(files: list[File], name: str, record: Json) -> Json:
+    if len(files) == 2:
+        return record
+    slots = [i for i, file in enumerate(files, 1) if file.name == name]
+    if len(slots) != 1 or _leaf(name) != record["name"]:
         raise Issue("integrity")
-    layers = [_saved_layer(file, data) for file in files]
+    return {**record, "layerPosition": record["position"], "position": slots[0]}
+
+
+def record_attachments(files: list[File], inputs: list[File], result: Json) -> None:
+    """Resolve positions before discarding the correspondence between layers and sidecars."""
+    for key in ("parcelFile", "referenceFile"):
+        if key in result:
+            record = result[key]
+            name = inputs[record["position"] - 1].name
+            result[key] = _attachment(files, name, record)
+
+
+def _checked_layers(files: list[File], data: Json) -> tuple[Json, Layer, Json]:
+    """Verify the role from the original layers, including older saved results."""
+    inputs, _ = normalize(files)
+    if len(inputs) != 2:
+        raise Issue("integrity")
+    layers = [_saved_layer(file, data) for file in inputs]
     parcels, sites = roles(layers, named=bool(data.get("query", {}).get("site_label")))
-    source = _layer_file(layers, sites)
-    if "parcelFile" in data:
-        record = data["parcelFile"]
-        if record != _layer_file(layers, parcels) or type(record["position"]) is not int:
-            raise Issue("integrity")
-    if "referenceFile" in data:
-        stored = data["referenceFile"]
-        if stored != source or type(stored["position"]) is not int:
-            raise Issue("integrity")
-    return layers, parcels, source
+
+    def check(layer: Layer, key: str) -> Json:
+        slot = _layer_file(layers, layer)
+        original = _attachment(files, layer.name, slot)
+        if key in data:
+            record = data[key]
+            if not isinstance(record, dict) or type(record.get("position")) is not int:
+                raise Issue("integrity")
+            # Older maps recorded the two normalized layers, not the file slots.
+            if "layerPosition" in record:
+                if record != original or type(record["layerPosition"]) is not int:
+                    raise Issue("integrity")
+            elif record != slot:
+                raise Issue("integrity")
+        return original
+
+    return check(parcels, "parcelFile"), parcels, check(sites, "referenceFile")
 
 
 def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
@@ -304,7 +331,7 @@ def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
 
 def checked_identifier(files: list[File], data: Json, key: str) -> Json:
     """Map order follows source features. Distance-sorted hits may omit a parcel entirely."""
-    layers, parcels, _ = _checked_layers(files, data)
+    location, parcels, _ = _checked_layers(files, data)
     shapes = data.get("parcels")
     if not isinstance(shapes, list) or len(shapes) != len(parcels.keys):
         raise Issue("integrity")
@@ -318,7 +345,7 @@ def checked_identifier(files: list[File], data: Json, key: str) -> Json:
         # The column may literally be named "position". A selected column
         # always comes from the file, even when its values match row numbers.
         return {
-            **_layer_file(layers, parcels),
+            **location,
             "feature": index + 1,
             "orderBy": source.order_by,
             "layer": source.layer,
@@ -329,8 +356,19 @@ def checked_identifier(files: list[File], data: Json, key: str) -> Json:
     if len(parcels.key_origins) != len(parcels.keys):
         raise Issue("integrity")
     path, trimmed = parcels.key_origins[index]
+    if parcels.name.lower().endswith(".shp") and path != "position":
+        stem = PureWindowsPath(parcels.name).stem.casefold()
+        tables = [
+            {"position": i, "name": _leaf(file.name)}
+            for i, file in enumerate(files, 1)
+            if file.name.lower().endswith(".dbf") and PureWindowsPath(file.name).stem.casefold() == stem
+        ]
+        if len(tables) != 1 or not path.startswith("properties."):
+            raise Issue("integrity")
+        location["attributes"] = tables[0]
+        path = path.removeprefix("properties.")
     return {
-        **_layer_file(layers, parcels),
+        **location,
         "feature": index + 1,
         "field": path,
         "trimmed": trimmed,
