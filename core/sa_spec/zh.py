@@ -246,6 +246,27 @@ POINT_COUNT = "第 {version} 版共有 {count} 个测点。"
 POINT_POSITION = "第 {version} 版的测点“{id}”位于东坐标 {east} 米、北坐标 {north} 米（{basis}）。"
 POINT_DEGREES = "第 {version} 版的测点“{id}”位于经度 {east}°、纬度 {north}°（{basis}）。"
 POINT_LOCAL = "自定义投影"
+PEAK_NAMES = {"horizontal": "平面残差", "height": "高程残差绝对值", "spatial": "地心残差长度"}
+
+
+def survey_peak(
+    version: int, metric: str, magnitude: float, count: int, ids: list[str], value: float | None = None
+) -> str:
+    def metres(number: float) -> str:
+        return f"{int(number) if number == int(number) else number} 米"
+
+    prefix = f"第 {version} 版逐点表中，"
+    label = PEAK_NAMES[metric]
+    if count == 1:
+        answer = prefix + f"检查点“{ids[0]}”的{label}最大，为 {metres(magnitude)}。"
+        if metric == "height" and value is not None:
+            answer += f"高程残差为 {metres(value)}（预测值减参考值）。"
+        return answer
+    names = "、".join(f"“{item}”" for item in ids)
+    shown = f"表中前 {len(ids)} 个并列点为" if count > len(ids) else "并列点为"
+    return prefix + f"{count} 个检查点的{label}并列最大，均为 {metres(magnitude)}。{shown}{names}。"
+
+
 LINEAGE_STEPS = ["读取版本记录", "核对原始数据", "整理成果来源"]
 NDVI_STEPS = ["读取影像", "核对坐标与波段", "定标并计算植被指数", "保存影像"]
 NDVI_REVIEWED = "文件标注为红光第 {red_band} 层、近红外第 {nir_band} 层。按你核对后的说明，本次使用红光第 {red} 层、近红外第 {nir} 层。"
@@ -790,6 +811,7 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_metric": "请一次指定一种检查点残差，例如“哪个检查点的平面残差最大”。也可以比较高程残差绝对值或地心残差长度。",
     "point_survey": "请先用公共点完成拟合，再查看检查点残差。",
     "point_spatial": "这版只做了平面拟合，没有地心残差。可以问“哪个检查点的平面残差最大”。",
     "point_format": "请一次定位一个完整点号。点号含空格或汉字时请加引号，例如，定位点号“北塘 1”。",

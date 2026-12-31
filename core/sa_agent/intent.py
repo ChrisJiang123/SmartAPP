@@ -220,6 +220,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         return Intent("point_lookup", lookup)
     if re.match(r"^(?:请|帮我)?(?:在图上)?(?:定位|找到|找一下|查找)(?:第\d+版的?)?(?:测点|点号)", raw):
         raise Issue("point_format")
+    if "检查点" in raw and "残差" in raw and "最大" in raw and not has_files:
+        raise Issue("point_metric")
     check_number_spacing(clean, raw)
     if preflight := vector_preflight(raw):
         return preflight

@@ -4370,7 +4370,8 @@ tasks:
     - 当前版和指定版对话查询，保留并列和方向信息
     accept:
     - 不丢失高程差的正负号。相同数值不按输入顺序选点，缺少指标时不猜测
-    status: todo
+    status: done
+    evidence: [tests/test_peak_questions.py, core/sa_agent/point_request.py, core/sa_agent/work.py]
   - id: T59.03
     title: 核对地图定位、并列、修改和项目恢复
     covers: [K01-04, K07-06, K11-04]

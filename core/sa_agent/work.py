@@ -921,7 +921,9 @@ class Service:
                             entry[field_name] = last[field_name]
                 if plan.action == "point_lookup":
                     lookup = command("project.points", plan.query, job.files).result
-                    if point := lookup.get("point"):
+                    if plan.query.get("peak") and lookup.get("peak"):
+                        answer = zh.survey_peak(version=lookup["version"], **lookup["peak"])
+                    elif point := lookup.get("point"):
                         basis = zh.POINT_LOCAL if lookup["crs"] is None else f"EPSG:{lookup['crs']}"
                         template = zh.POINT_DEGREES if lookup["unit"] == "degree" else zh.POINT_POSITION
                         answer = template.format(version=lookup["version"], basis=basis, **point)

@@ -523,6 +523,7 @@
 | 长消息查找 | 0.0.420 首批 | tests/desktop.mjs 检查窄窗查找与上翻，见 search-resized.png 和 search-resized-reading.png。 |
 | 对话位置复测 | 0.0.421 首批 | tests/desktop.mjs 核对计算中和连续修改的窗口变化，见 reading-while-busy.png 和 follow-next-result.png。 |
 | 查找检查点 | 0.0.422 首批 | tests/test_peak_lookup.py 包含指定版本、并列、全零、正负高程差和三维地心长度。 |
+| 用对话核对检查点 | 0.0.423 首批 | tests/test_peak_questions.py 核对独立检查点、正负号、并列、旧版、误解和后续追问。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
