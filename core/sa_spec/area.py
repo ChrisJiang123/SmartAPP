@@ -59,7 +59,7 @@ def balance_lines(stats: AreaBalance) -> Iterator[str]:
     ]
     for key, raw in values:
         display = stats.get("area_display")
-        number = f"{raw:.6g}" if display and 0 < raw < 0.0001 else f"{raw:.4f}"
+        number = f"{raw:.6g}" if 0 < raw < 0.0001 else f"{raw:.4f}"
         line = zh.AREA_LINE.format(label=zh.AREA_FIELDS[key], number=number)
         if display:
             line += zh.AREA_APPROX.format(value=display[key], unit=display["unit"])
