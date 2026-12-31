@@ -4674,7 +4674,8 @@ tasks:
   - T65
   not_doing:
   - 不重算距离或面积，不推断缺失数据，不用影像变化面积代替整块面积，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T66-report.md, tests/test_parcel_questions.py, tests/test_measure_reopen.py]
   steps:
   - id: T66.01
     title: 按保存的成果类型核对单项数值
@@ -4701,4 +4702,5 @@ tasks:
     - 版本切换与地图复测记录
     accept:
     - 询问旧版数值不改变当前图。重开和重做后核对同一条明细
-    status: todo
+    status: done
+    evidence: [tests/test_measure_reopen.py, tests/desktop.mjs]
