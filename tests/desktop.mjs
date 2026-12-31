@@ -20,7 +20,7 @@ const files=desktopInputs.files
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
 let app,page,backend
-let closedWindows=0
+let closedWindows=0,observedFade=false
 async function finishWindow(){
   await Promise.all([backend?.wait(),closeWindow(app,page,closedWindows+1)])
   closedWindows++
@@ -39,6 +39,7 @@ const start=async(project)=>{
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
   page=await app.firstWindow({timeout:18000})
   await observeClosure(app,closedWindows+1)
+  observedFade=false
   if(installed)backend=await observeBackend(app,installed)
   page.setDefaultTimeout(7500)
   page.on('pageerror',e=>errors.push(e.message))
@@ -82,19 +83,25 @@ async function assertRasterVisible(){
   assert(gap.above>=0&&gap.below>=0,JSON.stringify(gap))
 }
 async function shot(name){
-  await page.evaluate(async()=>{
+  observedFade=await page.evaluate(async seen=>{
     const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
     await document.fonts.ready
     await frame()
     // Finish visible transitions, while ongoing progress indicators keep animating.
     const effects=document.getAnimations().filter(effect=>
       effect.playState==='running'&&Number.isFinite(effect.effect?.getComputedTiming().endTime))
+    // Observe a real fade in each window, then capture the same final frame
+    // for subsequent previews. Never advance progress or revision indicators.
+    const fade=effects.find(a=>a.animationName==='preview-in'&&a.effect?.target?.matches('.preview'))
+    if(fade&&seen)fade.finish()
     if(effects.length){
       await Promise.allSettled(effects.map(effect=>effect.finished))
       await frame()
       await frame()
     }
-  })
+    if(fade&&getComputedStyle(fade.effect.target).opacity!=='1')throw Error('Incomplete preview fade')
+    return seen||!!fade
+  },observedFade)
   const tags=await page.locator('button:visible,textarea:visible,summary:visible,input:visible,select:visible,a:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.control))
   assert(tags.every(n=>whitelist.includes(n)),JSON.stringify(tags))
   if(name==='empty'){
@@ -2699,6 +2706,8 @@ try{
       'from pathlib import Path',
       'sys.path.insert(0,"tests")',
       'from test_input_steering import Service,Project,replace',
+      'from test_radius_history import earlier_distance',
+      'earlier_distance(Path(sys.argv[1]),value="499.99999999999998米")',
       'from test_recorded_threshold import earlier as earlier_threshold',
       'earlier_threshold(Path(sys.argv[1]),zonal=True)',
       'from test_search_resume import seed as seed_search',
@@ -4532,6 +4541,32 @@ try{
     await say('重做')
     await name.filter({hasText:exact}).waitFor()
     checks.push({radiusBoundary:true})
+  }
+  {
+    await page.locator('.recent button').filter({hasText:'499.99999999999998米'}).click()
+    await ready(1)
+    const title=page.locator('.mapname')
+    const original=/第 1 版.*500 米/
+    const revised=/第 2 版.*499\.99999999999994 米/
+    await title.filter({hasText:original}).waitFor()
+    await say('核对本次对话')
+    const problems=page.locator('.problems li')
+    await problems.filter({hasText:/第 1 版.*距离.*原话/}).waitFor()
+    assert.equal(await problems.count(),1)
+    await shot('radius-history')
+    await say('只看东边')
+    await page.locator('.response .answer').filter({hasText:/计算距离与原话不一致/}).waitFor()
+    assert.match(await title.innerText(),original)
+    await say('改为499.99999999999994米')
+    await ready(2)
+    await title.filter({hasText:revised}).waitFor()
+    await page.locator('.response .answer').filter({hasText:/499\.99999999999994 米以内.*0 个地块/}).waitFor()
+    await shot('radius-history-updated')
+    await say('撤销')
+    await title.filter({hasText:original}).waitFor()
+    await say('重做')
+    await title.filter({hasText:revised}).waitFor()
+    checks.push({radiusHistory:true})
   }
   assert.deepEqual(errors,[])
   const t02={

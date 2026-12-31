@@ -4214,7 +4214,8 @@ tasks:
   - T55
   not_doing:
   - 不改写旧参数，不替用户决定采用的距离，不据此推断测量精度
-  status: doing
+  status: done
+  evidence: [docs/tasks/T56-report.md, tests/test_radius_history.py, tests/test_radius_confirmation.py, tests/test_radius_branches.py]
   steps:
   - id: T56.01
     title: 从原话逐版核对计算使用的距离
@@ -4241,4 +4242,5 @@ tasks:
     - 旧版对照和桌面地图复测
     accept:
     - 按版本列出需要复核的距离，重开后能修订和撤销，旧版结果保持原样
-    status: todo
+    status: done
+    evidence: [tests/test_radius_branches.py, tests/desktop.mjs, docs/tasks/T56-report.md]
