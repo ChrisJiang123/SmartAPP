@@ -5112,6 +5112,26 @@ try{
     await bothOutlines()
     await shot('polygon-short')
     checks.push({polygonRoles:true})
+    await askParcel('地块0的面积是多少','整块面积为 10000')
+    await segmentVisible('hidden')
+    await newChat()
+    const threeSchools=data('学校',[
+      block('远',502000),block('西',500000),block('东',500600)
+    ])
+    await drag([threeSchools,data('地块',[block('0',500300)])])
+    await say('离学校500米以内的地块有哪些')
+    await ready(1)
+    await askParcel('地块0离学校多远','第 2 个地物')
+    await edgeCaption.filter({hasText:'200 米'}).waitFor()
+    assert.match(await page.locator('article .answer').last().innerText(),/2 个参照地物并列最近/)
+    await page.emulateMedia({colorScheme:'dark'})
+    await page.setViewportSize({width:720,height:768})
+    await page.waitForFunction(()=>window.innerWidth===720)
+    await bothOutlines(true)
+    await shot('polygon-feature')
+    await page.emulateMedia({colorScheme:null})
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({wholeReference:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

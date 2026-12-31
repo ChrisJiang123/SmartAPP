@@ -4905,7 +4905,8 @@ tasks:
   - T70
   not_doing:
   - 不改变距离、输入顺序、投影或并列规则，不增加控件，不移动图层或旧项目中的测量位置
-  status: doing
+  status: done
+  evidence: [docs/tasks/T71-report.md, tests/test_reference_feature.py, tests/desktop.mjs]
   steps:
   - id: T71.01
     title: 保留选中地物在原参照层的顺序
@@ -4932,4 +4933,5 @@ tasks:
     - 复核地图、历史问答和项目副本
     accept:
     - 核对多个面、同距、相交和改版后追问。窄窗和深色能看清两个轮廓
-    status: todo
+    status: done
+    evidence: [tests/test_reference_versions.py, tests/desktop.mjs]
