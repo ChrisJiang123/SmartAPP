@@ -609,8 +609,13 @@ def validate(command: str, params: Json) -> Strict:
         model: type[Strict] = COMMANDS[command].model
         return model.model_validate(params)
     except ValidationError as exc:
+        errors = exc.errors(include_input=False)
+        for error in errors:
+            if error["loc"] == ("radius",):
+                reason = error.get("ctx", {}).get("error")
+                if isinstance(reason, DetailedIssue):
+                    raise DetailedIssue("params", reason.notice) from exc
         if command in ("rs.ndvi", "rs.bands", "rs.change", "rs.zonal", "rs.check_pair"):
-            errors = exc.errors(include_input=False)
             fields = {error["loc"] for error in errors if error["type"] != "extra_forbidden"}
             band = bool(fields & {("band",), ("red_band",), ("nir_band",)})
             if ("threshold",) in fields:

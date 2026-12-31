@@ -49,16 +49,16 @@ def bind_input(files: list[File], suffix: str, fields: Json) -> None:
 def run(args: argparse.Namespace) -> Json:
     from decimal import Decimal, InvalidOperation
 
-    from sa_spec.models import ChangeQuery, File, Issue
+    from sa_spec.models import BufferGuideQuery, ChangeQuery, File, Issue, Query
     from sa_spec.settings import unique_object
 
     from sa_tools.registry import COMMANDS, execute, sample_files, validate
 
     if args.command not in COMMANDS:
         raise Issue("command")
-    # A threshold can round onto a pixel value or a valid range boundary before
-    # the command sees it. Keep its decimal spelling through schema validation.
-    decimal_input = issubclass(COMMANDS[args.command].model, ChangeQuery)
+    # Rounding onto a pixel value, a parcel edge or a valid input boundary
+    # can change the result before the command even sees the parameter.
+    decimal_input = issubclass(COMMANDS[args.command].model, (ChangeQuery, Query, BufferGuideQuery))
     try:
         payload = json.loads(
             args.params, object_pairs_hook=unique_object, parse_float=Decimal if decimal_input else float

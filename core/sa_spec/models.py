@@ -187,10 +187,23 @@ def checked_radius(value: Decimal) -> float:
     return radius
 
 
+def _command_radius(value: object) -> object:
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError
+        return checked_radius(value)
+    # JSON integers reach validation without passing through parse_float.
+    # Leave booleans and numeric strings for strict type validation.
+    if type(value) is int:
+        return checked_radius(Decimal(value))
+    return value
+
+
 class Query(Titled):
     radius: float = Field(gt=0, description="m")
     unit: Literal["m"]
     side: Literal["all", "east", "west"]
+    exact_radius = field_validator("radius", mode="before")(_command_radius)
 
 
 # Archived vector template, buffer-union-intersection/2. These are input bounds.
@@ -201,6 +214,7 @@ BUFFER_MAX = 50000.0
 class BufferGuideQuery(Strict):
     source: Literal[4490, 4326]
     radius: float = Field(ge=BUFFER_MIN, le=BUFFER_MAX, description="m")
+    exact_radius = field_validator("radius", mode="before")(_command_radius)
 
 
 class BufferQuery(Query):

@@ -4188,7 +4188,8 @@ tasks:
     - 查询、缓冲、投影建议的十进制预检
     accept:
     - 试算和批量运行均能拦截舍入，不误拒合法的范围边界
-    status: todo
+    status: done
+    evidence: [tests/test_radius_command.py, core/sa_spec/models.py, core/sa_tools/cli.py]
   - id: T55.03
     title: 相切地块的边界复算
     covers: [K03-06, K07-20, K18-03]
