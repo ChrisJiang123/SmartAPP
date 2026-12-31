@@ -96,6 +96,7 @@ def _buffer_replay(request: Json, files: list[File]) -> Reply:
 def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     from sa_data.formats import needs_escape
     from sa_data.result_archive import buffer_package, canonical
+    from sa_spec.provenance import rounded_radius
 
     step(0)
     n, record, files = project.checked_version(query.version)
@@ -165,8 +166,11 @@ def buffer_archive(query: VersionQuery, project: ProjectRef, step: Callable[[int
     binary = buffer_package(
         record["rows"], layer, missing, site_example=example, parcel_example=parcel_example
     )
+    notices = [zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else []
+    if project.buffer_draft is None and rounded_radius(record.get("origins", {})):
+        notices.append(zh.OLD_RADIUS)
     return Reply(
-        notices=[zh.CSV_ID_ESCAPE] if any(needs_escape(r["id"]) for r in record["rows"]) else [],
+        notices=notices,
         outcome="unchanged",
         result={
             "version": n if project.buffer_draft is None else None,

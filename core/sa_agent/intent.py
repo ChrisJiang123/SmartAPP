@@ -341,6 +341,10 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     buffer = bool(re.search("缓冲区?|覆盖面积", raw))
     if not (buffer or numbers or sides or sample or re.search(r"水源|河流|河边|地块|附近|你定", raw)):
         raise Issue("unknown")
+    # A short direction-only edit applies to an existing distance query.
+    # Keep the full phrase anchored, so extra filters are never discarded.
+    if "radius" in old and re.fullmatch(r"请?只看[东西][边侧](?:的?地块|那片)?", normalized):
+        normalized = normalized.replace("只看", "只算", 1)
     # Never execute a partially understood filter or a second, unparsed action.
     residual = re.sub(
         r"\d+(?:\.\d+)?米|我要那个|我要|缓冲区?|覆盖面积|请|帮我|找出|查找|看看|查询|查一下|查|哪些|所有|有|地块|田块|水源|河流|河边|水井|周边|周围|附近|距离|离|距|以内|内|范围|的|和|选出|统计|面积|共|多少|多远|是多少|是|在|给我|一共|出图|画图|用|示例|样例|演示|数据|试试|换成|改成|改为|半径|调到|调整为|设为|只|算|东|西|边|侧|那片|这片|等等|等一下|全部|所有|两边|不限|你定|再|重新|做|一遍|一下|一下子|分析|[,、:。?！!]",

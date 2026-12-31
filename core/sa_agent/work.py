@@ -29,7 +29,7 @@ from sa_spec.models import (
     bind_files,
     is_utm,
 )
-from sa_spec.provenance import resolved_params, rounded_threshold, verify_origins
+from sa_spec.provenance import resolved_params, rounded_radius, rounded_threshold, verify_origins
 from sa_tools.project import (
     ChatPosition,
     ChatReadError,
@@ -511,6 +511,7 @@ class Service:
                 raise Issue("integrity")
             job.plan = plan
             ask_precise_limit = False
+            ask_precise_radius = False
             if plan.action == "buffer" and not BUFFER_MIN <= plan.query["radius"] <= BUFFER_MAX:
                 raise Issue("radius_range")
             if plan.action in ("ask_grid", "query", "buffer"):
@@ -543,6 +544,18 @@ class Service:
                     [*state["entries"], entry],
                     defaulted=plan.defaulted,
                 )
+                if rounded_radius(origins):
+                    if state["pending"] and last.get("bufferRequest") and not job.files:
+                        # Preserve the projection the user just supplied. Only the
+                        # original distance must be replaced before calculation.
+                        pending_grid = dict(plan.query)
+                        del pending_grid["radius"]
+                        del origins["radius"]
+                        plan = Intent("ask_grid", pending_grid)
+                        job.plan = plan
+                        ask_precise_radius = True
+                    else:
+                        raise DetailedIssue("params", zh.RECHECK_RADIUS)
             if plan.action in ("ask_change", "ask_zonal", "change") or (
                 plan.action == "rename"
                 and current
@@ -942,7 +955,12 @@ class Service:
                     split_files = split_reply.result
                     entry["notices"] = split_reply.notices
                     split_files.pop("archive")
-                    message = zh.BUFFER_ZIP_READY.format(
+                    template = (
+                        zh.BUFFER_ZIP_REVIEW
+                        if zh.OLD_RADIUS in split_reply.notices
+                        else zh.BUFFER_ZIP_READY
+                    )
+                    message = template.format(
                         layers=zh.ZIP_BOTH if split_files["uncovered"] else zh.ZIP_COVERAGE,
                         **split_files,
                     )
@@ -1148,7 +1166,8 @@ class Service:
                 )
                 key_missing = next(k for k in keys if k not in plan.query)
                 entry.update(
-                    answer=zh.GRID_QUESTIONS[key_missing],
+                    answer=(zh.OLD_RADIUS if ask_precise_radius else "")
+                    + zh.GRID_QUESTIONS[key_missing],
                     bufferRequest=plan.query,
                     pendingOrigins=origins,
                 )
@@ -1484,6 +1503,13 @@ class Service:
                 ):
                     entry["answer"] += zh.RENAMED_THRESHOLD
                     entry["notices"] = [*out["notices"], zh.RENAMED_THRESHOLD]
+                if (
+                    plan.action == "rename"
+                    and out.get("analysis") in ("near", "buffer")
+                    and rounded_radius(out.get("origins", {}))
+                ):
+                    entry["answer"] += zh.OLD_RADIUS
+                    entry["notices"] = [*out["notices"], zh.OLD_RADIUS]
                 opts.update(
                     files=source,
                     output=out,

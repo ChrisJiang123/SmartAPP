@@ -4232,7 +4232,8 @@ tasks:
     - 旧距离提醒和重新指定后的版本
     accept:
     - 不自动沿用已舍入的旧半径，明确距离后可继续计算和导出
-    status: todo
+    status: done
+    evidence: [tests/test_radius_confirmation.py, core/sa_agent/work.py, core/sa_tools/registry.py]
   - id: T56.03
     title: 重开旧版地块对话并核对原图
     covers: [K01-04, K01-05, K07-20]

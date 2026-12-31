@@ -542,6 +542,13 @@ ZIP_COVERAGE = "覆盖面"
 CSV_ID_ESCAPE = "统计表中部分编号前加了一个单引号。按文本读取编号，再去掉开头的一个单引号即可还原。"
 MU_LABEL = "亩"
 BUFFER_ZIP_CHANGED = "{radius} 米缓冲区覆盖{side} {count} 个地块，去重后约 {value} {unit}。已备好覆盖包，表内面积用平方米，仅供探索核对。"
+OLD_RADIUS = "旧版的计算距离与原话不一致。"
+RECHECK_RADIUS = OLD_RADIUS + "请核对后重新说明距离和单位，再修改这张图。"
+BUFFER_ZIP_REVIEW = (
+    OLD_RADIUS
+    + "第 {version} 版沿用原计算距离，压缩包含{layers}和 {parcels} 个地块的统计表，仅供探索核对。"
+    "面积以平方米计，保留四位小数，覆盖率保留三位小数。"
+)
 BUFFER_ZIP_READY = "已核对第 {version} 版的 {parcels} 个地块。压缩包内有{layers}和逐地块统计表，面积以平方米计，保留四位小数，覆盖率保留三位小数。仅供探索核对。"
 NDVI_ZIP_TITLE = "植被指数统计包"
 NDVI_ZIP_DESCRIPTION = "复核历史版本的单景 NDVI 原网格和统计，导出 GeoTIFF 和 CSV。"
