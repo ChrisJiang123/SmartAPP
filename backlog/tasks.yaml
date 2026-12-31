@@ -4200,3 +4200,44 @@ tasks:
     - 两个版本分别保留正确的数值、选中地块与原始文件，重开和撤销结果可核对
     status: done
     evidence: [tests/test_radius_boundary_replay.py, tests/desktop.mjs, docs/tasks/T55-report.md]
+- id: T56
+  title: 复核旧版地块查询的距离原话
+  stage: S8
+  pack: core
+  goal: 让用户知道哪些旧版的距离与原话不同，并可明确输入距离后继续工作。
+  say:
+  - user: 打开早期地块查询项目，说“核对本次对话”
+    expect: 指出计算距离和原话不一致的版本，保留原有地图和文件
+  - user: 先说“只看东边”，再说“改为499.99999999999994米”
+    expect: 提醒重新说明距离，明确后生成新的查询结果，允许撤销和重做
+  deps:
+  - T55
+  not_doing:
+  - 不改写旧参数，不替用户决定采用的距离，不据此推断测量精度
+  status: doing
+  steps:
+  - id: T56.01
+    title: 从原话逐版核对计算使用的距离
+    covers: [K01-05, K18-03]
+    deliver:
+    - 对话核对中的距离差异和对应版本
+    accept:
+    - 已换算的等值距离不误报，影像和地块混合对话同样能看全问题
+    status: done
+    evidence: [tests/test_radius_history.py, core/sa_tools/audit.py, core/sa_spec/provenance.py]
+  - id: T56.02
+    title: 修改和导出时复核有差异的距离
+    covers: [K07-20, K01-05, K18-03]
+    deliver:
+    - 旧距离提醒和重新指定后的版本
+    accept:
+    - 不自动沿用已舍入的旧半径，明确距离后可继续计算和导出
+    status: todo
+  - id: T56.03
+    title: 重开旧版地块对话并核对原图
+    covers: [K01-04, K01-05, K07-20]
+    deliver:
+    - 旧版对照和桌面地图复测
+    accept:
+    - 按版本列出需要复核的距离，重开后能修订和撤销，旧版结果保持原样
+    status: todo

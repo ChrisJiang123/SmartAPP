@@ -7,7 +7,13 @@ from contextlib import closing
 from typing import Literal
 
 from sa_spec.models import PAIR_MAX, PAIR_MIN, Issue, Json, Reply, Strict
-from sa_spec.provenance import resolved_params, rounded_threshold, verify_origins, version_turns
+from sa_spec.provenance import (
+    resolved_params,
+    rounded_radius,
+    rounded_threshold,
+    verify_origins,
+    version_turns,
+)
 
 from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
 from sa_tools.project import ProjectRef, checked_inputs, checked_sources, verify_action, with_readings
@@ -67,6 +73,7 @@ def _check(
     readings: dict[str, list[Json]] = {}
     source_cache: dict[tuple[str, str, tuple[int, ...], float | None], list[Json]] = {}
     raster_review: list[Json] = []
+    radius_review: list[int] = []
     file_count = 0
     rasters: set[str] = set()
     vectors: set[str] = set()
@@ -171,6 +178,12 @@ def _check(
             verify_origins(result["origins"], resolved_params(result), entries, through=turns.get(n, 0))
             # Distinct input spellings may have rounded to the same cache key.
             # Check each verified quote separately from the raster review.
+            if (
+                not with_branches
+                and analysis in ("near", "buffer")
+                and rounded_radius(result["origins"])
+            ):
+                radius_review.append(n)
             if not with_branches and analysis == "change" and rounded_threshold(result["origins"]):
                 raster_review.append({"version": n, "source": "pair", "reason": "input_threshold"})
         if "origins" not in result or not row["command"]:
@@ -207,6 +220,7 @@ def _check(
         return {"branches": nodes, "branchParams": settings}
     return {
         **({"rasterReview": raster_review} if raster_review else {}),
+        **({"radiusReview": radius_review} if radius_review else {}),
         **({"archiveReferences": references} if references else {}),
         "versions": len(parents),
         "batches": len(inputs),

@@ -923,6 +923,15 @@ class Service:
                             )
                             for warning in warnings
                         ]
+                    if distances := checked.get("radiusReview"):
+                        if checked.get("rasterReview"):
+                            answer = zh.AUDIT_MIXED_REVIEW + zh.AUDIT_IMAGE_SUMMARY.format(**checked)
+                        else:
+                            details.append(answer)
+                            answer = zh.AUDIT_RADIUS_REVIEW + zh.AUDIT_SUMMARY.format(**checked)
+                        entry.setdefault("problems", []).extend(
+                            zh.AUDIT_RADIUS_DETAIL.format(version=number) for number in distances
+                        )
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=details)

@@ -9,6 +9,7 @@ from pydantic import Field, ValidationError
 from sa_spec import zh
 from sa_spec.band_phrases import confirms_band
 from sa_spec.buffer_preset import BUFFER_PRESET, delegation_clause
+from sa_spec.distance import normalize
 from sa_spec.models import Issue, Json, Strict
 from sa_spec.phrases import LIMIT, VECTOR_EPSG, confirms_number, confirms_parcel_code, fragments
 from sa_spec.survey_phrases import confirms_plane_code, confirms_survey
@@ -122,6 +123,16 @@ def verify_origins(
                 raise Issue("integrity")
         elif not item.reason or item.quote or item.turn:
             raise Issue("integrity")
+
+
+def rounded_radius(origins: Json) -> bool:
+    """Recover the verified distance in metres without rounding it to a float."""
+    item = origins.get("radius")
+    if not item or item.get("source") != "user":
+        return False
+    clean, _ = fragments(item["quote"])
+    metres = normalize(clean).removesuffix("米")
+    return Decimal(metres) != Decimal(str(item["value"]))
 
 
 def rounded_threshold(origins: Json) -> bool:
