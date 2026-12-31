@@ -4444,7 +4444,8 @@ tasks:
   - T60
   not_doing:
   - 不推断没进明细的距离，不改半径、面积和几何，不增控件，不做遥感分区定位
-  status: doing
+  status: done
+  evidence: [docs/tasks/T61-report.md, tests/test_parcel_lookup.py, tests/test_parcel_reopen.py, tests/desktop.mjs]
   steps:
   - id: T61.01
     title: 按版本和完整编号读取图形状态与明细
@@ -4471,4 +4472,5 @@ tasks:
     - 指定历史版本、重新打开项目和桌面地图的复测记录
     accept:
     - 旧版、查找失败和改版后均不留错误标记，项目重开后可继续核对
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_reopen.py, tests/desktop.mjs, docs/tasks/T61-report.md]
