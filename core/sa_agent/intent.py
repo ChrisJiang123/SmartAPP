@@ -222,6 +222,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
             raise Issue("parcel_inputs")
         return Intent("parcel_lookup", shape)
     # Only a quoted identifier can be a length in a measurement question.
+    if re.search(rf"{RAW_DISTANCE}号(?:地块|宗地)", raw):
+        raise Issue("parcel_or_radius")
     if re.search(
         rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
         rf"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})"

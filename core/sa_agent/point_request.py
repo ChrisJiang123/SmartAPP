@@ -31,8 +31,14 @@ _PEAKS = (
 
 
 _PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
-_CHANGE_AREA = re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:的?变化面积是多少|变化了多少)")
-_MEASURE_TARGET = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION + _PARCEL + r"\s*"
+# Match both orders without rewriting the request or joining adjacent ID tokens.
+_NUMBERED_PARCEL = r"(?:第\s*)?" + _LABEL + r"\s*号(?:地块|宗地)"
+_PARCEL_TARGETS = (_PARCEL, _NUMBERED_PARCEL)
+_CHANGE_AREA = tuple(
+    re.compile(_PREFIX + _VERSION + target + r"\s*(?:的?变化面积是多少|变化了多少)")
+    for target in _PARCEL_TARGETS
+)
+_MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
 _AREA_VALUE = r"(?:(?:是|有)?多少|换算成|换算为)\s*(?P<area_unit>\S+)"
 _AREA_FIELDS = (
     ("area", r"的?(?:整块|地块)?面积"),
@@ -46,7 +52,8 @@ _AREA_WORDS = (
     r"(?:(?:是|有)?多少)?",
 )
 _MEASURES = {
-    re.compile(_MEASURE_TARGET + suffix): field
+    re.compile(_MEASURE_PREFIX + target + r"\s*" + suffix): field
+    for target in _PARCEL_TARGETS
     for field, suffix in (
         ("coverage_percent", r"的?(?:缓冲区)?覆盖(?:率|比例)(?:(?:是|有)?多少)?"),
         ("coverage_percent", r"被?覆盖了百分之多少"),
@@ -58,12 +65,17 @@ _MEASURES = {
         ("distance", rf"(?:距(?:离)?|离)(?P<site>{SITE})(?:有?多远|(?:是|有)?多少米)"),
     )
 }
-_PARCELS = (
-    _CHANGE_AREA,
-    *_MEASURES,
-    re.compile(_PREFIX + r"(?:定位|找到|找一下|查找|标出|查看)\s*" + _VERSION + _PARCEL),
-    re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:在哪(?:里|儿)?|的位置|入选了吗)"),
-)
+
+
+def _locators(target: str) -> tuple[re.Pattern[str], ...]:
+    return (
+        re.compile(_PREFIX + r"(?:定位|找到|找一下|查找|标出|查看)\s*" + _VERSION + target),
+        re.compile(_PREFIX + _VERSION + target + r"\s*(?:在哪(?:里|儿)?|的位置|入选了吗)"),
+    )
+
+
+_NAMED_LOCATIONS = _locators(_PARCEL)
+_PARCELS = (*_CHANGE_AREA, *_MEASURES, *_NAMED_LOCATIONS, *_locators(_NUMBERED_PARCEL))
 
 
 def parcel_request(text: str) -> Json | None:
@@ -72,7 +84,7 @@ def parcel_request(text: str) -> Json | None:
         if match := pattern.fullmatch(raw):
             version, quoted, ascii_quoted, bare = match.groups()[:4]
             if (
-                (pattern is _CHANGE_AREA or pattern in _MEASURES)
+                pattern not in _NAMED_LOCATIONS
                 and bare
                 and re.fullmatch(RAW_DISTANCE, unicodedata.normalize("NFKC", bare).lower())
             ):
@@ -87,7 +99,7 @@ def parcel_request(text: str) -> Json | None:
                     params["area_unit"] = canonical_unit(token)
                 if site := match.groupdict().get("site"):
                     params["site_label"] = site
-            if pattern is _CHANGE_AREA:
+            if pattern in _CHANGE_AREA:
                 params["change_only"] = True
             if version:
                 params["version"] = int(version)
