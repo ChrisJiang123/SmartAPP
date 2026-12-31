@@ -5061,7 +5061,8 @@ tasks:
     - 查询旧版及修改后导出时显示对应版本的舍入提醒
     accept:
     - 说明实际情况，保留现有版本和距离提示。其余正常导出不增加提示
-    status: todo
+    status: done
+    evidence: [tests/test_archive_rounding_reply.py, core/sa_agent/work.py]
   - id: T74.03
     title: 重开并核对舍入提示和原文件
     covers: [K01-04, K11-03, K18-03]

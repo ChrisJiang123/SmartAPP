@@ -1067,18 +1067,22 @@ class Service:
                         "gis.buffer_archive", {"version": plan.query["version"]}, job.files
                     )
                     split_files = split_reply.result
-                    entry["notices"] = split_reply.notices
+                    entry["notices"] = split_reply.notices + split_reply.losses
                     split_files.pop("archive")
                     template = (
                         zh.BUFFER_ZIP_REVIEW
                         if zh.OLD_RADIUS in split_reply.notices
                         else zh.BUFFER_ZIP_READY
                     )
+                    if split_reply.losses:
+                        template = (
+                            zh.OLD_RADIUS if zh.OLD_RADIUS in split_reply.notices else ""
+                        ) + zh.BUFFER_ZIP_ROUNDED
                     message = template.format(
                         layers=zh.ZIP_BOTH if split_files["uncovered"] else zh.ZIP_COVERAGE,
                         **split_files,
                     )
-                    entry.update(answer=message, bufferBundle=split_files)
+                    entry.update(answer=message + "".join(split_reply.losses), bufferBundle=split_files)
                 elif plan.query.get("ndviBundle"):
                     ndvi_files = command(
                         "rs.ndvi_archive", {"version": plan.query["version"]}, job.files
@@ -1594,14 +1598,15 @@ class Service:
                             raise Issue(packed.error)
                         packed.result.pop("archive")
                         entry["bufferBundle"] = packed.result
-                        out["notices"].extend(packed.notices)
-                        answer = zh.BUFFER_ZIP_CHANGED.format(
+                        out["notices"].extend(packed.notices + packed.losses)
+                        template = zh.BUFFER_ZIP_REVISED if packed.losses else zh.BUFFER_ZIP_CHANGED
+                        answer = template.format(
                             radius=radius_label,
                             side=zh.SIDES[plan.query["side"]],
                             count=out["count"],
                             value=area_label,
                             unit=out.get("displayUnit", zh.MU_LABEL),
-                        )
+                        ) + "".join(packed.losses)
                         if zh.GRID_WEB in notices:
                             answer += zh.GRID_WEB
                         elif zh.ASSUMPTION in notices:
