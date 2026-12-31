@@ -73,6 +73,7 @@ class VersionQuery(Strict):
 
 
 class ParcelLookup(VersionQuery):
+    identifier_source: bool = False
     change_only: bool = False
     area_unit: Literal["平方米", "亩", "公顷", "平方公里"] | None = None
     measurement: Literal["distance", "area", "covered", "remaining", "coverage_percent"] | None = None
@@ -81,6 +82,8 @@ class ParcelLookup(VersionQuery):
 
     @model_validator(mode="after")
     def select_one(self) -> "ParcelLookup":
+        if self.identifier_source and (self.change_only or self.measurement is not None):
+            raise ValueError
         if self.area_unit is not None and self.measurement not in ("area", "covered", "remaining"):
             raise ValueError
         if self.change_only and self.measurement is not None:

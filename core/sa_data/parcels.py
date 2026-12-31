@@ -64,6 +64,7 @@ class Layer:
     identifier_sources: dict[str, int] = field(default_factory=dict)
     parcel_example: bool = False
     site_example: bool = False
+    key_origins: list[tuple[str, bool]] = field(default_factory=list)
 
     def notes(self) -> list[str]:
         notes = self.package_notes.copy()
@@ -182,6 +183,7 @@ def parse(file: File, *, parcel: bool | None = None) -> Layer:
                 layer.generated.append(i)
             layer.trimmed += identifier != str(key)
             layer.keys.append(identifier)
+            layer.key_origins.append((path, identifier != str(key)))
             layer.items.append(item)
         layer.parcel_example = sample.example_parcels(layer.keys, layer.items)
         layer.site_example = sample.example_sites(layer.keys, layer.items)
@@ -254,7 +256,7 @@ def _layer_file(layers: list[Layer], layer: Layer) -> Json:
     return {"position": 1 if layer is layers[0] else 2, "name": _leaf(layer.name)}
 
 
-def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
+def _checked_layers(files: list[File], data: Json) -> tuple[list[Layer], Layer, Json]:
     """Verify the role from the original layers, including older saved results."""
     if len(files) != 2:
         raise Issue("integrity")
@@ -269,7 +271,36 @@ def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
         stored = data["referenceFile"]
         if stored != source or type(stored["position"]) is not int:
             raise Issue("integrity")
+    return layers, parcels, source
+
+
+def checked_reference(files: list[File], data: Json) -> tuple[Json, set[str]]:
+    _, _, source = _checked_layers(files, data)
     return source, set(re.findall(SITE, source["name"]))
+
+
+def checked_identifier(files: list[File], data: Json, key: str) -> Json:
+    """Map order follows source features. Distance-sorted hits may omit a parcel entirely."""
+    layers, parcels, _ = _checked_layers(files, data)
+    shapes = data.get("parcels")
+    if not isinstance(shapes, list) or len(shapes) != len(parcels.keys):
+        raise Issue("integrity")
+    for obj, label in zip(shapes, parcels.keys, strict=True):
+        if not isinstance(obj, dict) or obj.get("id") != label:
+            raise Issue("integrity")
+    if key not in parcels.keys:
+        raise Issue("integrity")
+    if not parcels.key_origins:
+        raise Issue("parcel_origin")
+    index = parcels.keys.index(key)
+    path, trimmed = parcels.key_origins[index]
+    return {
+        **_layer_file(layers, parcels),
+        "feature": index + 1,
+        "field": path,
+        "trimmed": trimmed,
+        "generated": path == "position",
+    }
 
 
 def check_source(layer: Layer, *, calculation: int | None = None) -> None:

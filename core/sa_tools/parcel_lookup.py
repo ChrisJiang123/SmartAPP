@@ -79,6 +79,8 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     version, data, files = project.checked_version(query.version)
     kind = data.get("analysis")
     if kind == "change" and isinstance(data.get("zonal"), dict):
+        if query.identifier_source:
+            raise Issue("parcel_origin")
         if query.measurement:
             raise Issue("parcel_measure")
         step(1)
@@ -101,6 +103,10 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     if (hit and row is None) or (kind == "near" and not hit and row is not None):
         raise Issue("integrity")
     report: Json = {"id": key, "version": version, "crs": data["crs"], "analysis": kind, "hit": hit}
+    if query.identifier_source:
+        from sa_data.parcels import checked_identifier
+
+        report["identifierSource"] = checked_identifier(files, data, key)
     if query.measurement:
         if kind == "near" and query.measurement in ("covered", "remaining", "coverage_percent"):
             raise Issue("parcel_coverage")
@@ -156,6 +162,12 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     step(2)
     ties = report.get("segment", {}).get("ties", 0)
     notices = [zh.PARCEL_TIE.format(count=ties)] if ties > 1 else []
+    if query.identifier_source:
+        origin = report["identifierSource"]
+        if origin["generated"]:
+            notices.append(zh.PARCEL_ID_TEMPORARY)
+        if origin["trimmed"]:
+            notices.append(zh.PARCEL_ID_TRIMMED)
     if row is not None and query.area_unit is not None:
         metric = query.measurement
         if metric not in ("area", "covered", "remaining"):
