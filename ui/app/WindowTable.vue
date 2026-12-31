@@ -5,23 +5,44 @@ const scroll=ref<HTMLDivElement>()
 const offset=ref(0)
 const pinId=ref(false)
 let observer:ResizeObserver|undefined
+let alignedLeft:number|undefined
+let details:HTMLDetailsElement|null=null
+function showOnOpen(){
+  if(details?.open)reveal()
+}
 onMounted(()=>{
   const panel=scroll.value
   const id=panel?.querySelector('th')
   if(!panel||!id)return
+  // A closed native details element can retain its last measured width
+  // and height. Reopening it need not trigger a resize notification.
+  details=panel.closest('details')
+  details?.addEventListener('toggle',showOnOpen)
   // A long identifier can be wider than the viewport when the visible rows change.
   // Let it scroll away if pinning it would hide most of the data.
-  let open=false
+  let open=false,width=0
   observer=new ResizeObserver(()=>{
     const shown=panel.clientHeight>0
     if(shown&&!open)reveal()
+    else if(shown&&width!==panel.clientWidth&&props.target?.field&&alignedLeft!=null){
+      // A wider viewport may clamp scrollLeft. Otherwise, keep the column
+      // the reader deliberately scrolled to until another lookup or reopen.
+      const expected=Math.min(alignedLeft,panel.scrollWidth-panel.clientWidth)
+      const row=panel.querySelector('tr[aria-current=true]')
+      if(row&&Math.round(panel.scrollLeft)===Math.round(expected))showField(panel,row,props.target.field)
+      else alignedLeft=undefined
+    }
+    width=panel.clientWidth
     open=shown
     pinId.value=panel.scrollWidth>panel.clientWidth&&id.offsetWidth*2<=panel.clientWidth
   })
   observer.observe(panel)
   observer.observe(id)
 })
-onBeforeUnmount(()=>observer?.disconnect())
+onBeforeUnmount(()=>{
+  observer?.disconnect()
+  details?.removeEventListener('toggle',showOnOpen)
+})
 const rowHeight=34
 // Retain a screen of rows on both sides of the 250px viewport.
 const windowSize=32
@@ -41,6 +62,7 @@ watch(()=>props.rows,()=>{
   scroll.value?.scrollTo(0,0)
 })
 function showField(panel:HTMLDivElement,row:Element,field?:string){
+  alignedLeft=undefined
   panel.scrollLeft=0
   if(!field)return
   const cell=Array.from(row.children).find(child=>child.getAttribute('data-field')===field)
@@ -48,6 +70,7 @@ function showField(panel:HTMLDivElement,row:Element,field?:string){
   const right=panel.getBoundingClientRect().left+panel.clientLeft+panel.clientWidth
   const hidden=cell.getBoundingClientRect().right-right
   if(hidden>0)panel.scrollLeft=Math.ceil(hidden)
+  alignedLeft=panel.scrollLeft
 }
 // Move only the inner panel. scrollIntoView would also shift the conversation.
 function reveal(){

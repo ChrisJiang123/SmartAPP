@@ -5153,7 +5153,8 @@ tasks:
     - 表格宽度改变时重新核对选中行的显示范围
     accept:
     - 复查宽窄切换、深色窗口和用户手动横向滚动，不抢走手动位置
-    status: todo
+    status: done
+    evidence: [ui/app/WindowTable.vue, tests/desktop.mjs]
   - id: T76.03
     title: 展开先前的地块明细时保留阅读位置
     covers: [K07-06, K11-03, K18-03]
