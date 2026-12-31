@@ -5665,6 +5665,34 @@ try{
     await editor.fill('')
     checks.push({refreshedBodyHit:true})
   }
+  {
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    const block=(id,x)=>({id,type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [x,3300000],[x+100,3300000],[x+100,3300100],[x,3300100],[x,3300000]
+    ]]}})
+    const offsets=[-1/256,0,1/256]
+    const water=data('水源',offsets.map((_,i)=>({
+      type:'Feature',id:String(i),properties:{},geometry:{type:'Point',coordinates:[500000,3300000+1100*i]}
+    })))
+    const plots=data('地块',offsets.map((offset,i)=>{
+      const feature=block(String(i),500500+offset)
+      for(const pair of feature.geometry.coordinates[0])pair[1]+=1100*i
+      return feature
+    }))
+    await newChat()
+    await drag([water,plots])
+    await say('水源周围500米缓冲')
+    await ready(1)
+    const details=page.locator('.result .table')
+    await details.locator('summary').click()
+    const distances=details.locator('tbody td[data-field=distance]')
+    await distances.nth(2).waitFor()
+    assert.deepEqual(await distances.allTextContents(),['499.99609375','500.00','500.00390625'])
+    await shot('radius-distance-rows')
+    checks.push({radiusDistanceRows:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

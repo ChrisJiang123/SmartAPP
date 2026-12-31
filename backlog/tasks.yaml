@@ -5441,3 +5441,46 @@ tasks:
     - 打开正确的对话及正文位置，原对话的输入内容与地图可恢复
     status: done
     evidence: [tests/desktop.mjs, ui/app/App.vue]
+- id: T83
+  title: 区分半径内外的地块距离
+  stage: S8
+  pack: core
+  goal: 两位小数会把半径以内、恰好等于半径和半径以外的距离显示成同一数值。让表格能对照原始明细和地图。
+  say:
+  - user: 水源周围500米缓冲
+    expect: 三行最近距离分别显示 499.99609375 米、500.00 米和 500.00390625 米
+  - user: 改成800米，再核对地块2离水源多远
+    expect: 分两次输入，核对时表格选中行、答复和地图都能读到 500.00390625 米
+  - user: 第1版的地块0离水源多远
+    expect: 复核原版最近距离，保留当前图像和表格
+  deps:
+  - T82
+  not_doing:
+  - 不修改筛选、缓冲、最近距离及导出的原数值，不设新的距离容差，不从距离推断覆盖面积
+  status: doing
+  steps:
+  - id: T83.01
+    title: 显示半径附近的原始距离
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 仅在常规显示无法保留与半径的大小关系时，恢复原始米数
+    accept:
+    - 核对半径两侧和等于半径的三块地，保持面积和其他列不变
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
+  - id: T83.02
+    title: 核对单块距离时显示相同的数值
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 在已核对的距离行显示与地图相同的数值
+    accept:
+    - 改用较大半径再追问时，明细与答复一致，不预先展开表格
+    status: todo
+  - id: T83.03
+    title: 复查周边查询入选和历史边界
+    covers: [K01-04, K07-06, K18-03]
+    deliver:
+    - 对同一组水源和地块复查周边查询的距离及历史结果
+    accept:
+    - 分开复查入选、相切和未入选，切换版本仍按原始距离核对
+    status: todo
