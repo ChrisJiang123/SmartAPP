@@ -4536,7 +4536,8 @@ tasks:
   - T62
   not_doing:
   - 不猜地块外的变化，不补影像外的边界，不改像元归属、阈值和编号，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T63-report.md, tests/test_zonal_lookup.py, tests/test_zone_reopen.py, tests/desktop.mjs]
   steps:
   - id: T63.01
     title: 区分有效观测、零变化和未能计算
@@ -4563,4 +4564,5 @@ tasks:
     - 跨版本及无效观测的复测记录
     accept:
     - 改阈值后查询旧版与本版，统计量按各自的版本回答，不误标当前地图
-    status: todo
+    status: done
+    evidence: [tests/test_zone_reopen.py, tests/desktop.mjs, docs/tasks/T63-report.md]
