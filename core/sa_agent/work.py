@@ -979,6 +979,8 @@ class Service:
                     elif "identifierSource" in lookup:
                         origin = lookup["identifierSource"]
                         template = zh.PARCEL_ID_GENERATED if origin["generated"] else zh.PARCEL_ID_FIELD
+                        if "layer" in origin:
+                            template = zh.PARCEL_ID_PACKAGE
                         answer = template.format(version=lookup["version"], id=lookup["id"], **origin)
                     elif "coveragePercent" in lookup:
                         percent = lookup["coveragePercent"]

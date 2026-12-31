@@ -5257,3 +5257,46 @@ tasks:
     - 旧版的来源只取自旧版文件。当前地图保留原版次，历史追问不误标
     status: done
     evidence: [tests/test_identifier_reopen.py, tests/desktop.mjs]
+- id: T79
+  title: 核对 GeoPackage 的图层和地块编号列
+  stage: S8
+  pack: core
+  goal: 解释从多图层地块库中读取的编号，说明选中的图层、编号列和按主键升序定位的行。
+  say:
+  - user: 地块001的编号从哪来
+    expect: 核对地块库、编号列和按主键排序的行。字段叫 position 也不说是临时编号
+  - user: 地块“地-001”的编号用的是哪个字段
+    expect: 回答田块图层的宗地号，保留前导零和原选择
+  - user: 第1版的地块“地-002”的编号来源
+    expect: 重开后仍能核对原来的图层和列，不把当前版选择套给历史版
+  deps:
+  - T78
+  not_doing:
+  - 不修改数据库、代选编号列或显示其他属性，不把主键值当成排序位置
+  status: doing
+  steps:
+  - id: T79.01
+    title: 保留选定的列和主键顺序
+    covers: [K01-02, K03-01, K03-06, K07-06]
+    deliver:
+    - 核对显式选择或唯一可读的图层名、选定的编号列及去除空白的行
+    accept:
+    - 复查主键不连续和字段名与 GeoJSON 路径相同时的查询与对话
+    status: done
+    evidence: [tests/test_gpkg_identifier.py, core/sa_data/geopackage.py]
+  - id: T79.02
+    title: 按字段追问原编号
+    covers: [K07-03, K07-06, K18-03]
+    deliver:
+    - 用户选好图层和字段后，可以按原编号追问实际取值列
+    accept:
+    - 字段问法复用只读查询，不要求再次选择，不混入修改
+    status: todo
+  - id: T79.03
+    title: 重开项目后复查选过的图层
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 在已有图层选择对话中核对地块的来源
+    accept:
+    - 在重开、历史版和当前版核对图层、字段和地图定位
+    status: todo

@@ -44,7 +44,7 @@ from sa_data.formats import (
     check_id,
     read_geojson,
 )
-from sa_data.geopackage import read_parcels
+from sa_data.geopackage import PackageSource, read_parcels
 from sa_data.parcel_geometry import overlap, polygon, vertex_issue
 from sa_data.uncovered import layer as uncovered_layer
 
@@ -65,6 +65,7 @@ class Layer:
     parcel_example: bool = False
     site_example: bool = False
     key_origins: list[tuple[str, bool]] = field(default_factory=list)
+    package_source: PackageSource | None = None
 
     def notes(self) -> list[str]:
         notes = self.package_notes.copy()
@@ -152,8 +153,17 @@ def read_geometry(row: object, name: str, position: int) -> Any:
 
 def parse(file: File, *, parcel: bool | None = None) -> Layer:
     if file.name.lower().endswith(".gpkg"):
-        code, keys, polygons, notes, warning = read_parcels(file)
-        return Layer(file.name, code, False, keys, polygons, package_notes=notes, extent_warning=warning)
+        code, keys, polygons, notes, warning, origin = read_parcels(file)
+        return Layer(
+            file.name,
+            code,
+            False,
+            keys,
+            polygons,
+            package_notes=notes,
+            extent_warning=warning,
+            package_source=origin,
+        )
     try:
         obj = read_geojson(file.content, parcel=parcel, name=file.name)
         if not obj["features"]:
@@ -290,9 +300,21 @@ def checked_identifier(files: list[File], data: Json, key: str) -> Json:
             raise Issue("integrity")
     if key not in parcels.keys:
         raise Issue("integrity")
-    if not parcels.key_origins:
-        raise Issue("parcel_origin")
     index = parcels.keys.index(key)
+    if source := parcels.package_source:
+        # The column may literally be named "position". A selected column
+        # always comes from the file, even when its values match row numbers.
+        return {
+            **_layer_file(layers, parcels),
+            "feature": index + 1,
+            "orderBy": source.order_by,
+            "layer": source.layer,
+            "field": source.field,
+            "trimmed": index + 1 in source.trimmed_rows,
+            "generated": False,
+        }
+    if len(parcels.key_origins) != len(parcels.keys):
+        raise Issue("integrity")
     path, trimmed = parcels.key_origins[index]
     return {
         **_layer_file(layers, parcels),

@@ -7,7 +7,7 @@ import sqlite3
 import struct
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, Literal, NamedTuple, NotRequired, TypedDict
 
 import shapely as sh  # type: ignore[import-untyped]
 from pyproj import CRS
@@ -484,7 +484,14 @@ class GpkgChoice(Exception):
         }
 
 
-def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]:
+class PackageSource(NamedTuple):
+    layer: str
+    field: str
+    order_by: str
+    trimmed_rows: set[int]
+
+
+def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str, PackageSource]:
     with _open(raw_bytes(file)) as db:
         layers = _catalog(db, None)
         eligible = [v for v in layers if not v["issues"]]
@@ -515,7 +522,7 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
         rows = _feature_rows(db, table, key, geom, pk)
         seen: dict[str, int] = {}
         geometries: list[Any] = []
-        trimmed = 0
+        trimmed_rows: set[int] = set()
         mismatches: list[int] = []
         for i, (value, blob) in enumerate(rows, 1):
             try:
@@ -532,7 +539,8 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
                         layer=layer["name"], field=file.gpkg_id, row=i, previous=seen[key_text]
                     ),
                 )
-            trimmed += key_text != str(value)
+            if key_text != str(value):
+                trimmed_rows.add(i)
             seen[key_text] = i
             shape, inside = _geometry(blob, layer, i)
             if not inside:
@@ -541,8 +549,8 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
         if not seen:
             raise Problem(zh.GPKG_NO_PARCELS)
         notes = [zh.GPKG_USED.format(name=file.name, layer=layer["name"], field=file.gpkg_id)]
-        if trimmed:
-            notes.append(zh.ID_STRIPPED.format(name=file.name, count=trimmed))
+        if trimmed_rows:
+            notes.append(zh.ID_STRIPPED.format(name=file.name, count=len(trimmed_rows)))
         alerts = []
         if mismatches:
             alerts.append(zh.GPKG_STALE_HEADER.format(count=len(mismatches), row=mismatches[0]))
@@ -550,4 +558,5 @@ def read_parcels(file: File) -> tuple[int, list[str], list[Any], list[str], str]
         if extent is not None and not _contains(extent, tuple(sh.total_bounds(geometries))):
             alerts.append(zh.GPKG_STALE_LAYER)
         warning = zh.GPKG_MEASURED.format(reason="，".join(alerts)) if alerts else ""
-        return layer["epsg"], list(seen), geometries, notes, warning
+        origin = PackageSource(layer["name"], file.gpkg_id, primary, trimmed_rows)
+        return layer["epsg"], list(seen), geometries, notes, warning, origin
