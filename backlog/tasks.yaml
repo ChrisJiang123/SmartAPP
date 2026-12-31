@@ -4490,7 +4490,8 @@ tasks:
   - T61
   not_doing:
   - 不缩减核对步骤，不放宽超时，不改变提交和重试约定，不新增控件，不承诺所有环境都提速
-  status: doing
+  status: done
+  evidence: [docs/tasks/T62-report.md, tests/test_wait_for_turn.py, tests/test_progress_save.py, tests/desktop.mjs]
   steps:
   - id: T62.01
     title: 首次进度读取在保存、停止或插话时提前返回
@@ -4517,4 +4518,5 @@ tasks:
     - 三组连续修改的桌面对照和保存失败的复测
     accept:
     - 给出同样输入的延迟和请求数，检查每轮版本。保存失败能看到原有警告并保留重试依据
-    status: todo
+    status: done
+    evidence: [tests/test_progress_save.py, docs/tasks/T62-report.md]
