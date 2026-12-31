@@ -26,10 +26,63 @@ def _match(records: object, key: str) -> Json | None:
     return found
 
 
+def _zone(key: str, version: int, data: Json) -> Json:
+    zones = data["zonal"]
+    row = _match(zones.get("rows"), key)
+    # A parcel outside the scene has a row and no polygon in the clipped layer.
+    # Earlier projects may also have a table without the drawing layer.
+    outline = _match(zones.get("parcels", []), key)
+    if row is None:
+        raise Issue("parcel_missing" if outline is None else "integrity")
+    status = row.get("status")
+    if status not in ("observed", "no_valid", "shared_only", "no_center", "outside_grid"):
+        raise Issue("integrity")
+    if type(data.get("crs")) is not int or (outline is not None and status == "outside_grid"):
+        raise Issue("integrity")
+    for field in ("pixels", "valid", "changed"):
+        if type(row.get(field)) is not int or row[field] < 0:
+            raise Issue("integrity")
+    if not row["changed"] <= row["valid"] <= row["pixels"]:
+        raise Issue("integrity")
+    if (status == "observed") != (row["valid"] > 0) or (status in ("observed", "no_valid")) != (
+        row["pixels"] > 0
+    ):
+        raise Issue("integrity")
+    area = row.get("area")
+    if row["valid"]:
+        if (
+            isinstance(area, bool)
+            or not isinstance(area, (int, float))
+            or not math.isfinite(area)
+            or area < 0
+        ):
+            raise Issue("integrity")
+    elif area is not None:
+        raise Issue("integrity")
+    zone = {
+        field: row.get(field) for field in ("status", "extent", "pixels", "valid", "changed", "area")
+    }
+    return {
+        "id": key,
+        "version": version,
+        "analysis": "change",
+        "crs": data["crs"],
+        "mapped": outline is not None,
+        "zone": zone,
+    }
+
+
 def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     step(0)
     version, data, _ = project.checked_version(query.version)
     kind = data.get("analysis")
+    if kind == "change" and isinstance(data.get("zonal"), dict):
+        step(1)
+        zone_report = _zone(query.parcel_id, version, data)
+        step(2)
+        return Reply(outcome="unchanged", result=zone_report)
+    if query.change_only:
+        raise Issue("parcel_change")
     if kind not in ("near", "buffer"):
         raise Issue("parcel_result")
     step(1)

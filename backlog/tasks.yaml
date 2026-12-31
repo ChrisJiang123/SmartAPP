@@ -4520,3 +4520,46 @@ tasks:
     - 给出同样输入的延迟和请求数，检查每轮版本。保存失败能看到原有警告并保留重试依据
     status: done
     evidence: [tests/test_progress_save.py, docs/tasks/T62-report.md]
+- id: T63
+  title: 按地块核对两期影像的变化面积和观测状态
+  stage: S8
+  pack: core
+  goal: 直接询问指定地块的变化面积，分清有效观测下的零变化、没有有效观测和无法定位。
+  say:
+  - user: 比较两期影像，第1波段，阈值5，按地块统计变化面积。接着问“地块5的变化面积是多少”
+    expect: 只报告该地块的观测情况和变化面积，指明影像覆盖的部分
+  - user: 地块0变化了多少
+    expect: 没有有效像元时解释原因，不回答零平方米
+  - user: 定位地块4
+    expect: 影像范围外仍保留原表记录，不在图内标出虚构的轮廓
+  deps:
+  - T62
+  not_doing:
+  - 不猜地块外的变化，不补影像外的边界，不改像元归属、阈值和编号，不增加控件
+  status: doing
+  steps:
+  - id: T63.01
+    title: 区分有效观测、零变化和未能计算
+    covers: [K03-01, K03-02, K03-06, K07-06, K07-16, K18-03]
+    deliver:
+    - 按现有分区表查找地块的只读命令和对话
+    accept:
+    - 五种观测状态有单独说明，距离和缓冲区查询不能替代变化面积
+    status: done
+    evidence: [tests/test_zonal_lookup.py, core/sa_tools/parcel_lookup.py]
+  - id: T63.02
+    title: 在变化图和表格中指明被问到的地块
+    covers: [K07-06, K07-12, K07-16]
+    deliver:
+    - 影像中的地块轮廓、分区表记录和范围说明
+    accept:
+    - 只用图层保存的裁切边界。图外地块只标记表中已有的记录，与悬停提示分开
+    status: todo
+  - id: T63.03
+    title: 复核阈值修改、部分覆盖、恢复和地图版本
+    covers: [K01-04, K07-06, K18-03]
+    deliver:
+    - 跨版本及无效观测的复测记录
+    accept:
+    - 改阈值后查询旧版与本版，统计量按各自的版本回答，不误标当前地图
+    status: todo

@@ -241,8 +241,18 @@ AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCELS_DESCRIPTION = (
-    "从指定版本的地块查询或缓冲区成果中按原编号查找地块。明细中的距离以米计，面积以平方米计。"
+    "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
 )
+PARCEL_CHANGE = "第 {version} 版的地块“{id}”{detail}"
+ZONE_STATUS = {
+    "no_valid": "没有有效像元，无法计算变化面积。",
+    "shared_only": "只有边界上的像元中心，已归入相邻地块。无法单独计算变化面积。",
+    "no_center": "在影像内没有像元中心，无法计算变化面积。",
+    "outside_grid": "位于影像范围外，无法计算变化面积。",
+}
+ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，变化面积为 {area} 平方米。"
+ZONE_PARTIAL = "影像只覆盖了部分地块。"
+ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
 PARCEL_HIT = "第 {version} 版的地块“{id}”已入选，距离为 {distance} 米，整块面积为 {area} 平方米。"
 PARCEL_MISS = "第 {version} 版的地块“{id}”在图上，未入选本次查询。"
@@ -673,6 +683,7 @@ ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 PARAMETER_LABELS: dict[str, str] = {
     "title": "成果标题",
+    "change_only": "只查两期影像的地块变化面积，不能用整块面积或缓冲区覆盖面积代替",
     "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
     "point_id": "原始点号，区分大小写、全角字符和前导零",
     "peak": "只比较检查点的逐点记录。horizontal 为平面残差，height 为高程残差绝对值，spatial 为地心残差长度。不能与点号同用。并列时返回总数和表中前 3 个点号。",
@@ -729,6 +740,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "gaussian_latitude": "不推断代表纬度。",
     "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
+    "change_only": "按成果类型读取地块、缓冲区或变化面积明细。",
     "point_id": "未指定点号和残差类型时只统计测点数量。",
     "peak": "默认不比较检查点的残差。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
@@ -831,7 +843,12 @@ ERRORS = {
     "point_inputs": "按点号查找会使用已生成的点图。请先说明要怎样处理新附件。",
     "point_duplicate": "这版图里有相同的点号，无法确定唯一位置。请核对原始点表。",
     "parcel_missing": "这版图中找不到完全相同的地块编号。请核对大小写、空格和前导零。",
-    "parcel_result": "请先查询水源周边地块或生成缓冲区，再按编号定位地块。",
+    "parcel_result": "请先查询周边地块、生成缓冲区或按地块统计两期影像变化，再按编号查看。",
+    "parcel_change": "请先按地块统计两期影像的变化面积，或指明已有分区结果的版本。",
+    "parcel_or_radius": (
+        "这是地块编号，还是要修改查询距离？请把编号放在引号里，例如定位地块“800米”。"
+        "如果要改距离，可以说“半径改成800米”。"
+    ),
     "parcel_inputs": "定位地块会使用已有地图，请先移除新附件。",
     "parcel_format": "请一次只定位一个地块，编号里有中文或空格时加上引号，例如定位地块“西区 01”。",
     "point_missing": "这版图中找不到完全相同的点号。请核对大小写、全角字符和前导零。",

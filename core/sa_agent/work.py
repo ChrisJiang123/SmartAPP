@@ -941,12 +941,34 @@ class Service:
                             entry[field_name] = last[field_name]
                 if plan.action == "parcel_lookup":
                     lookup = command("project.parcels", plan.query, job.files).result
-                    row = lookup.get("row")
-                    if lookup["analysis"] == "buffer":
-                        template = zh.PARCEL_COVERAGE if row else zh.PARCEL_EXCLUDED
+                    if lookup["analysis"] == "change":
+                        detail = lookup["zone"]
+                        status = detail["status"]
+                        message = (
+                            zh.ZONE_CHANGE.format(**detail)
+                            if status == "observed"
+                            else zh.ZONE_STATUS[status]
+                        )
+                        answer = zh.PARCEL_CHANGE.format(
+                            version=lookup["version"], id=lookup["id"], detail=message
+                        )
+                        if detail.get("extent") == "partial":
+                            answer += zh.ZONE_PARTIAL
+                        if (
+                            not lookup["mapped"]
+                            and status != "outside_grid"
+                            and detail.get("extent") != "partial"
+                        ):
+                            answer += zh.ZONE_TABLE_ONLY
                     else:
-                        template = zh.PARCEL_HIT if row else zh.PARCEL_MISS
-                    answer = template.format(version=lookup["version"], **(row or {"id": lookup["id"]}))
+                        row = lookup.get("row")
+                        if lookup["analysis"] == "buffer":
+                            template = zh.PARCEL_COVERAGE if row else zh.PARCEL_EXCLUDED
+                        else:
+                            template = zh.PARCEL_HIT if row else zh.PARCEL_MISS
+                        answer = template.format(
+                            version=lookup["version"], **(row or {"id": lookup["id"]})
+                        )
                     entry.update(answer=answer, parcelLookup=lookup, steps=job.steps, notices=[])
                 elif plan.action == "point_lookup":
                     lookup = command("project.points", plan.query, job.files).result

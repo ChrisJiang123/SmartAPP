@@ -72,6 +72,7 @@ class VersionQuery(Strict):
 
 
 class ParcelLookup(VersionQuery):
+    change_only: bool = False
     parcel_id: str = Field(min_length=1, max_length=80)
 
     @field_validator("parcel_id")

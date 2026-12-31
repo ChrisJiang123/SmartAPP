@@ -12,7 +12,7 @@ from sa_spec.phrases import fragments
 from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request, validity_focus
 from sa_agent.coordinates import coordinate_request, custom_request
-from sa_agent.distance import normalize
+from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.point_request import parcel_request, point_request
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
@@ -216,6 +216,14 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    # A parcel name can itself be a valid length. Ask which was intended
+    # before the distance parser consumes the identifier as a new radius.
+    if re.search(
+        rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
+        r"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)水源多远)",
+        raw,
+    ):
+        raise Issue("parcel_or_radius")
     if (shape := parcel_request(text)) is not None:
         if has_files:
             raise Issue("parcel_inputs")
