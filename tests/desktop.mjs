@@ -4948,6 +4948,44 @@ try{
     await confirmSite('学校')
     await shot('near-school-distance')
     checks.push({nearbySubject:true})
+    const segmentVisible=async desired=>{
+      await page.waitForFunction(desired=>{
+        const list=document.querySelectorAll('.preview .canvas:not(.old) canvas')
+        if(!list.length)return false
+        let hits=0,wide=false
+        for(const canvas of list){
+          const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+          let left=canvas.width,right=-1
+          for(let i=0;i<image.length;i+=4){
+            if(image[i]===82&&image[i+1]===45&&image[i+2]===178&&image[i+3]===255){
+              const x=i/4%canvas.width
+              hits++
+              left=Math.min(left,x)
+              right=Math.max(right,x)
+            }
+          }
+          if(right-left>canvas.width*.4)wide=true
+        }
+        if(desired==='hidden')return hits===0
+        return hits>0&&wide===(desired==='across')
+      },desired)
+    }
+    await segmentVisible('across')
+    assert.match(await caption.innerText(),/700 米/)
+    await page.locator('button[data-control=layers]').click()
+    const referenceLayer=page.locator('.layers label').filter({hasText:'学校'}).locator('input')
+    await referenceLayer.uncheck()
+    await segmentVisible('hidden')
+    await outline(true)
+    assert.doesNotMatch(await caption.innerText(),/700 米/)
+    await referenceLayer.check()
+    await segmentVisible('across')
+    await page.locator('button[data-control=layers]').click()
+    await split.press('End')
+    await segmentVisible('hidden')
+    await split.press('Home')
+    await segmentVisible('across')
+    await shot('distance-segment')
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

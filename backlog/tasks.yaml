@@ -4785,7 +4785,8 @@ tasks:
     - 在原有地图画出最近连线与位置，复用图层和版本状态
     accept:
     - 距离追问能看到两端。隐藏相应图层、比较旧版时不残留连线
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, ui/preview/distanceLine.ts, tests/desktop.mjs]
   - id: T68.03
     title: 复测相交、并列与版本切换
     covers: [K01-04, K07-06, K11-03]

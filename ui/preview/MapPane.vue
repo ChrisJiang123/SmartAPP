@@ -15,14 +15,15 @@ import {extend,createEmpty} from 'ol/extent'
 import {Style,Stroke,Fill,Circle as CircleStyle,Text} from 'ol/style'
 import {defaults} from 'ol/interaction/defaults'
 import type {Geometry} from 'geojson'
-import type {MapData,PointLocation} from '../app/types'
+import type {MapData,PointLocation,DistanceMark} from '../app/types'
+import {distanceLayer} from './distanceLine'
 import {pointRole,pointColors} from './pointStyle'
 import {markRevision} from './revisionMark'
 import {t} from '../app/zh'
 import Icon from '../app/Icon.vue'
 import 'ol/ol.css'
 
-const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean;target?:PointLocation & {turn:number};parcelTarget?:{id:string;geometry:Geometry;turn:number}}>()
+const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean;target?:PointLocation & {turn:number};parcelTarget?:{id:string;geometry:Geometry;turn:number;distance?:DistanceMark}}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const heading=ref<HTMLElement>(),legend=ref<HTMLElement>(),scaleBox=ref<HTMLElement>(),comparison=ref<HTMLElement>()
@@ -52,8 +53,13 @@ const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
 let pointLabels:VectorLayer|undefined
 let parcelOutline:VectorLayer|undefined
+let segmentLayer:VectorLayer|undefined
 let parcelFrame:number[]|undefined
 const showParcel=computed(()=>p.parcelTarget&&visible.value.parcels&&split.value===0)
+const shownDistance=computed(()=>showParcel.value&&visible.value.water?p.parcelTarget?.distance:undefined)
+const parcelCaption=computed(()=>shownDistance.value&&p.parcelTarget
+  ?t.parcelDistance(p.parcelTarget.id,shownDistance.value.metres)
+  :t.locatedParcel(p.parcelTarget?.id??''))
 let timer:number
 const markVisible=ref(false)
 let stopMark:(()=>void)|undefined
@@ -233,6 +239,7 @@ function destroy(){
   groups.value=[]
   pointLabels=undefined
   parcelOutline=undefined
+  segmentLayer=undefined
   parcelFrame=undefined
 }
 const targetPixel=shallowRef<number[]>()
@@ -258,9 +265,14 @@ function focusTarget(){
 }
 function showOutline(){
   parcelOutline?.setVisible(!!showParcel.value)
+  segmentLayer?.setVisible(!!shownDistance.value)
 }
 function focusParcel(){
   if(!maps.length)return
+  if(segmentLayer){
+    maps[0].removeLayer(segmentLayer)
+    segmentLayer=undefined
+  }
   if(parcelOutline){
     maps[0].removeLayer(parcelOutline)
     parcelOutline=undefined
@@ -284,6 +296,12 @@ function focusParcel(){
   })
   split.value=0
   maps[0].addLayer(parcelOutline)
+  if(p.parcelTarget.distance){
+    segmentLayer=distanceLayer(p.parcelTarget.distance)
+    maps[0].addLayer(segmentLayer)
+    // Extend a copy, never the cached extent of the parcel geometry.
+    parcelFrame=extend(parcelFrame.slice(),segmentLayer.getSource()!.getExtent()!)
+  }
   showOutline()
   view.cancelAnimations()
   autoFit=true
@@ -330,7 +348,7 @@ watch([()=>p.parcelTarget?.turn,()=>p.parcelTarget?.id],()=>{
   if(p.parcelTarget)visible.value.parcels=true
   focusParcel()
 },{flush:'post'})
-watch(showParcel,showOutline,{flush:'sync'})
+watch([showParcel,shownDistance],showOutline,{flush:'sync'})
 watch([()=>p.target?.turn,()=>p.target?.id],focusTarget,{flush:'post'})
 watch(split,(value,previous)=>{
   stopMark?.()
@@ -368,7 +386,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
-        <small v-if="showParcel&&parcelTarget" class="locatedParcel" role="status" :title="t.locatedParcel(parcelTarget.id)">{{t.locatedParcel(parcelTarget.id)}}</small>
+        <small v-if="showParcel&&parcelTarget" class="locatedParcel" role="status" :title="parcelCaption">{{parcelCaption}}</small>
         <small v-if="markVisible" role="status" class="revision-note">{{t.changeHighlight}}</small>
         <small v-if="shown!==data">{{t.editTarget(data.version)}}</small>
         <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>

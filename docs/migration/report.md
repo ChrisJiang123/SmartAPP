@@ -550,6 +550,7 @@
 | 核对周边查询的参照文件 | 0.0.447 首批 | tests/test_near_reference.py 和 tests/test_area_display.py 复测文件名提示与旧有面积规则。 |
 | 按地物查询周边地块 | 0.0.448 首批 | tests/test_subject_history.py 和 tests/desktop.mjs 核对地物、原话与同一版本的图例。 |
 | 核对距离的两端 | 0.0.449 首批 | tests/test_parcel_segment.py 核对几何位置、并列和记录不符的情况。 tests/test_lookup_receipt.py 覆盖已保存定位的改动及旧项目兼容。 |
+| 在地图上查看最近距离 | 0.0.450 首批 | tests/desktop.mjs 对照 700 米连线、图层开关及版本比较。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

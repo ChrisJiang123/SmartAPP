@@ -118,7 +118,14 @@ const locatedParcel=computed(()=>{
   // Resolve the real outline from the current map, never from an answer or row number.
   const shape=data.parcels.find(item=>item.id===result.id)
   if(!shape||shape.hit!==result.hit)return
-  return {id:shape.id,geometry:shape.geometry,turn:entries.value.length}
+  const outline={id:shape.id,geometry:shape.geometry,turn:entries.value.length}
+  const segment=result.segment
+  if(result.measurement!=='distance'||!segment||!result.row||result.row.id!==shape.id)return outline
+  const metres=data.rows.find(row=>row.id===shape.id)?.distance
+  if(metres==null||metres<0||metres!==result.row.distance||
+    ![metres,segment.parcel?.east,segment.parcel?.north,segment.reference?.east,
+      segment.reference?.north].every(Number.isFinite))return outline
+  return {...outline,distance:{...segment,metres}}
 })
 const locatedPoint=computed(()=>{
   const lookup=last.value?.pointLookup, point=lookup?.point, data=preview.value
