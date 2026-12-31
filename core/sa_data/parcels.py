@@ -266,11 +266,24 @@ def _layer_file(layers: list[Layer], layer: Layer) -> Json:
     return {"position": 1 if layer is layers[0] else 2, "name": _leaf(layer.name)}
 
 
+def _saved_layer(file: File, data: Json) -> Layer:
+    if file.name.lower().endswith(".csv"):
+        from sa_data.csv_points import convert
+
+        # The project stores the original bytes, selected columns and codec.
+        # Use this version's declaration just as the buffer command did.
+        source = data.get("query", {}).get("source") if data.get("analysis") == "buffer" else None
+        if source is not None and file.source_epsg is None:
+            file = file.model_copy(update={"source_epsg": source})
+        file, _ = convert(file, allow_site=True)
+    return parse(file)
+
+
 def _checked_layers(files: list[File], data: Json) -> tuple[list[Layer], Layer, Json]:
     """Verify the role from the original layers, including older saved results."""
     if len(files) != 2:
         raise Issue("integrity")
-    layers = [parse(file) for file in files]
+    layers = [_saved_layer(file, data) for file in files]
     parcels, sites = roles(layers, named=bool(data.get("query", {}).get("site_label")))
     source = _layer_file(layers, sites)
     if "parcelFile" in data:
