@@ -231,11 +231,15 @@ function searchKeys(event:KeyboardEvent){
   }
   if(event.key==='Enter'){
     event.preventDefault()
+    openSearchHit=!highlighted.value&&searching.value
     if(highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
-    else if(searching.value)openSearchHit=true
     return
   }
-  if(!['ArrowDown','ArrowUp'].includes(event.key)||!filtered.value.length)return
+  if(!['ArrowDown','ArrowUp'].includes(event.key))return
+  // Enter belongs to the choice visible at that time. Moving the selection
+  // cancels that request, including while a body search is being refreshed.
+  openSearchHit=false
+  if(!filtered.value.length)return
   event.preventDefault()
   expanded.value=true
   const count=filtered.value.length

@@ -4171,6 +4171,50 @@ try{
     await search.fill('流域核')
     assert.match(await marked.innerText(),/流域核对 下游/)
     await search.press('Escape')
+    // A second refresh removes the chosen conversation. Enter while its
+    // body search is pending must not commit a later arrow-key selection.
+    await menu.click()
+    await supply([rows[2],rows[0]],true)
+    await page.waitForFunction(()=>typeof window.finishRoster==='function')
+    await page.evaluate(()=>{
+      const original=window.fetch
+      window.searchOpened=[]
+      window.fetch=function(url,...args){
+        if(url==='/api/chats/search'){
+          return new Promise(resolve=>{
+            window.endBodySearch=()=>resolve(Response.json({hits:[],partial:false}))
+          })
+        }
+        if(String(url).startsWith('/api/chats/river-slot-')){
+          window.searchOpened.push(url)
+          return Promise.resolve(Response.json({},{status:404}))
+        }
+        return original.call(this,url,...args)
+      }
+      window.restoreSearch=()=>{window.fetch=original}
+    })
+    await page.keyboard.press('Control+k')
+    await search.fill('流域核对')
+    await search.press('ArrowUp')
+    assert.match(await marked.innerText(),/流域核对 中游/)
+    await page.evaluate(()=>{window.finishRoster();delete window.finishRoster})
+    await list.getByText('流域核对 中游',{exact:true}).waitFor({state:'detached'})
+    assert.equal(await marked.count(),0)
+    assert.equal(await search.getAttribute('aria-activedescendant'),null)
+    await page.waitForFunction(()=>typeof window.endBodySearch==='function')
+    await search.press('Enter')
+    await search.press('ArrowDown')
+    assert.match(await marked.innerText(),/流域核对 下游/)
+    await page.evaluate(()=>{window.endBodySearch();delete window.endBodySearch})
+    await list.locator('[role=status]').waitFor({state:'hidden'})
+    assert.deepEqual(await page.evaluate(()=>window.searchOpened),[],'Enter must not open a later choice')
+    assert(await search.evaluate(el=>el===document.activeElement))
+    await page.evaluate(()=>{
+      window.restoreSearch()
+      delete window.searchOpened
+      delete window.restoreSearch
+    })
+    await search.press('Escape')
     await menu.click()
     await menu.click()
     await list.getByText('流域核对 下游',{exact:true}).waitFor({state:'detached'})

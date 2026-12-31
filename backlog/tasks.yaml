@@ -5429,7 +5429,8 @@ tasks:
     - 已选对话不在结果中时，不接受误选。重新选择后只处理当前操作
     accept:
     - 覆盖正文刷新、回车和方向键，保留搜索框焦点
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T82.03
     title: 复查正文定位和返回后的地图草稿
     covers: [K01-04, K11-03, K11-07]
