@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Literal
 
 from sa_spec.models import PAIR_MAX, PAIR_MIN, Issue, Json, Reply, Strict
-from sa_spec.provenance import resolved_params, verify_origins, version_turns
+from sa_spec.provenance import resolved_params, rounded_threshold, verify_origins, version_turns
 
 from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
 from sa_tools.project import ProjectRef, checked_inputs, checked_sources, verify_action, with_readings
@@ -169,6 +169,10 @@ def _check(
             )
         if "origins" in result:
             verify_origins(result["origins"], resolved_params(result), entries, through=turns.get(n, 0))
+            # Distinct input spellings may have rounded to the same cache key.
+            # Check each verified quote separately from the raster review.
+            if not with_branches and analysis == "change" and rounded_threshold(result["origins"]):
+                raster_review.append({"version": n, "source": "pair", "reason": "input_threshold"})
         if "origins" not in result or not row["command"]:
             legacy += 1
         review_exports(db, result, rasters, vectors, _blob)

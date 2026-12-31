@@ -216,6 +216,7 @@ AUDIT_IMAGE_SOURCES = {
     "pair": "两期影像",
 }
 AUDIT_IMAGE_REASONS = {
+    "input_threshold": "所用阈值与原话中的数值不同，可能影响变化面积，请核对阈值后重算",
     "nodata": "无数据值标记无法确认，真实的零值可能被当作空白",
     "grid": "定位信息无法确认，请核对投影、像元大小和定位点",
     "inputs": "与处理记录不符，请核对原件和选用的波段",
