@@ -5692,6 +5692,20 @@ try{
     assert.deepEqual(await distances.allTextContents(),['499.99609375','500.00','500.00390625'])
     await shot('radius-distance-rows')
     checks.push({radiusDistanceRows:true})
+    await say('改成800米')
+    await ready(2)
+    assert.equal(await details.evaluate(el=>el.open),false)
+    await say('地块2离水源多远')
+    const distanceText='500.00390625 米'
+    await page.locator('article .answer').last().filter({hasText:distanceText}).waitFor()
+    await page.locator('.mapname .locatedParcel').filter({hasText:distanceText}).waitFor()
+    assert.equal(await details.evaluate(el=>el.open),false)
+    await details.locator('summary').click()
+    const measured=details.locator('tr[aria-current=true]')
+    assert.equal(await measured.locator('td').first().innerText(),'2')
+    assert.equal(await measured.locator('td[data-field=distance]').innerText(),'500.00390625')
+    await shot('measured-distance-row')
+    checks.push({measuredDistanceRow:true})
   }
   assert.deepEqual(errors,[])
   const t02={

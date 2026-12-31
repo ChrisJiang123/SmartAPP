@@ -5475,7 +5475,8 @@ tasks:
     - 在已核对的距离行显示与地图相同的数值
     accept:
     - 改用较大半径再追问时，明细与答复一致，不预先展开表格
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T83.03
     title: 复查周边查询入选和历史边界
     covers: [K01-04, K07-06, K18-03]

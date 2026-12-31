@@ -89,8 +89,12 @@ const parcelHeaders=computed(()=>{
 function metricValue(value:number){
   return !value||value>=0.01?value.toFixed(2):String(Number(value.toPrecision(8)))
 }
-function distanceValue(value:number,radius:number){
+function distanceValue(value:number,radius:number,id:string){
   const shown=metricValue(value)
+  const target=locatedParcel.value
+  if(target?.id===id&&'distance' in target&&target.distance?.metres===value&&Number(shown)!==value){
+    return String(value)
+  }
   // Do not turn different sides of a radius into an apparent tie.
   return Math.sign(value-radius)===Math.sign(Number(shown)-radius)?shown:String(value)
 }
@@ -938,7 +942,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <th>{{t.id}}</th>
                       <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
                     </template>
-                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius)}}</td><td data-field="area">{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered)}}</td><td data-field="remaining">{{areaValue(row.remaining)}}</td></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius,row.id)}}</td><td data-field="area">{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered)}}</td><td data-field="remaining">{{areaValue(row.remaining)}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>
                 </details>
