@@ -1,8 +1,11 @@
 """Space and width are part of a point ID. Parse before text normalization."""
 
 import re
+import unicodedata
 
+from sa_spec.distance import RAW_DISTANCE
 from sa_spec.models import Json
+from sa_spec.phrases import SITE
 
 _PREFIX = r"(?:请|帮我)?(?:在图上)?"
 _VERSION = r"(?:(?:第\s*([1-9][0-9]{0,17})\s*版|当前版本?|这张图)的?\s*)?"
@@ -27,8 +30,20 @@ _PEAKS = (
 
 _PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
 _CHANGE_AREA = re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:的?变化面积是多少|变化了多少)")
+_MEASURE_TARGET = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION + _PARCEL + r"\s*"
+_MEASURES = {
+    re.compile(_MEASURE_TARGET + suffix): field
+    for field, suffix in (
+        ("area", r"(?:的?(?:整块|地块)?面积(?:(?:是|有)?多少(?:平方米)?)?|有?多少平方米)"),
+        ("covered", r"(?:的?已?覆盖面积(?:(?:是|有)?多少(?:平方米)?)?|覆盖了多少(?:平方米)?)"),
+        ("remaining", r"的?未覆盖面积(?:(?:是|有)?多少(?:平方米)?)?"),
+        ("distance", r"的?距离(?:(?:是|有)?多少米?)?"),
+        ("distance", rf"(?:距(?:离)?|离)(?P<site>{SITE})(?:有?多远|(?:是|有)?多少米)"),
+    )
+}
 _PARCELS = (
     _CHANGE_AREA,
+    *_MEASURES,
     re.compile(_PREFIX + r"(?:定位|找到|找一下|查找|标出|查看)\s*" + _VERSION + _PARCEL),
     re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:在哪(?:里|儿)?|的位置|入选了吗)"),
 )
@@ -38,8 +53,18 @@ def parcel_request(text: str) -> Json | None:
     raw = text.strip().rstrip("。！？!?").strip()
     for pattern in _PARCELS:
         if match := pattern.fullmatch(raw):
-            version, *parts = match.groups()
-            params: Json = {"parcel_id": next(part for part in parts if part is not None)}
+            version, quoted, ascii_quoted, bare = match.groups()[:4]
+            if (
+                (pattern is _CHANGE_AREA or pattern in _MEASURES)
+                and bare
+                and re.fullmatch(RAW_DISTANCE, unicodedata.normalize("NFKC", bare).lower())
+            ):
+                return None
+            params: Json = {"parcel_id": quoted or ascii_quoted or bare}
+            if pattern in _MEASURES:
+                params["measurement"] = _MEASURES[pattern]
+                if site := match.groupdict().get("site"):
+                    params["site_label"] = site
             if pattern is _CHANGE_AREA:
                 params["change_only"] = True
             if version:

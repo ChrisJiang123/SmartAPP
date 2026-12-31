@@ -4692,7 +4692,8 @@ tasks:
     - 按所问项目和单位作答，沿用现有地块标记
     accept:
     - 编号可带引号。类似距离的编号先澄清含义。未入选时不虚构数字
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_questions.py, core/sa_agent/point_request.py, core/sa_agent/work.py]
   - id: T66.03
     title: 对照当前版本、历史版本和恢复结果
     covers: [K01-04, K07-06, K11-03]

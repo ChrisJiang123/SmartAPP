@@ -962,12 +962,20 @@ class Service:
                             answer += zh.ZONE_TABLE_ONLY
                     else:
                         row = lookup.get("row")
-                        if lookup["analysis"] == "buffer":
+                        if row and lookup.get("measurement"):
+                            template = (
+                                zh.PARCEL_TO_SITE
+                                if lookup.get("site_label")
+                                else zh.PARCEL_MEASUREMENTS[lookup["measurement"]]
+                            )
+                        elif lookup["analysis"] == "buffer":
                             template = zh.PARCEL_COVERAGE if row else zh.PARCEL_EXCLUDED
                         else:
                             template = zh.PARCEL_HIT if row else zh.PARCEL_MISS
                         answer = template.format(
-                            version=lookup["version"], **(row or {"id": lookup["id"]})
+                            version=lookup["version"],
+                            site_label=lookup.get("site_label"),
+                            **(row or {"id": lookup["id"]}),
                         )
                     entry.update(answer=answer, parcelLookup=lookup, steps=job.steps, notices=[])
                 elif plan.action == "point_lookup":

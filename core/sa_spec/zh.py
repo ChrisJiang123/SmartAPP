@@ -256,6 +256,13 @@ ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，
 ZONE_PARTIAL = "影像只覆盖了部分地块。"
 ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
+PARCEL_MEASUREMENTS = {
+    "area": "第 {version} 版的地块“{id}”整块面积为 {area} 平方米。",
+    "covered": "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米。",
+    "remaining": "第 {version} 版的地块“{id}”未覆盖面积为 {remaining} 平方米。",
+    "distance": "第 {version} 版的地块“{id}”到本次查询对象的最近距离为 {distance} 米。",
+}
+PARCEL_TO_SITE = "第 {version} 版的地块“{id}”到{site_label}的最近距离为 {distance} 米。"
 PARCEL_HIT = "第 {version} 版的地块“{id}”已入选，距离为 {distance} 米，整块面积为 {area} 平方米。"
 PARCEL_MISS = "第 {version} 版的地块“{id}”在图上，未入选本次查询。"
 PARCEL_COVERAGE = (

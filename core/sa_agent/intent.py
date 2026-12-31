@@ -7,7 +7,7 @@ from sa_crs.plane import vector_base
 from sa_crs.roles import split_vector
 from sa_spec import zh
 from sa_spec.models import Issue, Json, checked_radius
-from sa_spec.phrases import fragments
+from sa_spec.phrases import SITE, fragments
 
 from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request, validity_focus
@@ -216,18 +216,17 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
-    # A parcel name can itself be a valid length. Ask which was intended
-    # before the distance parser consumes the identifier as a new radius.
-    if re.search(
-        rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
-        r"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)水源多远)",
-        raw,
-    ):
-        raise Issue("parcel_or_radius")
     if (shape := parcel_request(text)) is not None:
         if has_files:
             raise Issue("parcel_inputs")
         return Intent("parcel_lookup", shape)
+    # Only a quoted identifier can be a length in a measurement question.
+    if re.search(
+        rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
+        rf"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})|覆盖了多少|有?多少平方米)",
+        raw,
+    ):
+        raise Issue("parcel_or_radius")
     if re.match(
         r"^(?:请|帮我)?(?:在图上)?(?:定位|找到|找一下|查找|标出)(?:第\d+版的?)?(?:地块|宗地)", raw
     ):
