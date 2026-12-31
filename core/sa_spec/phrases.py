@@ -3,9 +3,10 @@
 import re
 import unicodedata
 
+from sa_spec import zh
 from sa_spec.distance import confirms_radius
 
-SITE = r"消防站|道路|水源|医院|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
+SITE = zh.SITE
 
 # 只接受紧邻 EPSG 的角色。两个编号的先后顺序不代表转换方向。
 VECTOR_EPSG = re.compile(

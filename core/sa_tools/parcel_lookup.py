@@ -6,6 +6,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from sa_spec import zh
 from sa_spec.models import Issue, Json, ParcelLookup, Reply
 
 if TYPE_CHECKING:
@@ -74,9 +75,11 @@ def _zone(key: str, version: int, data: Json) -> Json:
 
 def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None]) -> Reply:
     step(0)
-    version, data, _ = project.checked_version(query.version)
+    version, data, files = project.checked_version(query.version)
     kind = data.get("analysis")
     if kind == "change" and isinstance(data.get("zonal"), dict):
+        if query.measurement:
+            raise Issue("parcel_measure")
         step(1)
         zone_report = _zone(query.parcel_id, version, data)
         step(2)
@@ -97,6 +100,21 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     if (hit and row is None) or (kind == "near" and not hit and row is not None):
         raise Issue("integrity")
     report: Json = {"id": key, "version": version, "crs": data["crs"], "analysis": kind, "hit": hit}
+    if query.measurement:
+        if kind == "near" and query.measurement in ("covered", "remaining"):
+            raise Issue("parcel_coverage")
+        if query.site_label:
+            # A renamed map title cannot establish the target of a distance.
+            from sa_data.parcels import reference_categories
+
+            target = data["query"].get("site_label") if kind == "buffer" else None
+            names = reference_categories(files)
+            if kind == "near" and names == {zh.WATER_SITE}:
+                target = zh.WATER_SITE
+            if query.site_label != target or names.difference({target}):
+                raise Issue("parcel_site")
+            report["site_label"] = target
+        report["measurement"] = query.measurement
     if row is not None:
         fields = ["area", "distance"]
         if kind == "buffer":

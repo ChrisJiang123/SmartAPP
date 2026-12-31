@@ -239,6 +239,8 @@ AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批�
 AUDIT_PACKAGES = "，另核对了 {total} 条压缩包记录的版本和数量，下载时复核文件摘要。"
 AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
+SITE = r"消防站|道路|水源|医院|学校|车站|水井|站点|村道|河流|水渠|商店|公园|小区"
+WATER_SITE = "水源"
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCELS_DESCRIPTION = (
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
@@ -683,6 +685,10 @@ ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 PARAMETER_LABELS: dict[str, str] = {
     "title": "成果标题",
+    "measurement": (
+        "只在周边查询或缓冲区中核对一项。distance 为最近距离（米），area 为整块面积，"
+        "covered 和 remaining 为缓冲区覆盖和未覆盖面积（平方米）。不能和 change_only=true 同用。"
+    ),
     "change_only": "只查两期影像的地块变化面积，不能用整块面积或缓冲区覆盖面积代替",
     "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
     "point_id": "原始点号，区分大小写、全角字符和前导零",
@@ -724,6 +730,7 @@ PARAMETER_LABELS: dict[str, str] = {
 }
 
 PARAMETER_ROLES = {
+    ("project.parcels", "site_label"): "限定最近距离的参照地物，只能与 distance 同用。",
     ("data.check", "epsg"): "矢量预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("data.parcel_check", "epsg"): "地块预检的计算投影 EPSG 编号，须同时声明源坐标系",
     ("survey.helmert", "epsg"): "源点投影的 EPSG 编号",
@@ -740,6 +747,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "gaussian_latitude": "不推断代表纬度。",
     "scale_factor": "未指定比例因子或抵偿方法时采用 EPSG:4547 的中央经线比例因子。",
     "title": "命令预设的显示标题，不参与计算。",
+    "measurement": "按保存的成果读取明细，不单选一项。",
     "change_only": "按成果类型读取地块、缓冲区或变化面积明细。",
     "point_id": "未指定点号和残差类型时只统计测点数量。",
     "peak": "默认不比较检查点的残差。",
@@ -844,6 +852,9 @@ ERRORS = {
     "point_duplicate": "这版图里有相同的点号，无法确定唯一位置。请核对原始点表。",
     "parcel_missing": "这版图中找不到完全相同的地块编号。请核对大小写、空格和前导零。",
     "parcel_result": "请先查询周边地块、生成缓冲区或按地块统计两期影像变化，再按编号查看。",
+    "parcel_site": "这版的距离记录无法确认是到所问地物的距离。请核对地物名称或指定另一版。",
+    "parcel_measure": "这版只有影像变化统计。要查距离或整块面积，请指明周边查询或缓冲区的版本。",
+    "parcel_coverage": "周边查询只记录整块面积。要查覆盖或未覆盖面积，请指明缓冲区的版本。",
     "parcel_change": "请先按地块统计两期影像的变化面积，或指明已有分区结果的版本。",
     "parcel_or_radius": (
         "这是地块编号，还是要修改查询距离？请把编号放在引号里，例如定位地块“800米”。"

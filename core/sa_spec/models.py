@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from sa_spec import zh
+from sa_spec.zh import SITE
 
 type Json = dict[str, Any]
 MAX_FILES = 10
@@ -73,7 +74,17 @@ class VersionQuery(Strict):
 
 class ParcelLookup(VersionQuery):
     change_only: bool = False
+    measurement: Literal["distance", "area", "covered", "remaining"] | None = None
+    site_label: str | None = Field(default=None, pattern=rf"^(?:{SITE})$")
     parcel_id: str = Field(min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def select_one(self) -> "ParcelLookup":
+        if self.change_only and self.measurement is not None:
+            raise ValueError
+        if self.site_label is not None and self.measurement != "distance":
+            raise ValueError
+        return self
 
     @field_validator("parcel_id")
     @classmethod

@@ -4658,3 +4658,46 @@ tasks:
     - 窄窗和深色下显示所问的列，缩放后仍能看清，核对版本不会误标当前结果
     status: done
     evidence: [docs/tasks/T65-report.md, tests/desktop.mjs, ui/app/zonePosition.ts]
+- id: T66
+  title: 直接询问一块地的面积或距离
+  stage: S8
+  pack: core
+  goal: 根据指定地块和版本，直接回答最近距离、整块面积、覆盖或未覆盖面积。保留撤销和重做。
+  say:
+  - user: 离水源500米以内的地块有哪些。接着问“地块0离水源多远”
+    expect: 根据已保存的地块查询明细回答 500 米，保持查询半径
+  - user: 半径800米缓冲区。接着问“地块2的覆盖面积是多少”
+    expect: 回答零平方米，不混用整块或未覆盖面积
+  - user: 地块2的未覆盖面积是多少
+    expect: 回答 10000 平方米，查看旧版记录不改变当前地图
+  deps:
+  - T65
+  not_doing:
+  - 不重算距离或面积，不推断缺失数据，不用影像变化面积代替整块面积，不增加控件
+  status: doing
+  steps:
+  - id: T66.01
+    title: 按保存的成果类型核对单项数值
+    covers: [K03-01, K03-02, K03-06, K07-06, K07-16]
+    deliver:
+    - 只读命令按明细字段查找并核对地物名称
+    accept:
+    - 命令行返回同一地块的记录。缺少明细、覆盖为零和没有这类面积记录分开处理
+    status: done
+    evidence: [tests/test_parcel_measures.py, core/sa_tools/parcel_lookup.py]
+  - id: T66.02
+    title: 用地块编号询问一个数值
+    covers: [K07-06, K07-16]
+    deliver:
+    - 按所问项目和单位作答，沿用现有地块标记
+    accept:
+    - 编号可带引号。类似距离的编号先澄清含义。未入选时不虚构数字
+    status: todo
+  - id: T66.03
+    title: 对照当前版本、历史版本和恢复结果
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 版本切换与地图复测记录
+    accept:
+    - 询问旧版数值不改变当前图。重开和重做后核对同一条明细
+    status: todo

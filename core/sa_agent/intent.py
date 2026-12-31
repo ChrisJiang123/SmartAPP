@@ -406,6 +406,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
             "radius": radius,
             "side": sides[0] if sides else old.get("side", "all"),
             "title": zh.BUFFER_TITLE if buffer else old.get("title", zh.TITLE),
+            # Preserve explicit water references across all short buffer phrasings.
+            **({"site_label": zh.WATER_SITE} if buffer and zh.WATER_SITE in raw else {}),
             "unit": "m",
         },
         sample,

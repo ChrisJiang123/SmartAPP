@@ -222,6 +222,14 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     return parcels, sites
 
 
+def reference_categories(files: list[File]) -> set[str]:
+    """Read the same reference role as the original calculation, in either input order."""
+    if len(files) != 2:
+        raise Issue("integrity")
+    _, sites = roles([parse(file) for file in files])
+    return set(re.findall(SITE, sites.name))
+
+
 def check_source(layer: Layer, *, calculation: int | None = None) -> None:
     zone = expected_prefix(layer.code)
     if zone is not None:
