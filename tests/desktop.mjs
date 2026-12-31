@@ -4475,6 +4475,36 @@ try{
     await page.locator('.mapname').filter({hasText:/第 3 版.*阈值 5/}).waitFor()
     checks.push({inputThresholdReview:true})
   }
+  {
+    const images=desktopInputs.thresholdPair
+    const ask='比较两期影像，第 1 波段，阈值 '
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(images)
+    await say(ask+'5.0000000000000001')
+    await page.getByText(/当前精度无法完整保留这个阈值/).first().waitFor()
+    assert.equal(await page.locator('.card').count(),0)
+    await shot('command-threshold-blocked')
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    await drag(images)
+    await say(ask+'5')
+    await ready(1)
+    const title=page.locator('.mapname')
+    await title.filter({hasText:/第 1 版.*阈值 5$/}).waitFor()
+    await page.locator('.response .answer').filter({hasText:'200 平方米'}).waitFor()
+    await shot('command-threshold-boundary')
+    await say('阈值改为5.000000000000001')
+    await ready(2)
+    await title.filter({hasText:'阈值 5.000000000000001'}).waitFor()
+    assert.match(await page.locator('.response .answer').last().innerText(),/\D0 平方米/)
+    await shot('command-threshold-higher')
+    await say('撤销')
+    await title.filter({hasText:/第 1 版.*阈值 5$/}).waitFor()
+    await say('重做')
+    await title.filter({hasText:/第 2 版.*阈值 5\.000000000000001/}).waitFor()
+    checks.push({commandThreshold:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

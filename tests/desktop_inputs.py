@@ -80,6 +80,7 @@ def inputs() -> Json:
         "unlabelled": test_ndvi.scene(labels=("", "")).model_dump(),
         "misaligned": records(test_pair_grid.misaligned()),
         "pair": records(test_change.demo()),
+        "thresholdPair": records(test_change.pair()),
         "sparsePair": records([first, last]),
         "rectangular": records(
             [

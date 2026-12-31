@@ -4126,7 +4126,8 @@ tasks:
   - T53
   not_doing:
   - 不替输入取整，不改变指标范围，不从外部已舍入的数值推测原始输入
-  status: doing
+  status: done
+  evidence: [docs/tasks/T54-report.md, tests/test_command_threshold.py, tests/test_cli_threshold.py, tests/test_cli_threshold_replay.py]
   steps:
   - id: T54.01
     title: 阈值的十进制检查在对话与注册表共用
@@ -4153,4 +4154,5 @@ tasks:
     - 合成影像复算对照与复测报告
     accept:
     - 两种入口保留相同阈值，阈值相邻的两次复算分别与对话中的地图和面积一致
-    status: todo
+    status: done
+    evidence: [tests/test_cli_threshold_replay.py, tests/desktop.mjs, docs/tasks/T54-report.md]

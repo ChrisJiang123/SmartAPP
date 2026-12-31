@@ -20,6 +20,7 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
         "unlabelled",
         "misaligned",
         "pair",
+        "thresholdPair",
         "sparsePair",
         "rectangular",
         "survey",
@@ -46,6 +47,9 @@ def test_K18_03_desktop_inputs_build_in_one_pass():
     assert len(data["rectangular"]) == 4
     assert [row["name"] for row in data["files"]] == ["地块.geojson", "水源.geojson"]
     assert [f["name"] for f in data["sparsePair"]] == ["前期.tif", "后期.tif"]
+    assert [f["name"] for f in data["thresholdPair"]] == ["前期.tif", "后期.tif"]
+    assert data["thresholdPair"] != data["pair"]
+    assert data["thresholdPair"] != data["sparsePair"]
     assert len(data["pair"]) == len(data["scenes"]) == len(data["misaligned"]) == 2
     assert all(isinstance(data[k], str) and data[k] for k in ("survey", "commonPoints", "tiny"))
     assert "x,y,z" in data["survey"] and "0.0000001" in data["tiny"]

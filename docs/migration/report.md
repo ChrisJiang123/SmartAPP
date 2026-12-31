@@ -509,6 +509,7 @@
 | 旧项目阈值复查结果 | 0.0.406 首批 | tests/test_input_review_downloads.py 和 tests/desktop.mjs 检查原始下载、更正、撤销和重做。 |
 | 两期变化的十进制阈值 | 0.0.407 首批 | tests/test_command_threshold.py 对照注册表与对话的十进制输入。 |
 | 命令行批量阈值 | 0.0.408 首批 | tests/test_cli_threshold.py 检查试算、批量和实际运行的入参。 |
+| 临界数值的地图对照 | 0.0.409 首批 | tests/test_cli_threshold_replay.py 和 tests/desktop.mjs 核对两次计算与对话的地图和结果。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
