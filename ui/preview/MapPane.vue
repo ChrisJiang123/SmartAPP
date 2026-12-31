@@ -302,6 +302,8 @@ function focusParcel(){
     maps[0].addLayer(segmentLayer)
     // Extend a copy, never the cached extent of the parcel geometry.
     parcelFrame=extend(parcelFrame.slice(),segmentLayer.getSource()!.getExtent()!)
+    const reference=p.parcelTarget.distance.referenceOutline
+    if(reference)extend(parcelFrame,read(reference).getGeometry()!.getExtent())
   }
   showOutline()
   view.cancelAnimations()

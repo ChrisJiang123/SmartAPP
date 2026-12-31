@@ -4923,7 +4923,8 @@ tasks:
     - 追问距离时完整显示所选参照面
     accept:
     - 地块和参照面边界均在画布内，远处未选中的地物不影响范围。原来的点位与旧版答复仍可用
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, ui/app/App.vue, tests/desktop.mjs]
   - id: T71.03
     title: 复查并列、包含与版本变化
     covers: [K01-04, K07-06, K11-03]

@@ -71,9 +71,9 @@ type PairExample = {id:string; line:number; role:'control'|'check'; source:PairC
 export type PointLocation={id:string;east:number;north:number}
 type PositionEN={east:number;north:number}
 type DistanceSegment={parcel:PositionEN;reference:PositionEN;ties:number}
-export type DistanceMark=DistanceSegment & {metres:number}
+export type DistanceMark=DistanceSegment & {metres:number;referenceOutline?:Geometry}
 export type ParcelLocation={id:string;version:number;crs:number}&(
-  {analysis:'near'|'buffer';hit:boolean;row?:Row;measurement?:string;segment?:DistanceSegment}|
+  {analysis:'near'|'buffer';hit:boolean;row?:Row;measurement?:string;segment?:DistanceSegment;referenceFeature?:number}|
   {analysis:'change';mapped:boolean;zone:{status:string;valid:number;changed:number;area:number|null}}
 )
 export type Entry = {user:string;parcelLookup?:ParcelLocation;pointLookup?:{version:number;point?:PointLocation}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];

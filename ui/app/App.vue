@@ -125,7 +125,13 @@ const locatedParcel=computed(()=>{
   if(metres==null||metres<0||metres!==result.row.distance||
     ![metres,segment.parcel?.east,segment.parcel?.north,segment.reference?.east,
       segment.reference?.north].every(Number.isFinite))return outline
-  return {...outline,distance:{...segment,metres}}
+  // An older measurement may have endpoints only. Never guess the
+  // selected feature by its name, the current zoom or a rounded distance.
+  const index=result.referenceFeature
+  if(index!=null&&(!Number.isInteger(index)||index<1||index>data.water.length))return outline
+  const reference=index!=null?data.water[index-1]:undefined
+  const referenceOutline=reference?.type==='Polygon'||reference?.type==='MultiPolygon'?reference:undefined
+  return {...outline,distance:{...segment,metres,referenceOutline}}
 })
 const locatedPoint=computed(()=>{
   const lookup=last.value?.pointLookup, point=lookup?.point, data=preview.value

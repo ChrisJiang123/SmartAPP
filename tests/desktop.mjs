@@ -5082,6 +5082,34 @@ try{
     await askParcel('地块0离学校多远','最近距离为 200')
     await edgeCaption.filter({hasText:'200 米'}).waitFor()
     assert.match(await page.locator('article .answer').last().innerText(),/第 2 份文件“学校\.geojson”/)
+    const bothOutlines=async(dark=false)=>{
+      await page.waitForFunction(dark=>{
+        const layers=document.querySelectorAll('.preview .canvas:not(.old) canvas')
+        const facility=dark?0x72bdf0:0x247db4
+        let seen=false,chosen=false
+        for(const canvas of layers){
+          const {width,height}=canvas
+          const pixels=canvas.getContext('2d').getImageData(0,0,width,height).data
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i+3]!==255)continue
+            const color=(pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]
+            if(color!==facility&&color!==0x6739cc)continue
+            const x=i/4%width,y=Math.floor(i/4/width)
+            // In this fixture the two squares cross the middle row. The
+            // curved buffer also has blue pixels away from that row.
+            if(color===0x6739cc){
+              chosen=true
+              if(!x||!y||x===width-1||y===height-1)return false
+            }else if(y===Math.floor(height/2)){
+              seen=true
+              if(!x||x===width-1)return false
+            }
+          }
+        }
+        return seen&&chosen
+      },dark)
+    }
+    await bothOutlines()
     await shot('polygon-short')
     checks.push({polygonRoles:true})
   }
