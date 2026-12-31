@@ -212,6 +212,7 @@ function find(){
   nextTick(()=>{searchBox.value?.focus();showMatch()})
 }
 function preferences(){
+  adapt()
   keepSidebar()
   drawer.value=true
   settings.value=!settings.value
@@ -484,6 +485,7 @@ async function list(){
   for(const id of pendingDrafts.keys())if(!live.has(id))pendingDrafts.delete(id)
 }
 async function menu(){
+  adapt()
   if(drawer.value&&!full.value){dismissDrawer();return}
   full.value=false
   drawer.value=true

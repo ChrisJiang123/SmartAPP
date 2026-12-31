@@ -107,6 +107,25 @@ async function shot(name){
   captures.set(name,checksum(image))
   console.log(name,tags.length)
 }
+async function resizeDuring(width,action){
+  // Deliver the new user action once the viewport has its new size but
+  // before the corresponding media-query change listener runs.
+  await page.evaluate(({width,action})=>{
+    window.actionApplied=false
+    const resize=()=>{
+      if(window.innerWidth!==width)return
+      window.removeEventListener('resize',resize)
+      if(action==='settings')document.querySelector('.line .model').click()
+      else window.dispatchEvent(new KeyboardEvent('keydown',{
+        key:action==='search'?'k':'b',ctrlKey:true,bubbles:true,cancelable:true
+      }))
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{window.actionApplied=true}))
+    }
+    window.addEventListener('resize',resize)
+  },{width,action})
+  await page.setViewportSize({width,height:712})
+  await page.waitForFunction(()=>window.actionApplied)
+}
 async function say(text){
   const input=page.locator('textarea')
   await input.fill(text)
@@ -4357,18 +4376,7 @@ try{
     await editor.fill('窗口切换时的地图草稿')
     const field=page.locator('.search input')
     const resizeSearch=async width=>{
-      await page.evaluate(width=>{
-        window.resizedSearch=false
-        const resize=()=>{
-          if(window.innerWidth!==width)return
-          window.removeEventListener('resize',resize)
-          window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{window.resizedSearch=true}))
-        }
-        window.addEventListener('resize',resize)
-      },width)
-      await page.setViewportSize({width,height:704})
-      await page.waitForFunction(()=>window.resizedSearch)
+      await resizeDuring(width,'search')
       assert(await field.isVisible(),'late breakpoint event dismissed a newer Ctrl+K')
       assert(await field.evaluate(el=>el===document.activeElement))
       await page.keyboard.insertText('地块')
@@ -4382,6 +4390,32 @@ try{
     await page.setViewportSize({width:1366,height:768})
     assert(await editor.evaluate(el=>el===document.activeElement))
     checks.push({searchAfterResize:true})
+  }
+  {
+    const drawer=page.locator('.drawer')
+    const settings=page.locator('.preferences select').first()
+    for(const action of ['toggle','settings']){
+      await resizeDuring(880,action)
+      assert(await drawer.isVisible(),'late layout closed '+action+' in a narrow window')
+      if(action==='settings'){
+        assert(await settings.isVisible())
+        await settings.focus()
+        await page.keyboard.press('Escape')
+        assert(await page.locator('textarea').evaluate(el=>el===document.activeElement))
+      }else await page.keyboard.press('Control+b')
+      await drawer.waitFor({state:'hidden'})
+      await resizeDuring(1366,action)
+      if(action==='toggle')assert(!await drawer.isVisible(),'wide layout reopened a closed drawer')
+      else{
+        assert(await settings.isVisible(),'wide layout closed new settings')
+        await settings.focus()
+        await page.keyboard.press('Escape')
+        await settings.waitFor({state:'hidden'})
+        assert(await page.locator('textarea').evaluate(el=>el===document.activeElement))
+      }
+    }
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({drawerAfterResize:true})
   }
   assert.deepEqual(errors,[])
   const t02={

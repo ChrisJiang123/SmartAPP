@@ -4056,7 +4056,8 @@ tasks:
     - 侧栏开关和设置的时序验证
     accept:
     - 设置与开关操作保留最新选择，收起侧栏后回到编辑框
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T52.03
     title: 复查连续切换下的地图与未发送内容
     covers: [K07-12, K11-04]
