@@ -4012,7 +4012,8 @@ tasks:
     - 保持原文的可见标记和长消息定位
     accept:
     - 全角原话、数量排版和长文本都可辨认，复制内容不变
-    status: todo
+    status: done
+    evidence: [tests/test_search_offsets.py, core/sa_tools/chat_search.py, ui/app/chatSearch.ts, tests/desktop.mjs]
   - id: T51.03
     title: 在不同窗口下核对匹配位置与撤销
     covers: [K07-12, K07-15, K11-04]

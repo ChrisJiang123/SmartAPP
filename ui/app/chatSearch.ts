@@ -3,11 +3,37 @@ import type {Ref} from 'vue'
 import {api, type Chat} from './types'
 import {t} from './zh'
 
-export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string}
+export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string;offsets?:[number,number]}
 type Result={hits:Hit[];partial:boolean}
 type Row=Chat&{hit?:Hit}
 
 const searchKey=(value:string)=>value.normalize('NFKC').trim().toLowerCase()
+
+export function clearMatch(){
+  CSS.highlights?.delete('chat-hit')
+}
+
+export function markMatch(target:HTMLElement,hit:Hit){
+  if(!hit.offsets||!CSS.highlights)return
+  const [start,end]=hit.offsets
+  if(start<0||start>=end)return
+  // Search counts code points. DOM ranges count UTF-16 units and a quantity
+  // may live in its own span. Keep the actual text and the selection untouched.
+  const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT)
+  const range=document.createRange()
+  let before=0
+  for(let node=walker.nextNode();node;node=walker.nextNode()){
+    const points=Array.from(node.textContent||'')
+    const after=before+points.length
+    if(before<=start&&start<after)range.setStart(node,points.slice(0,start-before).join('').length)
+    if(end<=after){
+      range.setEnd(node,points.slice(0,end-before).join('').length)
+      CSS.highlights.set('chat-hit',new Highlight(range))
+      return range.getBoundingClientRect()
+    }
+    before=after
+  }
+}
 
 export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
   const hits=shallowRef(new Map<string,Hit>())
@@ -33,7 +59,7 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
     const request=new AbortController()
     const timer=window.setTimeout(async()=>{
       try{
-        const result=await api<Result>('chats/search',{text},request.signal)
+        const result=await api<Result>('chats/search',{text,locate:true},request.signal)
         if(request.signal.aborted)return
         hits.value=new Map(result.hits.map(hit=>[hit.id,hit]))
         if(result.partial)notice.value=t.searchPartial

@@ -59,6 +59,7 @@ textarea::placeholder{color:var(--mute)}
 .suggestions{justify-content:center;margin-top:22px;min-height:34px}
 .suggestions button{font-size:13px;padding:5px 12px;border-color:var(--line);border-radius:12px}
 .log{padding:22px 0 5px}
+::highlight(chat-hit){background-color:color-mix(in srgb,#f3b539 42%,var(--bg));color:var(--ink)}
 .me{margin-bottom:18px}.me div{padding:8px 14px;border-radius:17px;background:var(--soft)}
 .step,.actions button,.past,.table{font-size:13px}
 .card strong{font-size:15px}.card{gap:12px;padding:12px}

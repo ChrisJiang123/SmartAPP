@@ -37,6 +37,7 @@ class Attachments(Strict):
 
 
 class ChatSearch(Strict):
+    locate: bool = False
     text: str = Field(min_length=1, max_length=2000)
 
 
@@ -173,7 +174,7 @@ def create_app(
 
     @app.post("/api/chats/search")
     def search_chats(query: ChatSearch) -> Json:
-        return service.db.search_chats(query.text)
+        return service.db.search_chats(query.text, locate=query.locate)
 
     @app.get("/api/chats/{key}")
     def read(key: str) -> Json:

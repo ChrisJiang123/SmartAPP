@@ -4291,12 +4291,18 @@ try{
     assert.equal(await editor.inputValue(),'第八版的改图草稿')
     assert(await editor.evaluate(el=>el===document.activeElement))
     assert.match(await page.locator('.mapname').innerText(),/第 8 版.*阈值 4/)
+    const marking=()=>page.evaluate(()=>{
+      const ranges=CSS.highlights.get('chat-hit')
+      return ranges&&[...ranges].map(range=>range.toString())
+    })
+    assert.deepEqual(await marking(),['宗地坐标系是'])
     await shot('search-message-position')
     await page.locator('.log').evaluate(el=>{el.scrollTop=el.scrollHeight})
     await open('地块内变化面积为 200 平方米')
     await ready(8)
     assert(await visible('.response .answer'),'the matching answer was left off screen')
     assert.match(await page.locator('.mapname').innerText(),/第 8 版.*阈值 4/)
+    assert.deepEqual(await marking(),['地块内变化面积为 200 平方米'])
     await shot('search-answer-position')
     checks.push({searchPosition:true})
   }

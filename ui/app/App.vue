@@ -2,7 +2,7 @@
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
-import {useChatSearch, type Hit} from './chatSearch'
+import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
@@ -195,6 +195,7 @@ function keepSidebar(){
   if(opening.value)opening.value.keepSidebar=true
 }
 function find(){
+  clearMatch()
   keepSidebar()
   full.value=false
   searchIndex.value=0
@@ -329,6 +330,7 @@ function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string)
   pendingDrafts.set(id,[...(pendingDrafts.get(id)??[]),{text:sentence,files:uploads,error:message}])
 }
 function reset(preserveSidebar=false){
+  clearMatch()
   if(!preserveSidebar){
     if(window.innerWidth<=1080)drawer.value=false
     search.value=false
@@ -408,7 +410,7 @@ function showMessage(hit:Hit,ticket:number){
       area.scrollTop=area.scrollHeight
       return
     }
-    const bounds=area.getBoundingClientRect(),box=target.getBoundingClientRect()
+    const bounds=area.getBoundingClientRect(),box=markMatch(target,hit)??target.getBoundingClientRect()
     area.scrollTop+=box.top-bounds.top-Math.max(0,(bounds.height-box.height)/2)
   })
 }
@@ -488,6 +490,7 @@ function say(sentence=text.value,source:'composer'|'action'='composer'){
   if(opening.value||!sentence.trim()||!state.value||reading.value)return
   // An action in the conversation uses that turn's data. An unrelated composer
   // attachment must never be silently submitted or removed by that action.
+  clearMatch()
   const id=state.value.id,seen=state.value.entries.length,scope=session
   const order=++submission
   const uploads=source==='composer'?files.value:[]
@@ -670,7 +673,7 @@ onMounted(async()=>{
   }
   catch{error.value=t.fail}
 })
-onBeforeUnmount(()=>{observeComposer.disconnect();wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
+onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventListener('change',adapt);generation++;window.clearTimeout(timer);window.clearInterval(tick);window.removeEventListener('keydown',shortcuts)})
 </script>
 <template>
 <main :class="{split:preview,full,blank,rail:drawer}" @keydown.esc="escape" @dragover.prevent="drag=true" @dragleave="!$event.relatedTarget && (drag=false)" @drop.prevent="upload($event.dataTransfer)">

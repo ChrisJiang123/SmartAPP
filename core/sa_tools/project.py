@@ -635,7 +635,7 @@ class Project:
             db.execute("INSERT INTO chats(id,label,touched) VALUES(?,?,?)", (key, "", time.time_ns()))
         return key
 
-    def search_chats(self, text: str) -> Json:
+    def search_chats(self, text: str, *, locate: bool = False) -> Json:
         needle = folded(text).strip()
         hits: list[Json] = []
         partial = False
@@ -650,7 +650,7 @@ class Project:
                         if row["body"] is None:
                             raise ValueError
                         turns = saved_turns(row["body"].decode("utf-8"))
-                        hit = conversation_hit(turns, needle)
+                        hit = conversation_hit(turns, needle, locate=locate)
                     except (ChatReadError, ValueError):
                         partial = True
                         continue
