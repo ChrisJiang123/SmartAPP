@@ -25,6 +25,25 @@ _PEAKS = (
 )
 
 
+_PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
+_PARCELS = (
+    re.compile(_PREFIX + r"(?:定位|找到|找一下|查找|标出|查看)\s*" + _VERSION + _PARCEL),
+    re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:在哪(?:里|儿)?|的位置|入选了吗)"),
+)
+
+
+def parcel_request(text: str) -> Json | None:
+    raw = text.strip().rstrip("。！？!?").strip()
+    for pattern in _PARCELS:
+        if match := pattern.fullmatch(raw):
+            version, *parts = match.groups()
+            params: Json = {"parcel_id": next(part for part in parts if part is not None)}
+            if version:
+                params["version"] = int(version)
+            return params
+    return None
+
+
 def point_request(text: str) -> Json | None:
     raw = text.strip().rstrip("。！？!?").strip()
     for peak in _PEAKS:

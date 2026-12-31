@@ -91,8 +91,12 @@ def test_K18_02_K18_03_same_result_by_current_or_explicit_version(tmp_path, monk
     )
     normalized = []
     for route, params, reply in replies:
-        assert route == name and not params.keys() - {"version"}
+        assert route == name
+        # A parcel request always names the same exact identifier, even when
+        # the optional version is omitted. No other arguments may change.
+        arguments = {key: value for key, value in params.items() if key != "version"}
+        assert arguments == ({"parcel_id": "0"} if name == "project.parcels" else {})
         if name.endswith("archive"):
             assert reply["result"]["version"] == 1
-        normalized.append((route, {}, reply))
+        normalized.append((route, arguments, reply))
     compare(normalized)

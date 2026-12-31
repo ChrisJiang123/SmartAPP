@@ -112,6 +112,7 @@ UTTERANCES = {
 
 # Read-only operations with an existing version as a prerequisite.
 HISTORY = {
+    "project.parcels": ("gis.near", ["定位地块0", "第1版的地块0在哪里", "地块编号0入选了吗"]),
     "project.points": ("crs.project", ["这张图有几个测点", "第1版有几个测点", "测点数量是多少"]),
     "survey.archive": ("survey.fit", ["导出检查点成果包", "下载第1版的测绘检查包", "把四参数结果打包"]),
     "rs.ndvi_archive": ("rs.ndvi", ["打包植被指数", "下载第1版的NDVI统计包", "帮我导出植被指数成果包"]),

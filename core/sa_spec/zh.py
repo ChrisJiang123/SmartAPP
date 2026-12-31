@@ -239,6 +239,17 @@ AUDIT_SUMMARY = "已核对本次对话的 {versions} 个版本、{batches} 批�
 AUDIT_PACKAGES = "，另核对了 {total} 条压缩包记录的版本和数量，下载时复核文件摘要。"
 AUDIT_EXPORTS = "已存的 {rasters} 份影像或影像包、{vectors} 份地块文件与记录的摘要一致。"
 AUDIT_LEGACY = "其中 {legacy} 个早期版本缺少操作或参数来源记录，无法完整追溯。"
+PARCELS_TITLE = "按编号核对图上的地块"
+PARCELS_DESCRIPTION = (
+    "从指定版本的地块查询或缓冲区成果中按原编号查找地块。明细中的距离以米计，面积以平方米计。"
+)
+PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
+PARCEL_HIT = "第 {version} 版的地块“{id}”已入选，距离为 {distance} 米，整块面积为 {area} 平方米。"
+PARCEL_MISS = "第 {version} 版的地块“{id}”在图上，未入选本次查询。"
+PARCEL_COVERAGE = (
+    "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米，未覆盖面积为 {remaining} 平方米。"
+)
+PARCEL_EXCLUDED = "第 {version} 版的地块“{id}”在图上，本次缓冲区明细没有列入这块地。"
 POINTS_TITLE = "查看成果中的测点"
 POINTS_DESCRIPTION = "统计指定版本的测点，按原始点号定位，或查检查点逐点残差的最大值。点号保留前导零。"
 POINTS_STEPS = ["核对成果版本", "读取测点记录", "核对查询结果"]
@@ -662,6 +673,7 @@ ATTACHMENT_BOUNDS = "范围 ({}, {}) 至 ({}, {})"
 ATTACHMENT_ASSUMED = "未声明坐标系，暂按经纬度读取"
 PARAMETER_LABELS: dict[str, str] = {
     "title": "成果标题",
+    "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
     "point_id": "原始点号，区分大小写、全角字符和前导零",
     "peak": "只比较检查点的逐点记录。horizontal 为平面残差，height 为高程残差绝对值，spatial 为地心残差长度。不能与点号同用。并列时返回总数和表中前 3 个点号。",
     "version": "项目中的成果版本号，从 1 起",
@@ -818,6 +830,10 @@ ERRORS = {
     "point_result": "请先完成点表坐标转换或公共点拟合，再按点号查看位置。",
     "point_inputs": "按点号查找会使用已生成的点图。请先说明要怎样处理新附件。",
     "point_duplicate": "这版图里有相同的点号，无法确定唯一位置。请核对原始点表。",
+    "parcel_missing": "这版图中找不到完全相同的地块编号。请核对大小写、空格和前导零。",
+    "parcel_result": "请先查询水源周边地块或生成缓冲区，再按编号定位地块。",
+    "parcel_inputs": "定位地块会使用已有地图，请先移除新附件。",
+    "parcel_format": "请一次只定位一个地块，编号里有中文或空格时加上引号，例如定位地块“西区 01”。",
     "point_missing": "这版图中找不到完全相同的点号。请核对大小写、全角字符和前导零。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",
     "duplicate_file": "文件名重复，无法区分各份数据。请分别命名后重新拖入。",

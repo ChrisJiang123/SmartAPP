@@ -71,6 +71,17 @@ class VersionQuery(Strict):
     version: int | None = Field(default=None, gt=0, le=2**63 - 1)
 
 
+class ParcelLookup(VersionQuery):
+    parcel_id: str = Field(min_length=1, max_length=80)
+
+    @field_validator("parcel_id")
+    @classmethod
+    def literal_id(cls, value: str) -> str:
+        if not value.isprintable() or value != value.strip():
+            raise ValueError
+        return value
+
+
 class PointLookup(VersionQuery):
     point_id: str | None = Field(default=None, min_length=1, max_length=80)
     peak: Literal["horizontal", "height", "spatial"] | None = None

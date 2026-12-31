@@ -13,7 +13,7 @@ from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request, validity_focus
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import normalize
-from sa_agent.point_request import point_request
+from sa_agent.point_request import parcel_request, point_request
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation
@@ -66,6 +66,8 @@ def direction_options(text: str) -> list[str]:
 
 
 def lineage_request(text: str) -> Intent | None:
+    if (shape := parcel_request(text)) is not None:
+        return Intent("parcel_lookup", shape)
     if (params := point_request(text)) is not None:
         return Intent("point_lookup", params)
     raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).strip("。！？!?")
@@ -214,6 +216,14 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if not old or old.get("needMeridian"):
             raise Issue("missing")
         return Intent("rename", old | {"title": title[1].strip('“”‘’「」" ')})
+    if (shape := parcel_request(text)) is not None:
+        if has_files:
+            raise Issue("parcel_inputs")
+        return Intent("parcel_lookup", shape)
+    if re.match(
+        r"^(?:请|帮我)?(?:在图上)?(?:定位|找到|找一下|查找|标出)(?:第\d+版的?)?(?:地块|宗地)", raw
+    ):
+        raise Issue("parcel_format")
     if (lookup := point_request(text)) is not None:
         if has_files:
             raise Issue("point_inputs")

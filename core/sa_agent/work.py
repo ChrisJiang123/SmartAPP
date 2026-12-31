@@ -305,6 +305,8 @@ class Service:
                     if job.plan and job.plan.action == "raster_check"
                     else zh.BAND_STEPS
                     if job.plan and job.plan.action == "bands"
+                    else zh.PARCELS_STEPS
+                    if job.plan and job.plan.action == "parcel_lookup"
                     else zh.POINTS_STEPS
                     if job.plan and job.plan.action == "point_lookup"
                     else zh.AUDIT_STEPS
@@ -336,6 +338,7 @@ class Service:
         def command(name: str, params: Json, inputs: list[File]) -> Reply:
             if name in (
                 "project.lineage",
+                "project.parcels",
                 "project.points",
                 "project.audit",
                 "survey.archive",
@@ -348,6 +351,12 @@ class Service:
             if reply.choice:
                 raise NeedsInput(reply.choice)
             if reply.error:
+                if (
+                    name == "project.parcels"
+                    and reply.error == "version_missing"
+                    and not params.get("version")
+                ):
+                    raise Issue("parcel_result")
                 if (
                     name == "project.points"
                     and reply.error == "version_missing"
@@ -883,7 +892,7 @@ class Service:
                         plan.query, job.words, {}, [*state["entries"], entry]
                     )
                 opts.update(files=job.files, pending=True)
-            elif plan.action in ("lineage", "audit", "point_lookup"):
+            elif plan.action in ("lineage", "audit", "point_lookup", "parcel_lookup"):
                 if last.get("checkedBand") and not job.files:
                     entry.update(checkedBand=last["checkedBand"], pendingOrigins=last["pendingOrigins"])
                 if state["pending"]:
@@ -919,7 +928,16 @@ class Service:
                     ):
                         if field_name in last:
                             entry[field_name] = last[field_name]
-                if plan.action == "point_lookup":
+                if plan.action == "parcel_lookup":
+                    lookup = command("project.parcels", plan.query, job.files).result
+                    row = lookup.get("row")
+                    if lookup["analysis"] == "buffer":
+                        template = zh.PARCEL_COVERAGE if row else zh.PARCEL_EXCLUDED
+                    else:
+                        template = zh.PARCEL_HIT if row else zh.PARCEL_MISS
+                    answer = template.format(version=lookup["version"], **(row or {"id": lookup["id"]}))
+                    entry.update(answer=answer, parcelLookup=lookup, steps=job.steps, notices=[])
+                elif plan.action == "point_lookup":
                     lookup = command("project.points", plan.query, job.files).result
                     if plan.query.get("peak") and lookup.get("peak"):
                         answer = zh.survey_peak(version=lookup["version"], **lookup["peak"])
