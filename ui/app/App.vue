@@ -264,7 +264,7 @@ async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
   try{await download(data,state.value.id,uncovered)}catch{error.value=t.fail}
 }
-const {atBottom,bottom,pause}=useLogPosition(log)
+const {atBottom,bottom,pause,reveal}=useLogPosition(log)
 function resize(){
   if(input.value){
     input.value.style.height='auto'
@@ -410,7 +410,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   if(initial || changed || showPoint)display(value,!initial&&changed)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
-  else pause()
+  else if(initial)pause()
   schedulePoll(submitted?firstReadDelay:pollDelay)
 }
 function showMessage(hit:Hit,ticket:number){
@@ -422,11 +422,10 @@ function showMessage(hit:Hit,ticket:number){
     const article=area.querySelectorAll('article')[hit.turn-1]
     const target=article?.querySelector<HTMLElement>(hit.part==='user'?'.promptText':'.answer')
     if(!target||!target.textContent?.includes(hit.snippet.replace(/^…|…$/g,''))){
-      area.scrollTop=area.scrollHeight
+      bottom()
       return
     }
-    const bounds=area.getBoundingClientRect(),box=markMatch(target,hit)??target.getBoundingClientRect()
-    area.scrollTop+=box.top-bounds.top-Math.max(0,(bounds.height-box.height)/2)
+    reveal(markMatch(target,hit)??target)
   })
 }
 async function select(id?:string,index?:number,hit?:Hit){

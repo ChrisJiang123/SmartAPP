@@ -2,19 +2,35 @@ import {nextTick, watch, type Ref} from 'vue'
 
 export function useLogPosition(log:Ref<HTMLElement|undefined>){
   let following=true
+  let anchor:Range|undefined
+  let anchoredTop=0
 
   function atBottom(){
     const el=log.value
     // scrollTop can be fractional on a scaled Windows display.
-    return !el||el.scrollHeight-el.clientHeight-el.scrollTop<=1
+    return !el||(!anchor&&el.scrollHeight-el.clientHeight-el.scrollTop<=1)
   }
 
   function bottom(){
+    anchor=undefined
     following=true
     nextTick(()=>{if(log.value&&following)log.value.scrollTop=log.value.scrollHeight})
   }
 
-  function pause(){following=false}
+  function pause(){
+    following=false
+    anchor=undefined
+  }
+
+  function reveal(target:HTMLElement|Range){
+    const area=log.value
+    if(!area)return
+    following=false
+    anchor=target instanceof Range?target:undefined
+    const bounds=area.getBoundingClientRect(),box=target.getBoundingClientRect()
+    area.scrollTop+=box.top-bounds.top-Math.max(0,(bounds.height-box.height)/2)
+    anchoredTop=area.scrollTop
+  }
 
   watch(log,(el,_,cleanup)=>{
     if(!el)return
@@ -24,7 +40,9 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
     let end=extent()
     const scrolledBack=()=>el.scrollTop<Math.min(end,extent())-1
     const scroll=()=>{
+      if(anchor&&el.scrollTop===anchoredTop)return
       if(end!==extent()&&!scrolledBack()&&!atBottom())return
+      anchor=undefined
       following=atBottom()
       // Crossing the sidebar breakpoint can clamp at an intermediate width
       // before the final ResizeObserver callback.
@@ -34,6 +52,12 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
       if(following&&scrolledBack())pause()
       end=extent()
       if(following)el.scrollTop=el.scrollHeight
+      // Re-measure the original characters after wrapping. A later search or
+      // a reader moving away from this line takes precedence.
+      else if(anchor){
+        if(el.contains(anchor.commonAncestorContainer)&&CSS.highlights.get('chat-hit')?.has(anchor))reveal(anchor)
+        else pause()
+      }
     })
     el.addEventListener('scroll',scroll)
     layout.observe(el)
@@ -41,8 +65,9 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
     cleanup(()=>{
       el.removeEventListener('scroll',scroll)
       layout.disconnect()
+      anchor=undefined
     })
   },{flush:'post'})
 
-  return {bottom,atBottom,pause}
+  return {bottom,atBottom,pause,reveal}
 }

@@ -4324,7 +4324,8 @@ tasks:
     - 跟随查找匹配的位置并识别主动滚动
     accept:
     - 全角点号和换行前后原文一致，主动上翻后不再回到搜索词
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/logPosition.ts, ui/app/chatSearch.ts]
   - id: T58.03
     title: 核对生成、查找和连续修改时的阅读位置
     covers: [K07-12, K07-06]

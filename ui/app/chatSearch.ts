@@ -29,7 +29,7 @@ export function markMatch(target:HTMLElement,hit:Hit){
     if(end<=after){
       range.setEnd(node,points.slice(0,end-before).join('').length)
       CSS.highlights.set('chat-hit',new Highlight(range))
-      return range.getBoundingClientRect()
+      return range
     }
     before=after
   }
