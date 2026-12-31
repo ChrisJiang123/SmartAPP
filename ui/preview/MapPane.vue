@@ -15,14 +15,14 @@ import {extend,createEmpty} from 'ol/extent'
 import {Style,Stroke,Fill,Circle as CircleStyle,Text} from 'ol/style'
 import {defaults} from 'ol/interaction/defaults'
 import type {Geometry} from 'geojson'
-import type {MapData} from '../app/types'
+import type {MapData,PointLocation} from '../app/types'
 import {pointRole,pointColors} from './pointStyle'
 import {markRevision} from './revisionMark'
 import {t} from '../app/zh'
 import Icon from '../app/Icon.vue'
 import 'ol/ol.css'
 
-const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean}>()
+const p=defineProps<{data:MapData;before:MapData|null;revision:boolean;full:boolean;target?:PointLocation & {turn:number}}>()
 defineEmits(['close','expand'])
 const host=ref<HTMLElement>(),left=ref<HTMLElement>()
 const heading=ref<HTMLElement>(),legend=ref<HTMLElement>(),scaleBox=ref<HTMLElement>(),comparison=ref<HTMLElement>()
@@ -47,6 +47,7 @@ const layerKeys=computed(():(keyof typeof visible.value)[]=>{
 })
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
+let pointLabels:VectorLayer|undefined
 let timer:number
 const markVisible=ref(false)
 let stopMark:(()=>void)|undefined
@@ -160,9 +161,11 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
       fill:new Fill({color:scheme?'#eee':'#222'}),stroke:new Stroke({color:scheme?'#1b1b1b':'#fff',width:3})})
     const labelStyle=new Style({text})
     const labels=new VectorLayer({source,declutter:true,style:f=>{
+      if(!compare&&p.target?.id===f.get('key')&&split.value===0)return
       text.setText(String(f.get('key')))
       return labelStyle
     }})
+    if(!compare)pointLabels=labels
     const outline=d.analysis==='survey'?[new VectorLayer({
       source:new VectorSource({features:[new Feature(new Polygon([d.hull]))]}),
       style:style('#247db411','#247db4',1.4,[6,4])
@@ -221,6 +224,28 @@ function destroy(){
   window.clearTimeout(timer)
   maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
   groups.value=[]
+  pointLabels=undefined
+}
+const targetPixel=shallowRef<number[]>()
+function placeTarget(){
+  if(!p.target||!maps.length){targetPixel.value=undefined;return}
+  const pixel=maps[0].getPixelFromCoordinate([p.target.east,p.target.north])
+  if(!pixel||!pixel.every(Number.isFinite)){targetPixel.value=undefined;return}
+  const old=targetPixel.value
+  if(!old||pixel[0]!==old[0]||pixel[1]!==old[1])targetPixel.value=pixel
+}
+function focusTarget(){
+  pointLabels?.changed()
+  targetPixel.value=undefined
+  if(!p.target||!maps.length)return
+  // Do not reveal the previous side of a split over the requested point.
+  split.value=0
+  stopMark?.()
+  autoFit=false
+  view.cancelAnimations()
+  view.setCenter([p.target.east,p.target.north])
+  maps[0].renderSync()
+  placeTarget()
 }
 function mount(){
   destroy()
@@ -251,9 +276,17 @@ function mount(){
     for(const item of [heading,legend,scaleBox,comparison])if(item.value)observer.observe(item.value)
   }
   update()
-  if(p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
+  if(p.data.analysis==='projection'||p.data.analysis==='survey'){
+    maps[0].on('postrender',placeTarget)
+    focusTarget()
+  }
+  if(!p.target&&p.revision&&split.value===0)stopMark=markRevision(maps[0],host.value!,p.before,p.data,active=>{markVisible.value=active})
 }
-watch(split,()=>stopMark?.(),{flush:'sync'})
+watch([()=>p.target?.turn,()=>p.target?.id],focusTarget,{flush:'post'})
+watch(split,(value,previous)=>{
+  stopMark?.()
+  if(p.target&&(value===0||previous===0))pointLabels?.changed()
+},{flush:'sync'})
 function refreshColors(){
   // Raster colours come from the result itself. The surrounding chrome
   // follows CSS, so changing the theme need not discard a local view.
@@ -279,6 +312,9 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
 <template>
   <aside class="preview" :class="{raster:rasterView()}">
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
+    <div v-if="target&&targetPixel&&split===0" class="locatedPoint"
+      role="img" :aria-label="t.pointId+' '+target.id"
+      :style="{left:targetPixel[0]+'px',top:targetPixel[1]+'px'}"><span>{{target.id}}</span></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
@@ -320,3 +356,20 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     </div>
   </aside>
 </template>
+<style scoped>
+.locatedPoint{
+  pointer-events:none;position:absolute;transform:translate(-50%,-50%);
+  width:28px;height:28px;border-radius:50%;box-sizing:border-box;
+  border:2px solid #c9640b;box-shadow:0 0 0 2px #fff,0 1px 7px #0004
+}
+.locatedPoint span{
+  position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);
+  font-size:13px;line-height:20px;font-weight:600;white-space:pre;
+  color:#fff;background:#833e08;border-radius:7px;padding:2px 9px;
+  max-width:min(220px,42vw);text-overflow:ellipsis;overflow:hidden
+}
+@media(prefers-color-scheme:dark){
+  .locatedPoint{border-color:#ffb260;box-shadow:0 0 0 2px #202020,0 1px 7px #0006}
+  .locatedPoint span{background:#ffc58a;color:#35200a}
+}
+</style>

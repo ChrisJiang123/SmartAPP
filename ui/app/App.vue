@@ -95,6 +95,16 @@ function areaValue(squareMetres?:number){
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
+const locatedPoint=computed(()=>{
+  const lookup=last.value?.pointLookup, point=lookup?.point, data=preview.value
+  if(!data||!point||data.version!==lookup?.version||data.version!==current.value?.version||
+     (data.analysis!=='projection'&&data.analysis!=='survey'))return
+  // A saved answer can survive an undo, a branch or a project reopen. Only
+  // the exact mapped row of the version on screen can supply the marker.
+  const row=data.rows.find(r=>r.id===point.id)
+  if(!row||row.east!==point.east||row.north!==point.north)return
+  return {id:row.id,east:row.east,north:row.north,turn:entries.value.length}
+})
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
 const {filtered,searching,notice:searchNotice}=useChatSearch(query,chats)
 const parcelId=ref<string>()
@@ -398,9 +408,12 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
     :{...response,current:result}
   const changed=value.current?.version!==current.value?.version||
     value.before?.version!==state.value?.before?.version
+  const lookup=value.entries.at(-1)?.pointLookup
+  const showPoint=lookup?.point&&lookup.version===value.current?.version&&
+    value.entries.length>entries.value.length&&preview.value?.version!==lookup.version
   state.value=value
   settle(response)
-  if(initial || changed)display(value,!initial&&changed)
+  if(initial || changed || showPoint)display(value,!initial&&changed)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
   schedulePoll(submitted?firstReadDelay:pollDelay)
@@ -914,7 +927,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
       </div>
     </div>
   </section>
-  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :revision="freshRevision" :full="full" @close="close" @expand="full=!full"/>
+  <MapPane v-if="preview" :key="preview.dataset" v-model:parcel-id="parcelId" :data="preview" :before="prior" :target="locatedPoint" :revision="freshRevision" :full="full" @close="close" @expand="full=!full"/>
   <div v-if="drag" class="drop">{{t.drop}}</div>
 </main>
 </template>

@@ -4278,7 +4278,8 @@ tasks:
     - 现有地图上的点位与点号标记
     accept:
     - 与当前版本一致的测点在图中可见，不匹配的版本和后续编辑不沿用旧标记
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/preview/MapPane.vue, ui/app/App.vue]
   - id: T57.03
     title: 核对修订前后查点与项目重开
     covers: [K03-06, K01-04, K07-06]

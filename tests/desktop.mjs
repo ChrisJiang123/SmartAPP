@@ -4568,6 +4568,55 @@ try{
     await title.filter({hasText:revised}).waitFor()
     checks.push({radiusHistory:true})
   }
+  {
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const locations=[['001',[114,30]],['1',[114.004,30.005]],['Ａ１０',[114.001,30.004]]]
+    await drag([{name:'点号对照.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4490'}},
+      features:locations.map(([id,coordinates])=>({type:'Feature',id,properties:{},geometry:{type:'Point',coordinates}}))
+    })}])
+    await say('请将点表投影至EPSG：4547')
+    await ready(1)
+    const pin=page.locator('.preview .locatedPoint')
+    const answer=words=>page.locator('.response .answer').filter({hasText:words}).last()
+    await say('这张图有几个测点')
+    await answer('共有 3 个测点').waitFor()
+    assert.equal(await pin.count(),0)
+    await say('定位点号 001')
+    await answer('测点“001”').waitFor()
+    await pin.filter({hasText:'001'}).waitFor({timeout:4000})
+    const centred=()=>page.waitForFunction(()=>{
+      const marker=document.querySelector('.preview .locatedPoint')
+      if(!marker)return false
+      const p=marker.getBoundingClientRect()
+      const m=document.querySelector('.preview .canvas').getBoundingClientRect()
+      return Math.abs(p.left+p.right-m.left-m.right)<3&&Math.abs(p.top+p.bottom-m.top-m.bottom)<3
+    })
+    await centred()
+    assert.equal(await pin.innerText(),'001')
+    await shot('point-id-zeros')
+    await say('测点1在哪里')
+    await answer('测点“1”').waitFor()
+    await centred()
+    assert.equal(await pin.innerText(),'1')
+    await shot('point-id-one')
+    await say('测点A10在哪')
+    await answer('完全相同的点号').waitFor()
+    await pin.waitFor({state:'detached'})
+    await say('测点Ａ１０在哪')
+    await answer('测点“Ａ１０”').waitFor()
+    await centred()
+    assert.equal(await pin.innerText(),'Ａ１０')
+    await say('加带号')
+    await ready(2)
+    await pin.waitFor({state:'detached'})
+    await say('定位第1版的测点001')
+    await page.locator('.response .answer').filter({hasText:/第 1 版的测点“001”/}).nth(1).waitFor()
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    assert.equal(await pin.count(),0)
+    checks.push({locatePoint:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
