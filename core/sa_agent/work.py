@@ -1008,10 +1008,14 @@ class Service:
                             template = zh.PARCEL_COVERAGE if row else zh.PARCEL_EXCLUDED
                         else:
                             template = zh.PARCEL_HIT if row else zh.PARCEL_MISS
+                        fields = row or {"id": lookup["id"]}
+                        if row and lookup.get("measurement") == "distance":
+                            # Match the map's whole-metre labels without rounding fractional distances.
+                            fields = {**row, "distance": str(row["distance"]).removesuffix(".0")}
                         answer = template.format(
                             version=lookup["version"],
                             site_label=lookup.get("site_label"),
-                            **(row or {"id": lookup["id"]}),
+                            **fields,
                         )
                     if lookup.get("row") and (measured_from := lookup.get("referenceFile")):
                         answer += zh.MEASURE_FILE.format(

@@ -5271,6 +5271,21 @@ try{
     assert.doesNotMatch(await page.locator('article .answer').last().innerText(),/部分未覆盖/)
     await shot('parcel-rate')
     checks.push({parcelRate:true})
+    await loadQuery('离水源500米以内的地块有哪些')
+    await askParcel('001号地块有多大','地块“001”整块面积为 10000')
+    await caption.filter({hasText:'“001”'}).waitFor()
+    await say('改成800米')
+    await ready(2)
+    await askParcel('第1版的001号地块面积按亩算','地块“001”整块面积约为 15 亩')
+    assert.equal(await caption.count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    await askParcel('1号地块离水源多远','到水源的最近距离为 700 米')
+    await caption.filter({hasText:'“1”'}).waitFor()
+    await page.locator('.result .table summary').click()
+    assert.equal(await selection.innerText(),'1')
+    assert(await parcelColumn(1))
+    await shot('numbered-parcel')
+    checks.push({numberedParcel:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

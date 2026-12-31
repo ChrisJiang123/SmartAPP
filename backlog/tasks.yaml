@@ -5181,7 +5181,8 @@ tasks:
   - T76
   not_doing:
   - 不把第几块当作原始编号，不改半径、筛选和地图单位，不猜测多块地的合计
-  status: doing
+  status: done
+  evidence: [docs/tasks/T77-report.md, tests/test_numbered_parcel.py, tests/desktop.mjs]
   steps:
   - id: T77.01
     title: 问一块地或覆盖部分有多大
@@ -5208,4 +5209,5 @@ tasks:
     - 核对重开项目、原版与当前地图中指定的原始地块
     accept:
     - 区分 001 和 1，核对查询结果及地图。历史追问不误标当前地图
-    status: todo
+    status: done
+    evidence: [tests/test_numbered_parcel_reopen.py, tests/desktop.mjs]
