@@ -5245,7 +5245,8 @@ tasks:
     - 识别地块前后的原编号，说明编号从哪来、是否临时生成
     accept:
     - 不误认带单位的编号，不用未入选答复代替编号来源，不修改地图
-    status: todo
+    status: done
+    evidence: [tests/test_identifier_words.py, core/sa_agent/point_request.py]
   - id: T78.03
     title: 复查不同版本的同名地块
     covers: [K01-04, K07-06, K11-03]

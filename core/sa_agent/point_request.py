@@ -39,6 +39,15 @@ _CHANGE_AREA = tuple(
     for target in _PARCEL_TARGETS
 )
 _MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
+_ORIGIN_SUFFIX = r"编号(?:从哪(?:里)?来(?:的)?|来源|是怎么来的|是自动生成的吗)"
+# A single Chinese name with an explicit 的 has a clear end. Keep compound
+# names and names containing spaces in quotes, as for ordinary locations.
+_NAMED_ORIGIN = re.compile(
+    _MEASURE_PREFIX + r"(?:地块|宗地)(?P<name>[\u4e00-\u9fff]{1,80})的" + _ORIGIN_SUFFIX
+)
+_ORIGINS = tuple(
+    re.compile(_MEASURE_PREFIX + target + r"\s*的?" + _ORIGIN_SUFFIX) for target in _PARCEL_TARGETS
+)
 _AREA_VALUE = r"(?:(?:是|有)?多少|换算成|换算为)\s*(?P<area_unit>\S+)"
 _AREA_FIELDS = (
     ("area", r"的?(?:整块|地块)?面积"),
@@ -75,11 +84,21 @@ def _locators(target: str) -> tuple[re.Pattern[str], ...]:
 
 
 _NAMED_LOCATIONS = _locators(_PARCEL)
-_PARCELS = (*_CHANGE_AREA, *_MEASURES, *_NAMED_LOCATIONS, *_locators(_NUMBERED_PARCEL))
+_PARCELS = (*_ORIGINS, *_CHANGE_AREA, *_MEASURES, *_NAMED_LOCATIONS, *_locators(_NUMBERED_PARCEL))
 
 
 def parcel_request(text: str) -> Json | None:
     raw = text.strip().rstrip("。！？!?").strip()
+    if name_match := _NAMED_ORIGIN.fullmatch(raw):
+        name = name_match["name"]
+        if re.search(r"编号|地块|宗地|以及|和|与|改|删除|全部|所有", name) or re.fullmatch(
+            RAW_DISTANCE, name
+        ):
+            return None
+        named: Json = {"parcel_id": name, "identifier_source": True}
+        if name_match[1]:
+            named["version"] = int(name_match[1])
+        return named
     for pattern in _PARCELS:
         if match := pattern.fullmatch(raw):
             version, quoted, ascii_quoted, bare = match.groups()[:4]
@@ -99,6 +118,8 @@ def parcel_request(text: str) -> Json | None:
                     params["area_unit"] = canonical_unit(token)
                 if site := match.groupdict().get("site"):
                     params["site_label"] = site
+            if pattern in _ORIGINS:
+                params["identifier_source"] = True
             if pattern in _CHANGE_AREA:
                 params["change_only"] = True
             if version:

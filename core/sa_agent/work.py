@@ -976,6 +976,10 @@ class Service:
                             and detail.get("extent") != "partial"
                         ):
                             answer += zh.ZONE_TABLE_ONLY
+                    elif "identifierSource" in lookup:
+                        origin = lookup["identifierSource"]
+                        template = zh.PARCEL_ID_GENERATED if origin["generated"] else zh.PARCEL_ID_FIELD
+                        answer = template.format(version=lookup["version"], id=lookup["id"], **origin)
                     elif "coveragePercent" in lookup:
                         percent = lookup["coveragePercent"]
                         partial = 0 < percent < 100
