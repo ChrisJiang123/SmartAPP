@@ -5411,7 +5411,8 @@ tasks:
   - T81
   not_doing:
   - 不改搜索排序和正文内容，不新增控件，不移动地图或自动发送草稿
-  status: doing
+  status: done
+  evidence: [docs/tasks/T82-report.md, ui/app/App.vue, tests/desktop.mjs]
   steps:
   - id: T82.01
     title: 按对话标识跟随键盘选择
@@ -5438,4 +5439,5 @@ tasks:
     - 核对历史对话搜索、选择与返回
     accept:
     - 打开正确的对话及正文位置，原对话的输入内容与地图可恢复
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]

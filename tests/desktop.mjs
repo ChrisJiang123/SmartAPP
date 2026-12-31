@@ -5600,6 +5600,71 @@ try{
     await shot('zone-identifier')
     checks.push({zoneIdentifier:true})
   }
+  {
+    const menu=page.locator('.navigation .menu')
+    const list=page.locator('.recent')
+    const field=page.locator('.search input')
+    const editor=page.locator('textarea')
+    if(!await list.isVisible())await menu.click()
+    for(const place of ['上游','下游']){
+      await newChat()
+      await say('用示例数据试试')
+      await ready(1)
+      await say('把标题改成汀湾复查'+place)
+      await ready(2)
+      await page.locator('.mapname').filter({hasText:'汀湾复查'+place}).waitFor()
+    }
+    await newChat()
+    await say('用示例数据试试')
+    await ready(1)
+    await editor.fill('先保留当前图的修改')
+    await menu.click()
+    // Delay just the refresh and second search. Both responses use the real
+    // saved project. Only the list order changes between the two responses.
+    await page.evaluate(()=>{
+      const original=window.fetch
+      let hits=0
+      window.fetch=async function(url,...args){
+        if(url==='/api/chats'&&!args[0]?.method){
+          const rows=await (await original.call(this,url,...args)).json()
+          return new Promise(resolve=>{
+            window.refreshOrder=()=>resolve(Response.json(rows.reverse()))
+          })
+        }
+        if(url==='/api/chats/search'&&++hits===2){
+          window.fetch=original
+          await new Promise(resolve=>{window.continueResults=resolve})
+        }
+        return original.call(this,url,...args)
+      }
+    })
+    await menu.click()
+    await page.waitForFunction(()=>typeof window.refreshOrder==='function')
+    await page.keyboard.press('Control+k')
+    await field.fill('汀湾复查')
+    await list.locator('.hitLine').nth(1).waitFor()
+    await field.press('ArrowDown')
+    const target=list.locator('[aria-selected=true]')
+    const name=(await target.innerText()).match(/汀湾复查(?:上游|下游)/)?.[0]
+    assert(name)
+    await page.evaluate(()=>{window.refreshOrder();delete window.refreshOrder})
+    await page.waitForFunction(()=>typeof window.continueResults==='function')
+    assert.equal(await target.count(),0)
+    await field.press('Enter')
+    await page.evaluate(()=>{window.continueResults();delete window.continueResults})
+    await field.waitFor({state:'hidden'})
+    await ready(2)
+    await page.locator('.mapname').filter({hasText:name}).waitFor()
+    await page.waitForFunction(()=>CSS.highlights.get('chat-hit')?.values().next().value?.toString()==='汀湾复查')
+    await shot('search-refresh-hit')
+    await page.keyboard.press('Alt+ArrowLeft')
+    await page.waitForFunction(()=>document.querySelector('textarea').value==='先保留当前图的修改')
+    await ready(1)
+    assert.match(await page.locator('.mapname').innerText(),/水源周边地块/)
+    assert.equal(await editor.inputValue(),'先保留当前图的修改')
+    await editor.fill('')
+    checks.push({refreshedBodyHit:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
