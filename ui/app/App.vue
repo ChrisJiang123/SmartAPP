@@ -211,16 +211,19 @@ function ago(stamp:number){
   if(mins<1440)return Math.floor(mins/60)+t.hourAgo
   return Math.floor(mins/1440)+t.dayAgo
 }
-const searchIndex=ref(0)
+// A late list refresh can move a conversation while its row is selected.
+// Leave no active row if the explicit choice temporarily disappears.
+const keyboardChoice=ref<string>()
+const searchIndex=computed(()=>keyboardChoice.value===undefined?0:
+  filtered.value.findIndex(row=>row.id===keyboardChoice.value))
 const highlighted=computed(()=>expanded.value?filtered.value[searchIndex.value]:undefined)
 let openSearchHit=false
-watch(query,()=>{searchIndex.value=0;expanded.value=true;openSearchHit=false})
+watch(query,()=>{keyboardChoice.value=undefined;expanded.value=true;openSearchHit=false})
 watch(searching,busy=>{
   if(busy||!openSearchHit)return
   openSearchHit=false
   if(search.value&&document.activeElement===searchBox.value&&highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
 },{flush:'post'})
-watch(filtered,rows=>{if(searchIndex.value>=rows.length)searchIndex.value=0})
 function searchKeys(event:KeyboardEvent){
   if(event.isComposing||event.keyCode===229){
     event.stopPropagation()
@@ -236,14 +239,17 @@ function searchKeys(event:KeyboardEvent){
   event.preventDefault()
   expanded.value=true
   const count=filtered.value.length
-  searchIndex.value=(searchIndex.value+(event.key==='ArrowUp'?-1:1)+count)%count
+  const up=event.key==='ArrowUp'
+  const current=searchIndex.value
+  const next=current<0?(up?count-1:0):(current+(up?-1:1)+count)%count
+  keyboardChoice.value=filtered.value[next].id
 }
 function showMatch(){
   if(search.value&&highlighted.value)document.getElementById('match-'+highlighted.value.id)?.scrollIntoView({block:'nearest'})
 }
 // A new query can reset the selection while the list remains scrolled to the end.
 // Wait for the filtered rows, and leave focus in the search field.
-watch([query,()=>highlighted.value?.id],showMatch,{flush:'post'})
+watch([query,searchIndex,()=>highlighted.value?.id],showMatch,{flush:'post'})
 function keepSidebar(){
   // This interaction took place after the user started opening a chat.
   if(opening.value)opening.value.keepSidebar=true
@@ -253,7 +259,7 @@ function find(){
   clearMatch()
   keepSidebar()
   full.value=false
-  searchIndex.value=0
+  keyboardChoice.value=undefined
   drawer.value=true
   expanded.value=true
   search.value=true

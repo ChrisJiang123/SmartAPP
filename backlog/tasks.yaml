@@ -5395,3 +5395,46 @@ tasks:
     - 原图层位置随版本核对，历史问答不会改变当前图像
     status: done
     evidence: [tests/test_zone_identifier_reopen.py, tests/desktop.mjs]
+- id: T82
+  title: 刷新搜索列表时保留选中的对话
+  stage: S8
+  pack: core
+  goal: 在 Windows 桌面上键盘选中对话后，列表刷新不应把回车操作送到另一段对话。
+  say:
+  - user: 搜索流域核对，按向下键选中中游
+    expect: 后台更新对话次序，仍选中中游，方向键按新顺序移动
+  - user: 已选的对话暂时不在列表中时按回车
+    expect: 不打开另一行，继续使用方向键可以重新选择
+  - user: 搜索正文，项目列表刷新后打开所选对话
+    expect: 仍能读到正确的历史命中，返回后草稿和地图保留
+  deps:
+  - T81
+  not_doing:
+  - 不改搜索排序和正文内容，不新增控件，不移动地图或自动发送草稿
+  status: doing
+  steps:
+  - id: T82.01
+    title: 按对话标识跟随键盘选择
+    covers: [K01-04, K11-03, K11-07]
+    deliver:
+    - 侧栏异步刷新后保持高亮和辅助功能标识一致
+    accept:
+    - 复查重排后的高亮、输入焦点和方向键移动，编辑搜索词重置选中行
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
+  - id: T82.02
+    title: 处理暂时找不到的已选对话
+    covers: [K01-04, K11-03, K18-03]
+    deliver:
+    - 已选对话不在结果中时，不接受误选。重新选择后只处理当前操作
+    accept:
+    - 覆盖正文刷新、回车和方向键，保留搜索框焦点
+    status: todo
+  - id: T82.03
+    title: 复查正文定位和返回后的地图草稿
+    covers: [K01-04, K11-03, K11-07]
+    deliver:
+    - 核对历史对话搜索、选择与返回
+    accept:
+    - 打开正确的对话及正文位置，原对话的输入内容与地图可恢复
+    status: todo

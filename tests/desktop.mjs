@@ -4129,6 +4129,54 @@ try{
     checks.push({searchKeepsSelectionVisible:true})
   }
   {
+    const menu=page.locator('.navigation .menu')
+    const list=page.locator('.recent')
+    const search=page.locator('.search input')
+    const marked=page.locator('.recent [aria-selected=true]')
+    if(await list.isVisible())await menu.click()
+    const rows=['上游','中游','下游'].map((place,i)=>({
+      id:'river-slot-'+i,head:1,label:'流域核对 '+place,updated:Date.now()-i*60000
+    }))
+    const supply=async (items,late=false)=>{
+      await page.evaluate(({items,late})=>{
+        const original=window.fetch
+        window.fetch=function(url,...args){
+          if(url==='/api/chats'&&!args[0]?.method){
+            window.fetch=original
+            if(late)return new Promise(resolve=>{window.finishRoster=()=>resolve(Response.json(items))})
+            return Promise.resolve(Response.json(items))
+          }
+          return original.call(this,url,...args)
+        }
+      },{items,late})
+      await menu.click()
+    }
+    await supply(rows)
+    await list.getByText('流域核对 下游',{exact:true}).waitFor()
+    await menu.click()
+    await supply([rows[2],rows[0],rows[1]],true)
+    await page.waitForFunction(()=>typeof window.finishRoster==='function')
+    await page.keyboard.press('Control+k')
+    await search.fill('流域核对')
+    await search.press('ArrowDown')
+    assert.match(await marked.innerText(),/流域核对 中游/)
+    await page.evaluate(()=>{window.finishRoster();delete window.finishRoster})
+    await list.locator('button').first().filter({hasText:'流域核对 下游'}).waitFor()
+    assert.match(await marked.innerText(),/流域核对 中游/,'a late sidebar refresh moved the keyboard selection')
+    assert.equal(await search.getAttribute('aria-activedescendant'),'match-river-slot-1')
+    assert(await search.evaluate(el=>el===document.activeElement))
+    await shot('search-refresh')
+    await search.press('ArrowUp')
+    assert.match(await marked.innerText(),/流域核对 上游/)
+    await search.fill('流域核')
+    assert.match(await marked.innerText(),/流域核对 下游/)
+    await search.press('Escape')
+    await menu.click()
+    await menu.click()
+    await list.getByText('流域核对 下游',{exact:true}).waitFor({state:'detached'})
+    checks.push({searchRefresh:true})
+  }
+  {
     const editor=page.locator('textarea')
     await page.locator('[data-control=new_chat]').click()
     await page.waitForFunction(()=>!document.querySelector('textarea').readOnly&&
