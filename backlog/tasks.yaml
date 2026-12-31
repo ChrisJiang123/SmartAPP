@@ -4508,7 +4508,8 @@ tasks:
     - 仅首次读取使用完成信号，保留失败恢复和旧响应隔离
     accept:
     - 问题追问和版本切换正常，失败后重试只读请求，不重复发话或覆盖草稿
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/types.ts, tests/desktop.mjs]
   - id: T62.03
     title: 复测地块、缓冲、影像和保存失败
     covers: [K07-09, K07-13, K17-07]

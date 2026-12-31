@@ -78,9 +78,15 @@ export type Chat = {id:string; label:string; head:number; updated:number}
 export type State = {id:string; warning?:string; unsavedReceipt?:string; viewWarning?:string; current:MapData|null; before:MapData|null; entries:Entry[];
   pending:string|null; busy:{words:string[]; steps:string[]; total:number}|null}
 export type Upload = {name:string; content:string}
-export async function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await fetch('/api/'+path,data===undefined?{}:{
+export function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>{
+  return request<T>(path,data===undefined?{}:{
     signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+}
+export function firstProgress<T>(id:string){
+  return request<T>('chats/'+id,{headers:{'X-SmartApp-Wait':'turn'}})
+}
+async function request<T>(path:string,options:RequestInit):Promise<T>{
+  const response=await fetch('/api/'+path,options)
   if(!response.ok)throw new Error(String(response.status))
   return response.json()
 }

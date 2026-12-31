@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
-import {api} from './types'
+import {api,firstProgress} from './types'
 import {useLogPosition} from './logPosition'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
@@ -366,17 +366,17 @@ function reset(preserveSidebar=false){
   })
 }
 const reconnecting=ref(false)
-// Most parameter questions finish before a second status read. Only accelerate the
-// first read of a new submission, keeping long jobs and retries at their normal pace.
-const firstReadDelay=32, pollDelay=130
-function schedulePoll(delay=pollDelay){
+// The first read waits at the service so an early save can wake it. Later reads
+// keep the normal interval, even after an error or a slow response.
+const firstReadDelay=1, pollDelay=130
+function schedulePoll(delay=pollDelay,first=false){
   window.clearTimeout(timer)
   const id=state.value?.id,ticket=generation
   if(!id||!busy.value)return
   timer=window.setTimeout(async()=>{
     if(ticket!==generation)return
     try{
-      const latest=await api<LiveState>('chats/'+id)
+      const latest=first?await firstProgress<LiveState>(id):await api<LiveState>('chats/'+id)
       if(latest.id!==id)throw new Error()
       if(ticket===generation)accept(latest,{follow:atBottom()})
     }catch(e){
@@ -391,7 +391,7 @@ function schedulePoll(delay=pollDelay){
       reconnecting.value=true
       schedulePoll(Math.min(4000,Math.max(pollDelay,delay)*2))
     }
-  },delay)
+  },first?firstReadDelay:delay)
 }
 function unreadable(reason:unknown){return reason instanceof Error&&reason.message==='409'}
 function chatError(reason:unknown){return unreadable(reason)?t.chatIntegrity:t.fail}
@@ -421,7 +421,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
   else if(initial)pause()
-  schedulePoll(submitted?firstReadDelay:pollDelay)
+  schedulePoll(pollDelay,submitted)
 }
 function showMessage(hit:Hit,ticket:number){
   // Resolve the saved turn after the restored draft and side map have both

@@ -1979,6 +1979,11 @@ try{
     const processing=page.locator('details.processing')
     const message=page.locator('.dock [role=alert]')
     const editor=page.locator('textarea')
+    const progressReads=[]
+    const track=request=>{
+      if(request.method()==='GET'&&request.url().endsWith(path))progressReads.push(request.headers()['x-smartapp-wait'])
+    }
+    page.on('request',track)
     await page.route('**'+path,route=>route.fulfill(invalid),{times:1})
     await say('改成 521 米')
     await processing.waitFor()
@@ -1988,6 +1993,10 @@ try{
     assert.equal(await message.count(),0)
     assert.equal(await editor.inputValue(),'下一条修改')
     await ready(2)
+    page.off('request',track)
+    assert.equal(progressReads[0],'turn')
+    assert(progressReads.length>=2&&progressReads.slice(1).every(value=>value===undefined))
+    checks.push({firstReadWake:true})
     assert.equal(submits,1)
     // A late poll failure must not surface in a different conversation.
     let release,entered
