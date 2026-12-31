@@ -4843,3 +4843,46 @@ tasks:
     - 深浅色和窄窗下可读，长文件名不会挤出地图。无来源的旧记录仍能打开
     status: done
     evidence: [tests/desktop.mjs, ui/preview/MapPane.vue]
+- id: T70
+  title: 防止两个面图层的统计对象与参照对象互换
+  stage: S8
+  pack: core
+  goal: 两份面数据同时参与查询时，按地块面积统计。地名中的水或河不能决定测距对象。
+  say:
+  - user: 将“学校”和“河东地块”两个面文件拖入，问离水源500米以内的地块有哪些
+    expect: 指出分不清图层用途，不把学校当成地块统计。原地图和撤销顺序保留
+  - user: 将学校面和地块面拖入，问离学校500米以内的地块有哪些
+    expect: 入选两块，最近距离分别为 200 米和 400 米，合计 20000 平方米
+  - user: 改成300米，再问地块0离学校多远
+    expect: 入选一块，最近距离为 200 米。重开后仍按学校外边界测量
+  deps:
+  - T69
+  not_doing:
+  - 不移动边界，不凭面积大小、输入顺序或地图标题决定用途，不改写旧项目
+  status: doing
+  steps:
+  - id: T70.01
+    title: 拦住两份面地物中的角色冲突
+    covers: [K01-04, K03-01, K03-02, K07-03, K07-06, K18-03]
+    deliver:
+    - 周边查询、缓冲区与投影建议共用文件名检查
+    accept:
+    - 不能只因名字里有河或水就把地块当成参照面。冲突时不生成面积或新版本
+    status: done
+    evidence: [tests/test_polygon_roles.py, core/sa_data/parcels.py]
+  - id: T70.02
+    title: 核对用途明确的两份面数据
+    covers: [K03-06, K07-03, K07-06, K18-03]
+    deliver:
+    - 按地块与具名参照面的分工处理，说明判定依据
+    accept:
+    - 正序和倒序计算同一批地块。多个候选或名称不明时不猜。旧版的距离与来源不被新规则改写
+    status: todo
+  - id: T70.03
+    title: 从地图、明细和项目副本复测
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 复查冲突提示、入选地块、面边界距离和重开
+    accept:
+    - 比较 500 米和 300 米两张图，明细与边界距离相符。更换附件、重开与重做仍可核对
+    status: todo

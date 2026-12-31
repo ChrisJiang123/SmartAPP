@@ -216,6 +216,10 @@ def _leaf(name: str) -> str:
     return leaf
 
 
+def _parcel_name(layer: Layer) -> bool:
+    return bool(re.search(r"地块|宗地|parcel", _leaf(layer.name), re.IGNORECASE))
+
+
 def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
     polygons = [i for i, v in enumerate(layers) if all("Polygon" in g.geom_type for g in v.items)]
     if len(polygons) == 2:
@@ -225,6 +229,10 @@ def roles(layers: list[Layer]) -> tuple[Layer, Layer]:
             if re.search("水|河|water|river|lake", _leaf(v.name), re.IGNORECASE)
         ]
         if len(water) == 1:
+            # “河东地块” may identify the parcels' location, not a river.
+            # Never swap an old pair of polygon inputs based on a new guess.
+            if _parcel_name(layers[water[0]]):
+                raise Issue("roles")
             polygons.remove(water[0])
     if len(polygons) != 1:
         raise Issue("roles")
