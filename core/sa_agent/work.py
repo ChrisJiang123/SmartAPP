@@ -969,6 +969,16 @@ class Service:
                             and detail.get("extent") != "partial"
                         ):
                             answer += zh.ZONE_TABLE_ONLY
+                    elif "displayValue" in lookup:
+                        value = lookup["displayValue"]
+                        template = zh.PARCEL_CONVERTED if value else zh.PARCEL_ZERO
+                        answer = template.format(
+                            version=lookup["version"],
+                            id=lookup["id"],
+                            field=zh.PARCEL_AREA_NAMES[lookup["measurement"]],
+                            value=str(value).removesuffix(".0"),
+                            unit=lookup["displayUnit"],
+                        )
                     else:
                         row = lookup.get("row")
                         if row and lookup.get("measurement"):

@@ -160,5 +160,9 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
             raise Issue("integrity")
         report.update(displayArea=shown, displayFactor=factor, displayUnit=query.area_unit)
         if query.area_unit != "平方米":
+            value = areas.convert(original, query.area_unit)
+            if not math.isfinite(value) or (original and not value):
+                raise Issue("integrity")
+            report["displayValue"] = value
             notices.append(zh.PARCEL_UNIT_NOTE.format(unit=query.area_unit))
     return Reply(outcome="unchanged", result=report, notices=notices)

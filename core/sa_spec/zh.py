@@ -261,6 +261,9 @@ ZONE_PARTIAL = "影像只覆盖了部分地块。"
 ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
 PARCEL_TIE = "有 {count} 个参照地物并列最近，本次取其中在图层中排最前的一个。"
+PARCEL_AREA_NAMES = {"area": "整块面积", "covered": "覆盖面积", "remaining": "未覆盖面积"}
+PARCEL_CONVERTED = "第 {version} 版的地块“{id}”{field}约为 {value} {unit}。"
+PARCEL_ZERO = "第 {version} 版的地块“{id}”{field}为 0 {unit}。"
 PARCEL_MEASUREMENTS = {
     "area": "第 {version} 版的地块“{id}”整块面积为 {area} 平方米。",
     "covered": "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米。",

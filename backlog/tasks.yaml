@@ -4969,7 +4969,8 @@ tasks:
     - 识别完整问题和常见单位写法，说明换算值及其来源
     accept:
     - 原样保留引号内的编号和原来的单位修改指令。拒绝混用单位、距离和筛选等不明确请求
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_units_chat.py, core/sa_agent/point_request.py]
   - id: T72.03
     title: 复查多个面积项和版本
     covers: [K01-04, K07-06, K11-03]

@@ -7,6 +7,8 @@ from sa_spec.distance import RAW_DISTANCE
 from sa_spec.models import Json
 from sa_spec.phrases import SITE
 
+from sa_agent.area_units import UNIT_PATTERN, canonical_unit
+
 _PREFIX = r"(?:请|帮我)?(?:在图上)?"
 _VERSION = r"(?:(?:第\s*([1-9][0-9]{0,17})\s*版|当前版本?|这张图)的?\s*)?"
 _LABEL = r'(?:“([^”\r\n]{1,80})”|"([^"\r\n]{1,80})"|([a-zA-Z0-9Ａ-Ｚａ-ｚ０-９_./-]{1,80}))'
@@ -31,9 +33,15 @@ _PEAKS = (
 _PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
 _CHANGE_AREA = re.compile(_PREFIX + _VERSION + _PARCEL + r"\s*(?:的?变化面积是多少|变化了多少)")
 _MEASURE_TARGET = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION + _PARCEL + r"\s*"
+_AREA_VALUE = r"(?:(?:是|有)?多少|换算成|换算为)\s*(?P<area_unit>\S+)"
 _MEASURES = {
     re.compile(_MEASURE_TARGET + suffix): field
     for field, suffix in (
+        ("area", r"的?(?:整块|地块)?面积" + _AREA_VALUE),
+        ("area", r"有?多少\s*(?P<area_unit>\S+)"),
+        ("covered", r"的?已?覆盖面积" + _AREA_VALUE),
+        ("covered", r"被?覆盖了多少\s*(?P<area_unit>\S+)"),
+        ("remaining", r"的?未覆盖面积" + _AREA_VALUE),
         ("area", r"(?:的?(?:整块|地块)?面积(?:(?:是|有)?多少(?:平方米)?)?|有?多少平方米)"),
         ("covered", r"(?:的?已?覆盖面积(?:(?:是|有)?多少(?:平方米)?)?|覆盖了多少(?:平方米)?)"),
         ("remaining", r"的?未覆盖面积(?:(?:是|有)?多少(?:平方米)?)?"),
@@ -63,6 +71,11 @@ def parcel_request(text: str) -> Json | None:
             params: Json = {"parcel_id": quoted or ascii_quoted or bare}
             if pattern in _MEASURES:
                 params["measurement"] = _MEASURES[pattern]
+                if unit := match.groupdict().get("area_unit"):
+                    token = unicodedata.normalize("NFKC", unit).lower()
+                    if not UNIT_PATTERN.fullmatch(token):
+                        return None
+                    params["area_unit"] = canonical_unit(token)
                 if site := match.groupdict().get("site"):
                     params["site_label"] = site
             if pattern is _CHANGE_AREA:

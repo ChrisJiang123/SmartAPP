@@ -9,6 +9,7 @@ from sa_spec import zh
 from sa_spec.models import Issue, Json, checked_radius
 from sa_spec.phrases import SITE, fragments
 
+from sa_agent.area_units import UNIT_PATTERN
 from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request, validity_focus
 from sa_agent.coordinates import coordinate_request, custom_request
@@ -223,7 +224,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     # Only a quoted identifier can be a length in a measurement question.
     if re.search(
         rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
-        rf"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})|覆盖了多少|有?多少平方米)",
+        rf"(?:(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})|被?覆盖了多少|有?多少(?:{UNIT_PATTERN.pattern}))",
         raw,
     ):
         raise Issue("parcel_or_radius")
