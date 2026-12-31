@@ -118,6 +118,20 @@ function showZoneRow(){
   panel.scrollTop+=row.top-top-(panel.clientHeight-head.clientHeight-row.height)/2
 }
 watch(locatedZone,showZoneRow,{flush:'post'})
+function toggleStatistics(event:Event){
+  const details=event.currentTarget
+  if(!(details instanceof HTMLDetailsElement)||!locatedZone.value){
+    bottom()
+    return
+  }
+  if(!details.open||!log.value)return
+  showZoneRow()
+  // Opening an earlier table is an explicit request to read it. Avoid
+  // scrolling the conversation away from it as new layout bounds arrive.
+  const viewport=log.value.getBoundingClientRect()
+  const table=details.getBoundingClientRect()
+  if(table.top<viewport.top||table.bottom>viewport.bottom)reveal(details)
+}
 const locatedParcel=computed(()=>{
   if(locatedZone.value?.mapped&&preview.value?.analysis==='change'){
     const {id,turn}=locatedZone.value
@@ -833,7 +847,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 </div>
                 <p class="csvNotice" v-if="needsCsvNotice(current)">{{t.csvNotice}}</p>
                 <SurveyResults v-if="current.analysis==='survey'" :data="current" :target="locatedPoint" @resize="bottom"/>
-                <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom();showZoneRow()">
+                <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="toggleStatistics">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
                     <table v-if="current.analysis==='change' && current.zonal" class="zonal">

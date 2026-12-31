@@ -4646,7 +4646,8 @@ tasks:
     - 在长对话中定位统计表，不抢走用户的滚动位置
     accept:
     - 主动打开分区表时能看见对应行。追问时继续看到最新答复
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T65.03
     title: 复测窄窗、深色和不同版本
     covers: [K07-06, K11-03, K11-07]
