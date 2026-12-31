@@ -2147,6 +2147,22 @@ try{
     await widthChange(1366)
     assert(Math.abs(await gap())<=1)
     checks.push({readingHistory:true,followOwnMessage:true,resizeBusy:true})
+    await widthChange(720)
+    assert(Math.abs(await gap())<=1)
+    // Read the resized conversation and toggle the sidebar twice before
+    // the browser dispatches the pending scroll event.
+    await page.evaluate(()=>{
+      window.addEventListener('resize',()=>{
+        void document.querySelector('.log').scrollTop
+        for(let i=0;i<2;i++)window.dispatchEvent(new KeyboardEvent('keydown',{
+          key:'b',ctrlKey:true,bubbles:true,cancelable:true
+        }))
+      },{once:true})
+    })
+    await widthChange(1366)
+    assert(Math.abs(await gap())<=1)
+    assert.equal(await page.locator('.drawer:visible').count(),1)
+    checks.push({sameFrameSidebar:true})
   }
   {
     await page.locator('[data-control=new_chat]').click()
@@ -4712,6 +4728,45 @@ try{
     assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
     assert.equal(await pin.count(),0)
     checks.push({locatePoint:true})
+  }
+  {
+    const rows="id,role,e,n,h,ref_e,ref_n,ref_h\nC0,control,500000,3320000,10,500002,3319996,11\nC1,control,500064,3320000,10,500066,3319996,11\nC2,control,500064,3320064,10,500066,3320060,11\nC3,control,500000,3320064,10,500002,3320060,11\nJ0,check,500010,3320020,10,500012,3320016,11\nJ1,check,500030,3320060,10,500035,3320060,11\nJ2,check,500103,3320040,10,500105,3320036,18\nJ3,check,499997,3319996,10,499999,3319995,12\n"
+    const fit=async content=>{
+      await page.locator('[data-control=new_chat]').click()
+      await page.locator('main.blank').waitFor()
+      await drag([{name:'逐点对照.csv',content}])
+      await say('求四参数，EPSG:4547，椭球高')
+      await ready(1)
+    }
+    const pin=page.locator('.preview .locatedPoint')
+    const answer=words=>page.locator('article .answer').last().filter({hasText:words}).waitFor()
+    await fit(rows)
+    await say('哪个检查点的平面残差最大')
+    await answer('检查点“J1”的平面残差最大，为 5 米')
+    await pin.filter({hasText:'J1'}).waitFor()
+    await shot('peak-horizontal')
+    await say('高程残差绝对值最大的检查点是哪个')
+    await answer('高程残差为 -7 米')
+    await pin.filter({hasText:'J2'}).waitFor()
+    await shot('peak-height')
+    await say('标题改为公共点对照')
+    await ready(2)
+    await pin.waitFor({state:'detached'})
+    await say('第1版哪个检查点的平面残差最大')
+    await answer('第 1 版逐点表中，检查点“J1”')
+    assert.equal(await pin.count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/公共点对照[\s\S]*第 2 版/)
+    await say('撤销')
+    await ready(1)
+    await say('重做')
+    await ready(2)
+    await fit(rows.replace('3319995,12','3319995,4'))
+    await say('哪个检查点的高程残差绝对值最大')
+    await answer('2 个检查点的高程残差绝对值并列最大')
+    await answer('“J2”、“J3”')
+    assert.equal(await pin.count(),0)
+    await shot('peak-tied')
+    checks.push({checkPeak:true})
   }
   assert.deepEqual(errors,[])
   const t02={

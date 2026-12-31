@@ -51,6 +51,10 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
       // before the final ResizeObserver callback.
       end=extent()
     }
+    // A width change can briefly clamp the old position before the sidebar
+    // changes line wrapping. Remember that smaller end even if the browser
+    // coalesces both scroll events. A larger end is not a user scroll.
+    const resizing=()=>{if(following)end=Math.min(end,extent())}
     const layout=new ResizeObserver(()=>{
       if(following&&scrolledBack())pause()
       end=extent()
@@ -63,10 +67,12 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
         else pause()
       }
     })
+    window.addEventListener('resize',resizing)
     el.addEventListener('scroll',scroll)
     layout.observe(el)
     if(el.firstElementChild)layout.observe(el.firstElementChild)
     cleanup(()=>{
+      window.removeEventListener('resize',resizing)
       el.removeEventListener('scroll',scroll)
       layout.disconnect()
       anchor=undefined

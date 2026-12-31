@@ -4352,7 +4352,8 @@ tasks:
   - T58
   not_doing:
   - 不判断是否合格，不指定限差，不改变拟合参数和测点，不混用平面和空间残差，不增加按钮
-  status: doing
+  status: done
+  evidence: [docs/tasks/T59-report.md, tests/test_peak_lookup.py, tests/test_peak_questions.py, tests/test_peak_reopen.py, tests/desktop.mjs]
   steps:
   - id: T59.01
     title: 比较指定版本的独立检查点逐点记录
@@ -4379,4 +4380,5 @@ tasks:
     - 桌面地图、重开、撤销重做与复测记录
     accept:
     - 唯一结果只在对应的当前图上定位，已修改的图上不显示旧标记。并列和无对应结果均不定位
-    status: todo
+    status: done
+    evidence: [tests/test_peak_reopen.py, tests/desktop.mjs, docs/tasks/T59-report.md]
