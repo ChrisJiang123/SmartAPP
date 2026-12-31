@@ -89,9 +89,11 @@ async function shot(name){
     // Finish visible transitions, while ongoing progress indicators keep animating.
     const effects=document.getAnimations().filter(effect=>
       effect.playState==='running'&&Number.isFinite(effect.effect?.getComputedTiming().endTime))
-    await Promise.allSettled(effects.map(effect=>effect.finished))
-    await frame()
-    await frame()
+    if(effects.length){
+      await Promise.allSettled(effects.map(effect=>effect.finished))
+      await frame()
+      await frame()
+    }
   })
   const tags=await page.locator('button:visible,textarea:visible,summary:visible,input:visible,select:visible,a:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.control))
   assert(tags.every(n=>whitelist.includes(n)),JSON.stringify(tags))
@@ -111,7 +113,11 @@ async function say(text){
   await input.press('Enter')
 }
 async function ready(version){
-  await page.locator('.card').filter({hasText:'第 '+version+' 版'}).waitFor()
+  // Revisions normally render within a few frames. Watch the DOM on each
+  // frame before checking visibility to avoid a locator's idle backoff.
+  const label='第 '+version+' 版'
+  await page.waitForFunction(text=>document.querySelector('.card small')?.textContent.includes(text),label)
+  await page.locator('.card').filter({hasText:label}).waitFor()
   await page.locator('.preview .canvas canvas').first().waitFor()
   assert.equal(await page.locator('.preview').count(),1)
 }
@@ -4305,6 +4311,46 @@ try{
     assert.deepEqual(await marking(),['地块内变化面积为 200 平方米'])
     await shot('search-answer-position')
     checks.push({searchPosition:true})
+  }
+  {
+    const present=()=>page.evaluate(()=>CSS.highlights.has('chat-hit'))
+    await say('阈值改为10')
+    await ready(9)
+    assert(!await present())
+    await say('撤销')
+    await page.locator('.mapname').filter({hasText:/第 8 版.*阈值 4/}).waitFor()
+    await page.locator('[data-control=new_chat]').click()
+    await page.locator('main.blank').waitFor()
+    const note='外业资料📍'+'西侧待核对，'.repeat(210)+'深处的测点Ａ１０'+'，东侧待核对'.repeat(50)
+    await say(note)
+    await page.locator('article .response .answer').waitFor()
+    assert.equal(await page.locator('article .promptText').textContent(),note)
+    await page.setViewportSize({width:920,height:666})
+    await page.locator('.drawer').waitFor({state:'hidden'})
+    await page.emulateMedia({colorScheme:'dark'})
+    await page.keyboard.press('Control+k')
+    const field=page.locator('.search input')
+    await field.fill('测点a10')
+    await page.locator('.recent button .hitLine').filter({hasText:'测点Ａ１０'}).click()
+    await field.waitFor({state:'hidden'})
+    await page.waitForFunction(()=>CSS.highlights.has('chat-hit'))
+    const match=await page.evaluate(()=>{
+      const [range]=CSS.highlights.get('chat-hit')
+      const box=range.getBoundingClientRect(),log=document.querySelector('.log')
+      const area=log.getBoundingClientRect()
+      return [range.toString(),box.top>=area.top&&box.bottom<=area.bottom,
+        box.height>0&&box.width>0,log.scrollHeight>2*log.clientHeight]
+    })
+    assert.deepEqual(match,['测点Ａ１０',true,true,true])
+    assert.equal(await page.locator('article .promptText').textContent(),note)
+    await shot('search-long-message')
+    await page.keyboard.press('Alt+ArrowLeft')
+    await ready(8)
+    assert(!await present())
+    assert.match(await page.locator('.mapname').innerText(),/第 8 版.*阈值 4/)
+    await page.emulateMedia({colorScheme:null})
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({searchLongText:true})
   }
   assert.deepEqual(errors,[])
   const t02={

@@ -3994,7 +3994,8 @@ tasks:
   - T50
   not_doing:
   - 不自动修改版本、重算、提交草稿或新增控件，不在项目中保存搜索词
-  status: doing
+  status: done
+  evidence: [docs/tasks/T51-report.md, tests/test_search_offsets.py, tests/test_search_history.py]
   steps:
   - id: T51.01
     title: 打开搜索结果时恢复原话所在位置
@@ -4021,4 +4022,5 @@ tasks:
     - 通过搜索找回原文并接着编辑的重开验证
     accept:
     - 选中旧消息不切换成果版本，修改和撤销仍以当前地图为准，切换会话时清掉标记
-    status: todo
+    status: done
+    evidence: [tests/test_search_history.py, tests/desktop.mjs, docs/tasks/T51-report.md]
