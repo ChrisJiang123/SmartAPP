@@ -4997,7 +4997,8 @@ tasks:
   - T72
   not_doing:
   - 不更改几何、投影、面积单位换算系数、归档文件格式和历史记录
-  status: doing
+  status: done
+  evidence: [docs/tasks/T73-report.md, tests/test_buffer_small_area.py, tests/desktop.mjs]
   steps:
   - id: T73.01
     title: 避免覆盖面积换算后再次舍入
@@ -5024,4 +5025,5 @@ tasks:
     - 在桌面、重开和成果包场景中复查小面积
     accept:
     - 回答、明细和重开项目的覆盖面积一致，撤销及重做保持版本
-    status: todo
+    status: done
+    evidence: [tests/test_small_area_reopen.py, tests/desktop.mjs]

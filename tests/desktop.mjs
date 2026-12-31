@@ -5150,6 +5150,28 @@ try{
     await outline(true)
     await shot('parcel-unit-history')
     checks.push({parcelAreaUnits:true})
+    await newChat()
+    const smallSite=data('学校',[{type:'Feature',id:'甲',properties:{},geometry:{type:'Point',coordinates:[500000,3300000]}}])
+    const smallPlot=data('地块',[{type:'Feature',id:'0',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [500010,3300000],[500011.5,3300000],[500011.5,3300001],[500010,3300001],[500010,3300000]
+    ]]}}])
+    await drag([smallSite,smallPlot])
+    await say('学校周边300米缓冲区，按平方公里显示')
+    await ready(1)
+    const smallTotal='0.0000015 平方公里'
+    assert((await page.locator('article .answer').last().innerText()).includes(smallTotal))
+    await say('把缓冲区的半径改到 80 米，并导出成果包')
+    await ready(2)
+    assert((await page.locator('article .answer').last().innerText()).includes(smallTotal))
+    await askParcel('地块0的覆盖面积是多少平方公里','覆盖面积约为 '+smallTotal)
+    await caption.filter({hasText:'“0”'}).waitFor()
+    const smallDetails=page.locator('.result .table').last()
+    await smallDetails.locator('summary').click()
+    assert.equal(await smallDetails.locator('.balance dd').filter({hasText:smallTotal}).count(),2)
+    assert.equal(await smallDetails.locator('.balance dd.raw').filter({hasText:'1.5 平方米'}).count(),2)
+    assert.equal(await smallDetails.locator('tbody tr td').nth(3).innerText(),'0.0000015')
+    await shot('small-coverage')
+    checks.push({smallCoverage:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]
