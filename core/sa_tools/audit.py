@@ -15,7 +15,7 @@ from sa_spec.provenance import (
     version_turns,
 )
 
-from sa_tools.layer_links import check_layer, layer_receipts, review_exports, verify_blob
+from sa_tools.layer_links import check_layer, layer_receipts, lookup_changed, review_exports, verify_blob
 from sa_tools.project import ProjectRef, checked_inputs, checked_sources, verify_action, with_readings
 from sa_tools.raster_sources import review_headers
 from sa_tools.stored_json import read_record
@@ -206,7 +206,9 @@ def _check(
     if not receipts.keys() <= parents.keys():
         raise Issue("integrity")
     references = 0
-    for entry in entries:
+    for turn, entry in enumerate(entries, 1):
+        if not with_branches and lookup_changed(chat, turn, entry):
+            raise Issue("lookup_changed")
         references += _reference(entry, expected)
         if "version" in entry and entry["version"] != 0 and entry["version"] not in parents:
             raise Issue("integrity")

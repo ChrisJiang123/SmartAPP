@@ -135,5 +135,13 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
                 raise Issue("integrity")
             values[field] = value
         report["row"] = values
+        if query.measurement == "distance":
+            from sa_data.distance_line import nearest_segment
+
+            report["segment"] = nearest_segment(
+                shape.get("geometry"), data.get("water"), values["distance"]
+            )
     step(2)
-    return Reply(outcome="unchanged", result=report)
+    ties = report.get("segment", {}).get("ties", 0)
+    notices = [zh.PARCEL_TIE.format(count=ties)] if ties > 1 else []
+    return Reply(outcome="unchanged", result=report, notices=notices)

@@ -26,6 +26,8 @@ from sa_tools.layer_links import (
     check_layer,
     check_payload,
     layer_receipts,
+    lookup_changed,
+    lookup_stamp,
     result_stamp,
     review_exports,
     store_blob,
@@ -142,6 +144,19 @@ def saved_turns(raw: str) -> list[Json]:
     if not isinstance(turns, list) or any(not isinstance(turn, dict) for turn in turns):
         raise ChatReadError("integrity")
     return turns
+
+
+def visible_turns(key: str, raw: str) -> list[Json]:
+    entries = saved_turns(raw)
+    # Verify only the in-memory view. A per-turn receipt belongs to
+    # the project, never to an answer returned to a client.
+    for turn, entry in enumerate(entries, 1):
+        if lookup_changed(key, turn, entry):
+            entry.pop("pointLookup", None)
+            entry.pop("parcelLookup", None)
+            entry.update(answer=zh.ERRORS["lookup_changed"], notices=[])
+        entry.pop("lookupStamp", None)
+    return entries
 
 
 def saved_result(raw: str) -> Json:
@@ -649,7 +664,7 @@ class Project:
                     try:
                         if row["body"] is None:
                             raise ValueError
-                        turns = saved_turns(row["body"].decode("utf-8"))
+                        turns = visible_turns(row["id"], row["body"].decode("utf-8"))
                         hit = conversation_hit(turns, needle, locate=locate)
                     except (ChatReadError, ValueError):
                         partial = True
@@ -678,7 +693,7 @@ class Project:
             if row is None:
                 raise KeyError(key)
             head = row["head"] if num is None else num
-            entries = saved_turns(row["entries"])
+            entries = visible_turns(key, row["entries"])
             if strict_result and (type(head) is not int or head < 0):
                 raise ChatReadError("integrity")
 
@@ -928,6 +943,8 @@ class Project:
                     entry["resultStamp"] = result_stamp(head, dataset, output)
                 if "bufferBundle" in entry and command == "gis.buffer":
                     entry["bufferBundle"]["version"] = head
+            if "parcelLookup" in entry or "pointLookup" in entry:
+                entry["lookupStamp"] = lookup_stamp(key, len(entries) + 1, entry)
             entries.append(entry)
             saved = (
                 row["label"] or entry["user"][:36],

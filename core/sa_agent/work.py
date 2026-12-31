@@ -948,7 +948,8 @@ class Service:
                         if field_name in last:
                             entry[field_name] = last[field_name]
                 if plan.action == "parcel_lookup":
-                    lookup = command("project.parcels", plan.query, job.files).result
+                    detail_reply = command("project.parcels", plan.query, job.files)
+                    lookup = detail_reply.result
                     if lookup["analysis"] == "change":
                         detail = lookup["zone"]
                         status = detail["status"]
@@ -985,7 +986,12 @@ class Service:
                             site_label=lookup.get("site_label"),
                             **(row or {"id": lookup["id"]}),
                         )
-                    entry.update(answer=answer, parcelLookup=lookup, steps=job.steps, notices=[])
+                    entry.update(
+                        answer=answer + "".join(detail_reply.notices),
+                        parcelLookup=lookup,
+                        steps=job.steps,
+                        notices=detail_reply.notices,
+                    )
                 elif plan.action == "point_lookup":
                     lookup = command("project.points", plan.query, job.files).result
                     if plan.query.get("peak") and lookup.get("peak"):

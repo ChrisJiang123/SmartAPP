@@ -4751,3 +4751,46 @@ tasks:
     - 核对地图图例、图层名称和答复。缺少名称时不补成水源
     status: done
     evidence: [tests/test_subject_history.py, tests/desktop.mjs, ui/preview/MapPane.vue]
+- id: T68
+  title: 在地图上核对地块最近距离的两端
+  stage: S8
+  pack: core
+  goal: 追问地块的最近距离时，让地块位置与参照地物同时可见，分清相交、并列和不在明细中的情况。
+  say:
+  - user: 离学校500米以内的地块有哪些。改成800米。接着问“地块1离学校多远”
+    expect: 显示最近距离 700 米，并在地图中同时看到地块和学校
+  - user: 地块0的距离是多少
+    expect: 两个地物同样近时说明并列并按图层顺序标出其中一个
+  - user: 地块0离水源多远
+    expect: 参照点在地块里面时回答零米，不画出一段有长度的线
+  deps:
+  - T67
+  not_doing:
+  - 不画行车路线，不移动坐标，不更改已保存的距离、阈值或查询结果，不新增控件
+  status: doing
+  steps:
+  - id: T68.01
+    title: 核对最近距离和两端坐标
+    covers: [K03-02, K03-06, K07-06, K18-03]
+    deliver:
+    - 命令按原投影核对明细，返回地块及参照图层上的最近位置
+    accept:
+    - 正确处理边上非顶点、点在地块内、并列和记录不一致。缺少明细时不画线
+    status: done
+    evidence: [tests/test_parcel_segment.py, core/sa_data/distance_line.py]
+  - id: T68.02
+    title: 在当前地图中同时看到距离的两端
+    covers: [K07-06, K11-03]
+    deliver:
+    - 在原有地图画出最近连线与位置，复用图层和版本状态
+    accept:
+    - 距离追问能看到两端。隐藏相应图层、比较旧版时不残留连线
+    status: todo
+  - id: T68.03
+    title: 复测相交、并列与版本切换
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 两种距离、版本切换及窗口变化的复测记录
+    accept:
+    - 核对零距离、并列说明、跨版本查询与恢复。窄窗和深色仍能区分两端
+    status: todo

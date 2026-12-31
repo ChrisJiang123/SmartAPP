@@ -100,6 +100,31 @@ def result_stamp(number: int, dataset: str, result: Json) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def lookup_stamp(chat: str, turn: int, entry: Json) -> str:
+    # Bind the selection and its human-readable explanation to the same turn.
+    # A file copy retains its chat identifier and turn order.
+    payload = [entry.get(name) for name in ("user", "answer", "parcelLookup", "pointLookup", "notices")]
+    raw = json.dumps(
+        [chat, turn, payload], ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def lookup_changed(chat: str, turn: int, entry: Json) -> bool:
+    if "lookupStamp" not in entry:
+        # Old point and parcel answers have no receipt. Distance segments were
+        # introduced together with the receipt and must never lack one.
+        parcel = entry.get("parcelLookup")
+        return isinstance(parcel, dict) and "segment" in parcel
+    recorded = entry["lookupStamp"]
+    if not isinstance(recorded, str):
+        return True
+    try:
+        return recorded != lookup_stamp(chat, turn, entry)
+    except (ValueError, TypeError, OverflowError):
+        return True
+
+
 def layer_receipts(entries: list[Json]) -> dict[int, Receipt]:
     receipts: dict[int, Receipt] = {}
     for entry in entries:

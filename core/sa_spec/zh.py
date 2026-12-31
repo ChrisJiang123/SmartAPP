@@ -245,6 +245,7 @@ NEAR_DESCRIPTION = "按地块到参照地物的最近距离筛选地块，含边
 PARCELS_TITLE = "按编号核对图上的地块"
 PARCELS_DESCRIPTION = (
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
+    "询问最近距离时附上两端的投影东、北坐标及并列地物数。"
 )
 PARCEL_CHANGE = "第 {version} 版的地块“{id}”{detail}"
 ZONE_STATUS = {
@@ -257,6 +258,7 @@ ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，
 ZONE_PARTIAL = "影像只覆盖了部分地块。"
 ZONE_TABLE_ONLY = "这版仅能核对明细。"
 PARCELS_STEPS = ["核对成果版本", "匹配地块编号", "对照地图与明细"]
+PARCEL_TIE = "有 {count} 个参照地物并列最近，本次按图层顺序取第一个。"
 PARCEL_MEASUREMENTS = {
     "area": "第 {version} 版的地块“{id}”整块面积为 {area} 平方米。",
     "covered": "第 {version} 版的地块“{id}”覆盖面积为 {covered} 平方米。",
@@ -859,6 +861,7 @@ ERRORS = {
     "point_result": "请先完成点表坐标转换或公共点拟合，再按点号查看位置。",
     "point_inputs": "按点号查找会使用已生成的点图。请先说明要怎样处理新附件。",
     "point_duplicate": "这版图里有相同的点号，无法确定唯一位置。请核对原始点表。",
+    "lookup_changed": "有一条定位记录与保存时不一致，已隐藏这条答复与标记。请核对编号后重新询问。",
     "parcel_missing": "这版图中找不到完全相同的地块编号。请核对大小写、空格和前导零。",
     "parcel_result": "请先查询周边地块、生成缓冲区或按地块统计两期影像变化，再按编号查看。",
     "parcel_site": "这版的距离记录无法确认是到所问地物的距离。请核对地物名称或指定另一版。",
