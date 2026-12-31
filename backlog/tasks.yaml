@@ -5089,7 +5089,8 @@ tasks:
   - T74
   not_doing:
   - 不按表格舍入值反算，不做覆盖率筛选，不混用影像覆盖率或周边查询的整块面积
-  status: doing
+  status: done
+  evidence: [docs/tasks/T75-report.md, tests/test_parcel_rate.py, tests/desktop.mjs]
   steps:
   - id: T75.01
     title: 用原始面积计算单块覆盖率
@@ -5116,4 +5117,5 @@ tasks:
     - 复核统计表、重开项目和桌面上的不同版本
     accept:
     - 追问旧版不改变地图，重开后可撤销和重做。原始覆盖率与被舍入的表格可区分
-    status: todo
+    status: done
+    evidence: [tests/test_rate_reopen.py, tests/desktop.mjs]

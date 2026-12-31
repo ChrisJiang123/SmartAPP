@@ -5193,6 +5193,15 @@ try{
     assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
     await shot('archive-rounding')
     checks.push({archiveRounding:true})
+    await askParcel('第1版的地块0的覆盖比例是多少','覆盖率约为 99.9996%')
+    assert.match(await page.locator('article .answer').last().innerText(),/仍有部分未覆盖/)
+    assert.equal(await caption.count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    await askParcel('地块0被覆盖了百分之多少','覆盖率为 100%')
+    await caption.filter({hasText:'“0”'}).waitFor()
+    assert.doesNotMatch(await page.locator('article .answer').last().innerText(),/部分未覆盖/)
+    await shot('parcel-rate')
+    checks.push({parcelRate:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]
