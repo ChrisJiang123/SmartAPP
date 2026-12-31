@@ -507,6 +507,7 @@
 | 历史阈值与原话 | 0.0.404 首批 | tests/test_recorded_threshold.py 核对历史提示、项目重开和原下载内容。 |
 | 接着修改旧版影像 | 0.0.405 首批 | tests/test_threshold_reentry.py 验证重开、补充条件、改名和撤销。 |
 | 旧项目阈值复查结果 | 0.0.406 首批 | tests/test_input_review_downloads.py 和 tests/desktop.mjs 检查原始下载、更正、撤销和重做。 |
+| 两期变化的十进制阈值 | 0.0.407 首批 | tests/test_command_threshold.py 对照注册表与对话的十进制输入。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

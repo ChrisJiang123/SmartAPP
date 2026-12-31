@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -137,10 +138,28 @@ PAIR_MIN = 0.000001
 PAIR_MAX = 1e10
 
 
+def checked_threshold(value: Decimal) -> float:
+    # Check the typed decimal first. A float can round an out-of-range value onto either limit.
+    if not value.is_finite() or not Decimal(str(PAIR_MIN)) <= value <= Decimal(str(PAIR_MAX)):
+        raise DetailedIssue("params", zh.PAIR_LIMIT)
+    # The comparison and saved query use the shortest decimal form of the
+    # float. Rounding a threshold down onto a sample can include an extra pixel.
+    limit = float(value)
+    if Decimal(str(limit)) != value:
+        raise DetailedIssue("params", zh.PAIR_PRECISION)
+    return limit
+
+
 class ChangeQuery(Titled):
     title: str = Field(default="两期影像变化", min_length=1, max_length=64)
     band: int = Field(gt=0)
     threshold: float = Field(ge=PAIR_MIN, le=PAIR_MAX, description="原值单位")
+
+    @field_validator("threshold", mode="before")
+    @classmethod
+    def source_precision(cls, value: object) -> object:
+        # Do not coerce strings or booleans. Strict schema validation still applies.
+        return checked_threshold(value) if isinstance(value, Decimal) else value
 
 
 class ZonalQuery(ChangeQuery):

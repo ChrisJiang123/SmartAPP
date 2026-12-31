@@ -6,7 +6,7 @@ from decimal import Decimal
 from sa_crs.plane import require_zonal_projection
 from sa_crs.roles import has_alternative
 from sa_spec import zh
-from sa_spec.models import PAIR_MAX, PAIR_MIN, DetailedIssue, Issue, Json
+from sa_spec.models import DetailedIssue, Issue, Json, checked_threshold
 from sa_spec.phrases import BAND, LIMIT, PARCEL_CODE, PARCEL_CRS, PARCEL_REPLY
 
 from sa_agent.analysis_conditions import change_terms
@@ -77,16 +77,7 @@ def inspect_images_request(raw: str) -> Json | None:
 
 
 def threshold_value(number: str) -> float:
-    # Check the typed decimal first. A float can round an out-of-range value onto either limit.
-    value = Decimal(number)
-    if not Decimal(str(PAIR_MIN)) <= value <= Decimal(str(PAIR_MAX)):
-        raise DetailedIssue("params", zh.PAIR_LIMIT)
-    # The comparison and saved query use the shortest decimal form of the
-    # float. Rounding a threshold down onto a sample can include an extra pixel.
-    limit = float(value)
-    if Decimal(str(limit)) != value:
-        raise DetailedIssue("params", zh.PAIR_PRECISION)
-    return limit
+    return checked_threshold(Decimal(number))
 
 
 def without_values(text: str, band: re.Match[str], limit: re.Match[str]) -> str:

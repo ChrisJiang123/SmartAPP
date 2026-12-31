@@ -610,14 +610,18 @@ def validate(command: str, params: Json) -> Strict:
         return model.model_validate(params)
     except ValidationError as exc:
         if command in ("rs.ndvi", "rs.bands", "rs.change", "rs.zonal", "rs.check_pair"):
-            fields = {
-                error["loc"]
-                for error in exc.errors(include_input=False)
-                if error["type"] != "extra_forbidden"
-            }
+            errors = exc.errors(include_input=False)
+            fields = {error["loc"] for error in errors if error["type"] != "extra_forbidden"}
             band = bool(fields & {("band",), ("red_band",), ("nir_band",)})
             if ("threshold",) in fields:
-                raise DetailedIssue("params", zh.PAIR_NUMBERS if band else zh.PAIR_LIMIT) from exc
+                if band:
+                    raise DetailedIssue("params", zh.PAIR_NUMBERS) from exc
+                for error in errors:
+                    if error["loc"] == ("threshold",):
+                        reason = error.get("ctx", {}).get("error")
+                        if isinstance(reason, DetailedIssue):
+                            raise DetailedIssue("params", reason.notice) from exc
+                raise DetailedIssue("params", zh.PAIR_LIMIT) from exc
             if band:
                 raise DetailedIssue("params", zh.BAND_INTEGER) from exc
         raise Issue("params") from exc

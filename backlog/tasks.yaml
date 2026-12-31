@@ -4112,3 +4112,44 @@ tasks:
     - 对照组无误报，重开可继续修改，历史地图和文件保持不变
     status: done
     evidence: [tests/test_input_review_downloads.py, tests/desktop.mjs, docs/tasks/T53-report.md]
+- id: T54
+  title: 命令行复算时保留变化阈值
+  stage: S8
+  pack: core
+  goal: 在命令执行前拦截会改变阈值的舍入，让命令行和对话的规则一致。
+  say:
+  - user: 比较两期影像，第 1 波段，阈值 5.0000000000000001
+    expect: 指出阈值精度不足，命令行对相同输入也不计算
+  - user: 比较两期影像，第 1 波段，阈值 5。再说“阈值改为5.000000000000001”
+    expect: 两个版本和命令行复算的参数、像元数量、变化面积一致
+  deps:
+  - T53
+  not_doing:
+  - 不替输入取整，不改变指标范围，不从外部已舍入的数值推测原始输入
+  status: doing
+  steps:
+  - id: T54.01
+    title: 阈值的十进制检查在对话与注册表共用
+    covers: [K03-01, K03-02, K18-03]
+    deliver:
+    - 从原始十进制数核对范围、精度与提示
+    accept:
+    - 全图和地块统计拒绝不能保留的十进制阈值，不改变合法边界
+    status: done
+    evidence: [tests/test_command_threshold.py, core/sa_spec/models.py, core/sa_tools/registry.py]
+  - id: T54.02
+    title: 从命令行参数原文检查每一项阈值
+    covers: [K03-02, K03-06]
+    deliver:
+    - 试算、实算和批量任务在读文件前检查精度
+    accept:
+    - 批次中有一个不合法的阈值就不执行，指数表示与等值末尾零正常接受
+    status: todo
+  - id: T54.03
+    title: 两种统计范围对照命令行与对话结果
+    covers: [K03-06, K18-03]
+    deliver:
+    - 合成影像复算对照与复测报告
+    accept:
+    - 两种入口保留相同阈值，阈值相邻的两次复算分别与对话中的地图和面积一致
+    status: todo
