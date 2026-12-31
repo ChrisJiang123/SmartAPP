@@ -4721,6 +4721,7 @@ tasks:
   not_doing:
   - 不根据可编辑图名认定地物，不识别任意新地物类别，不增加控件，不改输入文件和测距方法
   status: doing
+  note: 已有周边查询在参照名称存疑时提示复核。直接阻止生成版本与已有用例冲突，见待决定事项第 9 项。
   steps:
   - id: T67.01
     title: 让命令核对参照地物和图层
@@ -4738,7 +4739,8 @@ tasks:
     - 记录用户指明的地物及其原文，保留版本关系
     accept:
     - 学校不能当作水源。修改距离、方向和标题后仍可对照原文与对象。没有明确名称时使用中性说明
-    status: todo
+    status: review
+    evidence: [tests/test_near_reference.py, docs/questions.md]
   - id: T67.03
     title: 复查地物图例、版本和重开
     covers: [K01-04, K07-06, K11-03]

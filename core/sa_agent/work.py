@@ -1490,6 +1490,8 @@ class Service:
                         count=out["count"],
                         mu=mu,
                     )
+                    if reference := out.get("referenceReview"):
+                        answer = zh.REFERENCE_REVIEW.format(name=reference)
                     if "displayUnit" in out:
                         value = area_text(out["displayArea"])
                         answer = zh.GRID_AREA.format(

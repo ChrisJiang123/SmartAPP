@@ -483,6 +483,17 @@ def _measure(q: Query, files: list[File], step: Callable[[int], None], split: bo
         "zone": mapping(zone),
         "mode": "explore",
     }
+    if (
+        not split
+        and not q.site_label
+        and any(word != zh.WATER_SITE for word in re.findall(SITE, sites.name))
+    ):
+        # Legacy callers do not supply a site label. The role of a reference
+        # layer is known, but its real-world use cannot be proven by a filename.
+        result["referenceReview"] = sites.name
+        if q.title == zh.TITLE:
+            result["query"]["title"] = zh.NEAR_TITLE
+        notices.append(zh.REFERENCE_REVIEW.format(name=sites.name))
     if specified and specified.source is not None:
         result["sourceCrs"] = specified.source
         if guide:

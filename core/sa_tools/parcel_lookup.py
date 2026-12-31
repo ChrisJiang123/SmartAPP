@@ -115,7 +115,7 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
                 target = zh.WATER_SITE
             if names.difference({query.site_label}):
                 raise Issue("parcel_site")
-            if query.site_label != target:
+            if data.get("referenceReview") or query.site_label != target:
                 raise Issue("parcel_site")
             report["site_label"] = target
         report["measurement"] = query.measurement
