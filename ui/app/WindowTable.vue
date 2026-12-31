@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Row extends { id: string }">
-import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
-const props=defineProps<{rows: Row[]}>()
+import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue'
+const props=defineProps<{rows: Row[];target?:{id:string;turn:number}}>()
 const scroll=ref<HTMLDivElement>()
 const offset=ref(0)
 const pinId=ref(false)
@@ -11,7 +11,11 @@ onMounted(()=>{
   if(!panel||!id)return
   // A long identifier can be wider than the viewport when the visible rows change.
   // Let it scroll away if pinning it would hide most of the data.
+  let open=false
   observer=new ResizeObserver(()=>{
+    const shown=panel.clientHeight>0
+    if(shown&&!open)reveal()
+    open=shown
     pinId.value=panel.scrollWidth>panel.clientWidth&&id.offsetWidth*2<=panel.clientWidth
   })
   observer.observe(panel)
@@ -36,13 +40,36 @@ watch(()=>props.rows,()=>{
   offset.value=0
   scroll.value?.scrollTo(0,0)
 })
+// Move only the inner panel. scrollIntoView would also shift the conversation.
+function reveal(){
+  const panel=scroll.value, target=props.target
+  if(!panel?.clientHeight||!target)return
+  const index=props.rows.findIndex(row=>row.id===target.id)
+  if(index<0)return
+  if(windowed.value){
+    // Materialize the target before measuring its actual screen position.
+    offset.value=index*rowHeight
+    panel.scrollTop=offset.value
+  }
+  nextTick(()=>{
+    if(panel!==scroll.value||target!==props.target||!panel.clientHeight)return
+    const row=panel.querySelector('tr[aria-current=true]')
+    const head=panel.querySelector('thead')
+    if(!row||!head)return
+    const top=panel.getBoundingClientRect().top+head.clientHeight
+    const rect=row.getBoundingClientRect()
+    panel.scrollLeft=0
+    panel.scrollTop+=rect.top-top-(panel.clientHeight-head.clientHeight-rect.height)/2
+  })
+}
+watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush:'post'})
 </script>
 <template>
   <div class="scroll" ref="scroll" @scroll="offset=scroll?.scrollTop??0">
     <table :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
       <thead><tr><slot name="heading"/></tr></thead>
       <tbody>
-        <tr v-for="(row,i) in visible" :key="row.id" :aria-rowindex="first+i+2">
+        <tr v-for="(row,i) in visible" :key="row.id" :aria-current="row.id===target?.id?true:undefined" :aria-rowindex="first+i+2">
           <slot :row="row"/>
         </tr>
       </tbody>
@@ -58,4 +85,6 @@ watch(()=>props.rows,()=>{
 .windowed tbody::before,.windowed tbody::after{content:'';display:table-row}
 .windowed tbody::before{height:var(--leading)}
 .windowed tbody::after{height:var(--trailing)}
+tbody tr[aria-current=true] :deep(td){background:var(--soft)}
+tbody tr[aria-current=true] :deep(td:first-child){box-shadow:inset 3px 0 var(--ink),1px 0 var(--line);font-weight:600}
 </style>

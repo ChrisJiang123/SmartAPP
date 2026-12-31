@@ -4416,7 +4416,8 @@ tasks:
     - 对应版本的定位、长表滚动及行提示
     accept:
     - 表格保持开合状态，能找到长表的末尾和中间行，不拉动外层对话
-    status: todo
+    status: done
+    evidence: [ui/app/WindowTable.vue, ui/app/App.vue, ui/app/SurveyResults.vue, tests/desktop.mjs]
   - id: T60.03
     title: 核对表格、原文、历史版本和不同的编号
     covers: [K01-04, K07-06, K07-12]

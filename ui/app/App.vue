@@ -795,7 +795,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                   </div>
                 </div>
                 <p class="csvNotice" v-if="needsCsvNotice(current)">{{t.csvNotice}}</p>
-                <SurveyResults v-if="current.analysis==='survey'" :data="current" @resize="bottom"/>
+                <SurveyResults v-if="current.analysis==='survey'" :data="current" :target="locatedPoint" @resize="bottom"/>
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
@@ -845,7 +845,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 </details>
                 <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
-                  <WindowTable :rows="current.rows">
+                  <WindowTable :rows="current.rows" :target="locatedPoint">
                     <template #heading><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></template>
                     <template #default="{row}"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></template>
                   </WindowTable>

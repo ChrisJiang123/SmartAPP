@@ -1714,6 +1714,43 @@ try{
   assert.deepEqual(denseMarkers,[true,true,true])
   assert.deepEqual(await markerColors('canvas.thumb'),denseMarkers)
   checks.push({denseMarkers,fullResidualExport:ids.length,visibleRows:await pointRows.count()})
+  const ledger=page.locator('.residuals summary')
+  const locate=async id=>{
+    await say('定位点号 '+id)
+    await page.waitForFunction(name=>document.querySelector('.locatedPoint span')?.innerText===name,id)
+  }
+  const onScreen=async id=>{
+    await page.waitForFunction(key=>{
+      const panel=document.querySelector('.residuals .scroll')
+      const hit=panel.querySelector('tr[aria-current=true]')
+      if(!hit||hit.cells[0].innerText!==key)return false
+      const row=hit.getBoundingClientRect(),box=panel.getBoundingClientRect()
+      const header=panel.querySelector('th').getBoundingClientRect()
+      return row.top>=header.bottom-1&&row.bottom<=box.bottom+1&&panel.scrollLeft===0
+    },id)
+    assert.equal(await scroller.locator('tr[aria-current=true]').count(),1)
+    assert.equal(await scroller.locator('tr[aria-current=true]').getAttribute('aria-rowindex'),String(ids.indexOf(id)+2))
+    assert((await pointRows.count())<64)
+  }
+  await ledger.click()
+  await locate('P0639')
+  assert.equal(await scroller.isVisible(),false)
+  await ledger.click()
+  await onScreen('P0639')
+  await shot('point-row-end')
+  await locate('P0321')
+  await onScreen('P0321')
+  await scroller.evaluate(el=>{el.scrollTop=0;el.scrollLeft=el.scrollWidth})
+  await scroller.locator('tr[aria-rowindex="2"]').waitFor()
+  assert.equal(await scroller.locator('tr[aria-current=true]').count(),0)
+  await locate('P0321')
+  await onScreen('P0321')
+  await scroller.evaluate(el=>{
+    const log=el.closest('.log')
+    log.scrollTop+=el.getBoundingClientRect().top-log.getBoundingClientRect().top-16
+  })
+  await shot('point-row-middle')
+  checks.push({locatedResidualRow:true})
   }
   await page.locator('[data-control=new_chat]').click()
   await page.locator('main.blank').waitFor()
