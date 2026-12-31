@@ -5172,6 +5172,27 @@ try{
     assert.equal(await smallDetails.locator('tbody tr td').nth(3).innerText(),'0.0000015')
     await shot('small-coverage')
     checks.push({smallCoverage:true})
+    await newChat()
+    const riverLine=data('河流',[{type:'Feature',id:'河流',properties:{},geometry:{type:'LineString',coordinates:[
+      [500000,3299900],[500000,3301000]
+    ]}}])
+    const edgeEast=500009+1/262144
+    const almostInside=data('地块',[{type:'Feature',id:'0',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [edgeEast,3300000],[edgeEast+1,3300000],[edgeEast+1,3300256],[edgeEast,3300256],[edgeEast,3300000]
+    ]]}}])
+    await drag([riverLine,almostInside])
+    await say('半径10米缓冲区')
+    await ready(1)
+    const partialNote='覆盖率显示为 100%，实际仍有部分未覆盖'
+    await askParcel('导出地块覆盖包',partialNote)
+    await say('把缓冲区的半径改到 20 米，并导出成果包')
+    await ready(2)
+    assert.doesNotMatch(await page.locator('article .answer').last().innerText(),/舍入/)
+    await askParcel('下载第1版的缓冲区成果包',partialNote)
+    assert.match(await page.locator('article .answer').last().innerText(),/第 1 版/)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    await shot('archive-rounding')
+    checks.push({archiveRounding:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]

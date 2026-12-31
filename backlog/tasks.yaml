@@ -5043,7 +5043,8 @@ tasks:
   - T73
   not_doing:
   - 保留归档 B 的面积四位、覆盖率三位小数和文件结构。不回写旧对话和表格，不改变覆盖判据
-  status: doing
+  status: done
+  evidence: [docs/tasks/T74-report.md, tests/test_archive_area_loss.py, tests/desktop.mjs]
   steps:
   - id: T74.01
     title: 对照原始地块明细和实际入表的数值
@@ -5070,4 +5071,5 @@ tasks:
     - 核对桌面和重开后的历史下载
     accept:
     - 下载可按原校验值复现。旧版和新版各自提示，重新查看不写入旧文件
-    status: todo
+    status: done
+    evidence: [tests/test_rounding_reopen.py, tests/desktop.mjs]
