@@ -79,14 +79,20 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     version, data, files = project.checked_version(query.version)
     kind = data.get("analysis")
     if kind == "change" and isinstance(data.get("zonal"), dict):
-        if query.identifier_source:
-            raise Issue("parcel_origin")
         if query.measurement:
             raise Issue("parcel_measure")
         step(1)
         zone_report = _zone(query.parcel_id, version, data)
+        notes = []
+        if query.identifier_source:
+            from sa_data.parcels import checked_zone_identifier
+
+            origin = checked_zone_identifier(files, data, query.parcel_id)
+            zone_report["identifierSource"] = origin
+            if origin["trimmed"]:
+                notes.append(zh.PARCEL_ID_TRIMMED)
         step(2)
-        return Reply(outcome="unchanged", result=zone_report)
+        return Reply(outcome="unchanged", result=zone_report, notices=notes)
     if query.change_only:
         raise Issue("parcel_change")
     if kind not in ("near", "buffer"):

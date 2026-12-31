@@ -338,6 +338,37 @@ def checked_identifier(files: list[File], data: Json, key: str) -> Json:
     for obj, label in zip(shapes, parcels.keys, strict=True):
         if not isinstance(obj, dict) or obj.get("id") != label:
             raise Issue("integrity")
+    return _identifier(files, location, parcels, key)
+
+
+def checked_zone_identifier(files: list[File], data: Json, key: str) -> Json:
+    """The complete zone ledger is ordered by ID. The clipped map omits outside parcels."""
+    from sa_data.change import split_zonal
+
+    _, _, file, _ = split_zonal(files, [])
+    parcels = parse(file, parcel=True)
+    source = data.get("sourceCrs")
+    if (
+        type(source) is not int
+        or (not parcels.assumed and source != parcels.code)
+        or parcels.generated
+        or parcels.conflict()
+    ):
+        raise Issue("integrity")
+    rows = data["zonal"].get("rows")
+    if not isinstance(rows, list) or len(rows) != len(parcels.keys):
+        raise Issue("integrity")
+    for row, label in zip(rows, sorted(parcels.keys), strict=True):
+        if not isinstance(row, dict) or row.get("id") != label:
+            raise Issue("integrity")
+    slots = [i for i, item in enumerate(files, 1) if item.name == file.name]
+    if len(slots) != 1:
+        raise Issue("integrity")
+    location = {"name": _leaf(file.name), "position": slots[0]}
+    return _identifier(files, location, parcels, key)
+
+
+def _identifier(files: list[File], location: Json, parcels: Layer, key: str) -> Json:
     if key not in parcels.keys:
         raise Issue("integrity")
     index = parcels.keys.index(key)

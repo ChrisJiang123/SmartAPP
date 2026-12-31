@@ -957,7 +957,7 @@ class Service:
                 if plan.action == "parcel_lookup":
                     detail_reply = command("project.parcels", plan.query, job.files)
                     lookup = detail_reply.result
-                    if lookup["analysis"] == "change":
+                    if lookup["analysis"] == "change" and "identifierSource" not in lookup:
                         detail = lookup["zone"]
                         status = detail["status"]
                         message = (
@@ -983,6 +983,8 @@ class Service:
                             template = zh.PARCEL_ID_PACKAGE
                         elif "attributes" in origin:
                             template = zh.PARCEL_ID_SHP
+                        elif lookup["analysis"] == "change":
+                            template = zh.PARCEL_ID_ZONE
                         answer = template.format(version=lookup["version"], id=lookup["id"], **origin)
                     elif "coveragePercent" in lookup:
                         percent = lookup["coveragePercent"]

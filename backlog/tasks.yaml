@@ -5349,3 +5349,46 @@ tasks:
     - 原始点表和成组参照文件各自可追溯，核对历史版不切换当前地图
     status: done
     evidence: [tests/test_grouped_reopen.py, tests/desktop.mjs]
+- id: T81
+  title: 复查分区统计中的地块编号
+  stage: S8
+  pack: core
+  goal: 从分区统计追溯原始地块编号，不把表中排序当成原始文件顺序，影像范围外也可核对。
+  say:
+  - user: 地块5的编号来源
+    expect: 在分区原文件中复查第 2 个要素的 id 字段，表格按编号排序不改变原件顺序
+  - user: 4号地块的编号取自哪一列
+    expect: 复查位于影像范围外的地块，说明编号来源及图上没有轮廓的原因
+  - user: 第1版的地块5的编号从哪来
+    expect: 跨版本复查原来的矢量图层，当前图像和统计结果保持不变
+  deps:
+  - T80
+  not_doing:
+  - 不使用排序名次或裁剪后轮廓序号，不在缺失编号时补号，不更改面积与像元归属
+  status: doing
+  steps:
+  - id: T81.01
+    title: 按原矢量顺序核对分区编号
+    covers: [K01-02, K03-06, K07-06, K18-03]
+    deliver:
+    - 复用原始地块和编号列读取，在明细行与地块原件之间核对编号
+    accept:
+    - 核对 GeoJSON、GeoPackage 和 Shapefile，但不把分区行号当作原始顺序
+    status: done
+    evidence: [tests/test_zone_identifier.py, core/sa_data/parcels.py]
+  - id: T81.02
+    title: 核对有编号但图上没有轮廓的地块
+    covers: [K07-06, K07-16, K18-03]
+    deliver:
+    - 区分地块落在影像外、旧版仅有表格、图中有轮廓但没有有效像元
+    accept:
+    - 解释图上未定位的原因，不将无观测说成变化面积为零
+    status: todo
+  - id: T81.03
+    title: 在地图和历史版本中复查原编号
+    covers: [K01-04, K07-06, K11-03]
+    deliver:
+    - 在桌面复查原文件、分区表格和地图上的同一编号
+    accept:
+    - 原图层位置随版本核对，历史问答不会改变当前图像
+    status: todo
