@@ -4619,7 +4619,43 @@ try{
       await centred()
     }
     await page.emulateMedia({colorScheme:'dark'})
+    const editor=page.locator('textarea')
+    const log=page.locator('.log')
+    const draft='下一次修改\n不变的测点号\n001\n保留原始数据\n样式'
+    const checkLatest=async()=>{
+      await page.waitForFunction(()=>{
+        const area=document.querySelector('.log')
+        const last=Array.from(area.querySelectorAll('article .answer')).at(-1)
+        const box=last.getBoundingClientRect(),bounds=area.getBoundingClientRect()
+        return Math.abs(area.scrollHeight-area.clientHeight-area.scrollTop)<=1&&
+          box.top>=bounds.top&&box.bottom<=bounds.bottom
+      },null,{timeout:1800})
+    }
+    await checkLatest()
+    const before=await log.evaluate(el=>el.clientHeight)
+    await editor.fill(draft)
+    await page.waitForFunction(h=>document.querySelector('.log').clientHeight<h,before)
+    await checkLatest()
+    await shot('follow-draft')
     await panelSize(720)
+    await checkLatest()
+    assert.equal(await editor.inputValue(),draft)
+    await editor.fill('')
+    await checkLatest()
+    await log.evaluate(el=>{el.scrollTop=0})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+    await panelSize(1366)
+    await panelSize(720)
+    assert.equal(await log.evaluate(el=>el.scrollTop),0)
+    await log.evaluate(el=>{el.scrollTop=el.scrollHeight})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+    await page.locator('[data-control=close_preview]').click()
+    await page.locator('.preview').waitFor({state:'detached'})
+    await checkLatest()
+    await page.locator('header [data-control=result_open]').click()
+    await centred()
+    await checkLatest()
+    checks.push({followAfterResize:true})
     await shot('point-id-narrow')
     await page.locator('[data-control=expand]').click()
     await page.locator('.full .preview').waitFor()

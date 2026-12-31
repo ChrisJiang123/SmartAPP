@@ -519,6 +519,7 @@
 | 查看点数与点号 | 0.0.416 首批 | tests/test_project_points.py 及 tests/test_command_phrases.py 核对点号、版本和三种点数问法。 |
 | 图上查点 | 0.0.417 首批 | tests/desktop.mjs 检查匹配、未找到、前导零、旧版和下一次坐标修改。 |
 | 点图查找复测 | 0.0.418 首批 | tests/test_point_reopen.py 和 tests/desktop.mjs 核对副本、窗口变化、追问和撤销重做。 |
+| 查看最新答复 | 0.0.419 首批 | tests/desktop.mjs 检查滚动差、答复边界、草稿和主动上翻，见 follow-draft.png 和 point-id-narrow.png。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

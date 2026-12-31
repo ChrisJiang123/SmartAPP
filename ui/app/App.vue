@@ -2,6 +2,7 @@
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload} from './types'
 import {api} from './types'
+import {useLogPosition} from './logPosition'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
@@ -263,14 +264,7 @@ async function saveResult(data:MapData,uncovered=false){
   if(!state.value)return
   try{await download(data,state.value.id,uncovered)}catch{error.value=t.fail}
 }
-function atBottom(){
-  const el=log.value
-  // scrollTop can be fractional on a scaled Windows display.
-  return !el||el.scrollHeight-el.clientHeight-el.scrollTop<=1
-}
-function bottom(){
-  nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight})
-}
+const {atBottom,bottom,pause}=useLogPosition(log)
 function resize(){
   if(input.value){
     input.value.style.height='auto'
@@ -416,6 +410,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   if(initial || changed || showPoint)display(value,!initial&&changed)
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
+  else pause()
   schedulePoll(submitted?firstReadDelay:pollDelay)
 }
 function showMessage(hit:Hit,ticket:number){

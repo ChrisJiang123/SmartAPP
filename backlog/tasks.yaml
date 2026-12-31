@@ -4290,3 +4290,46 @@ tasks:
     - 核对点号、坐标、窗口变化、历史查询、项目重开和撤销重做
     status: done
     evidence: [tests/test_point_reopen.py, tests/desktop.mjs, docs/tasks/T57-report.md]
+- id: T58
+  title: 调整窗口、地图和草稿时保留对话阅读位置
+  stage: S8
+  pack: core
+  goal: 同时看图和对话，读最新答复时跟随末尾，翻看历史和查找长消息时不被拉走。
+  say:
+  - user: 定位点号 001，继续输入五行草稿，收窄窗口后关闭并重开地图
+    expect: 最新答复和点号一起可见，草稿原样保留
+  - user: 在长消息中搜索测点A10，收窄窗口，再手动翻到开头
+    expect: 匹配位置在窗口内，翻到开头后不再自动回到匹配位置
+  - user: 改成 706 米，翻到开头对照，等新版本做好后再说改成 707 米
+    expect: 完成时不打断阅读，主动发新消息后能看到最新版本
+  deps:
+  - T57
+  not_doing:
+  - 不新增按钮，不记录阅读历史，不移动测点，不改变对话或地图版本
+  status: doing
+  steps:
+  - id: T58.01
+    title: 窗口、输入框与地图变化时保留最新答复
+    covers: [K07-12, K07-06]
+    deliver:
+    - 对话滚动区和正文尺寸联动
+    accept:
+    - 宽窄切换、输入多行和重新打开地图时末条仍可见，手动上翻后不回到底部
+    status: done
+    evidence: [ui/app/logPosition.ts, tests/desktop.mjs]
+  - id: T58.02
+    title: 长文本换行后仍能看到找到的原话
+    covers: [K07-12]
+    deliver:
+    - 跟随查找匹配的位置并识别主动滚动
+    accept:
+    - 全角点号和换行前后原文一致，主动上翻后不再回到搜索词
+    status: todo
+  - id: T58.03
+    title: 核对生成、查找和连续修改时的阅读位置
+    covers: [K07-12, K07-06]
+    deliver:
+    - 桌面对话、地图与输入框的复测记录
+    accept:
+    - 计算期间改变窗口和草稿不打断历史阅读，发新消息后跟随新答复
+    status: todo
