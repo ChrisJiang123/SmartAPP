@@ -27,12 +27,16 @@ def span(text: str, index: int, stop: int) -> tuple[int, int]:
     return start, end
 
 
-def excerpt(text: str, start: int) -> str:
+def excerpt(text: str, start: int, end: int) -> tuple[str, int]:
     if len(text) <= 64:
-        return text
+        return text, start
     left = max(0, start - 10)
-    right = min(len(text), left + 64)
-    return ("…" if left else "") + text[left:right] + ("…" if right < len(text) else "")
+    # Keep the usual amount of context, but never truncate the matched
+    # identifier. The leading ellipsis occupies a code point of its own.
+    right = min(len(text), max(left + 64, end))
+    prefix = "…" if left else ""
+    snippet = prefix + text[left:right] + ("…" if right < len(text) else "")
+    return snippet, len(prefix) + start - left
 
 
 def conversation_hit(turns: list[Json], needle: str, *, locate: bool = False) -> Json | None:
@@ -46,8 +50,10 @@ def conversation_hit(turns: list[Json], needle: str, *, locate: bool = False) ->
             index = folded(text).find(needle)
             if index >= 0:
                 start, end = span(text, index, index + len(needle))
-                result: Json = {"turn": number, "part": field, "snippet": excerpt(text, start)}
+                snippet, pos = excerpt(text, start, end)
+                result: Json = {"turn": number, "part": field, "snippet": snippet}
                 if locate and needle in folded(text[start:end]):
                     result["offsets"] = [start, end]
+                    result["snippetOffsets"] = [pos, pos + end - start]
                 return result
     return None
