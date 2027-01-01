@@ -82,7 +82,9 @@
 | T103 桌面等待 | 2027-01-02 复核完成 | `out/SmartApp-0.0.556-win-x64.exe` | [试用说明](tasks/T103-report.md) |
 | T104 地块表平衡 | 2027-01-02 复核完成 | `out/SmartApp-0.0.559-win-x64.exe` | [试用说明](tasks/T104-report.md) |
 | T105 变化图像元 | 2027-01-02 复核完成 | `out/SmartApp-0.0.562-win-x64.exe` | [试用说明](tasks/T105-report.md) |
-| T106 指数图范围 | 2027-01-02 进行中 | `out/SmartApp-0.0.564-win-x64.exe` | [复查方案](tasks/T106.md) |
+| T106 指数图范围 | 2027-01-02 复核完成 | `out/SmartApp-0.0.565-win-x64.exe` | [试用说明](tasks/T106-report.md) |
+
+0.0.565 T106 复查指数图恢复。6505 项测试及 26 个子用例通过。
 
 0.0.564 T106 复查指数明细。6501 项测试及 26 个子用例通过。
 
