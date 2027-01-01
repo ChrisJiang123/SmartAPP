@@ -6395,7 +6395,8 @@ tasks:
     - 保留最后一条答复与任意匹配消息的区别
     accept:
     - 复查多条消息、换行、正则和可见性，答复未出现时保留失败信号
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/desktop-content.mjs, tests/desktop-content.test.mjs]
   - id: T103.03
     title: 比较完整桌面验收耗时和覆盖
     covers: [K11-02, K11-03, K11-08]

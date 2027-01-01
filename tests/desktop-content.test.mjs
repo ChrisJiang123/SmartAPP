@@ -149,3 +149,41 @@ test('K11_03 a spent deadline cannot start an unlimited visibility wait',async()
     locator:()=>assert.fail('deadline spent')}
   await assert.rejects(visibleText(page,'.mapname','第 2 版',1),/timed out/)
 })
+
+test('K11_02 ignore an earlier matching answer when waiting for the last answer',async t=>{
+  const page=surface(t),seen=[]
+  const rows=[{textContent:'测点 A10'},{textContent:'测点 B10'}]
+  document.querySelectorAll=()=>rows
+  page.waitForFunction=(fn,arg)=>fn(arg)
+  page.locator=key=>{
+    assert.equal(key,'article .answer')
+    return {last:()=>({filter:({hasText})=>({waitFor:async()=>seen.push(hasText)})})}
+  }
+  const result=visibleText(page,'article .answer','测点 A10',1000,true)
+  page.set('article')
+  assert.equal(page.callbacks.size,1)
+  assert.deepEqual(seen,[])
+  rows[1].textContent='测点\n  a10'
+  page.set('article')
+  await result
+  assert.deepEqual(seen,['测点 A10'])
+})
+
+test('K11_03 pass the same expression to the full response locator',async t=>{
+  const page=surface(t)
+  const words=/已覆盖\s*3 个地块.*EPSG:4547/
+  const rows=[{textContent:'已覆盖 3 个地块，EPSG:4547'},{textContent:'最近的消息'}]
+  document.querySelectorAll=()=>rows
+  let waited=false
+  page.waitForFunction=(fn,arg)=>fn(arg)
+  page.locator=key=>{
+    assert.equal(key,'.response > p')
+    return {filter:({hasText})=>({waitFor:async()=>{
+      assert.equal(hasText,words)
+      waited=true
+    }})}
+  }
+  await visibleText(page,'.response > p',words,1000)
+  assert(waited)
+  assert.equal(page.callbacks.size,0)
+})

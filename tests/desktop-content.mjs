@@ -28,18 +28,19 @@ export async function waitForComposer(page,started,number,write=console.log){
   }
 }
 
-export async function visibleText(page,selector,hasText,timeout){
+export async function visibleText(page,selector,hasText,timeout,last=false){
   const deadline=performance.now()+timeout
   const text=typeof hasText==='string'?{value:hasText}:{source:hasText.source,flags:hasText.flags}
-  await page.waitForFunction(waitForContent,{selector,text,timeout},{timeout})
+  await page.waitForFunction(waitForContent,{selector,text,timeout,last},{timeout})
   const remaining=Math.ceil(deadline-performance.now())
   if(remaining<=0)throw Error('Waiting for '+selector+' timed out')
-  await page.locator(selector).filter({hasText}).waitFor({timeout:remaining})
+  const rows=page.locator(selector)
+  await (last?rows.last():rows).filter({hasText}).waitFor({timeout:remaining})
 }
 
 // Runs inside the page. Wake on the actual DOM change, then let Playwright
 // verify visibility independently. Never make a hidden node count as a pass.
-export function waitForContent({label,timeout,selector,text}){
+export function waitForContent({label,timeout,selector,text,last}){
   const normalize=value=>value.replace(/[\u200b\u00ad]/g,'').trim().replace(/\s+/g,' ').toLowerCase()
   const pattern=text?.source===undefined?undefined:new RegExp(text.source,text.flags)
   const matchesText=element=>{
@@ -48,10 +49,16 @@ export function waitForContent({label,timeout,selector,text}){
     pattern.lastIndex=0
     return pattern.test(content)
   }
-  const matches=()=>selector?Array.from(document.querySelectorAll(selector)).some(matchesText):
-    label===null?!!document.querySelector('main.blank'):
-    document.querySelector('.card small')?.textContent.includes(label)&&
-    !!document.querySelector('.preview .canvas canvas')
+  const matches=()=>{
+    if(selector){
+      const rows=document.querySelectorAll(selector)
+      if(last)return rows.length>0&&matchesText(rows[rows.length-1])
+      return Array.from(rows).some(matchesText)
+    }
+    if(label===null)return !!document.querySelector('main.blank')
+    return document.querySelector('.card small')?.textContent.includes(label)&&
+      !!document.querySelector('.preview .canvas canvas')
+  }
   if(matches())return Promise.resolve(true)
   return new Promise((resolve,reject)=>{
     const observer=new MutationObserver(()=>{
