@@ -172,6 +172,8 @@ def _survey_columns(result: Json) -> None:
     classified = "spaceOutside" in stats
     if classified and not spatial:
         raise Issue("integrity")
+    positions = {"inside": 0, "boundary": 0, "outside": 0}
+    controls = flat = outside = 0
     for row in rows:
         if (
             not isinstance(row, dict)
@@ -181,14 +183,37 @@ def _survey_columns(result: Json) -> None:
             raise Issue("integrity")
         if spatial and (type(row["spatial"]) not in (float, int) or row["spatial"] < 0):
             raise Issue("integrity")
-        if classified and row["spacePosition"] not in (
-            "control",
-            "inside",
-            "boundary",
-            "outside",
-            "flat",
-        ):
+        position = row.get("position")
+        if row.get("role") == "control":
+            if position != "control" or (classified and row["spacePosition"] != "control"):
+                raise Issue("integrity")
+            controls += 1
+            continue
+        if row.get("role") != "check" or not isinstance(position, str) or position not in positions:
             raise Issue("integrity")
+        positions[position] += 1
+        if classified:
+            location = row["spacePosition"]
+            if location not in ("inside", "boundary", "outside", "flat"):
+                raise Issue("integrity")
+            flat += location == "flat"
+            outside += location == "outside"
+
+    checks = len(rows) - controls
+    totals = {"controls": controls, "checks": checks, "outside": positions["outside"]}
+    # Older plane fits omit the optional hull summary.
+    for key in ("inside", "boundary"):
+        if key in stats or stats.get("hullArea") is not None:
+            totals[key] = positions[key]
+    if classified:
+        if flat:
+            # No volume can be defined for any of the check points.
+            if flat != checks or stats["spaceOutside"] is not None:
+                raise Issue("integrity")
+        else:
+            totals["spaceOutside"] = outside
+    if any(type(stats.get(key)) is not int or stats[key] != value for key, value in totals.items()):
+        raise Issue("integrity")
 
 
 def check_payload(result: Json) -> None:

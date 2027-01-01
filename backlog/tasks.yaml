@@ -6119,7 +6119,8 @@ tasks:
     - 检查点位分类与平面、三维汇总值的一致性
     accept:
     - 分别检查平面外推、三维外推和控制点不能围成三维体的情况
-    status: todo
+    status: done
+    evidence: [core/sa_tools/layer_links.py, tests/test_survey_position_counts.py]
   - id: T97.03
     title: 对照恢复后的残差表和导出列
     covers: [K07-06, K11-03, K18-03]
