@@ -8,6 +8,13 @@ from sa_spec.models import Issue, Json
 from sa_spec.settings import unique_object
 
 
+def stored_positive(row: Json, key: str) -> int:
+    value = row.get(key)
+    if type(value) is not int or value <= 0:
+        raise Issue("integrity")
+    return value
+
+
 def stored_number(row: Json, key: str) -> float:
     value = row.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):

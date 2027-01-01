@@ -6499,3 +6499,46 @@ tasks:
     - 回退和重开后仍可使用有效版本，原始数据和旧版记录保持不变
     status: done
     evidence: [tests/test_legacy_change_restore.py]
+- id: T106
+  title: 复查早期植被指数图的统计范围和六类像元
+  stage: S8
+  pack: rs
+  goal: 打开缺少版本摘要的旧图时核对指数最小值、均值、最大值、有效数和各类缺测像元，不把异常值误当成植物状态。
+  say:
+  - user: 核对本次对话
+    expect: 发现均值与原范围冲突时，阻止继续引用错误数值
+  - user: 查看来源
+    expect: 六类像元总数、报表或原始网格相互冲突时，阻止继续使用
+  - user: 撤销并重开
+    expect: 仍可使用上一幅有效图，早期没有附表的有效统计保持原样
+  deps:
+  - T105
+  not_doing:
+  - 不裁剪超出常见范围的有效指数，不替用户判断植被好坏，不改阈值、波段、源影像或旧表
+  status: doing
+  steps:
+  - id: T106.01
+    title: 验证指数统计范围和有效像元
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 重开时核实均值、极值、有效数、网格和超出区间的像元数
+    accept:
+    - 拦截矛盾记录，允许真实的超区间值及求和再除法引起的末位差异
+    status: done
+    evidence: [core/sa_tools/index_record.py, tests/test_legacy_index_range.py]
+  - id: T106.02
+    title: 按原始网格核对六类像元和明细
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 复查有效、仅红光缺测、仅近红外缺测、两者缺测、分母为零、分母不稳定六类
+    accept:
+    - 阻止错误面积、比例和分类字段，早期未附表格的版本仍可读取
+    status: todo
+  - id: T106.03
+    title: 验证原始浮点影像下载和回退
+    covers: [K01-05, K02-02, K11-03, K18-03]
+    deliver:
+    - 复核历史显示、GeoTIFF、撤销和重做
+    accept:
+    - 只有正常版本可以查看和下载，重开时有效结果与文件字节不变
+    status: todo

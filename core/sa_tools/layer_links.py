@@ -9,6 +9,7 @@ from typing import Literal, NamedTuple
 from sa_spec.models import Issue, Json
 
 from sa_tools.change_record import check_legacy_change
+from sa_tools.index_record import check_legacy_index
 from sa_tools.parcel_record import check_legacy_parcels
 from sa_tools.projection_record import check_legacy_crs, check_projection
 from sa_tools.stored_json import read_record, stored_number
@@ -289,6 +290,8 @@ def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result:
             check_legacy_parcels(result)
         elif result.get("analysis") == "change":
             check_legacy_change(result)
+        elif result.get("analysis") == "ndvi":
+            check_legacy_index(result)
     if receipt is None:
         return
     if receipt.layer is not None and receipt.layer != version_stamp(number, dataset, result):
