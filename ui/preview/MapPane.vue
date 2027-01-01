@@ -52,6 +52,7 @@ const layerKeys=computed(():(keyof typeof visible.value)[]=>{
 })
 const groups=shallowRef<VectorLayer[]>([])
 const maps:Map[]=[]
+const recolorLayers:(()=>void)[]=[]
 let pointLabels:VectorLayer|undefined
 let parcelOutline:VectorLayer|undefined
 let segmentLayer:VectorLayer|undefined
@@ -163,7 +164,8 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     const marker=(color:string,width=1.5)=>new Style({image:new CircleStyle({
       radius:5,fill:new Fill({color}),stroke:new Stroke({color:'white',width}),declutterMode:'obstacle'
     })})
-    const control=marker(line,2),check=marker(pointColors.check),outside=marker(pointColors.outside)
+    let control=marker(line,2)
+    const check=marker(pointColors.check),outside=marker(pointColors.outside)
     const source=new VectorSource({features:d.rows.map(row=>new Feature({
       geometry:new Point([row.east,row.north]),key:row.id,position:pointRole(row)
     }))})
@@ -179,6 +181,13 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
       text.setText(String(f.get('key')))
       return labelStyle
     }})
+    recolorLayers.push(()=>{
+      control=marker(dark.matches?'#72bdf0':pointColors.control,2)
+      text.setFill(new Fill({color:dark.matches?'#eee':'#222'}))
+      text.setStroke(new Stroke({color:dark.matches?'#1b1b1b':'#fff',width:3}))
+      layer.changed()
+      labels.changed()
+    })
     if(!compare)pointLabels=labels
     const outline=d.analysis==='survey'?[new VectorLayer({
       source:new VectorSource({features:[new Feature(new Polygon([d.hull]))]}),
@@ -238,6 +247,7 @@ function destroy(){
   window.clearTimeout(timer)
   maps.splice(0).forEach(m=>{m.setTarget(undefined);m.dispose()})
   groups.value=[]
+  recolorLayers.length=0
   pointLabels=undefined
   parcelOutline=undefined
   segmentLayer=undefined
@@ -367,7 +377,9 @@ watch(split,(value,previous)=>{
 function refreshColors(){
   // Raster colours come from the result itself. The surrounding chrome
   // follows CSS, so changing the theme need not discard a local view.
-  if(!rasterView())mount()
+  if(recolorLayers.length){
+    for(const recolor of recolorLayers)recolor()
+  }else if(!rasterView())mount()
 }
 onMounted(()=>{mount();dark.addEventListener('change',refreshColors)})
 watch(()=>p.data,(next,previous)=>{
