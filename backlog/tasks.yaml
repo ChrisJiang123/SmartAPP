@@ -6285,7 +6285,8 @@ tasks:
   - T100
   not_doing:
   - 不增加控件，不改变缓冲区、投影、相切判断或面积计算，不把探索预览作为正式交付
-  status: doing
+  status: done
+  evidence: [docs/tasks/T101-report.md, ui/app/export.ts, tests/desktop.mjs]
   steps:
   - id: T101.01
     title: 从结果卡分清核对数量和有覆盖的数量
@@ -6312,4 +6313,5 @@ tasks:
     - 切换方向和版本，复查导出表的条件、数量及数值
     accept:
     - 缓冲区的零覆盖行与有覆盖行均保留，撤销或重开后不使用旧条件
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/test_buffer_card_counts.py]
