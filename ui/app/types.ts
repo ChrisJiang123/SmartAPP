@@ -91,11 +91,18 @@ export function api<T>(path:string,data?:unknown,signal?:AbortSignal):Promise<T>
   return request<T>(path,data===undefined?{}:{
     signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 }
-export function firstProgress<T>(id:string){
-  return request<T>('chats/'+id,{headers:{'X-SmartApp-Wait':'turn'}})
+export type ProgressRead='turn'|'progress'
+export async function readProgress<T>(id:string,stage?:ProgressRead){
+  const options=stage?{headers:{'X-SmartApp-Wait':stage}}:{}
+  const response=await checked('chats/'+id,options)
+  const state:T=await response.json()
+  return {state,followUp:stage==='turn'&&response.headers.get('X-SmartApp-Wait')==='progress'}
 }
-async function request<T>(path:string,options:RequestInit):Promise<T>{
+async function checked(path:string,options:RequestInit){
   const response=await fetch('/api/'+path,options)
   if(!response.ok)throw new Error(String(response.status))
-  return response.json()
+  return response
+}
+async function request<T>(path:string,options:RequestInit):Promise<T>{
+  return (await checked(path,options)).json()
 }

@@ -177,11 +177,14 @@ def create_app(
         return service.db.search_chats(query.text, locate=query.locate)
 
     @app.get("/api/chats/{key}")
-    def read(key: str, request: Request) -> Json:
+    def read(key: str, request: Request, response: Response) -> Json:
         wait = request.headers.get("X-SmartApp-Wait")
         if wait in ("turn", "progress"):
             service.wait_for_turn(key, follow_up=wait == "progress")
-        return service.state(key, strict_result=True)
+        state = service.state(key, strict_result=True)
+        if wait == "turn" and state["busy"]:
+            response.headers["X-SmartApp-Wait"] = "progress"
+        return state
 
     @app.get("/api/chats/{key}/version/{num}")
     def version(key: str, num: int) -> Json:

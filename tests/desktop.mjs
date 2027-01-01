@@ -3351,6 +3351,45 @@ try{
     }
   }
   {
+    const created=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
+    await newChat()
+    const empty=await (await created).json()
+    const path='/api/chats/'+empty.id
+    const busy={...empty,busy:{words:['用示例数据试试'],steps:[],total:1}}
+    // Exercise the first two busy replies deterministically. The third
+    // read goes to the service that handled the one real submission.
+    await page.evaluate(({path,busy})=>{
+      const request=window.fetch
+      window.progressTrace={reads:[],sends:0}
+      window.fetch=async(url,options)=>{
+        const trace=window.progressTrace
+        if(url===path+'/say'){
+          trace.sends++
+          const sent=await request.call(window,url,options)
+          return sent.ok?Response.json(busy):sent
+        }
+        if(url===path){
+          trace.reads.push(new Headers(options?.headers).get('X-SmartApp-Wait'))
+          if(trace.reads.length<=2)return Response.json(busy,{headers:{'X-SmartApp-Wait':'progress'}})
+        }
+        return request.call(window,url,options)
+      }
+      window.restoreTrace=()=>{window.fetch=request}
+    },{path,busy})
+    try{
+      await say('用示例数据试试')
+      await ready(1)
+      const trace=await page.evaluate(()=>window.progressTrace)
+      assert.equal(trace.sends,1)
+      assert.deepEqual(trace.reads.slice(0,3),['turn','progress',null])
+      assert(trace.reads.slice(2).every(read=>read===null))
+      assert.equal(await page.locator('article').count(),1)
+      checks.push({progressOffer:true})
+    }finally{
+      await page.evaluate(()=>window.restoreTrace())
+    }
+  }
+  {
     await newChat()
     await say('用示例数据试试')
     await ready(1)

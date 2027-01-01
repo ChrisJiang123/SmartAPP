@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, h, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
-import {api,firstProgress} from './types'
+import {api,readProgress,type ProgressRead} from './types'
 import {useLogPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
@@ -498,19 +498,19 @@ function reset(preserveSidebar=false){
   })
 }
 const reconnecting=ref(false)
-// The first read waits at the service so an early save can wake it. Later reads
-// keep the normal interval, even after an error or a slow response.
+// A first busy response can offer one more server-side wait. Without
+// that offer, and after any error, keep the ordinary client-side delay.
 const firstReadDelay=1, pollDelay=130
-function schedulePoll(delay=pollDelay,first=false){
+function schedulePoll(delay=pollDelay,stage?:ProgressRead){
   window.clearTimeout(timer)
   const id=state.value?.id,ticket=generation
   if(!id||!busy.value)return
   timer=window.setTimeout(async()=>{
     if(ticket!==generation)return
     try{
-      const latest=first?await firstProgress<LiveState>(id):await api<LiveState>('chats/'+id)
+      const {state:latest,followUp}=await readProgress<LiveState>(id,stage)
       if(latest.id!==id)throw new Error()
-      if(ticket===generation)accept(latest,{follow:atBottom()})
+      if(ticket===generation)accept(latest,{follow:atBottom(),followUp})
     }catch(e){
       if(ticket!==generation)return
       if(unreadable(e)){
@@ -523,7 +523,7 @@ function schedulePoll(delay=pollDelay,first=false){
       reconnecting.value=true
       schedulePoll(Math.min(4000,Math.max(pollDelay,delay)*2))
     }
-  },first?firstReadDelay:delay)
+  },stage?firstReadDelay:delay)
 }
 function unreadable(reason:unknown){return reason instanceof Error&&reason.message==='409'}
 function chatError(reason:unknown){return unreadable(reason)?t.chatIntegrity:t.fail}
@@ -535,7 +535,7 @@ function failedAction(ticket:number,reason:unknown){
 type LiveState=Omit<State,'current'>&{
   current:State['current']|{unavailable:true;version:number;parent:number}
 }
-function accept(response:LiveState,{initial=false,follow=true,submitted=false}={}){
+function accept(response:LiveState,{initial=false,follow=true,submitted=false,followUp=false}={}){
   reconnecting.value=false
   const result=response.current
   const value:State=result&&'unavailable' in result
@@ -553,7 +553,7 @@ function accept(response:LiveState,{initial=false,follow=true,submitted=false}={
   if(!value.busy)void list().catch(()=>{if(state.value===value)error.value=t.fail})
   if(follow)bottom()
   else if(initial)pause()
-  schedulePoll(pollDelay,submitted)
+  schedulePoll(pollDelay,submitted?'turn':followUp?'progress':undefined)
 }
 function showMessage(hit:Hit,ticket:number){
   // Resolve the saved turn after the restored draft and side map have both

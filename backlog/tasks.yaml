@@ -5843,7 +5843,8 @@ tasks:
     - 仅在首次成功读取仍有任务时使用一次。后续恢复原间隔与错误退避
     accept:
     - 核对实际请求顺序，普通导航和失败重试不重复等待，不重复提交
-    status: todo
+    status: done
+    evidence: [ui/app/types.ts, ui/app/App.vue, core/sa_server/api.py, tests/test_progress_offer.py, tests/desktop.mjs]
   - id: T91.03
     title: 核对迟到的读取和保存失败
     covers: [K07-09, K07-13, K17-07]
