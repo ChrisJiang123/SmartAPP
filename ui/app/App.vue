@@ -4,6 +4,7 @@ import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
 import {api,readProgress,type ProgressRead} from './types'
 import {useLogPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
+import {vZoneEdges} from './zoneEdges'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
@@ -971,7 +972,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="toggleStatistics">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
-                    <table v-if="current.analysis==='change' && current.zonal" class="zonal">
+                    <table v-if="current.analysis==='change' && current.zonal" v-zone-edges class="zonal">
                       <caption v-if="current.zonal.inside&&current.zonal.outside">{{t.zoneBalance(current.width*current.height,current.zonal.inside.pixels,current.zonal.outside.pixels)}} · {{t.gridCovered}} {{t.gridRate(current.zonal.inside.gridPercent,current.zonal.inside.extent)}}</caption>
                       <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th>
                         <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>

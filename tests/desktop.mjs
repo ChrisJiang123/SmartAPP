@@ -6037,6 +6037,32 @@ try{
     assert.equal(observed.value,'100')
     assert(observed.right>=0&&observed.left>=0,'变化面积末位应当在可见范围内')
     await shot('zone-count')
+    const zoneScroll=page.locator('.scroll:has(table.zonal)')
+    const readColumns=()=>selected.evaluate(row=>{
+      const panel=row.closest('.scroll')
+      const right=panel.getBoundingClientRect().left+panel.clientWidth
+      const header=row.closest('table').tHead.rows[0]
+      const id=row.cells[0].getBoundingClientRect()
+      return Array.from(row.cells).slice(1).map(td=>{
+        const title=header.cells[td.cellIndex],box=td.getBoundingClientRect()
+        const fully=box.left>=id.right-1&&box.right<=right+1
+        return {column:td.cellIndex,fully,cell:getComputedStyle(td).opacity==='1',
+          label:getComputedStyle(title).opacity==='1',text:td.innerText}
+      })
+    })
+    const verifyColumns=async()=>{
+      const columns=await readColumns()
+      assert(columns.some(c=>c.fully))
+      assert.deepEqual(columns.filter(c=>c.cell!==c.fully||c.label!==c.fully),[])
+    }
+    await zoneScroll.evaluate(el=>{el.scrollLeft=el.scrollWidth-el.clientWidth-13})
+    await settled()
+    await verifyColumns()
+    await zoneScroll.evaluate(el=>{el.scrollLeft=el.scrollWidth})
+    await settled()
+    await verifyColumns()
+    const areaColumn=(await readColumns()).at(-1)
+    assert(areaColumn.cell&&areaColumn.text==='100')
     await say('地块0的有效像元数是多少')
     await latestAnswer('0 个有效像元')
     await checkZoneValue('0','有效像元','0')

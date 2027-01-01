@@ -1,0 +1,42 @@
+import type {ObjectDirective} from 'vue'
+
+const dispose=new WeakMap<HTMLTableElement,()=>void>()
+
+// Compare the header boxes once per column. A single attribute covers all
+// rows, including tables with thousands of parcels and the short early layout.
+export const vZoneEdges:ObjectDirective<HTMLTableElement>={
+  mounted(table){
+    const panel=table.parentElement,head=table.tHead?.rows[0]
+    if(!panel||!head)return
+    let left=-1
+    const update=()=>{
+      if(!panel.clientWidth||!head.cells.length)return
+      const right=panel.getBoundingClientRect().left+panel.clientWidth
+      const pinned=head.cells[0].getBoundingClientRect().right
+      const hidden:string[]=[]
+      for(let i=1;i<head.cells.length;i++){
+        const box=head.cells[i].getBoundingClientRect()
+        // CSSOM scroll dimensions are whole pixels, cell borders may be fractional.
+        if(box.left<pinned-1||box.right>right+1)hidden.push(String(i+1))
+      }
+      const value=hidden.join(' ')
+      if(table.dataset.clipped!==value)table.dataset.clipped=value
+      left=panel.scrollLeft
+    }
+    const scroll=()=>{if(panel.scrollLeft!==left)update()}
+    const observer=new ResizeObserver(update)
+    observer.observe(panel)
+    observer.observe(table)
+    for(const cell of Array.from(head.cells))observer.observe(cell)
+    panel.addEventListener('scroll',scroll,{passive:true})
+    dispose.set(table,()=>{
+      observer.disconnect()
+      panel.removeEventListener('scroll',scroll)
+    })
+    update()
+  },
+  beforeUnmount(table){
+    dispose.get(table)?.()
+    dispose.delete(table)
+  }
+}

@@ -6717,7 +6717,8 @@ tasks:
     - 手动滚动或改变窗口尺寸时按可见范围复查边缘列
     accept:
     - 编号和表头保持可读，只有半列空间时不露出残缺数字，滚到完整列时恢复
-    status: todo
+    status: done
+    evidence: [ui/app/zoneEdges.ts, tests/desktop.mjs]
   - id: T110.03
     title: 复查分区表的窗口切换和历史格式
     covers: [K11-03, K18-03]
