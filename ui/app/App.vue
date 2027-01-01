@@ -361,16 +361,16 @@ async function saveResult(data:MapData,uncovered=false){
 }
 const {atBottom,bottom,pause,reveal}=useLogPosition(log)
 const toggleStatistics=useZonePosition(log,locatedZone,bottom,reveal)
-function toggleParcels(event:Event){
+function toggleLookup(event:Event,located:boolean){
   const details=event.currentTarget
-  if(!(details instanceof HTMLDetailsElement)||!locatedParcel.value){
+  if(!(details instanceof HTMLDetailsElement)||!located){
     bottom()
     return
   }
   if(!details.open||!log.value)return
   // Only the reader opening the old details should move the conversation.
   // A tall balance may leave room for just the table and its column labels.
-  const panel=details.querySelector<HTMLElement>('.parcelTable')
+  const panel=details.querySelector<HTMLElement>('.scroll')
   if(!panel)return
   const viewport=log.value.getBoundingClientRect()
   const table=details.getBoundingClientRect()
@@ -909,7 +909,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                   </div>
                 </div>
                 <p class="csvNotice" v-if="needsCsvNotice(current)">{{t.csvNotice}}</p>
-                <SurveyResults v-if="current.analysis==='survey'" :data="current" :target="locatedPoint" @resize="bottom"/>
+                <SurveyResults v-if="current.analysis==='survey'" :data="current" :target="locatedPoint" @resize="bottom" @residuals="toggleLookup($event,!!locatedPoint)"/>
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="toggleStatistics">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
@@ -965,7 +965,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                     <template #default="{row}"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></template>
                   </WindowTable>
                 </details>
-                <details v-else class="table" @toggle="toggleParcels">
+                <details v-else class="table" @toggle="toggleLookup($event,!!locatedParcel)">
                   <summary data-control="step_toggle">{{t.title}} · {{current.rows.length}}<template v-if="current.analysis==='buffer'"> · {{current.rowOrder==='source'?t.parcelOrder:t.distanceOrder}}</template><template v-if="areaDisplay.unit!==t.m2"> · {{areaDisplay.unit}}</template></summary>
                   <dl v-if="current.analysis==='buffer'&&current.zoneArea!=null&&current.covered!=null&&current.remaining!=null&&current.outside!=null" class="balance" :aria-label="t.balanceTitle">
                     <div v-for="key in t.balanceKeys" :key="key">

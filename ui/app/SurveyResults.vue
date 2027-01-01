@@ -5,7 +5,7 @@ import type {SurveyMap,ResidualField} from './types'
 import {t} from './zh'
 import {fitLabels,fitStats} from './surveyFields'
 const props=defineProps<{data:SurveyMap;target?:{id:string;turn:number;field?:ResidualField}}>()
-defineEmits<{resize:[]}>()
+defineEmits<{resize:[];residuals:[event:Event]}>()
 function metres(input:number){
   const rounded=input.toFixed(6)
   return input!==0&&Number(rounded)===0?input.toPrecision(6):rounded
@@ -28,7 +28,7 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
       <tr v-for="(label,k) in fitStats(data)" :key="k"><td>{{label}}</td><td>{{data.stats[k]==null?'':metres(data.stats[k])}}</td></tr>
     </tbody></table>
   </details>
-  <details class="table residuals" @toggle="$emit('resize')">
+  <details class="table residuals" @toggle="$emit('residuals',$event)">
     <summary data-control="step_toggle">{{t.residuals}}</summary>
     <p v-if="data.stats.hullArea!=null"><QuantityText :text="t.reviewScope(value(data.stats.hullArea),data.stats.inside,data.stats.boundary,data.stats.outside)"/></p>
     <p v-if="data.stats.maxCheckHorizontal!=null&&data.stats.maxCheckHeight!=null"><QuantityText :text="t.checkPeaks(Number(data.stats.maxCheckHorizontal.toPrecision(6)),Number(data.stats.maxCheckHeight.toPrecision(6)),data.stats.maxCheckSpatial==null?null:Number(data.stats.maxCheckSpatial.toPrecision(6)))"/></p>

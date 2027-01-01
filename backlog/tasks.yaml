@@ -5595,7 +5595,8 @@ tasks:
   - T85
   not_doing:
   - 不改变原始点位、拟合、残差和并列的判断，不给出精度合格或超限结论
-  status: doing
+  status: done
+  evidence: [docs/tasks/T86-report.md, ui/app/SurveyResults.vue, tests/desktop.mjs]
   steps:
   - id: T86.01
     title: 将所问的逐点残差列移入视野
@@ -5622,4 +5623,5 @@ tasks:
     - 在多轮追问后，打开逐点表仍然看得到所选行、表头和点号
     accept:
     - 保留草稿和地图，询问旧版时不标记当前版
-    status: todo
+    status: done
+    evidence: [ui/app/SurveyResults.vue, ui/app/App.vue, tests/desktop.mjs]
