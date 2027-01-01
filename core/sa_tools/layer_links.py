@@ -190,6 +190,7 @@ def _survey_columns(result: Json) -> None:
     names: set[str] = set()
     sources: set[tuple[float, float]] = set()
     controls = flat = outside = 0
+    height = farthest = length = 0.0
     for row in rows:
         if (
             not isinstance(row, dict)
@@ -213,11 +214,14 @@ def _survey_columns(result: Json) -> None:
         sources.add(source)
         for axis in ("deltaE", "deltaN", "deltaH"):
             _survey_value(row, axis)
-        if _survey_value(row, "outsideM") < 0 or _survey_value(row, "horizontal") < 0:
+        distance = _survey_value(row, "outsideM")
+        if distance < 0 or _survey_value(row, "horizontal") < 0:
             raise Issue("integrity")
         if spatial and _survey_value(row, "spatial") < 0:
             raise Issue("integrity")
         position = row.get("position")
+        if (position == "outside") != (distance > 0):
+            raise Issue("integrity")
         if row.get("role") == "control":
             if position != "control" or (classified and row["spacePosition"] != "control"):
                 raise Issue("integrity")
@@ -226,12 +230,38 @@ def _survey_columns(result: Json) -> None:
         if row.get("role") != "check" or not isinstance(position, str) or position not in positions:
             raise Issue("integrity")
         positions[position] += 1
+        farthest = max(farthest, distance)
+        height = max(height, abs(row["deltaH"]))
+        if spatial:
+            length = max(length, row["spatial"])
         if classified:
             location = row["spacePosition"]
             if location not in ("inside", "boundary", "outside", "flat"):
                 raise Issue("integrity")
             flat += location == "flat"
             outside += location == "outside"
+
+    # Some versions predate the peak summary. Review the values when
+    # present. Horizontal scalar lengths may differ from vector reductions
+    # in the final digit, so do not compare those two for equality.
+    direct = {"maxOutside": farthest, "maxCheckHeight": height}
+    if spatial:
+        direct["maxCheckSpatial"] = length
+    elif stats.keys() & {"controlSpatial", "checkSpatial", "maxCheckSpatial"}:
+        raise Issue("integrity")
+    if any(key in stats and _survey_value(stats, key) != expected for key, expected in direct.items()):
+        raise Issue("integrity")
+    for measure in (
+        "maxCheckHorizontal",
+        "controlHeight",
+        "checkHeight",
+        "controlRmse",
+        "checkRmse",
+        "controlSpatial",
+        "checkSpatial",
+    ):
+        if measure in stats and _survey_value(stats, measure) < 0:
+            raise Issue("integrity")
 
     checks = len(rows) - controls
     totals = {"controls": controls, "checks": checks, "outside": positions["outside"]}

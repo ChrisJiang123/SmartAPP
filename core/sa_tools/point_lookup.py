@@ -80,11 +80,13 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
         "crs": crs,
     }
     selected = query.point_id
-    if query.peak or query.residual:
-        stats = result.get("stats")
-        if not isinstance(stats, dict):
+    if "spatial" in (query.peak, query.residual):
+        # The model and every row have already been checked together.
+        # Spatial residuals predate the optional peak summary.
+        model = result.get("query")
+        if not isinstance(model, dict):
             raise Issue("integrity")
-        if "spatial" in (query.peak, query.residual) and "maxCheckSpatial" not in stats:
+        if model.get("variant") is None:
             raise Issue("point_spatial")
     if query.peak:
         peak = _peak(rows, query.peak)

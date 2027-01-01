@@ -6211,7 +6211,8 @@ tasks:
     - 外推距离与位置对应，按原始检查点复查相应的最大值
     accept:
     - 控制点不参与检查点的汇总，保留早期没有可选统计的点表
-    status: todo
+    status: done
+    evidence: [core/sa_tools/layer_links.py, core/sa_tools/point_lookup.py, tests/test_survey_legacy_peaks.py]
   - id: T99.03
     title: 复查异常读数的拦截与恢复
     covers: [K01-05, K07-06, K11-03, K18-03]
