@@ -2,7 +2,7 @@
 import {computed, defineAsyncComponent, h, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
 import {api,readProgress,type ProgressRead} from './types'
-import {useLogPosition} from './logPosition'
+import {useLogPosition,useLookupPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
 import {vReadingEdges} from './zoneEdges'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
@@ -416,23 +416,7 @@ async function saveResult(data:MapData,uncovered=false){
 }
 const {atBottom,bottom,pause,reveal}=useLogPosition(log)
 const toggleStatistics=useZonePosition(log,locatedZone,bottom,reveal)
-function toggleLookup(event:Event,located:boolean){
-  const details=event.currentTarget
-  if(!(details instanceof HTMLDetailsElement)||!located){
-    bottom()
-    return
-  }
-  if(!details.open||!log.value)return
-  // Only the reader opening the old details should move the conversation.
-  // A tall balance may leave room for just the table and its column labels.
-  const panel=details.querySelector<HTMLElement>('.scroll')
-  if(!panel)return
-  const viewport=log.value.getBoundingClientRect()
-  const table=details.getBoundingClientRect()
-  if(table.top<viewport.top||table.bottom>viewport.bottom){
-    reveal(table.height>viewport.height?panel:details)
-  }
-}
+const toggleLookup=useLookupPosition(log,computed(()=>locatedPoint.value??locatedParcel.value),bottom,reveal)
 function resize(){
   if(input.value){
     input.value.style.height='auto'

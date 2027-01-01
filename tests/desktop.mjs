@@ -1151,6 +1151,45 @@ try{
     }
     await say('点号P6的东残差是多少米')
     await confirmReading('P6','deltaE','东残差','检查点')
+    await page.locator('.residuals summary').click()
+    await page.locator('.residuals summary').click()
+    const residualPanel=page.locator('.residuals .scroll')
+    const stableRow=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const visibleReading=()=>cell.evaluate(td=>{
+      const panel=td.closest('.scroll')
+      const view=td.closest('.log').getBoundingClientRect()
+      const box=td.getBoundingClientRect(),heading=td.closest('table').tHead.rows[0].cells[td.cellIndex]
+      const top=heading.getBoundingClientRect()
+      const label=td.parentElement.cells[0]
+      const number=document.createRange()
+      number.selectNodeContents(td)
+      const text=number.getBoundingClientRect()
+      return label.innerText==='P6'&&td.textContent.startsWith('-')&&
+        getComputedStyle(td).opacity==='1'&&getComputedStyle(heading).opacity==='1'&&
+        text.left>=label.getBoundingClientRect().right-1&&
+        text.right<=panel.getBoundingClientRect().left+panel.clientWidth+1&&
+        top.top>=view.top-1&&box.top>=top.bottom-1&&
+        box.bottom<=Math.min(view.bottom,panel.getBoundingClientRect().top+panel.clientHeight)+1
+    })
+    for(const [width,height] of [[1180,768],[720,768],[820,620],[1366,768]]){
+      await page.setViewportSize({width,height})
+      await stableRow()
+      assert(await visibleReading(),'调整为 '+width+' 像素后应能同时看到 P6、列名和完整东残差')
+      if(height===620)await shot('signed-narrow')
+    }
+    await residualPanel.evaluate(el=>{el.scrollLeft=el.scrollWidth})
+    await stableRow()
+    const manual=await residualPanel.evaluate(el=>el.scrollLeft)
+    assert(manual>0)
+    await page.setViewportSize({width:1180,height:768})
+    await stableRow()
+    assert.equal(await residualPanel.evaluate(el=>el.scrollLeft),manual)
+    await page.setViewportSize({width:1366,height:768})
+    await page.locator('.residuals summary').click()
+    await page.locator('.residuals summary').click()
+    await stableRow()
+    assert(await visibleReading())
+    assert.equal(await page.locator('.preview .locatedPoint').innerText(),'P6')
     await say('测点“P0”的北残差')
     await confirmReading('P0','deltaN','北残差','控制点')
     await newChat()

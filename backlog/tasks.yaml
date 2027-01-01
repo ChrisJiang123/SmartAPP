@@ -6745,7 +6745,8 @@ tasks:
   - T110
   not_doing:
   - 不修改测点、地块、拟合算法、显示精度或导出内容，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T111-report.md, tests/desktop.mjs]
   steps:
   - id: T111.01
     title: 保护固定编号旁的符号与两端读数
@@ -6772,4 +6773,5 @@ tasks:
     - 核对查询后展开、缩放和重开时的完整读数
     accept:
     - 保留手动滚动位置，重开时可见选中的字段，地图标注与表格点号一致
-    status: todo
+    status: done
+    evidence: [ui/app/logPosition.ts, tests/desktop.mjs]

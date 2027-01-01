@@ -1,4 +1,4 @@
-import {nextTick, watch, type Ref} from 'vue'
+import {nextTick, shallowRef, watch, type Ref} from 'vue'
 
 export function useLogPosition(log:Ref<HTMLElement|undefined>){
   let following=true
@@ -56,6 +56,8 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
     // coalesces both scroll events. A larger end is not a user scroll.
     const resizing=()=>{if(following)end=Math.min(end,extent())}
     const layout=new ResizeObserver(()=>{
+      const height=el.clientHeight+'px'
+      if(el.style.getPropertyValue('--reading-height')!==height)el.style.setProperty('--reading-height',height)
       if(following&&scrolledBack())pause()
       end=extent()
       // Use the same bounds as atBottom on fractional Windows display scales.
@@ -80,4 +82,59 @@ export function useLogPosition(log:Ref<HTMLElement|undefined>){
   },{flush:'post'})
 
   return {bottom,atBottom,pause,reveal}
+}
+
+// Keep the row and its heading together only while the reader is inspecting
+// the table they opened. New messages and deliberate scrolling take priority.
+export function useLookupPosition(
+  log:Ref<HTMLElement|undefined>,target:Readonly<Ref<unknown>>,
+  bottom:()=>void,reveal:(el:HTMLElement)=>void
+){
+  const reading=shallowRef<HTMLDetailsElement>()
+  watch(target,()=>{reading.value=undefined})
+  watch(reading,(details,_,cleanup)=>{
+    const area=log.value,panel=details?.querySelector<HTMLElement>('.scroll')
+    if(!area||!details||!panel)return
+    const size=()=>[area.clientWidth,area.clientHeight,panel.clientWidth,panel.clientHeight].join(',')
+    let last='',outer=0,inner=0
+    const show=()=>{
+      if(!details.open||!panel.clientHeight||last===size())return
+      const viewport=area.getBoundingClientRect()
+      const box=details.getBoundingClientRect()
+      if(box.top<viewport.top||box.bottom>viewport.bottom){
+        reveal(box.height>viewport.height?panel:details)
+      }
+      const row=panel.querySelector('tr[aria-current=true]')?.getBoundingClientRect()
+      const head=panel.querySelector('th')?.getBoundingClientRect()
+      if(row&&head){
+        const end=panel.getBoundingClientRect().top+panel.clientHeight
+        if(row.bottom>end)panel.scrollTop+=Math.ceil(row.bottom-end)
+        else if(row.top<head.bottom)panel.scrollTop-=Math.ceil(head.bottom-row.top)
+      }
+      last=size()
+      outer=area.scrollTop
+      inner=panel.scrollTop
+    }
+    const scroll=()=>{
+      if(last===size()&&(outer!==area.scrollTop||inner!==panel.scrollTop))reading.value=undefined
+    }
+    const observer=new ResizeObserver(show)
+    observer.observe(area)
+    observer.observe(panel)
+    area.addEventListener('scroll',scroll)
+    panel.addEventListener('scroll',scroll)
+    cleanup(()=>{
+      observer.disconnect()
+      area.removeEventListener('scroll',scroll)
+      panel.removeEventListener('scroll',scroll)
+    })
+  },{flush:'post'})
+  return (event:Event,located:boolean)=>{
+    const details=event.currentTarget
+    if(!(details instanceof HTMLDetailsElement)||!located){
+      bottom()
+      return
+    }
+    reading.value=details.open?details:undefined
+  }
 }

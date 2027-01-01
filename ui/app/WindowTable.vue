@@ -113,6 +113,7 @@ watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush
   </div>
 </template>
 <style scoped>
+.scroll{max-height:min(250px,var(--reading-height,250px))}
 .pinId :deep(th){z-index:2}
 .pinId :deep(:is(th,td):first-child){position:sticky;left:0;background:var(--bg);box-shadow:1px 0 var(--line);z-index:1}
 .pinId :deep(th:first-child){z-index:3}
