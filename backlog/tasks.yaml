@@ -5963,7 +5963,8 @@ tasks:
   - T93
   not_doing:
   - 不修改地理坐标、缩放、图层顺序或定位操作，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T94-report.md, ui/preview/MapPane.vue, tests/desktop.mjs]
   steps:
   - id: T94.01
     title: 靠近上边缘时把点号放在点圈下方
@@ -5990,4 +5991,5 @@ tasks:
     - 根据图例和比例尺的位置调整靠近下边缘的长点号
     accept:
     - 拖到下边缘两侧并返回，点圈位置和输入不变，图例与点号均可读
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]

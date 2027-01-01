@@ -269,19 +269,22 @@ function destroy(){
 }
 const targetPixel=shallowRef<number[]>()
 const pointCaption=ref<HTMLElement>()
-const captionSpace=ref(0),captionTop=ref(0)
+const captionSpace=ref(0),captionTop=ref(0),captionBottom=ref(0)
 watch(pointCaption,(label,_,cleanup)=>{
   if(!label){captionSpace.value=0;return}
+  const lower=[legend,scaleBox,comparison]
   const measure=()=>{
     const ring=label.parentElement
     const head=heading.value
     captionTop.value=head?head.offsetTop+head.offsetHeight+4:0
+    const limit=host.value?.offsetHeight??0
+    captionBottom.value=Math.min(limit,...lower.map(item=>item.value?.offsetTop??limit))-4
     if(ring)captionSpace.value=label.offsetHeight+ring.offsetHeight/2+6
   }
   const layout=new ResizeObserver(measure)
   layout.observe(label)
   if(heading.value)layout.observe(heading.value)
-  if(host.value)layout.observe(host.value)
+  for(const item of [host,...lower])if(item.value)layout.observe(item.value)
   measure()
   cleanup(()=>layout.disconnect())
 },{flush:'post'})
@@ -435,7 +438,8 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
       :style="{left:targetPixel[0]+'px',top:targetPixel[1]+'px',
         '--left-space':targetPixel[0]+'px','--right-space':targetPixel[2]-targetPixel[0]+'px'}">
       <span ref="pointCaption" :class="{below:targetPixel[1]<captionTop+captionSpace}"
-        :style="{'--top-room':captionTop-targetPixel[1]+'px'}">{{target.id}}</span>
+        :style="{'--top-room':captionTop-targetPixel[1]+'px',
+          '--bottom-room':targetPixel[1]-captionBottom+'px'}">{{target.id}}</span>
     </div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
@@ -492,7 +496,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   border:2px solid #c9640b;box-shadow:0 0 0 2px #fff,0 1px 7px #0004
 }
 .locatedPoint span{
-  position:absolute;left:50%;bottom:calc(100% + 6px);
+  position:absolute;left:50%;bottom:max(calc(100% + 6px),calc(50% + var(--bottom-room)));
   /* Clamp the label, never the marker's geographic position. */
   transform:translateX(clamp(calc(10px - var(--left-space)),-50%,calc(var(--right-space) - 100% - 10px)));
   font-size:13px;line-height:20px;font-weight:600;white-space:break-spaces;
