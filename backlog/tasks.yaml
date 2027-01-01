@@ -5487,3 +5487,46 @@ tasks:
     - 分开复查入选、相切和未入选，切换版本仍按原始距离核对
     status: done
     evidence: [tests/test_radius_display_boundary.py, tests/desktop.mjs]
+- id: T84
+  title: 在地块明细和面积核对中保留部分覆盖的差额
+  stage: S8
+  pack: core
+  goal: 核对地块时，用户能看清整块面积、覆盖面积和剩余面积的差别，判断依据不受显示精度影响。
+  say:
+  - user: 半径10米缓冲区
+    expect: 一块面积为 256 平方米的地块有 255.9990234375 平方米在范围内，明细显示差额
+  - user: 地块0的覆盖比例是多少
+    expect: 面积核对中能看清未覆盖的部分，与单块覆盖率一致
+  - user: 地块0的面积是多少
+    expect: 表格所选列按平方米核对时保留答复中的原面积，复查旧版时不标注当前地块
+  deps:
+  - T83
+  not_doing:
+  - 不修改面积计算、覆盖判定、成果包或已保存的记录，不从舍入值计算差额
+  status: doing
+  steps:
+  - id: T84.01
+    title: 区分明细中的整块和局部面积
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 显示局部面积与整块面积的差别，保留完全覆盖或完全未覆盖时的相等关系
+    accept:
+    - 实测界面能够区分 256 平方米和 255.9990234375 平方米，仍能读出非零余量
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
+  - id: T84.02
+    title: 区分面积核对中的总量和分量
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 面积核对同时考虑所选地块和缓冲并集两个总量
+    accept:
+    - 有余量时地块内覆盖与地块总面积的显示可区分，完全覆盖时两者显示一致
+    status: todo
+  - id: T84.03
+    title: 复查指定地块的面积读数
+    covers: [K01-04, K07-06, K11-07]
+    deliver:
+    - 按原始平方米读数核对单个地块的指定面积
+    accept:
+    - 切换所问的列或追问旧版时，不在当前版保留上一次选择的高亮和读数
+    status: todo

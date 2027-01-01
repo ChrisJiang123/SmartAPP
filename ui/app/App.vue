@@ -98,11 +98,20 @@ function distanceValue(value:number,radius:number,id:string){
   // Do not turn different sides of a radius into an apparent tie.
   return Math.sign(value-radius)===Math.sign(Number(shown)-radius)?shown:String(value)
 }
-function areaValue(squareMetres?:number){
+function areaValue(squareMetres:number|undefined,...related:(number|undefined)[]){
   if(squareMetres==null)return ''
   const {factor}=areaDisplay.value
+  const format=(value:number)=>factor===1?metricValue(value):String(Number(value.toPrecision(8)))
   const value=squareMetres*factor
-  return factor===1?metricValue(value):String(Number(value.toPrecision(8)))
+  const shown=format(value)
+  // The whole and either part can look equal after rounding. Compare
+  // both ways so an imprecise total cannot hide a precise remainder.
+  for(const other of related){
+    if(other!=null&&Math.sign(squareMetres-other)!==Math.sign(Number(shown)-Number(format(other*factor)))){
+      return Number(shown)===value?shown:String(value)
+    }
+  }
+  return shown
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
@@ -942,7 +951,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <th>{{t.id}}</th>
                       <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
                     </template>
-                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius,row.id)}}</td><td data-field="area">{{areaValue(row.area)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered)}}</td><td data-field="remaining">{{areaValue(row.remaining)}}</td></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius,row.id)}}</td><td data-field="area">{{areaValue(row.area,row.covered,row.remaining)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered,row.area)}}</td><td data-field="remaining">{{areaValue(row.remaining,row.area)}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>
                 </details>

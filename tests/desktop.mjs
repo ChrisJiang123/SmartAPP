@@ -5365,6 +5365,13 @@ try{
     await drag([riverLine,almostInside])
     await say('半径10米缓冲区')
     await ready(1)
+    const partialSheet=page.locator('.result .table')
+    await partialSheet.locator('summary').click()
+    const partialRow=partialSheet.locator('tbody tr td')
+    await partialRow.nth(4).waitFor()
+    assert.deepEqual((await partialRow.allTextContents()).slice(2),['256.00','255.9990234375','0.0009765625'])
+    await shot('partial-row')
+    checks.push({partialRow:true})
     const partialNote='覆盖率显示为 100%，实际仍有部分未覆盖'
     await askParcel('导出地块覆盖包',partialNote)
     await say('把缓冲区的半径改到 20 米，并导出成果包')
