@@ -160,7 +160,13 @@ const locatedZone=computed(()=>{
   // value as the query result while preserving actual observed zeros.
   const area=!data.zonal.inside&&!row.extent&&!row.valid&&row.area===0?null:row.area
   if(area!==lookup.zone.area)return
-  const metric=lookup.zoneMetric
+  const metric=lookup.zoneMetric,count=lookup.zoneCount
+  if(count){
+    if(metric||row.pixels!==lookup.zone.pixels)return
+    const valid=row.pixels?row.valid:null
+    const changed=row.valid?row.changed:null
+    if(count.count!==(count.field==='change_count'?changed:valid))return
+  }
   if(metric){
     const change=metric.field==='change_percent'
     if(row.pixels!==lookup.zone.pixels||metric.numerator!==(change?row.changed:row.valid)||
@@ -168,7 +174,7 @@ const locatedZone=computed(()=>{
     if(data.zonal.inside&&metric.percent!==(change?row.changedPercent:row.validPercent))return
   }
   return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,
-    metric:metric?.field,hasArea:!metric&&row.valid>0&&row.area!=null}
+    metric:metric?.field??count?.field,hasArea:!metric&&!count&&row.valid>0&&row.area!=null}
 })
 const locatedParcel=computed(()=>{
   if(locatedZone.value?.mapped&&preview.value?.analysis==='change'){
@@ -969,7 +975,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <caption v-if="current.zonal.inside&&current.zonal.outside">{{t.zoneBalance(current.width*current.height,current.zonal.inside.pixels,current.zonal.outside.pixels)}} · {{t.gridCovered}} {{t.gridRate(current.zonal.inside.gridPercent,current.zonal.inside.extent)}}</caption>
                       <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th>
                         <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>
-                        <th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
+                        <th>{{t.validPixels}}</th><th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
                       <tbody @mouseleave="tableParcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
                         :aria-current="row.id===locatedZone?.id?true:undefined"
                         :class="{focused:row.id===tableParcelId}" @mouseenter="tableParcelId=row.id">
@@ -979,7 +985,9 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                           <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_percent'?true:undefined">{{t.pixelRate(row.validPercent,row.valid,row.pixels)}}</td>
                           <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='change_percent'?true:undefined">{{t.pixelRate(row.changedPercent,row.changed,row.valid)}}</td>
                         </template>
-                        <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
+                        <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_count'?true:undefined">{{row.pixels?row.valid:'—'}}</td>
+                        <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='change_count'?true:undefined">{{row.valid?row.changed:'—'}}</td>
+                        <td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
                     </table>
                     <table v-if="current.analysis==='ndvi'" class="ndviRoles">

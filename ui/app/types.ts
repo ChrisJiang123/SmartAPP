@@ -77,6 +77,7 @@ export type DistanceMark=DistanceSegment & {metres:number;referenceOutline?:Geom
 export type ParcelLocation={id:string;version:number;crs:number}&(
   {analysis:'near'|'buffer';hit:boolean;row?:Row;measurement?:string;segment?:DistanceSegment;referenceFeature?:number}|
   {analysis:'change';mapped:boolean;zone:{status:string;pixels:number;valid:number;changed:number;area:number|null}
+   zoneCount?:{field:'change_count'|'valid_count';count:number|null}
    zoneMetric?:{field:'change_percent'|'valid_percent';numerator:number;denominator:number;percent:number|null}}
 )
 export type Entry = {user:string;parcelLookup?:ParcelLocation;pointLookup?:{version:number;point?:PointLocation;peak?:Peak;residual?:{field:ResidualField;role:'control'|'check';value:number};coordinate?:{axis:'east'|'north'|'longitude'|'latitude';value:number}}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];
