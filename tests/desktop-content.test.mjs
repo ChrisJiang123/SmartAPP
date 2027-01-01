@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {EventEmitter} from 'node:events'
-import {waitForComposer,waitForContent} from './desktop-content.mjs'
+import {visibleText,waitForComposer,waitForContent} from './desktop-content.mjs'
 
 test('K11_02 captures the startup stage and releases listeners without exposing a request',async()=>{
   const events=[],page=new EventEmitter()
@@ -44,7 +44,8 @@ function surface(t){
   const nodes=new Map()
   const callbacks=new Set()
   const previous={document:globalThis.document,MutationObserver:globalThis.MutationObserver}
-  globalThis.document={documentElement:{},querySelector:key=>nodes.get(key)??null}
+  globalThis.document={documentElement:{},querySelector:key=>nodes.get(key)??null,
+    querySelectorAll:key=>nodes.has(key)?[nodes.get(key)]:[]}
   globalThis.MutationObserver=class{
     constructor(call){this.call=call}
     observe(element,config){
@@ -103,4 +104,48 @@ test('K11_02 waits for the blank conversation and releases its observer on timeo
 test('K11_03 missing version identifies the requested result',async t=>{
   surface(t)
   await assert.rejects(waitForContent({label:'第 7 版',timeout:2}),/第 7 版/)
+})
+
+test('K11_03 a title change wakes the original visible locator before the deadline',async t=>{
+  const page=surface(t)
+  page.set('.mapname','第 1 版 · 500 米')
+  const calls=[]
+  page.waitForFunction=(fn,arg,options)=>{
+    assert.equal(options.timeout,1000)
+    return fn(arg)
+  }
+  page.locator=selector=>{
+    assert.equal(selector,'.mapname')
+    return {filter({hasText}){
+      assert.equal(hasText,'第 2 版')
+      return {async waitFor({timeout}){
+        calls.push(timeout)
+        throw Error('still hidden')
+      }}
+    }}
+  }
+  const result=visibleText(page,'.mapname','第 2 版',1000)
+  assert.equal(page.callbacks.size,1)
+  page.set('.mapname','第 12 版')
+  assert.equal(page.callbacks.size,1)
+  assert.deepEqual(calls,[])
+  page.set('.mapname','第 2 版 · 800 米')
+  await assert.rejects(result,/still hidden/)
+  assert.equal(calls.length,1)
+  assert(calls[0]>0&&calls[0]<=1000)
+})
+
+test('K11_03 wait for the exact map layer and disconnect if missing',async t=>{
+  const page=surface(t)
+  page.set('.mapname','第 2 版 · 第 1 层')
+  page.waitForFunction=(fn,arg)=>fn(arg)
+  page.locator=()=>assert.fail('wrong map')
+  await assert.rejects(visibleText(page,'.mapname',/第 2 版.*第 2 层/,5),/\.mapname/)
+  assert.equal(page.callbacks.size,0)
+})
+
+test('K11_03 a spent deadline cannot start an unlimited visibility wait',async()=>{
+  const page={waitForFunction:()=>new Promise(resolve=>setTimeout(resolve,8)),
+    locator:()=>assert.fail('deadline spent')}
+  await assert.rejects(visibleText(page,'.mapname','第 2 版',1),/timed out/)
 })

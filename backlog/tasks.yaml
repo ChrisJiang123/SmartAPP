@@ -6361,3 +6361,46 @@ tasks:
     - 异常版本不带出错误坐标，旧项目保持原状，回到正常版本可继续核对
     status: done
     evidence: [tests/test_projection_unit_recovery.py]
+- id: T103
+  title: 桌面验收等到本轮标题与答复再核对
+  stage: S8
+  pack: core
+  goal: 减少地图和文字已经显示后仍在轮询的时间，保留每条对话、可见性核对和截图，按原时限验证完整安装。
+  say:
+  - user: 用示例数据试试
+    expect: 地图和版本卡一起显示，窗口内只有一个预览
+  - user: 改成800米，再只看东侧
+    expect: 地图标题更新后才复核范围，原有等待时限内必须可见
+  - user: 测点001的东坐标是多少米
+    expect: 在点表对话里核对最后一条答复，先前包含相同文字的消息不能代替新答复
+  deps:
+  - T102
+  not_doing:
+  - 不改试用程序的工作方式，不改题目、结果、截图、动画、文字可见性检查或超时门槛
+  status: doing
+  steps:
+  - id: T103.01
+    title: 地图标题变化时及时检查
+    covers: [K11-03]
+    deliver:
+    - 监听本轮地图标题，文字出现后保留原可见性判断
+    accept:
+    - 复查旧标题、文字替换和超时清理，错误版本不能通过
+    status: done
+    evidence: [tests/desktop.mjs, tests/desktop-content.mjs, tests/desktop-content.test.mjs]
+  - id: T103.02
+    title: 收到答复时核对指定消息
+    covers: [K11-02, K11-03]
+    deliver:
+    - 保留最后一条答复与任意匹配消息的区别
+    accept:
+    - 复查多条消息、换行、正则和可见性，答复未出现时保留失败信号
+    status: todo
+  - id: T103.03
+    title: 比较完整桌面验收耗时和覆盖
+    covers: [K11-02, K11-03, K11-08]
+    deliver:
+    - 复查每个窗口的启动、可见控件和截图，记录同机对照
+    accept:
+    - 保持原有对话、截图与门槛，记录完整耗时及其局限
+    status: todo

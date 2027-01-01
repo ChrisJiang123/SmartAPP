@@ -28,10 +28,28 @@ export async function waitForComposer(page,started,number,write=console.log){
   }
 }
 
+export async function visibleText(page,selector,hasText,timeout){
+  const deadline=performance.now()+timeout
+  const text=typeof hasText==='string'?{value:hasText}:{source:hasText.source,flags:hasText.flags}
+  await page.waitForFunction(waitForContent,{selector,text,timeout},{timeout})
+  const remaining=Math.ceil(deadline-performance.now())
+  if(remaining<=0)throw Error('Waiting for '+selector+' timed out')
+  await page.locator(selector).filter({hasText}).waitFor({timeout:remaining})
+}
+
 // Runs inside the page. Wake on the actual DOM change, then let Playwright
 // verify visibility independently. Never make a hidden node count as a pass.
-export function waitForContent({label,timeout}){
-  const matches=()=>label===null?!!document.querySelector('main.blank'):
+export function waitForContent({label,timeout,selector,text}){
+  const normalize=value=>value.replace(/[\u200b\u00ad]/g,'').trim().replace(/\s+/g,' ').toLowerCase()
+  const pattern=text?.source===undefined?undefined:new RegExp(text.source,text.flags)
+  const matchesText=element=>{
+    const content=element.textContent
+    if(!pattern)return normalize(content).includes(normalize(text.value))
+    pattern.lastIndex=0
+    return pattern.test(content)
+  }
+  const matches=()=>selector?Array.from(document.querySelectorAll(selector)).some(matchesText):
+    label===null?!!document.querySelector('main.blank'):
     document.querySelector('.card small')?.textContent.includes(label)&&
     !!document.querySelector('.preview .canvas canvas')
   if(matches())return Promise.resolve(true)
@@ -44,7 +62,7 @@ export function waitForContent({label,timeout}){
     })
     const timer=setTimeout(()=>{
       observer.disconnect()
-      reject(Error('Missing desktop content: '+(label??'main.blank')))
+      reject(Error('Missing desktop content: '+(selector??label??'main.blank')))
     },timeout)
     observer.observe(document.documentElement,{
       childList:true,subtree:true,attributes:true,attributeFilter:['class'],characterData:true
