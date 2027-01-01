@@ -1041,6 +1041,8 @@ class Service:
                     lookup = command("project.points", plan.query, job.files).result
                     if plan.query.get("peak") and lookup.get("peak"):
                         answer = zh.survey_peak(version=lookup["version"], **lookup["peak"])
+                    elif residual := lookup.get("residual"):
+                        answer = zh.point_residual(lookup["version"], lookup["point"]["id"], **residual)
                     elif point := lookup.get("point"):
                         basis = zh.POINT_LOCAL if lookup["crs"] is None else f"EPSG:{lookup['crs']}"
                         if coordinate := lookup.get("coordinate"):

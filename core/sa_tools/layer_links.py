@@ -112,11 +112,11 @@ def lookup_stamp(chat: str, turn: int, entry: Json) -> str:
 
 def lookup_changed(chat: str, turn: int, entry: Json) -> bool:
     if "lookupStamp" not in entry:
-        # Legacy lookups predate receipts. Distance segments and single-axis
-        # answers were introduced later and must always carry a receipt.
+        # Legacy lookups predate receipts. Distance segments, individual coordinates
+        # and per-point residuals were introduced later and must always carry a receipt.
         parcel, point = entry.get("parcelLookup"), entry.get("pointLookup")
         return (isinstance(parcel, dict) and "segment" in parcel) or (
-            isinstance(point, dict) and "coordinate" in point
+            isinstance(point, dict) and ("coordinate" in point or "residual" in point)
         )
     recorded = entry["lookupStamp"]
     if not isinstance(recorded, str):

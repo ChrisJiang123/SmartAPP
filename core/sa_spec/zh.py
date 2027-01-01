@@ -326,6 +326,18 @@ def point_coordinate(version: int, label: str, basis: str, source: bool, axis: s
     return f"第 {version} 版{point}“{label}”的{name}是 {value}{unit}（{basis}）。"
 
 
+def point_residual(version: int, label: str, role: str, field: str, value: float) -> str:
+    name = {
+        "deltaE": "东残差",
+        "deltaN": "北残差",
+        "deltaH": "高差残差",
+        "horizontal": "平面残差",
+        "spatial": "地心残差长度",
+    }[field]
+    sign = "（预测值减参考值）" if field in ("deltaE", "deltaN", "deltaH") else ""
+    return f"第 {version} 版{SURVEY_POINT_KIND[role]}“{label}”的{name}为 {value} 米{sign}。"
+
+
 PEAK_NAMES = {"horizontal": "平面残差", "height": "高程残差绝对值", "spatial": "地心残差长度"}
 
 
@@ -918,6 +930,7 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_residual": "请按点号一次查一项残差，单位为米。例如，测点004的东残差是多少米？",
     "point_coordinate": "请一次查一项坐标。东坐标和北坐标用米，经度和纬度用度。例如，测点001的东坐标是多少米？",
     "point_metre": "这版记录的是以米为单位的东坐标和北坐标。要查经度或纬度，请指定经纬度版本。",
     "point_degree": "这版记录的是经度和纬度。要查东坐标或北坐标，请指定投影后的版本。",

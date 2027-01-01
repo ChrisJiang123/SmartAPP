@@ -14,7 +14,12 @@ from sa_agent.buffer_request import declared_buffer, export_revision
 from sa_agent.change import change_request, inspection_request, validity_focus
 from sa_agent.coordinates import coordinate_request, custom_request
 from sa_agent.distance import RAW_DISTANCE, normalize
-from sa_agent.point_request import incomplete_coordinate, parcel_request, point_request
+from sa_agent.point_request import (
+    incomplete_coordinate,
+    incomplete_residual,
+    parcel_request,
+    point_request,
+)
 from sa_agent.spatial_request import spatial_request
 from sa_agent.survey_request import survey_request
 from sa_agent.vegetation import vegetation
@@ -246,6 +251,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         if has_files:
             raise Issue("point_inputs")
         return Intent("point_lookup", lookup)
+    if incomplete_residual(text):
+        raise Issue("point_residual")
     if incomplete_coordinate(text):
         raise Issue("point_coordinate")
     if re.match(r"^(?:请|帮我)?(?:在图上)?(?:定位|找到|找一下|查找)(?:第\d+版的?)?(?:测点|点号)", raw):

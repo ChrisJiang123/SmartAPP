@@ -62,6 +62,25 @@ _COORDINATES = tuple(
 )
 
 
+_RESIDUAL_FIELDS = {
+    "东残差": "deltaE",
+    "北残差": "deltaN",
+    "高差残差": "deltaH",
+    "高程残差": "deltaH",
+    "平面残差": "horizontal",
+    "地心残差长度": "spatial",
+}
+_RESIDUAL_STARTS = tuple(
+    _MEASURE_PREFIX + target + r"\s*的?\s*(" + "|".join(_RESIDUAL_FIELDS) + ")"
+    for target in _COORD_TARGETS
+)
+_RESIDUALS = tuple(re.compile(start + r"\s*(?:是?多少\s*米?)?") for start in _RESIDUAL_STARTS)
+
+
+def incomplete_residual(text: str) -> bool:
+    return any(re.match(start, text.strip()) for start in _RESIDUAL_STARTS)
+
+
 def incomplete_coordinate(text: str) -> bool:
     # Once a point and an axis are specified, a trailing action must not
     # fall through to a projection change, even with an invalid unit.
@@ -173,6 +192,13 @@ def point_request(text: str) -> Json | None:
             result: Json = {"peak": _PEAK_TYPES[field.replace("的", "")]}
             if version_text:
                 result["version"] = int(version_text)
+            return result
+    for pattern in _RESIDUALS:
+        if match := pattern.fullmatch(raw):
+            version, quoted, ascii_quoted, bare, residual = match.groups()
+            result = {"point_id": quoted or ascii_quoted or bare, "residual": _RESIDUAL_FIELDS[residual]}
+            if version:
+                result["version"] = int(version)
             return result
     for pattern in _COORDINATES:
         if match := pattern.fullmatch(raw):

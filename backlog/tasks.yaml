@@ -6165,7 +6165,8 @@ tasks:
     - 解析点号与版本，用中文回答并核对历史回执
     accept:
     - 点号保留空格及宽度，不混用坐标与残差，不把附加操作当成变更指令
-    status: todo
+    status: done
+    evidence: [core/sa_agent/point_request.py, core/sa_agent/work.py, tests/test_residual_questions.py]
   - id: T98.03
     title: 地图和逐点表同步定位到残差项
     covers: [K07-06, K11-03, K18-03]
