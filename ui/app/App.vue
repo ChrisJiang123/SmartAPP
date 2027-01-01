@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
-import type {Chat,State,MapData,Upload} from './types'
+import type {Chat,State,MapData,Upload,Row} from './types'
 import {api,firstProgress} from './types'
 import {useLogPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
@@ -107,8 +107,15 @@ const counterparts:Record<BalanceKey,BalanceKey[]>={
 function balanceValue(ledger:AreaLedger,key:BalanceKey,raw=false){
   return areaReading(ledger[key],counterparts[key].map(peer=>ledger[peer]),raw)
 }
-function areaValue(squareMetres:number|undefined,...related:(number|undefined)[]){
-  return areaReading(squareMetres,related,false)
+function parcelArea(row:Row,key:'area'|'covered'|'remaining'){
+  const measured=locatedParcel.value
+  const value=row[key]
+  const related=key==='area'?[row.covered,row.remaining]:[row.area]
+  const shown=areaReading(value,related,false)
+  if(value==null||areaDisplay.value.factor!==1||measured?.id!==row.id||
+     !('field' in measured)||measured.field!==key||Number(shown)===value)return shown
+  const lookup=last.value?.parcelLookup
+  return lookup&&'row' in lookup&&lookup.row?.[key]===value?String(value):shown
 }
 function areaReading(squareMetres:number|undefined,related:(number|undefined)[],raw:boolean){
   if(squareMetres==null)return ''
@@ -964,7 +971,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <th>{{t.id}}</th>
                       <th v-for="[label,unit] in parcelHeaders" :key="label"><span>{{label}}</span><span>{{unit}}</span></th>
                     </template>
-                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius,row.id)}}</td><td data-field="area">{{areaValue(row.area,row.covered,row.remaining)}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{areaValue(row.covered,row.area)}}</td><td data-field="remaining">{{areaValue(row.remaining,row.area)}}</td></template></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td data-field="distance">{{distanceValue(row.distance,current.query.radius,row.id)}}</td><td data-field="area">{{parcelArea(row,'area')}}</td><template v-if="current.analysis==='buffer'"><td data-field="covered">{{parcelArea(row,'covered')}}</td><td data-field="remaining">{{parcelArea(row,'remaining')}}</td></template></template>
                     <template #empty><p>{{t.none}}</p></template>
                   </WindowTable>
                 </details>

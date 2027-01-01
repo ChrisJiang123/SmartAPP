@@ -5742,6 +5742,44 @@ try{
     await shot('near-distance-rows')
     checks.push({nearDistanceRows:true})
   }
+  {
+    const data=(name,features)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:4547'}},features
+    })})
+    await newChat()
+    const riverLine=data('河流',[{type:'Feature',id:'河流',properties:{},geometry:{type:'LineString',coordinates:[
+      [500000,3299900],[500000,3301000]
+    ]}}])
+    const plot=data('地块',[{type:'Feature',id:'0',properties:{},geometry:{type:'Polygon',coordinates:[[
+      [500009.25,3300000],[500010.5,3300000],[500010.5,3300001.25],[500009.25,3300001.25],[500009.25,3300000]
+    ]]}}])
+    await drag([riverLine,plot])
+    await say('半径10米缓冲区')
+    await ready(1)
+    const panel=page.locator('.result .table')
+    await panel.locator('summary').click()
+    const reading=panel.locator('tr[aria-current=true]')
+    const ask=async(words,reply)=>{
+      await say(words)
+      await page.locator('article .answer').last().filter({hasText:reply}).waitFor()
+    }
+    await ask('地块0的面积是多少','整块面积为 1.5625 平方米')
+    await reading.waitFor()
+    assert.equal(await reading.locator('[data-field=area]').innerText(),'1.5625')
+    await ask('地块0的覆盖面积是多少','覆盖面积为 0.9375 平方米')
+    assert.equal(await reading.locator('[data-field=area]').innerText(),'1.56')
+    assert.equal(await reading.locator('[data-field=covered]').innerText(),'0.9375')
+    await shot('measured-area-row')
+    await ask('地块0的未覆盖面积是多少','未覆盖面积为 0.625 平方米')
+    assert.equal(await reading.locator('[data-field=remaining]').innerText(),'0.625')
+    await say('改成20米')
+    await ready(2)
+    await ask('第1版的地块0的未覆盖面积是多少','第 1 版的地块“0”未覆盖面积为 0.625 平方米')
+    assert.equal(await reading.count(),0)
+    assert.equal(await page.locator('.mapname .locatedParcel').count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    checks.push({measuredAreaRow:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

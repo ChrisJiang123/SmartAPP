@@ -5503,7 +5503,8 @@ tasks:
   - T83
   not_doing:
   - 不修改面积计算、覆盖判定、成果包或已保存的记录，不从舍入值计算差额
-  status: doing
+  status: done
+  evidence: [docs/tasks/T84-report.md, tests/test_area_readings.py, ui/app/App.vue]
   steps:
   - id: T84.01
     title: 区分明细中的整块和局部面积
@@ -5530,4 +5531,5 @@ tasks:
     - 按原始平方米读数核对单个地块的指定面积
     accept:
     - 切换所问的列或追问旧版时，不在当前版保留上一次选择的高亮和读数
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs, tests/test_area_readings.py]
