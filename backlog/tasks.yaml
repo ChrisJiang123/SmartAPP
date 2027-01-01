@@ -5613,7 +5613,8 @@ tasks:
     - 选中的残差值和答复使用同一逐点记录，保留高程残差的方向
     accept:
     - 根据实际答复复查表中有效数字，并列时保持不选中任何点
-    status: todo
+    status: done
+    evidence: [ui/app/SurveyResults.vue, tests/desktop.mjs]
   - id: T86.03
     title: 复核较长对话中重新展开的逐点表
     covers: [K01-04, K11-04, K11-07]

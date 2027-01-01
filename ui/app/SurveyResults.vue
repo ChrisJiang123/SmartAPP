@@ -4,11 +4,17 @@ import WindowTable from './WindowTable.vue'
 import type {SurveyMap,ResidualField} from './types'
 import {t} from './zh'
 import {fitLabels,fitStats} from './surveyFields'
-defineProps<{data:SurveyMap;target?:{id:string;turn:number;field?:ResidualField}}>()
+const props=defineProps<{data:SurveyMap;target?:{id:string;turn:number;field?:ResidualField}}>()
 defineEmits<{resize:[]}>()
 function metres(input:number){
   const rounded=input.toFixed(6)
   return input!==0&&Number(rounded)===0?input.toPrecision(6):rounded
+}
+function residual(id:string,field:string,input:number){
+  // The selected row is the source of the reply. Keep the original
+  // signed height here even though the comparison used its magnitude.
+  if(props.target?.id===id&&props.target.field===field)return input
+  return Number(field==='spatial'?input.toPrecision(6):metres(input))
 }
 function value(input:number|number[]){return Number(Number(input).toPrecision(12))}
 </script>
@@ -32,8 +38,8 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
       <template #heading><th>{{t.pointId}}</th><th>{{data.query.variant?t.planeLabel:t.locationLabel}}</th><th v-if="data.stats.spaceOutside!==undefined">{{t.spaceLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{data.query.variant?t.planeDistance:t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></template>
       <template #default="{row:r}">
         <td>{{r.id}}</td><td>{{t.locations[r.position]}}</td><td v-if="r.spacePosition">{{t.locations[r.spacePosition]}}</td>
-        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field" :data-field="field">{{Number(metres(r[field]))}}</td>
-        <td v-if="r.spatial!=null" data-field="spatial">{{Number(r.spatial.toPrecision(6))}}</td>
+        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field" :data-field="field">{{residual(r.id,field,r[field])}}</td>
+        <td v-if="r.spatial!=null" data-field="spatial">{{residual(r.id,'spatial',r.spatial)}}</td>
       </template>
     </WindowTable>
   </details>
