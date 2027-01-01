@@ -6239,7 +6239,8 @@ tasks:
   - T99
   not_doing:
   - 不写回清单，不修改题目或参考答案，不把未覆盖题当错题，不推断工具和质检的执行结果
-  status: doing
+  status: done
+  evidence: [docs/tasks/T100-report.md, tools/replay_nlu.py, tools/nlu_drafts.py, tests/test_nlu_draft_output.py]
   steps:
   - id: T100.01
     title: 在清单和文档引用中支持三位及以上任务号
@@ -6266,4 +6267,5 @@ tasks:
     - 通过原回放入口生成可复查的草稿
     accept:
     - 文件和标准输入结果一致，保留原来的退出码和未覆盖提示，不写入任务清单
-    status: todo
+    status: done
+    evidence: [tools/replay_nlu.py, tests/test_nlu_draft_output.py]

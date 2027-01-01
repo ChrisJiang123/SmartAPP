@@ -132,6 +132,11 @@ def main() -> int:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cases", type=Path, help="External UTF-8 JSONL, or - for standard input")
     cli.add_argument("--require-all", action="store_true", help="Fail if any task family is uncovered")
+    cli.add_argument(
+        "--drafts",
+        action="store_true",
+        help="Include anonymous task drafts in the report without changing the backlog",
+    )
     args = cli.parse_args()
     try:
         if str(args.cases) == "-":
@@ -142,6 +147,18 @@ def main() -> int:
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         print("输入无效。请核对 UTF-8 JSONL 格式、题目编号和预期字段。", file=sys.stderr)
         return 2
+    if args.drafts:
+        from yaml import YAMLError
+
+        from tools.check_spec import BACKLOG, load_yaml
+        from tools.nlu_drafts import drafts
+
+        try:
+            existing = [item["id"] for item in load_yaml(BACKLOG)["tasks"]]
+            report["drafts"] = drafts(report["counts"], existing)
+        except (OSError, ValueError, KeyError, TypeError, YAMLError):
+            print("无法生成草稿。请检查本机任务清单和分类统计。", file=sys.stderr)
+            return 2
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return int(bool(report["failedLines"] or (args.require_all and report["counts"].get("uncovered"))))
 
