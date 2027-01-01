@@ -80,7 +80,9 @@
 | T101 地块表范围 | 2027-01-01 复核完成 | `out/SmartApp-0.0.550-win-x64.exe` | [试用说明](tasks/T101-report.md) |
 | T102 点表单位 | 2027-01-01 复核完成 | `out/SmartApp-0.0.553-win-x64.exe` | [试用说明](tasks/T102-report.md) |
 | T103 桌面等待 | 2027-01-02 复核完成 | `out/SmartApp-0.0.556-win-x64.exe` | [试用说明](tasks/T103-report.md) |
-| T104 地块表平衡 | 2027-01-02 进行中 | `out/SmartApp-0.0.558-win-x64.exe` | [复查方案](tasks/T104.md) |
+| T104 地块表平衡 | 2027-01-02 复核完成 | `out/SmartApp-0.0.559-win-x64.exe` | [试用说明](tasks/T104-report.md) |
+
+0.0.559 T104 复查旧表回退与查询。6424 项测试及 26 个子用例通过。
 
 0.0.558 T104 核对筛选标记。6421 项测试及 26 个子用例通过。
 

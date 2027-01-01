@@ -6423,7 +6423,8 @@ tasks:
   - T103
   not_doing:
   - 不改变相切处理、缓冲范围、几何算法或面积容差，不重写原表，不凭旧表给出实地结论
-  status: doing
+  status: done
+  evidence: [docs/tasks/T104-report.md, tests/test_legacy_buffer_restore.py]
   steps:
   - id: T104.01
     title: 核对旧缓冲表的面积平衡
@@ -6450,4 +6451,5 @@ tasks:
     - 核对重开、前后版本比较、文件下载与撤销
     accept:
     - 阻止错误图层和表格继续传播，回退后正常查询，复查原记录未变
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_buffer_restore.py]
