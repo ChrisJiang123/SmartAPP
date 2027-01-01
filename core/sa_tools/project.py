@@ -189,6 +189,19 @@ def match_sources(files: list[File], raw: str) -> list[Json]:
         raise Issue("integrity") from exc
 
 
+def interrupted_projection(db: sqlite3.Connection, dataset: str, result: Json) -> bool:
+    """Only reopen source geometries for the specific pair of projections at risk."""
+    if result.get("analysis") != "buffer":
+        return False
+    from sa_data.parcels import review_pacific_edges, saved_pacific_pair
+
+    grids = saved_pacific_pair(result)
+    if grids is None:
+        return False
+    files, _ = checked_inputs(db, dataset)
+    return review_pacific_edges(files, *grids)
+
+
 def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
     return checked_inputs(db, dataset)[1]
 
@@ -801,7 +814,7 @@ class Project:
             # together even if another window changes the project.
             db.execute("BEGIN")
             row = db.execute(
-                "SELECT result FROM versions WHERE chat=? AND num=?",
+                "SELECT result,dataset FROM versions WHERE chat=? AND num=?",
                 (key, version),
             ).fetchone()
             if row is None:
@@ -817,6 +830,8 @@ class Project:
                     raise KeyError(version)
                 if "gpkgId" not in result and not (coverage or result["query"].get("export_uncovered")):
                     raise KeyError(version)
+                if interrupted_projection(db, row["dataset"], result):
+                    raise Issue("crs")
                 table, digest = "vector_exports", result.get("gpkgId")
             else:
                 table, digest = "rasters", result.get("rasterId")

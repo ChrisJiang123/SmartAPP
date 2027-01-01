@@ -6073,7 +6073,8 @@ tasks:
     - 地块文件和打包结果均不交付错误连线造成的图层
     accept:
     - 复查原项目、覆盖面和剩余面，正常版本核对文件内容
-    status: todo
+    status: done
+    evidence: [core/sa_tools/project.py, tests/test_pacific_download.py]
   - id: T96.03
     title: 在早期项目和历史预览中提示问题
     covers: [K07-06, K11-03, K18-03]
