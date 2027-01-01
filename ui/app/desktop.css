@@ -104,6 +104,7 @@ textarea::placeholder{color:var(--mute)}
 .preferences button{width:auto;height:24px;font-size:12px}
 .preferences label{font-size:13px}
 .preview{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;margin:5px 10px 10px 0}
+.mapStatus{display:grid;place-items:center;box-sizing:border-box;padding:20px;color:var(--mute);line-height:1.6}
 .full .preview{inset:42px 0 0;margin:0;border-radius:0}
 .full .curtain{display:none}
 .preview:has(.compare) .legend,.preview:has(.compare) .scale{bottom:74px}

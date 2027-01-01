@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
+import {computed, defineAsyncComponent, h, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
 import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
 import {api,firstProgress} from './types'
 import {useLogPosition} from './logPosition'
@@ -9,7 +9,6 @@ import {t} from './zh'
 import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
 import Icon from './Icon.vue'
-import MapPane from '../preview/MapPane.vue'
 import VectorExtents from './VectorExtents.vue'
 import WindowTable from './WindowTable.vue'
 import QuantityText from './QuantityText.vue'
@@ -20,6 +19,14 @@ import Branches from './Branches.vue'
 import Preferences from './Preferences.vue'
 import Thumbnail from '../preview/Thumbnail.vue'
 
+// The first conversation needs only the composer. Keep the reserved
+// column in place on the first map while the local renderer is loading.
+const MapPane=defineAsyncComponent({
+  loader:()=>import('../preview/MapPane.vue'),
+  delay:0,
+  loadingComponent:{render:()=>h('aside',{class:'preview mapStatus',role:'status'},t.loadingMap)},
+  errorComponent:{inheritAttrs:false,render:()=>h('aside',{class:'preview mapStatus',role:'alert'},t.mapUnavailable)}
+})
 const workspace=ref<string>(t.workspace)
 const state=shallowRef<State>()
 const preview=shallowRef<MapData|null>(null), prior=shallowRef<MapData|null>(null)

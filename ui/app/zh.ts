@@ -9,6 +9,8 @@ export const t={
   easting:'东坐标（米）',northing:'北坐标（米）',
   interval:(low:number,high:number)=>low+' 至 '+high,
   sampledGrid:(w:number,h:number)=>'抽样预览 '+w+' × '+h,
+  loadingMap:'正在打开地图…',
+  mapUnavailable:'地图组件未能加载。请重新打开 SmartApp，仍无法加载时请检查安装文件。',
   previewMiss:{empty:'预览未抽到有效像元',stable:'预览未抽到变化像元'},
   reconnecting:'暂时无法获取进度，正在重新读取。',
   chatIntegrity:'无法读取这条对话的记录，请核对项目备份。其他对话仍可打开。',

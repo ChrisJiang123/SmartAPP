@@ -5659,7 +5659,8 @@ tasks:
     - 将右侧地图依赖与首屏分开，有空间结果时自动加载
     accept:
     - 比对同一环境空白对话的资源请求，核对首次地图和修改预览
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/zh.ts, tests/desktop.mjs]
   - id: T87.03
     title: 复查首次预览、再次修改和重开
     covers: [K01-04, K11-02, K11-03]

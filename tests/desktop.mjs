@@ -163,6 +163,10 @@ async function drag(items){
 try{
   await start()
   await shot('empty')
+  const mapScripts=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(
+    item=>/\/MapPane-[\w-]+\.js$/.test(new URL(item.name).pathname)
+  ).length)
+  assert.equal(await mapScripts(),0)
   const prefsFile=join(root,'projects','preferences.json')
   const conflict='{"writeMode":"ask","writeMode":"full","policy":"D0"}'
   await writeFile(prefsFile,conflict)
@@ -186,6 +190,8 @@ try{
   await drag(files)
   await say('离水源 500 米以内的地块有哪些')
   await ready(1)
+  assert.equal(await mapScripts(),1)
+  checks.push({mapOnDemand:true})
   const first=await page.locator('tbody tr').count()
   assert(first>0)
   const answer=page.locator('.response > p').first()
