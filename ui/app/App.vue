@@ -155,7 +155,11 @@ const locatedZone=computed(()=>{
      data.version!==lookup.version||current.value?.version!==lookup.version||data.crs!==lookup.crs)return
   const row=data.zonal.rows.find(item=>item.id===lookup.id)
   if(!row||row.valid!==lookup.zone.valid||row.status!==lookup.zone.status||
-     row.changed!==lookup.zone.changed||row.area!==lookup.zone.area)return
+     row.changed!==lookup.zone.changed)return
+  // Initial tables used zero for missing observations. Compare the same
+  // value as the query result while preserving actual observed zeros.
+  const area=!data.zonal.inside&&!row.extent&&!row.valid&&row.area===0?null:row.area
+  if(area!==lookup.zone.area)return
   return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,hasArea:row.valid>0&&row.area!=null}
 })
 const locatedParcel=computed(()=>{

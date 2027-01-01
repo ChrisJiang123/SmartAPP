@@ -60,7 +60,11 @@ def _zone(key: str, version: int, data: Json) -> Json:
         ):
             raise Issue("integrity")
     elif area is not None:
-        raise Issue("integrity")
+        # The original table used 0.0 even for unobserved rows. Normalize
+        # the answer only, leaving the version and its archive untouched.
+        if "inside" in zones or "extent" in row or type(area) not in (float, int) or area != 0:
+            raise Issue("integrity")
+        row = {**row, "area": None}
     zone = {
         field: row.get(field) for field in ("status", "extent", "pixels", "valid", "changed", "area")
     }

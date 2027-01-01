@@ -6561,7 +6561,8 @@ tasks:
   - T106
   not_doing:
   - 不重算或移动地块边界，不改变共边像元的归属，不改旧图层和旧表
-  status: doing
+  status: done
+  evidence: [docs/tasks/T107-report.md, tests/test_legacy_zone_lookup.py]
   steps:
   - id: T107.01
     title: 核对逐块变化读数和观测状态
@@ -6588,4 +6589,5 @@ tasks:
     - 复查最早以零占位的缺测记录，统一查询和地图中的显示
     accept:
     - 没有观测时不显示变化面积数字，零变化仍可查，原项目不被改动
-    status: todo
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, ui/app/App.vue, tests/test_legacy_zone_lookup.py]

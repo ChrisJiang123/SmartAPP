@@ -83,7 +83,9 @@
 | T104 地块表平衡 | 2027-01-02 复核完成 | `out/SmartApp-0.0.559-win-x64.exe` | [试用说明](tasks/T104-report.md) |
 | T105 变化图像元 | 2027-01-02 复核完成 | `out/SmartApp-0.0.562-win-x64.exe` | [试用说明](tasks/T105-report.md) |
 | T106 指数图范围 | 2027-01-02 复核完成 | `out/SmartApp-0.0.565-win-x64.exe` | [试用说明](tasks/T106-report.md) |
-| T107 分区面积 | 2027-01-02 进行中 | `out/SmartApp-0.0.567-win-x64.exe` | [复查方案](tasks/T107.md) |
+| T107 分区面积 | 2027-01-02 复核完成 | `out/SmartApp-0.0.568-win-x64.exe` | [试用说明](tasks/T107-report.md) |
+
+0.0.568 T107 复查旧分区表的缺测含义。6543 项测试及 26 个子用例通过。
 
 0.0.567 T107 核对分区计数。6541 项测试及 26 个子用例通过。
 
