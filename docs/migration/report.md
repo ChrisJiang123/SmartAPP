@@ -620,6 +620,7 @@
 | 核对长点号末尾 | 0.0.517 首批 | tests/desktop.mjs 在两组同标题测点对话间复查 search-long-id 和 search-long-point。 |
 | 在下一次进度读取时及时返回 | 0.0.518 首批 | tests/test_progress_followup.py 检查原有时间上限、普通请求、停止、插话和保存。 |
 | 正在保存时接续一次进度读取 | 0.0.519 首批 | tests/test_progress_offer.py 和 tests/desktop.mjs 检查请求顺序、单次提交和错误退避。 |
+| 切换对话后保护新草稿 | 0.0.520 首批 | tests/test_late_progress.py 核对未保存提示和重开。tests/desktop.mjs 复查 followup-new-chat。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

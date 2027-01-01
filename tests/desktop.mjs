@@ -3390,6 +3390,54 @@ try{
     }
   }
   {
+    const created=page.waitForResponse(r=>r.url().endsWith('/api/chats')&&r.request().method()==='POST')
+    await newChat()
+    const empty=await (await created).json()
+    const path='/api/chats/'+empty.id
+    const busy={...empty,busy:{words:['用示例数据试试'],steps:[],total:1}}
+    // Hold the offered read across navigation, then let the real reply
+    // arrive after a draft has been entered in the new conversation.
+    await page.evaluate(({path,busy})=>{
+      const request=window.fetch
+      const held=new Promise(resolve=>{window.releaseRead=resolve})
+      window.lateReads=[]
+      window.fetch=async(url,options)=>{
+        if(url===path){
+          window.lateReads.push(new Headers(options?.headers).get('X-SmartApp-Wait'))
+          if(window.lateReads.length===1)return Response.json(busy,{headers:{'X-SmartApp-Wait':'progress'}})
+          await held
+          return request.call(window,url,options)
+        }
+        const response=await request.call(window,url,options)
+        return url===path+'/say'&&response.ok?Response.json(busy):response
+      }
+      window.restoreSubmission=()=>{window.releaseRead();window.fetch=request}
+    },{path,busy})
+    try{
+      await say('用示例数据试试')
+      await page.waitForFunction(()=>window.lateReads.length===2)
+      assert.deepEqual(await page.evaluate(()=>window.lateReads),['turn','progress'])
+      await newChat()
+      await page.locator('textarea').fill('另一段对话的草稿')
+      const delivered=page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==='GET')
+      await page.evaluate(()=>window.releaseRead())
+      const response=await delivered
+      assert(response.ok())
+      await response.finished()
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      assert.deepEqual(await page.evaluate(()=>window.lateReads),['turn','progress'])
+      assert.equal(await page.locator('textarea').inputValue(),'另一段对话的草稿')
+      assert.equal(await page.locator('.preview,article').count(),0)
+      await shot('followup-new-chat')
+    }finally{
+      await page.evaluate(()=>window.restoreSubmission())
+    }
+    await page.locator('.navigation button').nth(1).click()
+    await ready(1)
+    assert.equal(await page.locator('article').count(),1)
+    checks.push({lateFollowup:true})
+  }
+  {
     await newChat()
     await say('用示例数据试试')
     await ready(1)

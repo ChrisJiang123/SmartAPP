@@ -5825,7 +5825,8 @@ tasks:
   - T90
   not_doing:
   - 不重放提交，不放宽超时或验证条件，不更改计算、版本规则和界面控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T91-report.md, tests/test_progress_followup.py, tests/test_progress_offer.py, tests/test_late_progress.py, tests/desktop.mjs]
   steps:
   - id: T91.01
     title: 允许在一次进度读取期间等待当前操作结束
@@ -5852,4 +5853,5 @@ tasks:
     - 保存失败时保留原操作提示，切换对话后迟到的结果不覆盖新输入
     accept:
     - 停止、插话、保存失败和项目重开后核对地图版本及对话条数
-    status: todo
+    status: done
+    evidence: [tests/test_late_progress.py, tests/desktop.mjs]
