@@ -5993,3 +5993,46 @@ tasks:
     - 拖到下边缘两侧并返回，点圈位置和输入不变，图例与点号均可读
     status: done
     evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
+- id: T95
+  title: 核对太平洋投影转换中的跨线地块
+  stage: S8
+  pack: core
+  goal: 当换投影会把一条短边拉过整张世界地图时停下，说明是哪份文件。能复查早期版本并用连续的投影重算。
+  say:
+  - user: 源 EPSG:3832，计算投影 EPSG:3395，学校周边做500米缓冲区
+    expect: 地块在 180° 经线两侧连成一片时说明换投影将错误连线，不生成面积或图层
+  - user: 核对本次对话
+    expect: 核查早期投影转换，指出受影响版本并保留原始附件
+  - user: 源 EPSG:3832，计算投影 EPSG:3832，学校周边做500米缓冲区
+    expect: 直接在原图面复查完整方形地块，仍说明投影变形，后续可撤销
+  deps:
+  - T94
+  not_doing:
+  - 不猜测经线两侧的连接关系，不自动拆分文件或更换投影，不改东坐标超界规则
+  status: doing
+  steps:
+  - id: T95.01
+    title: 检查投影前后每条线和每片面
+    covers: [K02-02, K18-03]
+    deliver:
+    - 预检和缓冲计算一致阻止错误连线，保留两侧独立要素
+    accept:
+    - 对照中心在 180° 经线上的百米方形地块、线和多部件图形，核对面积与距离
+    status: done
+    evidence: [core/sa_data/parcels.py, tests/test_pacific_seams.py]
+  - id: T95.02
+    title: 把早期项目里可能错误连线的版本列出来
+    covers: [K01-05, K18-03]
+    deliver:
+    - 从已核对的原始输入检查换投影的版本，明确提示重新核对并保留历史
+    accept:
+    - 对照多个版本及撤销、重开后的核对记录，正常图层不误报
+    status: todo
+  - id: T95.03
+    title: 核对跨经线图层的拒绝、改正和重开
+    covers: [K03-04, K07-06, K18-03]
+    deliver:
+    - 对话与命令核对同一问题，使用明确指定的原图面复查
+    accept:
+    - 失败时保留之前的地图，改用连续投影可读出原面积，撤销和重开后均能核对
+    status: todo

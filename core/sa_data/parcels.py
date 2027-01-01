@@ -458,6 +458,25 @@ def project(layers: list[Layer], requested: int | None = None) -> int:
     return _project_checked(layers, requested)
 
 
+def _check_pacific_edges(layer: Layer, plane: int, projected: list[Any]) -> None:
+    # After both CRS extent checks, the Pacific area has two disjoint
+    # longitude intervals on either side of 180 degrees. In Greenwich-based
+    # Mercator grids and longitude coordinates they have opposite signs.
+    # A single part spanning both intervals cannot retain its edges when
+    # we change the cut. Never compare unrelated points, islands or lines.
+    if layer.code == 3832 and plane in (3395, 3857):
+        parts = projected
+    elif plane == 3832 and layer.code in (4326, 3395, 3857):
+        parts = layer.items
+    else:
+        return
+    bounds = sh.bounds(sh.get_parts(parts))
+    if ((bounds[:, 0] < 0) & (bounds[:, 2] > 0)).any():
+        raise DetailedIssue(
+            "crs", zh.PACIFIC_EDGES.format(name=layer.name, code=layer.code, target=plane)
+        )
+
+
 def _project_checked(layers: list[Layer], requested: int | None) -> int:
     first = layers[0].items[0].centroid
     if requested is None:
@@ -471,13 +490,15 @@ def _project_checked(layers: list[Layer], requested: int | None) -> int:
     for layer in layers:
         if layer.code != plane:
             converter = Transformer.from_crs(layer.code, plane, always_xy=True, allow_ballpark=False)
-            layer.items = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]
+            projected = [sh.transform(g, converter.transform, interleaved=False) for g in layer.items]
             try:
-                check_layer(plane, layer.items)
+                check_layer(plane, projected)
             except OutsideArea as exc:
                 template = zh.MERCATOR_TARGET if plane in VECTOR_MERCATOR else zh.LAYER_TARGET_AREA
                 message = template.format(name=layer.name, code=layer.code, target=plane)
                 raise DetailedIssue("crs", message) from exc
+            _check_pacific_edges(layer, plane, projected)
+            layer.items = projected
         if not all(g.is_valid for g in layer.items):
             raise Issue("geometry")
     return plane
