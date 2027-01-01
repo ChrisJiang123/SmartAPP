@@ -6147,7 +6147,8 @@ tasks:
   - T97
   not_doing:
   - 不重新拟合，不推断测量单位或自行判断合格与否
-  status: doing
+  status: done
+  evidence: [docs/tasks/T98-report.md, ui/app/App.vue, tests/desktop.mjs]
   steps:
   - id: T98.01
     title: 从已核对的版本按点号读取单项残差
@@ -6174,4 +6175,5 @@ tasks:
     - 在本版地图中定位测点，在残差表中突出相应的值
     accept:
     - 重开后对应同一行列，旧版查询不会误标当前版
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/SurveyResults.vue, tests/desktop.mjs]

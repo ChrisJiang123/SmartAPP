@@ -10,10 +10,13 @@ function metres(input:number){
   const rounded=input.toFixed(6)
   return input!==0&&Number(rounded)===0?input.toPrecision(6):rounded
 }
+function selected(id:string,field:string){
+  return props.target?.id===id&&props.target.field===field?true:undefined
+}
 function residual(id:string,field:string,input:number){
   // The selected row is the source of the reply. Keep the original
   // signed height here even though the comparison used its magnitude.
-  if(props.target?.id===id&&props.target.field===field)return input
+  if(selected(id,field))return input
   return Number(field==='spatial'?input.toPrecision(6):metres(input))
 }
 function value(input:number|number[]){return Number(Number(input).toPrecision(12))}
@@ -38,8 +41,8 @@ function value(input:number|number[]){return Number(Number(input).toPrecision(12
       <template #heading><th>{{t.pointId}}</th><th>{{data.query.variant?t.planeLabel:t.locationLabel}}</th><th v-if="hasSpacePosition(data)">{{t.spaceLabel}}</th><th>{{t.deltaE}}</th><th>{{t.deltaN}}</th><th>{{t.deltaH}}</th><th>{{t.horizontal}}</th><th>{{data.query.variant?t.planeDistance:t.outsideM}}</th><th v-if="data.query.variant">{{t.spatial}}</th></template>
       <template #default="{row:r}">
         <td>{{r.id}}</td><td>{{t.locations[r.position]}}</td><td v-if="hasSpacePosition(data)">{{t.locations[r.spacePosition!]}}</td>
-        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field" :data-field="field">{{residual(r.id,field,r[field])}}</td>
-        <td v-if="data.query.variant" data-field="spatial">{{residual(r.id,'spatial',r.spatial!)}}</td>
+        <td v-for="field in (['deltaE','deltaN','deltaH','horizontal','outsideM'] as const)" :key="field" :data-field="field" :aria-current="selected(r.id,field)">{{residual(r.id,field,r[field])}}</td>
+        <td v-if="data.query.variant" data-field="spatial" :aria-current="selected(r.id,'spatial')">{{residual(r.id,'spatial',r.spatial!)}}</td>
       </template>
     </WindowTable>
   </details>

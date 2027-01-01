@@ -194,7 +194,15 @@ const locatedPoint=computed(()=>{
   // the exact mapped row of the version on screen can supply the marker.
   const matches=(r:PointLocation)=>r.id===point.id&&r.east===point.east&&r.north===point.north
   const marker={id:point.id,east:point.east,north:point.north,turn:entries.value.length}
-  const peak=lookup.peak
+  const {peak,residual}=lookup
+  if(residual){
+    if(peak||lookup.coordinate||data.analysis!=='survey')return
+    const row=data.rows.find(matches)
+    const {field,role,value}=residual
+    if(!row||row.role!==role||!Number.isFinite(value)||row[field]!==value||
+       !['deltaE','deltaN','deltaH','horizontal','spatial'].includes(field))return
+    return {...marker,field}
+  }
   if(!peak)return data.rows.some(matches)?marker:undefined
   if(data.analysis!=='survey')return
   const row=data.rows.find(matches)
