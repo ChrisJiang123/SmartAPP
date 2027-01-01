@@ -628,6 +628,7 @@
 | 地块图换色时保持缩放 | 0.0.525 首批 | tests/desktop.mjs 对照 parcel-zoom-dark 与 parcel-zoom-light 的比例尺和原有画布。 |
 | 地图对照时同步换色 | 0.0.526 首批 | tests/desktop.mjs 核对 parcel-theme-compare 中两版配色、分隔位置、图层开关和后续修改。 |
 | 靠近上边缘时保留完整点号 | 0.0.527 首批 | tests/desktop.mjs 核对 point-label-upper 和回到下半幅后的点号。 |
+| 拖到左上角也能读到完整点号 | 0.0.528 首批 | tests/desktop.mjs 在窄窗和深浅色下检查长点号，拖动对照 point-title-clear。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

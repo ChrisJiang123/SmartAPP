@@ -5981,7 +5981,8 @@ tasks:
     - 根据标题实际高度安排上侧标签，拖到图名旁也能辨认
     accept:
     - 左上方和窄窗口内核对文字位置，保留原编号和草稿
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T94.03
     title: 底部标注与图例分开显示
     covers: [K07-06, K11-03, K11-07]

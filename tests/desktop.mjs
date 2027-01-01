@@ -6151,6 +6151,27 @@ try{
         return ring.top<area.top+area.height/4&&label.top>=ring.bottom&&label.bottom<=area.bottom
       }),'At the upper edge the point label must remain visible below the marker')
       await shot('point-label-upper')
+      const dragCorner=async (x,y)=>{
+        await page.mouse.move(map.x+map.width*x,map.y+map.height*y,{steps:5})
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+        const info=await pointLabel.evaluate(el=>{
+          const pane=el.closest('.preview')
+          const area=pane.getBoundingClientRect(),box=el.getBoundingClientRect()
+          const ring=el.parentElement.getBoundingClientRect()
+          const heading=pane.querySelector('.maphead').getBoundingClientRect()
+          const lower=Math.min(...Array.from(pane.querySelectorAll('.legend,.scale,.compare'),n=>n.getBoundingClientRect().top))
+          return {left:box.left-area.left,right:area.right-box.right,top:box.top-heading.bottom,
+            bottom:lower-box.bottom,side:(ring.left+ring.width/2-area.left)/area.width,
+            above:box.bottom<=ring.top,below:box.top>=ring.bottom}
+        })
+        assert(info.left>=0&&info.right>=0&&info.top>=0&&info.bottom>=0,JSON.stringify(info))
+        assert(x<.5?info.side<.25:info.side>.75)
+        assert(y<.5?info.below:info.above)
+        assert.equal(await pointLabel.textContent(),ids[0])
+      }
+      await dragCorner(.12,.21)
+      await dragCorner(.10,.035)
+      await shot('point-title-clear')
       await moveUp(.89)
       assert(await completeLabel())
       await moveUp(.5)

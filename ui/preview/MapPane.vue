@@ -269,15 +269,19 @@ function destroy(){
 }
 const targetPixel=shallowRef<number[]>()
 const pointCaption=ref<HTMLElement>()
-const captionSpace=ref(0)
+const captionSpace=ref(0),captionTop=ref(0)
 watch(pointCaption,(label,_,cleanup)=>{
   if(!label){captionSpace.value=0;return}
   const measure=()=>{
     const ring=label.parentElement
-    if(ring)captionSpace.value=label.offsetHeight+ring.offsetHeight
+    const head=heading.value
+    captionTop.value=head?head.offsetTop+head.offsetHeight+4:0
+    if(ring)captionSpace.value=label.offsetHeight+ring.offsetHeight/2+6
   }
   const layout=new ResizeObserver(measure)
   layout.observe(label)
+  if(heading.value)layout.observe(heading.value)
+  if(host.value)layout.observe(host.value)
   measure()
   cleanup(()=>layout.disconnect())
 },{flush:'post'})
@@ -429,7 +433,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div v-if="target&&targetPixel&&split===0" class="locatedPoint"
       role="img" :aria-label="t.pointId+' '+target.id"
       :style="{left:targetPixel[0]+'px',top:targetPixel[1]+'px',
-        '--left-space':targetPixel[0]+'px','--right-space':targetPixel[2]-targetPixel[0]+'px'}"><span ref="pointCaption" :class="{below:targetPixel[1]<captionSpace}">{{target.id}}</span></div>
+        '--left-space':targetPixel[0]+'px','--right-space':targetPixel[2]-targetPixel[0]+'px'}">
+      <span ref="pointCaption" :class="{below:targetPixel[1]<captionTop+captionSpace}"
+        :style="{'--top-room':captionTop-targetPixel[1]+'px'}">{{target.id}}</span>
+    </div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
@@ -493,7 +500,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   color:#fff;background:#833e08;border-radius:7px;padding:2px 9px;
   max-width:min(300px,42vw)
 }
-.locatedPoint span.below{top:calc(100% + 6px);bottom:auto}
+.locatedPoint span.below{top:max(calc(100% + 6px),calc(50% + var(--top-room)));bottom:auto}
 @media(max-width:895px){
   /* In the stacked layout the map is broad but shares its height with
      the chat. Wrap across the available width before adding more lines. */
