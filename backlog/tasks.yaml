@@ -6441,7 +6441,8 @@ tasks:
     - 对照周边和缓冲区两类结果的编号、计数、距离和选中标记
     accept:
     - 正确处理仅相切、未覆盖、只看东侧和空结果，截住重复编号及图表不符
-    status: todo
+    status: done
+    evidence: [core/sa_tools/parcel_record.py, tests/test_legacy_parcel_marks.py]
   - id: T104.03
     title: 复查异常版本隔离及回退
     covers: [K01-05, K02-02, K11-03, K18-03]

@@ -284,7 +284,7 @@ def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result:
     if receipt is None or receipt.record is None:
         if result.get("analysis") == "projection":
             check_legacy_crs(result)
-        elif result.get("analysis") == "buffer":
+        elif result.get("analysis") in ("near", "buffer"):
             check_legacy_parcels(result)
     if receipt is None:
         return

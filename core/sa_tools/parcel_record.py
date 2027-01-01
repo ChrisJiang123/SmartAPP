@@ -23,23 +23,76 @@ def _sum(rows: list[Json], key: str) -> float:
         raise Issue("integrity") from exc
 
 
-def check_legacy_parcels(result: Json) -> None:
-    rows = result.get("rows")
-    if not isinstance(rows, list):
+def _identifier(row: Json) -> str:
+    key = row.get("id")
+    if not isinstance(key, str) or not key.strip() or not key.isprintable():
         raise Issue("integrity")
+    return key
+
+
+def _marks(result: Json, split: bool) -> dict[str, bool]:
+    parcels = result.get("parcels")
+    if not isinstance(parcels, list) or not parcels:
+        raise Issue("integrity")
+    marked: dict[str, bool] = {}
+    for item in parcels:
+        if not isinstance(item, dict):
+            raise Issue("integrity")
+        key = _identifier(item)
+        hit = item.get("hit")
+        if type(hit) is not bool or key in marked:
+            raise Issue("integrity")
+        if split and hit:
+            shape = item.get("coverage")
+            if not isinstance(shape, dict) or not shape.get("coordinates"):
+                raise Issue("integrity")
+        elif "coverage" in item:
+            raise Issue("integrity")
+        marked[key] = hit
+    count = result.get("count")
+    if type(count) is not int or count != sum(marked.values()):
+        raise Issue("integrity")
+    return marked
+
+
+def check_legacy_parcels(result: Json) -> None:
+    rows, query = result.get("rows"), result.get("query")
+    if not isinstance(rows, list) or not isinstance(query, dict):
+        raise Issue("integrity")
+    side = query.get("side")
+    radius = stored_number(query, "radius")
+    if query.get("unit") != "m" or radius <= 0 or side not in ("all", "east", "west"):
+        raise Issue("integrity")
+    split = result["analysis"] == "buffer"
+    marks = _marks(result, split)
     for row in rows:
-        if not isinstance(row, dict) or stored_number(row, "distance") < 0:
+        if not isinstance(row, dict):
             raise Issue("integrity")
-        area = stored_number(row, "area")
-        if area <= 0:
+        hit = marks.pop(_identifier(row), None)
+        distance, area = stored_number(row, "distance"), stored_number(row, "area")
+        if hit is None or distance < 0 or area <= 0:
             raise Issue("integrity")
+        if not split:
+            if not hit or distance > radius or row.keys() & {"covered", "remaining"}:
+                raise Issue("integrity")
+            continue
         covered = stored_number(row, "covered")
+        if hit != (covered > 0):
+            raise Issue("integrity")
         # These are the original binary64 operands, not rounded report columns.
         # Both generations recorded max(0, area - covered) for each parcel.
         if stored_number(row, "remaining") != _left(area, covered):
             raise Issue("integrity")
 
-    for field in ("area", "covered", "remaining"):
+    # A side filter leaves excluded polygons on the map. Without a side
+    # filter a buffer must list even the parcels with zero coverage.
+    if any(marks.values()) or (marks and split and side == "all"):
+        raise Issue("integrity")
+    if stored_number(result, "area") != _sum(rows, "area"):
+        raise Issue("integrity")
+    if not split:
+        return
+    for field in ("covered", "remaining"):
         if stored_number(result, field) != _sum(rows, field):
             raise Issue("integrity")
     zone = stored_number(result, "zoneArea")
