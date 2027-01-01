@@ -103,6 +103,19 @@ def change_partition(counts: Sequence[int], total: int, valid: int, pixel_area: 
     return _table(dict(zip(PAIR, counts, strict=True)), total, PAIR, pixel_area, 6)
 
 
+def change_metrics(changed: int, valid: int, total: int, area: float) -> tuple[Json, list[list[object]]]:
+    """Format the two distinct denominators after counts have been reconciled."""
+    rates = {
+        "changedPercent": round(changed / valid * 100, 2),
+        "validPercent": round(valid / total * 100, 2),
+    }
+    return rates, [
+        [zh.CHANGE_AREA_LABEL, changed * area, "m²"],
+        [zh.CHANGE_RATE_LABEL, rates["changedPercent"], "%"],
+        [zh.CHANGE_COVER_LABEL, rates["validPercent"], "%"],
+    ]
+
+
 def change_table(stats: Json, total: int) -> Json:
     stable, increase, decrease, changed, invalid = (
         _count(stats.get(k)) for k in ("stable", "increase", "decrease", "changed", "invalid")

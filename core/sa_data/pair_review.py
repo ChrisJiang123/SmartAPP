@@ -12,6 +12,7 @@ from sa_spec import zh
 from sa_spec.models import DetailedIssue, Issue, Json
 
 from sa_data.bands import require_raster_memory
+from sa_data.pixel_table import change_metrics
 from sa_data.result_archive import canonical
 from sa_data.zone_review import ZoneReview
 
@@ -59,15 +60,7 @@ class Evidence:
             raise Issue("raster_review") from exc
         if not matches or not valid:
             raise Issue("raster_review")
-        rates = {
-            "changedPercent": round(changed / valid * 100, 2),
-            "validPercent": round(valid / total * 100, 2),
-        }
-        return rates, [
-            [zh.CHANGE_AREA_LABEL, changed * area, "m²"],
-            [zh.CHANGE_RATE_LABEL, rates["changedPercent"], "%"],
-            [zh.CHANGE_COVER_LABEL, rates["validPercent"], "%"],
-        ]
+        return change_metrics(changed, valid, total, area)
 
     def verify(self, delta: Samples, classes: Labels, stats: Json, step: Callable[[int], None]) -> None:
         if (

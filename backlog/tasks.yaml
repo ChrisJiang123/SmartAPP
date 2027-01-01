@@ -6487,7 +6487,8 @@ tasks:
     - 核实有效区分母、全图分母、四类原始像元明细与卡片上的数值
     accept:
     - 识别百分数、像元归类和面积字段冲突，未附卡片的早期版本仍可打开
-    status: todo
+    status: done
+    evidence: [core/sa_data/pixel_table.py, core/sa_tools/change_record.py, tests/test_legacy_change_metrics.py]
   - id: T105.03
     title: 复核旧图下载、撤销和重开
     covers: [K01-05, K02-02, K11-03, K18-03]
