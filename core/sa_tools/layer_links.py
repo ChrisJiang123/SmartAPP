@@ -157,10 +157,46 @@ def version_stamp(number: int, dataset: str, result: Json) -> str | None:
     )
 
 
+def _survey_columns(result: Json) -> None:
+    query, stats, rows = result.get("query"), result.get("stats"), result.get("rows")
+    if (
+        not isinstance(query, dict)
+        or not isinstance(stats, dict)
+        or not isinstance(rows, list)
+        or not rows
+    ):
+        raise Issue("integrity")
+    spatial = query.get("variant") is not None
+    # Some early spatial tables have no hull classification. It may be
+    # absent for the whole table, never for just part of a column.
+    classified = "spaceOutside" in stats
+    if classified and not spatial:
+        raise Issue("integrity")
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or ("spatial" in row) != spatial
+            or ("spacePosition" in row) != classified
+        ):
+            raise Issue("integrity")
+        if spatial and (type(row["spatial"]) not in (float, int) or row["spatial"] < 0):
+            raise Issue("integrity")
+        if classified and row["spacePosition"] not in (
+            "control",
+            "inside",
+            "boundary",
+            "outside",
+            "flat",
+        ):
+            raise Issue("integrity")
+
+
 def check_payload(result: Json) -> None:
     # These belong to the revision row even for older records without a receipt.
     if result.keys() & {"version", "parent", "dataset"}:
         raise Issue("integrity")
+    if result.get("analysis") == "survey":
+        _survey_columns(result)
 
 
 def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result: Json) -> None:

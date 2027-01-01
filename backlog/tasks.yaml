@@ -6085,3 +6085,46 @@ tasks:
     - 复查早期项目、历史版本切换和正确结果，保留原件与后续对话能力
     status: done
     evidence: [tests/test_pacific_preview.py, ui/app/App.vue, tests/desktop.mjs]
+- id: T97
+  title: 核对早期测量项目的残差表列
+  stage: S8
+  pack: core
+  goal: 对没有完整结果回执的早期点表，复查表头、位置与每行残差是否对应，避免错列数据进入地图或导出的表格。
+  say:
+  - user: 打开早期公共点成果看看
+    expect: 个别行缺少三维位置或多出三维残差时隐藏错误结果，保留原件
+  - user: 核对本次对话
+    expect: 对照控制点和检查点的个数、位置及外推统计，项目有问题时不宣称验证通过
+  - user: 回到上一版，导出残差表
+    expect: 可以回到正常版本。核对平面、三维和没有三维位置的早期表头与内容
+  deps:
+  - T96
+  not_doing:
+  - 不填补缺测值，不修改实测点、限差、既有版本或拟合方法
+  status: doing
+  steps:
+  - id: T97.01
+    title: 复查三维残差及位置列是否完整
+    covers: [K01-05, K07-06, K11-03, K18-03]
+    deliver:
+    - 对照模型、表头和行内容，允许整列尚未引入的早期数据
+    accept:
+    - 平面和三维图表均可打开，单行缺列和多列被拦截
+    status: done
+    evidence: [core/sa_tools/layer_links.py, tests/test_survey_legacy_columns.py]
+  - id: T97.02
+    title: 复查控制点和检查点的位置汇总
+    covers: [K01-05, K02-04, K18-03]
+    deliver:
+    - 检查点位分类与平面、三维汇总值的一致性
+    accept:
+    - 分别检查平面外推、三维外推和控制点不能围成三维体的情况
+    status: todo
+  - id: T97.03
+    title: 对照恢复后的残差表和导出列
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 使用一致的表头和行布局展示、导出实际可用的列
+    accept:
+    - 错误结果可撤销，分别复查正常平面、三维和早期表格的列数与读数
+    status: todo
