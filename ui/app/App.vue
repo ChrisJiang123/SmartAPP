@@ -965,7 +965,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                     </table>
                   </div>
                 </details>
-                <details v-else-if="current.analysis==='projection'" class="table" @toggle="bottom">
+                <details v-else-if="current.analysis==='projection'" class="table" @toggle="toggleLookup($event,!!locatedPoint)">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
                   <WindowTable :rows="current.rows" :target="locatedPoint">
                     <template #heading><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></template>
