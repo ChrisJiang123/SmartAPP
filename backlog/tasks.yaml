@@ -6193,7 +6193,8 @@ tasks:
   - T98
   not_doing:
   - 不修改原点，不猜测缺失读数，不按显示精度或自行设定的限差判定
-  status: doing
+  status: done
+  evidence: [docs/tasks/T99-report.md, core/sa_tools/layer_links.py, tests/test_survey_reading_recovery.py]
   steps:
   - id: T99.01
     title: 复查原始点号、平面位置与逐点数值
@@ -6220,4 +6221,5 @@ tasks:
     - 从历史版本、对话和安装后的查询复查，核对恢复的测点
     accept:
     - 原始记录保持不变，回到正常版本可继续查数值，重做不能误用坏数据
-    status: todo
+    status: done
+    evidence: [tests/test_survey_reading_recovery.py]
