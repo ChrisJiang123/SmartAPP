@@ -29,10 +29,12 @@ BACKLOG = ROOT / "backlog" / "tasks.yaml"
 CONTROLS = ROOT / "ui" / "controls.yaml"
 
 REQ = r"(?:K\d{2}-\d{2}|(?:GIS|SUR|RS|GEO|PHO|LDR|SAR|HYD)-[DWF]\d{2})"
-DEF_ROW = re.compile(rf"^\|\s*({REQ})\s*\|", re.M)
+DEF_ROW = re.compile(rf"^\|\s*({REQ})\s*\|", re.MULTILINE)
 ANY_REF = re.compile(rf"\b{REQ}\b")
 RANGE = re.compile(rf"^({REQ})\.\.({REQ})$")
-HC_DEF = re.compile(r"^\|\s*(HC-\d{2})\s*\|", re.M)
+HC_DEF = re.compile(r"^\|\s*(HC-\d{2})\s*\|", re.MULTILINE)
+TASK_REF = re.compile(r"\bT\d{2,}\b(?!\.\d)")
+TASK_STEP_REF = re.compile(r"\bT\d{2,}\.\d{2}\b")
 STEP_REF = re.compile(r"\$\{([^}]*)\}")
 WIP_LIMIT = 1  # 一次只做一个大任务
 CLOSED = ("done", "dropped")
@@ -206,10 +208,10 @@ def check() -> int:
         for ref in set(re.findall(r"\bHC-\d{2}\b", text)):
             if ref not in hcs:
                 errors.append(f"{name}：引用了未定义的人工检查点 {ref}")
-        for ref in set(re.findall(r"\bT\d{2}\b(?!\.\d)", text)):
+        for ref in set(TASK_REF.findall(text)):
             if ref not in position:
                 errors.append(f"{name}：引用了不存在的大任务 {ref}")
-        for ref in set(re.findall(r"\bT\d{2}\.\d{2}\b", text)):
+        for ref in set(TASK_STEP_REF.findall(text)):
             if ref not in step_ids:
                 errors.append(f"{name}：引用了不存在的步骤 {ref}")
         for ref in set(re.findall(r"\bM\d-\d{2}\b", text)):

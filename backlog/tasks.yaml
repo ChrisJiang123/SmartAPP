@@ -6223,3 +6223,46 @@ tasks:
     - 原始记录保持不变，回到正常版本可继续查数值，重做不能误用坏数据
     status: done
     evidence: [tests/test_survey_reading_recovery.py]
+- id: T100
+  title: 从本机对话回放生成改进任务草稿
+  stage: S8
+  pack: core
+  goal: 对本机对话回放中暴露的错误按原因生成可核对的任务草稿，沿用既有编号顺序，不复制原始题目或自动改写开发清单。
+  say:
+  - user: 接着第 99 个改进任务继续编号
+    expect: 任务、步骤和依赖可引用 T100，已有编号不变，错误引用仍会被发现
+  - user: 把回放里漏掉的拒绝和参数错误分开整理
+    expect: 按已观察到的结果归成草稿，列出数量和复查办法，不泄露题目、答案和标识符
+  - user: 回放这组说法，生成草稿
+    expect: 选择生成草稿后输出结构化数据，原报告与失败状态保持，原清单没有变化
+  deps:
+  - T99
+  not_doing:
+  - 不写回清单，不修改题目或参考答案，不把未覆盖题当错题，不推断工具和质检的执行结果
+  status: doing
+  steps:
+  - id: T100.01
+    title: 在清单和文档引用中支持三位及以上任务号
+    covers: [K14-06]
+    deliver:
+    - 一起核对任务、步骤、依赖和文档引用
+    accept:
+    - 保留两位编号并接续 T100，避免引入额外前导零或改变步骤格式
+    status: done
+    evidence: [schemas/task.schema.json, tools/check_spec.py, tests/test_task_draft_ids.py]
+  - id: T100.02
+    title: 按回放结果分类生成待核对的任务草稿
+    covers: [K14-05, K14-06]
+    deliver:
+    - 从分类摘要生成任务草稿，核对编号和必要字段
+    accept:
+    - 分类和失败数相符，未覆盖题单列，独立验证草稿结构
+    status: todo
+  - id: T100.03
+    title: 在本机回放命令中按需输出草稿
+    covers: [K14-06, K07-03]
+    deliver:
+    - 通过原回放入口生成可复查的草稿
+    accept:
+    - 文件和标准输入结果一致，保留原来的退出码和未覆盖提示，不写入任务清单
+    status: todo
