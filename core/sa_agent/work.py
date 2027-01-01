@@ -211,13 +211,13 @@ class Service:
                 result["ticket"] = token
             return result
 
-    def wait_for_turn(self, key: str) -> None:
-        # Use the desktop's existing first-read window. The worker must be able
-        # to acquire the lock to save, and a correction owns a different event.
+    def wait_for_turn(self, key: str, *, follow_up: bool = False) -> None:
+        # The optional follow-up uses one ordinary desktop polling interval.
+        # Never wait under the save lock or follow a replacement job's event.
         with self.lock:
             job = self.jobs.get(key)
         if job is not None:
-            job.finished.wait(0.032)
+            job.finished.wait(0.130 if follow_up else 0.032)
 
     def state(self, key: str, *, strict_result: bool = False) -> Json:
         with self.lock:

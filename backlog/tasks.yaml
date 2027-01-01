@@ -5809,3 +5809,46 @@ tasks:
     - 从同一项目的近似编号中找到正确对话，核对长点号末尾和正文定位范围
     status: done
     evidence: [ui/app/desktop.css, tests/desktop.mjs]
+- id: T91
+  title: 首次查看仍在计算时及时显示保存结果
+  stage: S8
+  pack: core
+  goal: 刚提交后首次查看进度，如果结果还没保存，再查看一次时能在保存、插话或停止后及时更新。
+  say:
+  - user: 用示例数据试试
+    expect: 先显示真实进度，在下一次读取期间保存后就能看到地图
+  - user: 改成800米
+    expect: 插话只生效一次，新结果与当前对话的版本一致
+  - user: 停止刚才的操作
+    expect: 通过现有停止操作结束计算，未完成的结果不会覆盖地图或草稿
+  deps:
+  - T90
+  not_doing:
+  - 不重放提交，不放宽超时或验证条件，不更改计算、版本规则和界面控件
+  status: doing
+  steps:
+  - id: T91.01
+    title: 允许在一次进度读取期间等待当前操作结束
+    covers: [K07-09, K07-13, K17-07]
+    deliver:
+    - 仅显式指定的后续读取使用现有轮询间隔，在保存、插话或停止后可提前返回
+    accept:
+    - 普通读取保持原状。等待期间仍能使用其他对话，不会转而等待替代操作
+    status: done
+    evidence: [core/sa_agent/work.py, core/sa_server/api.py, tests/test_progress_followup.py]
+  - id: T91.02
+    title: 在桌面端接续首轮进度读取
+    covers: [K07-13, K11-03]
+    deliver:
+    - 仅在首次成功读取仍有任务时使用一次。后续恢复原间隔与错误退避
+    accept:
+    - 核对实际请求顺序，普通导航和失败重试不重复等待，不重复提交
+    status: todo
+  - id: T91.03
+    title: 核对迟到的读取和保存失败
+    covers: [K07-09, K07-13, K17-07]
+    deliver:
+    - 保存失败时保留原操作提示，切换对话后迟到的结果不覆盖新输入
+    accept:
+    - 停止、插话、保存失败和项目重开后核对地图版本及对话条数
+    status: todo

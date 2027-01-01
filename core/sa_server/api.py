@@ -178,8 +178,9 @@ def create_app(
 
     @app.get("/api/chats/{key}")
     def read(key: str, request: Request) -> Json:
-        if request.headers.get("X-SmartApp-Wait") == "turn":
-            service.wait_for_turn(key)
+        wait = request.headers.get("X-SmartApp-Wait")
+        if wait in ("turn", "progress"):
+            service.wait_for_turn(key, follow_up=wait == "progress")
         return service.state(key, strict_result=True)
 
     @app.get("/api/chats/{key}/version/{num}")
