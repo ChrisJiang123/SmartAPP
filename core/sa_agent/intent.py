@@ -17,6 +17,7 @@ from sa_agent.distance import RAW_DISTANCE, normalize
 from sa_agent.point_request import (
     incomplete_coordinate,
     incomplete_residual,
+    incomplete_zone,
     parcel_request,
     point_request,
 )
@@ -239,7 +240,7 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
     if re.search(
         rf"(?:地块|宗地)(?:编号)?[:：]?{RAW_DISTANCE}的?"
         rf"(?:编号|(?:整块|地块|变化|未覆盖|已覆盖|覆盖)?面积|距离|(?:距|离)(?:{SITE})"
-        rf"|(?:缓冲区)?覆盖(?:率|比例)|被?覆盖了(?:百分之)?多少|有?多大|有?多少(?:{UNIT_PATTERN.pattern}))",
+        rf"|变化率|(?:变化|有效)像元|(?:缓冲区)?覆盖(?:率|比例)|被?覆盖了(?:百分之)?多少|有?多大|有?多少(?:{UNIT_PATTERN.pattern}))",
         raw,
     ):
         raise Issue("parcel_or_radius")
@@ -247,6 +248,8 @@ def parse(text: str, previous: Json | None, has_files: bool = False) -> Intent:
         r"^(?:请|帮我)?(?:在图上)?(?:定位|找到|找一下|查找|标出)(?:第\d+版的?)?(?:地块|宗地)", raw
     ):
         raise Issue("parcel_format")
+    if incomplete_zone(text):
+        raise Issue("zone_question")
     if (lookup := point_request(text)) is not None:
         if has_files:
             raise Issue("point_inputs")

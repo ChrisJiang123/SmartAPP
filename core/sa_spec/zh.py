@@ -288,6 +288,13 @@ _ZONE_REASON = {
 ZONE_STATUS = {key: reason + "变化面积。" for key, reason in _ZONE_REASON.items()}
 
 
+def zone_count(status: str, field: str, count: int | None) -> str:
+    label = "变化像元" if field == "change_count" else "有效像元"
+    if count is None:
+        return _ZONE_REASON[status] + label + "数。"
+    return f"有 {count} 个{label}。"
+
+
 def zone_rate(status: str, field: str, numerator: int, denominator: int, percent: float | None) -> str:
     change = field == "change_percent"
     label = "变化率" if change else "有效像元占比"
@@ -975,6 +982,7 @@ ERRORS = {
         "如果要改距离，可以说“半径改成800米”。"
     ),
     "parcel_inputs": "定位地块会使用已有地图，请先移除新附件。",
+    "zone_question": "请一次只问一块地的一项读数，例如“地块5有几个变化像元”。变化率按有效像元计算，有效像元占比按分给该块的全部像元计算。",
     "parcel_format": "请一次只定位一个地块，编号里有中文或空格时加上引号，例如定位地块“西区 01”。",
     "point_missing": "这版图中找不到完全相同的点号。请核对大小写、全角字符和前导零。",
     "version_missing": "当前对话中找不到这个版本，请核对版号。",

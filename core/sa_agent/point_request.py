@@ -48,11 +48,11 @@ _ID_FIRST = r"编号(?:为|是)\s*" + _label(_SIMPLE_ID + "|" + _CHINESE) + r"\s
 _ID_LAST = r"(?:地块|宗地)编号(?:为|是)\s*" + _DELIMITED
 _OTHER_TARGETS = (_NUMBERED_PARCEL, _ID_FIRST, _ID_LAST)
 _PARCEL_TARGETS = (_PARCEL, *_OTHER_TARGETS)
+_MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
 _CHANGE_AREA = tuple(
-    re.compile(_PREFIX + _VERSION + target + r"\s*(?:的?变化面积是多少|变化了多少)")
+    re.compile(_MEASURE_PREFIX + target + r"\s*(?:的?变化面积是多少|变化了多少)")
     for target in _PARCEL_TARGETS
 )
-_MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
 _AXES = {"东坐标": "east", "北坐标": "north", "经度": "longitude", "纬度": "latitude"}
 _COORD_TARGETS = (_TARGET, r"第\s*" + _LABEL + r"\s*号点")
 _AXIS = r"\s*的?\s*(?P<axis>东坐标|北坐标|经度|纬度)"
@@ -106,6 +106,7 @@ _AREA_WORDS = (
     r"有?多大",
     r"(?:(?:是|有)?多少)?",
 )
+_COUNT_WORDS = r"(?:几|多少)个?"
 _ZONE_METRICS = {
     re.compile(_MEASURE_PREFIX + target + r"\s*的?\s*" + suffix): field
     for target in _PARCEL_TARGETS
@@ -113,6 +114,14 @@ _ZONE_METRICS = {
         ("change_percent", r"(?:(?:有效像元)?变化率|变化像元(?:占比|比例))(?:(?:是|有)?多少)?"),
         ("valid_percent", r"有效像元(?:占比|比例)(?:(?:是|有)?多少)?"),
         ("valid_percent", r"有效像元占百分之多少"),
+        *(
+            (field, pattern)
+            for label, field in (("变化像元", "change_count"), ("有效像元", "valid_count"))
+            for pattern in (
+                r"有?" + _COUNT_WORDS + label,
+                label + r"(?:数(?:量)?(?:(?:是|有)?多少)?|有" + _COUNT_WORDS + r")",
+            )
+        ),
     )
 }
 _MEASURES = {
@@ -159,6 +168,22 @@ def _ambiguous_name(name: str) -> bool:
         )
         or re.search(RAW_DISTANCE, name)
     )
+
+
+_ZONE_INCOMPLETE = tuple(
+    re.compile(
+        _MEASURE_PREFIX
+        + target
+        + r"\s*的?\s*(?:变化面积占|变化率|(?:有?"
+        + _COUNT_WORDS
+        + r")?(?:变化|有效)像元)"
+    )
+    for target in _PARCEL_TARGETS
+)
+
+
+def incomplete_zone(text: str) -> bool:
+    return any(pattern.match(text.strip()) for pattern in _ZONE_INCOMPLETE)
 
 
 def parcel_request(text: str) -> Json | None:

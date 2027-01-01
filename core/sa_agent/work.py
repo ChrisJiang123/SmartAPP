@@ -960,7 +960,9 @@ class Service:
                     if lookup["analysis"] == "change" and "identifierSource" not in lookup:
                         detail = lookup["zone"]
                         status = detail["status"]
-                        if "zoneMetric" in lookup:
+                        if "zoneCount" in lookup:
+                            message = zh.zone_count(status, **lookup["zoneCount"])
+                        elif "zoneMetric" in lookup:
                             message = zh.zone_rate(status, **lookup["zoneMetric"])
                         elif status == "observed":
                             message = zh.ZONE_CHANGE.format(**detail)

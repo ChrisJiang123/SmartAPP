@@ -6671,7 +6671,8 @@ tasks:
     - 支持计数、带查询前缀的变化面积问法以及不明确的比例请求
     accept:
     - 不再让询问像元数的用户重写距离，保留版本和原编号，缺测说明原因
-    status: todo
+    status: done
+    evidence: [core/sa_agent/point_request.py, tests/test_zone_count_questions.py]
   - id: T109.03
     title: 分区明细同时列出有效像元和变化像元
     covers: [K03-01, K07-06, K11-03]
