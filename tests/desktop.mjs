@@ -6024,6 +6024,18 @@ try{
     await latestAnswer('1 个变化像元')
     await checkZoneValue('5','变化像元','1')
     await caption.filter({hasText:'“5”'}).waitFor()
+    const numericWidth=()=>selected.evaluate(row=>{
+      const panel=row.closest('.scroll'),id=row.cells[0].getBoundingClientRect()
+      const right=panel.getBoundingClientRect().left+panel.clientWidth
+      const td=row.cells[row.cells.length-1]
+      const range=document.createRange()
+      range.selectNodeContents(td)
+      const value=range.getBoundingClientRect()
+      return {value:td.innerText.trim(),left:value.left-id.right,right:right-value.right,px:panel.clientWidth}
+    })
+    const observed=await numericWidth()
+    assert.equal(observed.value,'100')
+    assert(observed.right>=0&&observed.left>=0,'变化面积末位应当在可见范围内')
     await shot('zone-count')
     await say('地块0的有效像元数是多少')
     await latestAnswer('0 个有效像元')

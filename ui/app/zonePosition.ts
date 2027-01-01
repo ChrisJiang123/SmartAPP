@@ -18,7 +18,13 @@ export function useZonePosition(
     const pinned=head.querySelector('th')?.getBoundingClientRect()
     if(selected&&pinned){
       const room=panel.clientWidth-pinned.width
-      panel.scrollLeft+=selected.left-pinned.right-Math.max(0,room-selected.width)/2
+      const first=panel.scrollLeft+selected.left-pinned.right
+      const end=panel.scrollWidth-panel.clientWidth
+      // Prefer an intact run through the final area column when it fits.
+      // Centring the count can otherwise cut off the last digit of the area.
+      if(first>=end)panel.scrollLeft=end
+      else if(first+selected.width<=room)panel.scrollLeft=0
+      else panel.scrollLeft=first-Math.max(0,room-selected.width)/2
     }else panel.scrollLeft=zone.hasArea?panel.scrollWidth:0
     const top=panel.getBoundingClientRect().top+head.clientHeight
     panel.scrollTop+=row.top-top-(panel.clientHeight-head.clientHeight-row.height)/2

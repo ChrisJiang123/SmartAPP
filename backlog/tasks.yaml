@@ -6683,3 +6683,46 @@ tasks:
     - 重开或收放窗口后能复查选中计数，附图、无图和共边地块逐一核对
     status: done
     evidence: [tests/desktop.mjs, ui/app/App.vue]
+- id: T110
+  title: 防止横向滚动时把分区数值截成另一个数
+  stage: S8
+  pack: rs
+  goal: 复查分区明细的两侧边缘。优先同时呈现连续完整的数值列，避免把变化面积 100 平方米看成 10。
+  say:
+  - user: 地块5有几个变化像元
+    expect: 双栏窗口下同时看清编号、1 个变化像元和末列 100 平方米
+  - user: 地块5的变化率是多少
+    expect: 回答 50%，保持列名与数值对齐，不露出相邻列的半截数字
+  - user: 地块0的变化面积是多少
+    expect: 仍然能看到编号和观测状态，缺测与零变化不混淆
+  deps:
+  - T109
+  not_doing:
+  - 不改原值、精度、分区归属和导出内容，不新增控件
+  status: doing
+  steps:
+  - id: T110.01
+    title: 让末端连续的计数和面积尽量同时显示
+    covers: [K11-03, K18-03]
+    deliver:
+    - 定位计数后优先显示能放下的相邻列
+    accept:
+    - 1366 像素宽的双栏窗口能同时看到变化像元数 1 和完整面积 100，编号不被遮挡
+    status: done
+    evidence: [ui/app/zonePosition.ts, tests/desktop.mjs]
+  - id: T110.02
+    title: 隐去表格两侧会被截断的列内容
+    covers: [K11-03, K18-03]
+    deliver:
+    - 手动滚动或改变窗口尺寸时按可见范围复查边缘列
+    accept:
+    - 编号和表头保持可读，只有半列空间时不露出残缺数字，滚到完整列时恢复
+    status: todo
+  - id: T110.03
+    title: 复查分区表的窗口切换和历史格式
+    covers: [K11-03, K18-03]
+    deliver:
+    - 核对展开、重开、窄屏和不含比例的早期表
+    accept:
+    - 快速来回拖动后不留隐藏列，手动选择的滚动位置不被强制重置
+    status: todo
