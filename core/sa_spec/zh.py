@@ -299,7 +299,9 @@ PARCEL_COVERAGE = (
 )
 PARCEL_EXCLUDED = "第 {version} 版的地块“{id}”在图上，本次缓冲区明细没有列入这块地。"
 POINTS_TITLE = "查看成果中的测点"
-POINTS_DESCRIPTION = "统计指定版本的测点，按原始点号定位，或查检查点逐点残差的最大值。点号保留前导零。"
+POINTS_DESCRIPTION = (
+    "统计指定版本的测点，按原始点号定位或读取一项坐标，也可查检查点逐点残差的最大值。点号保留前导零。"
+)
 POINTS_STEPS = ["核对成果版本", "读取测点记录", "核对查询结果"]
 POINT_COUNT = "第 {version} 版共有 {count} 个测点。"
 POINT_POSITION = "第 {version} 版的测点“{id}”位于东坐标 {east} 米、北坐标 {north} 米（{basis}）。"
@@ -738,6 +740,7 @@ PARAMETER_LABELS: dict[str, str] = {
     "identifier_source": "从该版原文件核对编号字段或临时编号，不能和单项测量或 change_only=true 同用。",
     "change_only": "只查两期影像的地块变化面积，不能用整块面积或缓冲区覆盖面积代替",
     "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
+    "axis": "按点号读取同一版的一项坐标。east 为东坐标，north 为北坐标，longitude 为经度，latitude 为纬度。公共点取源点位置。",
     "point_id": "原始点号，区分大小写、全角字符和前导零",
     "peak": "只比较检查点的逐点记录。horizontal 为平面残差，height 为高程残差绝对值，spatial 为地心残差长度。不能与点号同用。并列时返回总数和表中前 3 个点号。",
     "version": "项目中的成果版本号，从 1 起",
@@ -800,6 +803,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "measurement": "按保存的成果读取明细，不单选一项。",
     "change_only": "按成果类型读取地块、缓冲区或变化面积明细。",
     "point_id": "未指定点号和残差类型时只统计测点数量。",
+    "axis": "默认返回点号对应的位置，不单列某项坐标。",
     "peak": "默认不比较检查点的残差。",
     "version": "指向当前版本，不自动选取被撤销的版本。",
     "branches": "默认追溯指定成果的来源。",
@@ -893,6 +897,8 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_metre": "这版记录的是以米为单位的东坐标和北坐标。要查经度或纬度，请指定经纬度版本。",
+    "point_degree": "这版记录的是经度和纬度。要查东坐标或北坐标，请指定投影后的版本。",
     "point_metric": "请一次指定一种检查点残差，例如“哪个检查点的平面残差最大”。也可以比较高程残差绝对值或地心残差长度。",
     "point_survey": "请先用公共点完成拟合，再查看检查点残差。",
     "point_spatial": "这版只做了平面拟合，没有地心残差。可以问“哪个检查点的平面残差最大”。",

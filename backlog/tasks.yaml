@@ -5717,3 +5717,46 @@ tasks:
     - 三点投影及转回经纬度后仍然可区分，重开和撤销保留实际读数
     status: done
     evidence: [tests/test_coordinate_sides.py, ui/app/App.vue, tests/desktop.mjs]
+- id: T89
+  title: 按点号读取一项坐标
+  stage: S8
+  pack: core
+  goal: 指定版本、点号和坐标名称就能复查原值。经纬度和以米为单位的坐标分别处理，不自动转换。
+  say:
+  - user: 测点001的东坐标是多少米
+    expect: 读取点号 001 的东坐标，给出单位、坐标系和版本，与点号 1 区分
+  - user: 第1版的测点1的北坐标是多少
+    expect: 查询原版北坐标，不改变当前成果和地图
+  - user: 测点1的纬度是多少
+    expect: 在经纬度版指出对应坐标行与纬度列，投影版则说明单位不符
+  deps:
+  - T88
+  not_doing:
+  - 不代换坐标轴，不推测坐标系，不推算高程或移动源点
+  status: doing
+  steps:
+  - id: T89.01
+    title: 按原点号和版本读取指定坐标
+    covers: [K03-01, K03-02, K07-06, K18-03]
+    deliver:
+    - 在现有测点查询命令中增加坐标名称，要求同时提供点号并核对版本的单位
+    accept:
+    - 命令行读取投影及经纬度版的四种坐标。复查自定义投影和公共点源位置
+    status: done
+    evidence: [core/sa_spec/models.py, core/sa_tools/point_lookup.py, tests/test_coordinate_axis.py]
+  - id: T89.02
+    title: 用一句话询问所需的坐标
+    covers: [K07-06, K07-16, K18-03]
+    deliver:
+    - 问某个坐标时只答对应数值，注明单位、坐标系和版本。保留原点号
+    accept:
+    - 查询历史版与重开后的当前版，识别前导零、引号、全角字符。复合修改与轴名不符时不修改成果
+    status: todo
+  - id: T89.03
+    title: 在明细里复查所问的坐标
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 复用坐标表已有行列标识和地图定位，重开后保留当前版本的选择
+    accept:
+    - 切换测点与坐标时高亮跟随选择，历史查询不会标记当前结果，草稿不丢
+    status: todo

@@ -102,4 +102,12 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
     step(2)
     if selected is not None and "point" not in report:
         raise Issue("point_missing")
+    if query.axis:
+        # Geographic point rows share storage keys with projected rows, but
+        # only the unit of this saved version determines which names apply.
+        angular = query.axis in ("longitude", "latitude")
+        if angular != (unit == "degree"):
+            raise Issue("point_metre" if angular else "point_degree")
+        field = "east" if query.axis in ("east", "longitude") else "north"
+        report["coordinate"] = {"axis": query.axis, "value": report["point"][field]}
     return Reply(outcome="unchanged", result=report)
