@@ -5457,7 +5457,8 @@ tasks:
   - T82
   not_doing:
   - 不修改筛选、缓冲、最近距离及导出的原数值，不设新的距离容差，不从距离推断覆盖面积
-  status: doing
+  status: done
+  evidence: [docs/tasks/T83-report.md, ui/app/App.vue, tests/test_radius_display_boundary.py]
   steps:
   - id: T83.01
     title: 显示半径附近的原始距离
@@ -5484,4 +5485,5 @@ tasks:
     - 对同一组水源和地块复查周边查询的距离及历史结果
     accept:
     - 分开复查入选、相切和未入选，切换版本仍按原始距离核对
-    status: todo
+    status: done
+    evidence: [tests/test_radius_display_boundary.py, tests/desktop.mjs]
