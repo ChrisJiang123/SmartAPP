@@ -8,6 +8,7 @@ from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
 
+from sa_tools.parcel_record import check_legacy_parcels
 from sa_tools.projection_record import check_legacy_crs, check_projection
 from sa_tools.stored_json import read_record, stored_number
 
@@ -280,8 +281,11 @@ def check_payload(result: Json) -> None:
 def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result: Json) -> None:
     check_payload(result)
     receipt = receipts.get(number)
-    if result.get("analysis") == "projection" and (receipt is None or receipt.record is None):
-        check_legacy_crs(result)
+    if receipt is None or receipt.record is None:
+        if result.get("analysis") == "projection":
+            check_legacy_crs(result)
+        elif result.get("analysis") == "buffer":
+            check_legacy_parcels(result)
     if receipt is None:
         return
     if receipt.layer is not None and receipt.layer != version_stamp(number, dataset, result):
