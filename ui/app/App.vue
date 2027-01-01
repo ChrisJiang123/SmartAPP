@@ -939,7 +939,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                   <Thumbnail :data="current"/>
                   <div>
                     <strong>{{current.query.title}}</strong>
-                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='change'?current.zonal?t.zoneCount(current.zonal.changed,current.zonal.inside?.valid,current.count):t.changed(current.count):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):t.summary(current.count)}} · {{t.explore}}</small>
+                    <small>{{t.version(current.version)}} · {{current.analysis==='survey'?t.controlCount(current.stats.controls,current.stats.checks):current.analysis==='change'?current.zonal?t.zoneCount(current.zonal.changed,current.zonal.inside?.valid,current.count):t.changed(current.count):current.analysis==='ndvi'?t.ndviCount(current.count):current.analysis==='projection'?t.pointSummary(current.count):current.analysis==='buffer'?t.bufferSummary(current.count,current.rows.length):t.summary(current.count)}} · {{t.explore}}</small>
                     <div class="actions">
                       <button data-control="result_open" @click="display(state!)">{{t.open}}</button>
                       <button data-control="result_export" @click="saveResult(current)">{{current.analysis==='change'?t.changeZip:current.analysis==='ndvi'?t.exportTiff:t.export}}</button>

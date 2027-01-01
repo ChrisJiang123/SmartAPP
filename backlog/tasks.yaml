@@ -6269,3 +6269,46 @@ tasks:
     - 文件和标准输入结果一致，保留原来的退出码和未覆盖提示，不写入任务清单
     status: done
     evidence: [tools/replay_nlu.py, tests/test_nlu_draft_output.py]
+- id: T101
+  title: 让地块明细和导出表的筛选范围一致
+  stage: S8
+  pack: gis
+  goal: 从结果卡和表格读出核对地块数与有覆盖的地块数，保存表格后仍能辨认标题、版本、方向、距离和投影。
+  say:
+  - user: 离水源 500 米以内的地块有哪些
+    expect: 明细只列符合距离条件的地块，导出表能看出按最近距离筛选且含边界
+  - user: 我要那个缓冲区分析
+    expect: 结果卡说明核对的地块数与有覆盖的地块数，表格保留本次核对中没有覆盖的行
+  - user: 只看东侧
+    expect: 表格保留该方向和当前版本。切换版本或重新打开后，核对范围和表头相符
+  deps:
+  - T100
+  not_doing:
+  - 不增加控件，不改变缓冲区、投影、相切判断或面积计算，不把探索预览作为正式交付
+  status: doing
+  steps:
+  - id: T101.01
+    title: 从结果卡分清核对数量和有覆盖的数量
+    covers: [GIS-F02, K07-06, K11-03]
+    deliver:
+    - 显示缓冲区内有覆盖的地块数和本次参与核对的地块总数
+    accept:
+    - 在同一对话切换距离筛选和缓冲区，卡片所列数量都能对应到明细
+    status: done
+    evidence: [ui/app/App.vue, ui/app/zh.ts, tests/desktop.mjs, tests/test_buffer_card_counts.py]
+  - id: T101.02
+    title: 按实际含义标明导出表各列
+    covers: [GIS-F02, K01-05]
+    deliver:
+    - 版本、标题、方向、投影和筛选依据分别成列，保留以平方米表示的面积
+    accept:
+    - 两种地块表的表头与实际值一一对应，标题和地块编号按文本安全写出
+    status: todo
+  - id: T101.03
+    title: 对照方向筛选和历史版本复查导出
+    covers: [GIS-F02, K07-06, K11-03]
+    deliver:
+    - 切换方向和版本，复查导出表的条件、数量及数值
+    accept:
+    - 缓冲区的零覆盖行与有覆盖行均保留，撤销或重开后不使用旧条件
+    status: todo
