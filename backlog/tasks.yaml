@@ -5779,7 +5779,8 @@ tasks:
   - T89
   not_doing:
   - 不索引附件、不持久化搜索内容、不改变标题优先的顺序和键盘操作
-  status: doing
+  status: done
+  evidence: [docs/tasks/T90-report.md, tests/test_search_excerpt.py, tests/desktop.mjs]
   steps:
   - id: T90.01
     title: 搜索片段保留所查的完整原文
@@ -5806,4 +5807,5 @@ tasks:
     - 搜索很长的点号时，核对侧栏和打开的正文，保留地图、当前版本和草稿
     accept:
     - 从同一项目的近似编号中找到正确对话，核对长点号末尾和正文定位范围
-    status: todo
+    status: done
+    evidence: [ui/app/desktop.css, tests/desktop.mjs]

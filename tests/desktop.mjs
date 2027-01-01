@@ -5959,6 +5959,39 @@ try{
     await shot('point-latitude')
     checks.push({coordinateField:true})
   }
+  {
+    const prefix='河道复测控制点'+'南岸堤段'.repeat(15)
+    const ids=[prefix+'００１',prefix+'００２']
+    const longPoint=async id=>{
+      await newChat()
+      await drag([{name:'长点号.csv',content:'点号,经度,纬度,EPSG\n'+id+',114,30,4490\n其他点,114.2,30.2,4490'}])
+      await say('请将点表投影至EPSG：4547')
+      await ready(1)
+      await say('定位点号“'+id+'”')
+      await page.locator('article .answer').last().filter({hasText:id}).waitFor()
+    }
+    await longPoint(ids[0])
+    await page.locator('textarea').fill('下次核对北坐标')
+    await longPoint(ids[1])
+    await page.keyboard.press('Control+k')
+    const q=page.locator('.search input')
+    await q.fill(prefix+'001')
+    const row=page.locator('.recent [aria-selected=true] .hitLine')
+    await row.waitFor()
+    assert.deepEqual(await row.locator('mark').allTextContents(),[ids[0]])
+    await shot('search-long-id')
+    assert(await row.evaluate(el=>{
+      const line=el.getBoundingClientRect(),word=el.querySelector('mark').getBoundingClientRect()
+      return word.top>=line.top-1&&word.bottom<=line.bottom+1&&line.bottom<=window.innerHeight
+    }),'The last digits of the selected point must be visible')
+    await q.press('Enter')
+    await page.waitForFunction(id=>CSS.highlights.get('chat-hit')?.values().next().value?.toString()===id,ids[0])
+    await ready(1)
+    assert.equal(await page.locator('textarea').inputValue(),'下次核对北坐标')
+    assert.equal(await page.locator('.preview .locatedPoint').textContent(),ids[0])
+    await shot('search-long-point')
+    checks.push({searchLongPoint:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

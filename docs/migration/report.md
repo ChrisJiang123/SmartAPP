@@ -617,6 +617,7 @@
 | 从坐标明细复查所问数值 | 0.0.514 首批 | tests/desktop.mjs 对照 point-easting 和 point-latitude，重开后复查地图、输入与坐标行列。 |
 | 搜索片段保留完整点号 | 0.0.515 首批 | tests/test_search_excerpt.py 核对长编号、组合字符、全角字、空格、首尾省略号及项目重开。 |
 | 在搜索片段里看清所查内容 | 0.0.516 首批 | tests/desktop.mjs 复查 search-mark-dark 与 point-search-spaces 的标色和打开后的原文。 |
+| 核对长点号末尾 | 0.0.517 首批 | tests/desktop.mjs 在两组同标题测点对话间复查 search-long-id 和 search-long-point。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
