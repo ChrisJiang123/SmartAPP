@@ -33,7 +33,10 @@ _PEAKS = (
 _PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
 # Match both orders without rewriting the request or joining adjacent ID tokens.
 _NUMBERED_PARCEL = r"(?:第\s*)?" + _LABEL + r"\s*号(?:地块|宗地)"
-_PARCEL_TARGETS = (_PARCEL, _NUMBERED_PARCEL)
+_ID_FIRST = r"编号(?:为|是)\s*" + _LABEL + r"\s*的(?:地块|宗地)"
+_ID_LAST = r"(?:地块|宗地)编号(?:为|是)\s*" + _LABEL
+_OTHER_TARGETS = (_NUMBERED_PARCEL, _ID_FIRST, _ID_LAST)
+_PARCEL_TARGETS = (_PARCEL, *_OTHER_TARGETS)
 _CHANGE_AREA = tuple(
     re.compile(_PREFIX + _VERSION + target + r"\s*(?:的?变化面积是多少|变化了多少)")
     for target in _PARCEL_TARGETS
@@ -87,7 +90,13 @@ def _locators(target: str) -> tuple[re.Pattern[str], ...]:
 
 
 _NAMED_LOCATIONS = _locators(_PARCEL)
-_PARCELS = (*_ORIGINS, *_CHANGE_AREA, *_MEASURES, *_NAMED_LOCATIONS, *_locators(_NUMBERED_PARCEL))
+_PARCELS = (
+    *_ORIGINS,
+    *_CHANGE_AREA,
+    *_MEASURES,
+    *_NAMED_LOCATIONS,
+    *(p for target in _OTHER_TARGETS for p in _locators(target)),
+)
 
 
 def parcel_request(text: str) -> Json | None:

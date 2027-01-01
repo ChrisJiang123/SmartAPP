@@ -5533,3 +5533,46 @@ tasks:
     - 切换所问的列或追问旧版时，不在当前版保留上一次选择的高亮和读数
     status: done
     evidence: [ui/app/App.vue, tests/desktop.mjs, tests/test_area_readings.py]
+- id: T85
+  title: 按用户说出的编号核对同一地块
+  stage: S8
+  pack: core
+  goal: 用户能直接说“编号为001的地块”，也能用地块的中文编号复核面积和位置，保留版号、原始字符和地图。
+  say:
+  - user: 编号为001的地块面积是多少
+    expect: 读取编号 001 的原始面积，不把编号误作半径，也不选中编号 1
+  - user: 地块东区的面积是多少
+    expect: 核对编号为东区的地块。遇到多块、附带修改或距离歧义时不改变原图
+  - user: 第1版的编号为东区的地块入选了吗
+    expect: 复查第 1 版，保留当前图和半径
+  deps:
+  - T84
+  not_doing:
+  - 不做模糊匹配，不按第几行猜编号，不更改来源字段、图层选择或查询半径
+  status: doing
+  steps:
+  - id: T85.01
+    title: 识别编号在地块前后的两种表达
+    covers: [K07-03, K07-06, K07-16, K18-03]
+    deliver:
+    - 支持编号为某值和编号是某值的完整说法，原文保留全角、空格和前导零
+    accept:
+    - 在周边查询和缓冲区中，问编号、面积和距离不改地图。裸写长度时请用户给编号加引号
+    status: done
+    evidence: [core/sa_agent/point_request.py, core/sa_agent/intent.py, tests/test_declared_parcel.py]
+  - id: T85.02
+    title: 识别有明确边界的中文地块编号
+    covers: [K07-03, K07-06, K07-16, K18-03]
+    deliver:
+    - 接受有清晰分隔的单个中文编号，拒绝并列、附带编辑和容易误作范围的说法
+    accept:
+    - 分别核对东区和西区的读数及编号来源，含空格或歧义的编号仍能加引号定位
+    status: todo
+  - id: T85.03
+    title: 在地图和重开的历史结果中核对编号
+    covers: [K01-04, K07-06, K11-07]
+    deliver:
+    - 复查不同半径时同一编号的入选情况，保持历史答复和当前地图的边界
+    accept:
+    - 核对地图标记、所选行和保存后重新打开的对话
+    status: todo
