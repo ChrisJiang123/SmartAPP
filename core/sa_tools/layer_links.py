@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import sqlite3
 from collections.abc import Callable
 from typing import Literal, NamedTuple
@@ -157,6 +158,19 @@ def version_stamp(number: int, dataset: str, result: Json) -> str | None:
     )
 
 
+def _survey_value(row: Json, key: str) -> float:
+    value = row.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise Issue("integrity")
+    try:
+        number = float(value)
+    except OverflowError:
+        raise Issue("integrity") from None
+    if not math.isfinite(number) or number != value:
+        raise Issue("integrity")
+    return number
+
+
 def _survey_columns(result: Json) -> None:
     query, stats, rows = result.get("query"), result.get("stats"), result.get("rows")
     if (
@@ -173,6 +187,8 @@ def _survey_columns(result: Json) -> None:
     if classified and not spatial:
         raise Issue("integrity")
     positions = {"inside": 0, "boundary": 0, "outside": 0}
+    names: set[str] = set()
+    sources: set[tuple[float, float]] = set()
     controls = flat = outside = 0
     for row in rows:
         if (
@@ -181,7 +197,25 @@ def _survey_columns(result: Json) -> None:
             or ("spacePosition" in row) != classified
         ):
             raise Issue("integrity")
-        if spatial and (type(row["spatial"]) not in (float, int) or row["spatial"] < 0):
+        name = row.get("id")
+        if (
+            not isinstance(name, str)
+            or not name
+            or name.strip() != name
+            or not name.isprintable()
+            or name in names
+        ):
+            raise Issue("integrity")
+        names.add(name)
+        source = (_survey_value(row, "east"), _survey_value(row, "north"))
+        if source in sources:
+            raise Issue("integrity")
+        sources.add(source)
+        for axis in ("deltaE", "deltaN", "deltaH"):
+            _survey_value(row, axis)
+        if _survey_value(row, "outsideM") < 0 or _survey_value(row, "horizontal") < 0:
+            raise Issue("integrity")
+        if spatial and _survey_value(row, "spatial") < 0:
             raise Issue("integrity")
         position = row.get("position")
         if row.get("role") == "control":

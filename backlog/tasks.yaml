@@ -6177,3 +6177,46 @@ tasks:
     - 重开后对应同一行列，旧版查询不会误标当前版
     status: done
     evidence: [ui/app/App.vue, ui/app/SurveyResults.vue, tests/desktop.mjs]
+- id: T99
+  title: 核对早期公共点表的点号与读数
+  stage: S8
+  pack: core
+  goal: 在显示、查询或复用前识别重复点号、残差缺项和不一致的距离汇总，避免将异常旧记录带入新版本。
+  say:
+  - user: 打开这个旧项目，测点004的东残差是多少米
+    expect: 早期记录有重复点号或缺少东残差时不显示错误点表，保留项目
+  - user: 核对本次对话
+    expect: 复查外推距离与高差、地心残差长度最大值，区分控制点和检查点
+  - user: 撤销，再查上一版的点号004
+    expect: 仍可回到可信的公共点表，查询对应读数，不能通过重做恢复错误点表
+  deps:
+  - T98
+  not_doing:
+  - 不修改原点，不猜测缺失读数，不按显示精度或自行设定的限差判定
+  status: doing
+  steps:
+  - id: T99.01
+    title: 复查原始点号、平面位置与逐点数值
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 核对每行的点号、源点位置、残差值及距离，拒绝重复和缺失
+    accept:
+    - 区分前导零和同名点，错误的数字类型、缺值及负长度不会进入地图和点表
+    status: done
+    evidence: [core/sa_tools/layer_links.py, tests/test_survey_legacy_values.py]
+  - id: T99.02
+    title: 对照逐点位置和检核汇总
+    covers: [K01-05, K02-04, K18-03]
+    deliver:
+    - 外推距离与位置对应，按原始检查点复查相应的最大值
+    accept:
+    - 控制点不参与检查点的汇总，保留早期没有可选统计的点表
+    status: todo
+  - id: T99.03
+    title: 复查异常读数的拦截与恢复
+    covers: [K01-05, K07-06, K11-03, K18-03]
+    deliver:
+    - 从历史版本、对话和安装后的查询复查，核对恢复的测点
+    accept:
+    - 原始记录保持不变，回到正常版本可继续查数值，重做不能误用坏数据
+    status: todo

@@ -4,7 +4,8 @@ import {observeBackend} from './backend-exit.mjs'
 import {waitForComposer,waitForContent} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
-import { execFileSync } from 'node:child_process'
+import { execFile,execFileSync } from 'node:child_process'
+import { promisify } from 'node:util'
 import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 const task=process.argv[2]||'T01'
@@ -15,9 +16,10 @@ await mkdir(resultDir,{recursive:true})
 const root=await mkdtemp(join(resultDir,'试用 空间-'))
 const env={...process.env,SMARTAPP_TEST_ROOT:root,PYTHONPATH:resolve('core'),PYTHONUTF8:'1'}
 delete env.ELECTRON_RUN_AS_NODE
-const desktopInputs=JSON.parse(execFileSync(resolve('.venv/Scripts/python.exe'),['tests/desktop_inputs.py'],
-  {env,encoding:'utf8',maxBuffer:16*1024*1024}))
-const files=desktopInputs.files
+// Generate the same fixtures during the first launch. Observe failures
+// immediately and join before the first interaction, within the same budget.
+const inputs=Promise.allSettled([promisify(execFile)(resolve('.venv/Scripts/python.exe'),['tests/desktop_inputs.py'],
+  {env,encoding:'utf8',maxBuffer:16*1024*1024})])
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
 let app,page,backend
@@ -102,14 +104,19 @@ async function shot(name){
     if(fade&&getComputedStyle(fade.effect.target).opacity!=='1')throw Error('Incomplete preview fade')
     return seen||!!fade
   },observedFade)
-  const tags=await visibleControls(page,whitelist)
+  // Both reads inspect the settled frame. Finish both before the next action.
+  const [controls,image]=await Promise.allSettled([
+    visibleControls(page,whitelist),capture(page,resultDir,captures,name)
+  ])
+  if(controls.status==='rejected')throw controls.reason
+  if(image.status==='rejected')throw image.reason
+  const tags=controls.value
   if(name==='empty'){
     const conversationControls=await page.locator('.chat button:visible,.chat textarea:visible,.chat input:visible').count()
     checks.push({conversationControls,windowControls:tags.length,originalWindowLimitMet:tags.length<=6})
     assert(conversationControls<=6)
     assert.equal(await page.locator('.drawer:visible').count(),1)
   }
-  await capture(page,resultDir,captures,name)
   console.log(name,tags.length)
 }
 async function resizeDuring(width,action){
@@ -148,8 +155,10 @@ async function newChat(){
 async function ready(version){
   const label='第 '+version+' 版'
   await page.waitForFunction(waitForContent,{label,timeout:contentBudget})
-  await page.locator('.card').filter({hasText:label}).waitFor()
-  await page.locator('.preview .canvas canvas').first().waitFor()
+  await Promise.all([
+    page.locator('.card').filter({hasText:label}).waitFor(),
+    page.locator('.preview .canvas canvas').first().waitFor()
+  ])
   assert.equal(await page.locator('.preview').count(),1)
 }
 async function drag(items){
@@ -162,6 +171,10 @@ async function drag(items){
 }
 try{
   await start()
+  const [inputResult]=await inputs
+  if(inputResult.status==='rejected')throw inputResult.reason
+  const desktopInputs=JSON.parse(inputResult.value.stdout)
+  const files=desktopInputs.files
   await shot('empty')
   const mapScripts=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(
     item=>/\/MapPane-[\w-]+\.js$/.test(new URL(item.name).pathname)
