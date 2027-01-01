@@ -29,7 +29,8 @@ def _range(stats: Json, valid: int) -> None:
 
 
 def check_legacy_index(result: Json) -> None:
-    from sa_data.pixel_table import ndvi_table
+    from sa_data.pixel_table import ndvi_table, pixel_report
+    from sa_data.result_archive import canonical
 
     stats = result.get("stats")
     if not isinstance(stats, dict):
@@ -40,7 +41,15 @@ def check_legacy_index(result: Json) -> None:
         raise Issue("integrity")
     pixel_area = stored_number(result, "pixelArea")
     try:
-        ndvi_table(stats, total, pixel_area)
+        table = ndvi_table(stats, total, pixel_area)
+        # The numerical table came first. Some versions have this table
+        # without the labelled report, and the earliest have neither.
+        if "validity" in result and canonical(result["validity"]) != canonical(table):
+            raise Issue("integrity")
+        if "pixelReport" in result and canonical(result["pixelReport"]) != canonical(
+            pixel_report(stats, table)
+        ):
+            raise Issue("integrity")
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
     _range(stats, valid)

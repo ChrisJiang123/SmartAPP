@@ -6533,7 +6533,8 @@ tasks:
     - 复查有效、仅红光缺测、仅近红外缺测、两者缺测、分母为零、分母不稳定六类
     accept:
     - 阻止错误面积、比例和分类字段，早期未附表格的版本仍可读取
-    status: todo
+    status: done
+    evidence: [core/sa_tools/index_record.py, tests/test_legacy_index_table.py]
   - id: T106.03
     title: 验证原始浮点影像下载和回退
     covers: [K01-05, K02-02, K11-03, K18-03]
