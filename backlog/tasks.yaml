@@ -6607,7 +6607,8 @@ tasks:
   - T107
   not_doing:
   - 不新增命令或按钮，不用地块面积或图幅覆盖率代替像元计数，不改像元分配规则
-  status: doing
+  status: done
+  evidence: [docs/tasks/T108-report.md, tests/desktop.mjs]
   steps:
   - id: T108.01
     title: 按编号读取分区表中的两项比例
@@ -6634,4 +6635,5 @@ tasks:
     - 选中对应地块的比例列，复查重开和缺测显示
     accept:
     - 窄窗口仍能读到编号和比例，真实零值与缺测有别，地图和表格与答复一致
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/zonePosition.ts]

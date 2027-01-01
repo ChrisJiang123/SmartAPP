@@ -5978,6 +5978,48 @@ try{
     assert.equal(await editor.inputValue(),'保留这行复查记录')
     assert.equal(await caption.count(),0)
     await shot('zone-reopened')
+    const selectedRatio=selected.locator('td[aria-current=true]')
+    const checkRatio=async(id,field,shown)=>{
+      assert.equal(await selectedCell.innerText(),id)
+      assert.equal(await selectedRatio.count(),1)
+      assert.equal(await selectedRatio.innerText(),shown)
+      assert(await selectedRatio.evaluate((cell,field)=>{
+        const scroll=cell.closest('.scroll'),left=scroll.getBoundingClientRect().left
+        const label=cell.closest('table').tHead.rows[0].cells[cell.cellIndex]
+        const rect=cell.getBoundingClientRect(),header=label.getBoundingClientRect()
+        const id=cell.parentElement.cells[0].getBoundingClientRect()
+        return label.innerText===field&&id.left>=left-1&&rect.left>=id.right-1&&
+          rect.right<=left+scroll.clientWidth+1&&Math.abs(header.left-rect.left)<=1&&
+          Math.abs(header.right-rect.right)<=1&&getComputedStyle(cell).fontWeight>=600
+      },field),'地块编号、所问的比例和列名应当一起可见')
+    }
+    await say('地块5的变化率是多少')
+    await latestAnswer('变化率为 50%')
+    await checkRatio('5','有效像元变化率','50%')
+    await caption.filter({hasText:'“5”'}).waitFor()
+    await shot('zone-rate')
+    await page.setViewportSize({width:720,height:768})
+    await settled()
+    await page.setViewportSize({width:1366,height:768})
+    await settled()
+    await checkRatio('5','有效像元变化率','50%')
+    await say('地块0的有效像元占比是多少')
+    await latestAnswer('有效像元占比为 0%')
+    await checkRatio('0','有效像元占比','0%')
+    await summary.click()
+    await selected.waitFor({state:'hidden'})
+    await page.setViewportSize({width:720,height:768})
+    await summary.click()
+    await selected.waitFor()
+    await settled()
+    await checkRatio('0','有效像元占比','0%')
+    assert(await onScreen())
+    await shot('zone-valid-narrow')
+    await say('地块0的变化率是多少')
+    await latestAnswer('无法计算变化率')
+    await checkRatio('0','有效像元变化率','—')
+    await page.setViewportSize({width:1366,height:768})
+    checks.push({zonePercent:true})
     await say('阈值改成4')
     await ready(2)
     await say('第1版的地块5变化了多少')

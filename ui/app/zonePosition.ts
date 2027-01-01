@@ -14,15 +14,44 @@ export function useZonePosition(
     if(!panel.clientHeight||!row||!head)return
     // The ID stays pinned. Zero belongs with the area column, while an
     // unavailable observation needs the reason beside the ID.
-    panel.scrollLeft=zone.hasArea?panel.scrollWidth:0
+    const selected=panel.querySelector('td[aria-current=true]')?.getBoundingClientRect()
+    const pinned=head.querySelector('th')?.getBoundingClientRect()
+    if(selected&&pinned){
+      const room=panel.clientWidth-pinned.width
+      panel.scrollLeft+=selected.left-pinned.right-Math.max(0,room-selected.width)/2
+    }else panel.scrollLeft=zone.hasArea?panel.scrollWidth:0
     const top=panel.getBoundingClientRect().top+head.clientHeight
     panel.scrollTop+=row.top-top-(panel.clientHeight-head.clientHeight-row.height)/2
   }
 
-  watch(target,zone=>{
+  watch(target,(zone,_,cleanup)=>{
     reading.value=undefined
     const table=log.value?.querySelector<HTMLDivElement>('.result .scroll:has(.zonal)')
-    if(zone&&table)place(table,zone)
+    if(!zone||!table)return
+    place(table,zone)
+    // A new answer can arrive with the table already open. Entering the
+    // stacked layout resets horizontal scroll, so restore the column on
+    // return to side-by-side panes until the reader scrolls the table.
+    if(!table.clientWidth||!table.querySelector('td[aria-current=true]'))return
+    let width=table.clientWidth,left=table.scrollLeft,top=table.scrollTop
+    const observer=new ResizeObserver(()=>{
+      if(!table.clientWidth||reading.value){stop();return}
+      if(width===table.clientWidth)return
+      place(table,zone)
+      width=table.clientWidth
+      left=table.scrollLeft
+      top=table.scrollTop
+    })
+    const scroll=()=>{
+      if(width===table.clientWidth&&(left!==table.scrollLeft||top!==table.scrollTop))stop()
+    }
+    function stop(){
+      observer.disconnect()
+      table?.removeEventListener('scroll',scroll)
+    }
+    table.addEventListener('scroll',scroll)
+    observer.observe(table)
+    cleanup(stop)
   },{flush:'post'})
 
   // Only an explicitly opened table can move the conversation. A later

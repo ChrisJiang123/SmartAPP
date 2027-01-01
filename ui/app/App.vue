@@ -160,7 +160,15 @@ const locatedZone=computed(()=>{
   // value as the query result while preserving actual observed zeros.
   const area=!data.zonal.inside&&!row.extent&&!row.valid&&row.area===0?null:row.area
   if(area!==lookup.zone.area)return
-  return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,hasArea:row.valid>0&&row.area!=null}
+  const metric=lookup.zoneMetric
+  if(metric){
+    const change=metric.field==='change_percent'
+    if(row.pixels!==lookup.zone.pixels||metric.numerator!==(change?row.changed:row.valid)||
+       metric.denominator!==(change?row.valid:row.pixels))return
+    if(data.zonal.inside&&metric.percent!==(change?row.changedPercent:row.validPercent))return
+  }
+  return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,
+    metric:metric?.field,hasArea:!metric&&row.valid>0&&row.area!=null}
 })
 const locatedParcel=computed(()=>{
   if(locatedZone.value?.mapped&&preview.value?.analysis==='change'){
@@ -968,8 +976,8 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                         <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
                         <template v-if="current.zonal.inside">
                           <td>{{t.gridRate(row.gridPercent,row.extent)}}</td>
-                          <td>{{t.gridRate(row.validPercent??undefined)}}</td>
-                          <td>{{t.gridRate(row.changedPercent??undefined)}}</td>
+                          <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_percent'?true:undefined">{{t.pixelRate(row.validPercent,row.valid,row.pixels)}}</td>
+                          <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='change_percent'?true:undefined">{{t.pixelRate(row.changedPercent,row.changed,row.valid)}}</td>
                         </template>
                         <td>{{row.valid?row.changed:'—'}}</td><td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
