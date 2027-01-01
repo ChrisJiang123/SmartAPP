@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
-import type {Chat,State,MapData,Upload,Row} from './types'
+import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
 import {api,firstProgress} from './types'
 import {useLogPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
@@ -178,9 +178,18 @@ const locatedPoint=computed(()=>{
      (data.analysis!=='projection'&&data.analysis!=='survey'))return
   // A saved answer can survive an undo, a branch or a project reopen. Only
   // the exact mapped row of the version on screen can supply the marker.
-  const row=data.rows.find(r=>r.id===point.id)
-  if(!row||row.east!==point.east||row.north!==point.north)return
-  return {id:row.id,east:row.east,north:row.north,turn:entries.value.length}
+  const matches=(r:PointLocation)=>r.id===point.id&&r.east===point.east&&r.north===point.north
+  const marker={id:point.id,east:point.east,north:point.north,turn:entries.value.length}
+  const peak=lookup.peak
+  if(!peak)return data.rows.some(matches)?marker:undefined
+  if(data.analysis!=='survey')return
+  const row=data.rows.find(matches)
+  if(!row||row.role!=='check'||peak.count!==1||peak.ids?.length!==1||peak.ids[0]!==row.id)return
+  const field=peak.metric==='height'?'deltaH':peak.metric
+  if(field!=='deltaH'&&field!=='horizontal'&&field!=='spatial')return
+  const value=row[field]
+  if(value==null||value!==peak.value||peak.magnitude!==(field==='deltaH'?Math.abs(value):value))return
+  return {...marker,field} as const
 })
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
 const {filtered,searching,notice:searchNotice}=useChatSearch(query,chats)

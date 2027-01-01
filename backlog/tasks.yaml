@@ -5579,3 +5579,46 @@ tasks:
     - 核对地图标记、所选行和保存后重新打开的对话
     status: done
     evidence: [tests/test_declared_history.py, tests/desktop.mjs]
+- id: T86
+  title: 在检查点逐点表中看清所问的残差
+  stage: S8
+  pack: core
+  goal: 追问某项检查点残差最大的是哪一个点，展开逐点表后能直接核对点号和所问的列。
+  say:
+  - user: 哪个检查点的地心残差长度最大
+    expect: 七参数示例中 P6 的点号和最后一列同时可见，地图标出同一测点
+  - user: 高程残差绝对值最大的检查点是哪个
+    expect: 定位到高程残差列，保留正负号。并列时不任选一个点
+  - user: 查看来源，再问哪个检查点的地心残差长度最大
+    expect: 分两次输入，重新展开逐点表可以看到所问的行和列，输入中的草稿不丢失
+  deps:
+  - T85
+  not_doing:
+  - 不改变原始点位、拟合、残差和并列的判断，不给出精度合格或超限结论
+  status: doing
+  steps:
+  - id: T86.01
+    title: 将所问的逐点残差列移入视野
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 仅为与当前测点记录一致的单个检查点选择相应列
+    accept:
+    - 复核平面、高程和地心三种残差。地心残差长度位于表末，点号和读数均可见
+    status: done
+    evidence: [ui/app/App.vue, ui/app/SurveyResults.vue, tests/desktop.mjs]
+  - id: T86.02
+    title: 对照原始逐点记录显示当前残差
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 选中的残差值和答复使用同一逐点记录，保留高程残差的方向
+    accept:
+    - 根据实际答复复查表中有效数字，并列时保持不选中任何点
+    status: todo
+  - id: T86.03
+    title: 复核较长对话中重新展开的逐点表
+    covers: [K01-04, K11-04, K11-07]
+    deliver:
+    - 在多轮追问后，打开逐点表仍然看得到所选行、表头和点号
+    accept:
+    - 保留草稿和地图，询问旧版时不标记当前版
+    status: todo
