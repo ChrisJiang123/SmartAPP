@@ -5687,7 +5687,8 @@ tasks:
   - T87
   not_doing:
   - 不修改原始坐标、坐标系、投影计算和导出格式，显示更多数字不代表提高了实测精度
-  status: doing
+  status: done
+  evidence: [docs/tasks/T88-report.md, tests/test_coordinate_sides.py, ui/app/App.vue]
   steps:
   - id: T88.01
     title: 展开坐标表时保留测点所在行
@@ -5714,4 +5715,5 @@ tasks:
     - 坐标表避免把非零值显示为零。检查米和度两类单位，复查历史版
     accept:
     - 三点投影及转回经纬度后仍然可区分，重开和撤销保留实际读数
-    status: todo
+    status: done
+    evidence: [tests/test_coordinate_sides.py, ui/app/App.vue, tests/desktop.mjs]

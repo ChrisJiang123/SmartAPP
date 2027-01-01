@@ -98,7 +98,10 @@ function metricValue(value:number){
 }
 function coordinateValue(value:number,id:string,unit?:'m'|'degree'){
   const shown=value.toFixed(unit==='degree'?9:4)
-  return locatedPoint.value?.id===id&&Number(shown)!==value?String(value):shown
+  // Nonzero positions on opposite sides of an axis must stay distinct
+  // from the point on that axis, in metres and in degrees.
+  const rounded=Number(shown)
+  return (rounded===0||locatedPoint.value?.id===id)&&rounded!==value?String(value):shown
 }
 function distanceValue(value:number,radius:number,id:string){
   const shown=metricValue(value)

@@ -5894,6 +5894,27 @@ try{
     assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
     checks.push({measuredAreaRow:true})
   }
+  {
+    await newChat()
+    const prime='点号,经度,纬度,EPSG\nW,-0.0000000001,51,4326\nM,0,51,4326\nE,0.0000000001,51,4326'
+    await drag([{name:'零度线两侧.csv',content:prime}])
+    await say('转成 Web 墨卡托')
+    await ready(1)
+    const lines=page.locator('.result .table')
+    await lines.locator('summary').click()
+    const checkSides=async()=>{
+      const [west,centre,east]=(await lines.locator('tbody tr td:nth-child(2)').allTextContents()).map(Number)
+      assert(west<0&&centre===0&&east>0)
+      assert.equal(west,-east)
+    }
+    await checkSides()
+    await say('转回 WGS84 经纬度')
+    await ready(2)
+    await lines.locator('summary').click()
+    await checkSides()
+    await shot('prime-sides')
+    checks.push({coordinateSides:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],
