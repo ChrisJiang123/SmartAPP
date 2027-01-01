@@ -71,7 +71,9 @@
 | T92 长点号的地图标注 | 2027-01-01 复核完成 | `out/SmartApp-0.0.523-win-x64.exe` | [试用说明](tasks/T92-report.md) |
 | T93 地图换色 | 2027-01-01 复核完成 | `out/SmartApp-0.0.526-win-x64.exe` | [试用说明](tasks/T93-report.md) |
 | T94 点号上下位置 | 2027-01-01 复核完成 | `out/SmartApp-0.0.529-win-x64.exe` | [试用说明](tasks/T94-report.md) |
-| T95 太平洋投影连线 | 2027-01-01 进行中 | `out/SmartApp-0.0.531-win-x64.exe` | [复查方案](tasks/T95.md) |
+| T95 太平洋投影连线 | 2027-01-01 复核完成 | `out/SmartApp-0.0.532-win-x64.exe` | [试用说明](tasks/T95-report.md) |
+
+0.0.532 太平洋投影跨经线检查和重开验证见 docs/tasks/T95-report.md。6224 项测试及 26 个子用例通过。
 
 0.0.531 核对历史项目时指出需要复查的跨经线地块。6221 项测试及 26 个子用例通过。
 

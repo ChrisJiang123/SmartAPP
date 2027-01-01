@@ -3499,6 +3499,38 @@ try{
   }
   {
     await newChat()
+    await say('用示例数据试试')
+    await ready(1)
+    const old=await page.locator('.preview .mapname').innerText()
+    const east=6378137*Math.PI/6
+    const vector=(name,type,coordinates)=>({name:name+'.geojson',content:JSON.stringify({
+      type:'FeatureCollection',crs:{type:'name',properties:{name:'EPSG:3832'}},
+      features:[{type:'Feature',id:'0',properties:{},geometry:{type,coordinates}}]
+    })})
+    await drag([vector('学校','Point',[east-20,3300050]),vector('地块','Polygon',[[
+      [east-50,3300000],[east+50,3300000],[east+50,3300100],[east-50,3300100],[east-50,3300000]
+    ]])])
+    await say('源 EPSG:3832，计算投影 EPSG:3395，学校周边做500米缓冲区')
+    const issue=page.locator('.response > p').filter({hasText:'180° 经线'})
+    await issue.waitFor()
+    assert.match(await issue.innerText(),/地块.geojson.*EPSG:3832.*EPSG:3395.*拆分/s)
+    assert.equal(await page.locator('.preview .mapname').innerText(),old)
+    assert.equal(await page.locator('.card').count(),1)
+    await shot('pacific-stop')
+    await say('改用计算投影 EPSG:3832')
+    await ready(2)
+    const summary=page.locator('.response > p').last()
+    assert.match(await summary.innerText(),/15\.00 亩.*投影变形/s)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    await shot('pacific-map')
+    await say('撤销')
+    await page.locator('.response > p').filter({hasText:'已回到第 1 版'}).waitFor()
+    await ready(1)
+    assert.equal(await page.locator('.preview .mapname').innerText(),old)
+    checks.push({pacificEdges:true})
+  }
+  {
+    await newChat()
     const p={type:'Feature',id:'A',properties:{},geometry:{type:'Point',coordinates:[114,30]}}
     const data=[{name:'检查点.geojson',content:JSON.stringify({type:'FeatureCollection',features:[p]})}]
     const hint=()=>page.locator('textarea').getAttribute('placeholder')

@@ -6009,7 +6009,8 @@ tasks:
   - T94
   not_doing:
   - 不猜测经线两侧的连接关系，不自动拆分文件或更换投影，不改东坐标超界规则
-  status: doing
+  status: done
+  evidence: [docs/tasks/T95-report.md, tests/test_pacific_seams.py, tests/test_pacific_review.py, tests/test_pacific_correction.py, tests/desktop.mjs]
   steps:
   - id: T95.01
     title: 检查投影前后每条线和每片面
@@ -6036,4 +6037,5 @@ tasks:
     - 对话与命令核对同一问题，使用明确指定的原图面复查
     accept:
     - 失败时保留之前的地图，改用连续投影可读出原面积，撤销和重开后均能核对
-    status: todo
+    status: done
+    evidence: [tests/test_pacific_correction.py, tests/desktop.mjs]
