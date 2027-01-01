@@ -6331,7 +6331,8 @@ tasks:
   - T101
   not_doing:
   - 不改写原项目，不交换东西和南北坐标，不从数值大小猜测坐标系
-  status: doing
+  status: done
+  evidence: [docs/tasks/T102-report.md, core/sa_tools/projection_record.py, tests/test_projection_unit_recovery.py]
   steps:
   - id: T102.01
     title: 按版本复查坐标单位和逐点记录
@@ -6358,4 +6359,5 @@ tasks:
     - 复查历史预览、撤销后查坐标和重新打开点图
     accept:
     - 异常版本不带出错误坐标，旧项目保持原状，回到正常版本可继续核对
-    status: todo
+    status: done
+    evidence: [tests/test_projection_unit_recovery.py]
