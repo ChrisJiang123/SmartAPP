@@ -638,6 +638,7 @@
 | 打开早期版本后先看投影提示 | 0.0.535 首批 | tests/test_pacific_preview.py 读取合成的早期项目，桌面独立复查提示，见 pacific-history-warning。 |
 | 复查早期残差表的列 | 0.0.536 首批 | tests/test_survey_legacy_columns.py 复查没有回执的历史点表、单行缺失和整列未引入的情况。 |
 | 分开核对平面和三维位置 | 0.0.537 首批 | tests/test_survey_position_counts.py 覆盖平面与三维外推不同、不能围成体和早期简表。 |
+| 按同一列顺序复查测量结果 | 0.0.538 首批 | tests/test_survey_legacy_undo.py 复查撤销并保留旧版，tests/desktop.mjs 逐行核对三组表格。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

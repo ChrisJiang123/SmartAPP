@@ -926,7 +926,28 @@ try{
   assert.match(await page.locator('.residuals').innerText(),/凸包面积 480000 平方米.*内部 2 个，边界 1 个，外推 1 个/)
   assert.match(await page.locator('.residuals').innerText(),/检查点最大平面残差 0\.03 米，高程残差绝对值最大 0 米/)
   await shot('survey-residuals')
+  const reviewColumns=async(text,spatial,classified)=>{
+    // Both fixtures have eight simple point names and no embedded delimiters.
+    const [head,...rows]=text.trim().split('\r\n').map(line=>line.split(',').map(v=>v.replace(/^"|"$/g,'')))
+    assert.equal(rows.length,8)
+    const cells=await page.locator('.residuals table').evaluate(el=>Array.from(el.rows,r=>Array.from(r.cells,c=>c.textContent)))
+    const selected=await page.locator('.residuals tr[aria-current=true] td:first-child').allTextContents()
+    const headings=cells.shift()
+    assert.equal(cells.length,8)
+    assert.equal(headings.length,7+Number(spatial)+Number(classified))
+    assert.equal(head.includes('三维位置'),classified)
+    assert.equal(headings.includes('三维位置'),classified)
+    for(const [i,row] of rows.entries()){
+      assert.equal(row.length,head.length)
+      assert.equal(cells[i].length,headings.length)
+      assert.equal(row[0],cells[i][0])
+      assert.equal(row[8],cells[i][1])
+      if(classified)assert.equal(row[head.indexOf('三维位置')],cells[i][2])
+      if(spatial)assert.equal(Number(cells[i].at(-1)),selected.includes(row[0])?Number(row[14]):Number(Number(row[14]).toPrecision(6)))
+    }
+  }
   const checkCsv=await readCsv()
+  await reviewColumns(checkCsv,false,false)
   assert.match(checkCsv,/外推距离/)
   assert.match(checkCsv,/"006","检查点"/)
   await say('导出检查点成果包')
@@ -962,6 +983,7 @@ try{
   assert.match(await page.locator('.residuals tbody tr').nth(4).innerText(),/内部\s+外推/)
   await page.locator('.response > p:visible').filter({hasText:'平面外推 1 个，三维外推 4 个'}).waitFor()
   const spatialCsv=await readCsv()
+  await reviewColumns(spatialCsv,true,true)
   assert.match(spatialCsv,/地心 X 平移/)
   assert.match(spatialCsv,/平面位置.*平面外推距离.*三维位置/)
   assert.match(spatialCsv,/位置矢量法/)
@@ -1026,6 +1048,29 @@ try{
   await shot('peak-table-reopen')
   await page.locator('textarea').fill('')
   checks.push({peakTableReopen:true})
+  {
+    // Simulate a complete early table without the later hull classification.
+    // The API fixture checks the corresponding stored project separately.
+    await newChat()
+    await page.evaluate(()=>{
+      const previous=window.fetch
+      window.fetch=async(path,options)=>{
+        const reply=await previous(path,options)
+        if(!/^\/api\/chats\/[^/]+$/.test(String(path)))return reply
+        window.fetch=previous
+        const state=await reply.json()
+        delete state.current.stats.spaceOutside
+        for(const row of state.current.rows)delete row.spacePosition
+        return Response.json(state)
+      }
+    })
+    await page.locator('.navigation button').nth(1).click()
+    await ready(1)
+    await page.locator('.residuals summary').click()
+    await reviewColumns(await readCsv(),true,false)
+    await shot('survey-legacy-columns')
+    checks.push({legacySurveyTable:true})
+  }
   await newChat()
   await drag([{name:'导航点.csv',content:'点号,经度,纬度,EPSG\n01,114,30,4326\n02,114.01,30.01,4326'}])
   await say('转成 Web 墨卡托')

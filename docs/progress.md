@@ -73,7 +73,9 @@
 | T94 点号上下位置 | 2027-01-01 复核完成 | `out/SmartApp-0.0.529-win-x64.exe` | [试用说明](tasks/T94-report.md) |
 | T95 太平洋投影连线 | 2027-01-01 复核完成 | `out/SmartApp-0.0.532-win-x64.exe` | [试用说明](tasks/T95-report.md) |
 | T96 早期地块 | 2027-01-01 复核完成 | `out/SmartApp-0.0.535-win-x64.exe` | [试用说明](tasks/T96-report.md) |
-| T97 残差表列 | 2027-01-01 进行中 | `out/SmartApp-0.0.537-win-x64.exe` | [复查方案](tasks/T97.md) |
+| T97 残差表列 | 2027-01-01 复核完成 | `out/SmartApp-0.0.538-win-x64.exe` | [试用说明](tasks/T97-report.md) |
+
+0.0.538 残差表和导出列按版本核对，见 docs/tasks/T97-report.md。6269 项测试及 26 个子用例通过。
 
 0.0.537 复查每一行的位置和控制点、检查点数量，不把无法判断当成零。6267 项测试及 26 个子用例通过。
 

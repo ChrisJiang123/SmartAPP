@@ -6101,7 +6101,8 @@ tasks:
   - T96
   not_doing:
   - 不填补缺测值，不修改实测点、限差、既有版本或拟合方法
-  status: doing
+  status: done
+  evidence: [docs/tasks/T97-report.md, tests/test_survey_legacy_columns.py, tests/test_survey_position_counts.py, tests/test_survey_legacy_undo.py, tests/desktop.mjs]
   steps:
   - id: T97.01
     title: 复查三维残差及位置列是否完整
@@ -6128,4 +6129,5 @@ tasks:
     - 使用一致的表头和行布局展示、导出实际可用的列
     accept:
     - 错误结果可撤销，分别复查正常平面、三维和早期表格的列数与读数
-    status: todo
+    status: done
+    evidence: [ui/app/SurveyResults.vue, ui/app/export.ts, tests/test_survey_legacy_undo.py, tests/desktop.mjs]
