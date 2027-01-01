@@ -6469,7 +6469,8 @@ tasks:
   - T104
   not_doing:
   - 不改变变化阈值、分割边界、无效像元类别、报表舍入和原始文件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T105-report.md, tests/test_legacy_change_restore.py]
   steps:
   - id: T105.01
     title: 对照原网格核实有效像元、方向与面积
@@ -6496,4 +6497,5 @@ tasks:
     - 核实有效版与异常版的变化图、压缩包、前后版本及下载结果
     accept:
     - 回退和重开后仍可使用有效版本，原始数据和旧版记录保持不变
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_change_restore.py]
