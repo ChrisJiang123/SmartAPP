@@ -6257,7 +6257,8 @@ tasks:
     - 从分类摘要生成任务草稿，核对编号和必要字段
     accept:
     - 分类和失败数相符，未覆盖题单列，独立验证草稿结构
-    status: todo
+    status: done
+    evidence: [tools/nlu_drafts.py, tests/test_nlu_drafts.py]
   - id: T100.03
     title: 在本机回放命令中按需输出草稿
     covers: [K14-06, K07-03]
