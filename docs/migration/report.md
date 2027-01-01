@@ -635,6 +635,7 @@
 | 重开后可以接着指定计算投影 | 0.0.532 首批 | tests/test_pacific_correction.py 和 tests/desktop.mjs 核对 10000 平方米、距离零、撤销与重做。 |
 | 查询地块时复查早期投影 | 0.0.533 首批 | tests/test_pacific_lookup.py 覆盖早期错误读数、按版查询和改用原投影重算。 |
 | 早期缓冲区图层下载前核查 | 0.0.534 首批 | tests/test_pacific_download.py 检查两类早期图层、正常版本文件摘要和按版本打包。 |
+| 打开早期版本后先看投影提示 | 0.0.535 首批 | tests/test_pacific_preview.py 读取合成的早期项目，桌面独立复查提示，见 pacific-history-warning。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

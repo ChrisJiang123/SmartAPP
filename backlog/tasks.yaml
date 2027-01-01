@@ -6055,7 +6055,8 @@ tasks:
   - T95
   not_doing:
   - 不改原始附件、历史图层或已发出的答复，不替用户选投影
-  status: doing
+  status: done
+  evidence: [docs/tasks/T96-report.md, tests/test_pacific_lookup.py, tests/test_pacific_download.py, tests/test_pacific_preview.py, tests/desktop.mjs]
   steps:
   - id: T96.01
     title: 查询单个地块前复查所问的版本
@@ -6082,4 +6083,5 @@ tasks:
     - 打开项目时标明疑点，避免把问题版本直接导成表格
     accept:
     - 复查早期项目、历史版本切换和正确结果，保留原件与后续对话能力
-    status: todo
+    status: done
+    evidence: [tests/test_pacific_preview.py, ui/app/App.vue, tests/desktop.mjs]

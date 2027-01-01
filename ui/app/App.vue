@@ -765,10 +765,14 @@ async function open(v:number){
   if(!id)return
   const ticket=++previewTicket
   try{
-    const item=await api<State>('chats/'+id+'/version/'+v)
+    const item=await api<LiveState>('chats/'+id+'/version/'+v)
     if(ticket!==previewTicket||state.value?.id!==id)return
     if(item.id!==id||item.current?.version!==v)throw new Error()
-    display(item)
+    if('unavailable' in item.current){
+      previewWarning.value=item.viewWarning??t.previewIntegrity
+      return
+    }
+    display({...item,current:item.current})
     previewWarning.value=item.warning??''
   }catch(e){
     if(ticket===previewTicket&&state.value?.id===id)previewWarning.value=e instanceof Error&&e.message==='409'?t.previewIntegrity:t.fail

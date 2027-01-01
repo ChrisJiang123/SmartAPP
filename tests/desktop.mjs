@@ -3523,6 +3523,27 @@ try{
     assert.match(await summary.innerText(),/15\.00 亩.*投影变形/s)
     assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
     await shot('pacific-map')
+    // Exercise the history response separately from the live unavailable
+    // view. The API tests open an actual early project with this condition.
+    const title=await page.locator('.preview .mapname').innerText()
+    await page.evaluate(()=>{
+      const previous=window.fetch
+      window.fetch=async(path,options)=>{
+        const reply=await previous(path,options)
+        if(!/^\/api\/chats\/[^/]+\/version\/1$/.test(String(path)))return reply
+        window.fetch=previous
+        if(!reply.ok)throw Error('Cannot load prior map')
+        const history=await reply.json()
+        if(history.current?.version!==1)throw Error('Unexpected prior map')
+        return Response.json({...history,current:{version:1,parent:0,unavailable:true},
+          before:null,viewWarning:'第 1 版在 180° 经线附近有错误连线，已隐藏地图和表格。请核对原件和投影后重算。'})
+      }
+    })
+    await page.locator('.past').filter({hasText:'第 1 版'}).first().click()
+    await page.getByRole('alert').filter({hasText:'180°'}).waitFor()
+    assert.equal(await page.locator('.preview .mapname').innerText(),title)
+    assert.equal(await page.locator('.card').count(),1)
+    await shot('pacific-history-warning')
     await say('撤销')
     await page.locator('.response > p').filter({hasText:'已回到第 1 版'}).waitFor()
     await ready(1)

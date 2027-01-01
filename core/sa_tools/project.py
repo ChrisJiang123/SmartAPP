@@ -696,7 +696,13 @@ class Project:
             ]
 
     def read(
-        self, key: str, num: int | None = None, *, review: bool = False, strict_result: bool = False
+        self,
+        key: str,
+        num: int | None = None,
+        *,
+        review: bool = False,
+        strict_result: bool = False,
+        for_turn: bool = False,
     ) -> Json:
         with closing(self.connect()) as db:
             # Keep both previews and their checks on the same snapshot. Ordinary
@@ -747,6 +753,30 @@ class Project:
                 else:
                     # Local history operations can still move away from a damaged revision.
                     data = saved_result(v["result"]) if review else json.loads(v["result"])
+                # Re-open only the specific projection pairs, for the visible map
+                # and its compatible comparison. The planner still needs the real
+                # inputs to audit, correct or undo a historical calculation.
+                if (
+                    (strict_result or review)
+                    and not for_turn
+                    and (
+                        n == head
+                        or (
+                            current
+                            and current["dataset"] == v["dataset"]
+                            and current["crs"] == data["crs"]
+                        )
+                    )
+                ):
+                    try:
+                        blocked = interrupted_projection(db, v["dataset"], data)
+                    except Issue as exc:
+                        raise ChatReadError("integrity") from exc
+                    if blocked:
+                        if n != head:
+                            return None
+                        view_warning = zh.PACIFIC_PREVIEW.format(version=n)
+                        return {"version": n, "parent": v["parent"], "unavailable": True}
                 return {**data, "version": n, "parent": v["parent"], "dataset": v["dataset"]}
 
             current = result(head) if head else None

@@ -252,7 +252,7 @@ class Service:
         strict_result: bool = False,
     ) -> tuple[str, int] | None:
         with self.lock:
-            state = self.db.read(key, strict_result=strict_result)
+            state = self.db.read(key, strict_result=strict_result, for_turn=True)
             # A queued correction refers to a request that could still have
             # failed after its HTTP acknowledgement. Never apply it to the old map.
             failed = self._unsaved.get(key)
