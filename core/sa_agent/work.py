@@ -1095,6 +1095,19 @@ class Service:
                         entry.setdefault("problems", []).extend(
                             zh.AUDIT_RADIUS_DETAIL.format(version=number) for number in distances
                         )
+                    if pacific := checked.get("pacificReview"):
+                        review_images = bool(checked.get("rasterReview"))
+                        review_radii = bool(checked.get("radiusReview"))
+                        if review_images or review_radii:
+                            other = zh.AUDIT_PACIFIC_OTHERS[review_images, review_radii]
+                            answer = zh.AUDIT_PACIFIC_MIXED.format(other=other)
+                        else:
+                            details.append(answer)
+                            answer = zh.AUDIT_PACIFIC_REVIEW
+                        answer += zh.AUDIT_SUMMARY.format(**checked)
+                        entry.setdefault("problems", []).extend(
+                            zh.AUDIT_PACIFIC_DETAIL.format(version=number) for number in pacific
+                        )
                     if checked["legacy"]:
                         answer += zh.AUDIT_LEGACY.format(**checked)
                     entry.update(answer=answer, audit=checked, steps=job.steps, notices=details)

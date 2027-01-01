@@ -6,6 +6,7 @@ from collections.abc import Callable
 from contextlib import closing
 from typing import Literal
 
+from sa_data.parcels import pacific_pair, review_pacific_edges
 from sa_spec.models import PAIR_MAX, PAIR_MIN, Issue, Json, Reply, Strict
 from sa_spec.provenance import (
     resolved_params,
@@ -74,6 +75,8 @@ def _check(
     source_cache: dict[tuple[str, str, tuple[int, ...], float | None], list[Json]] = {}
     raster_review: list[Json] = []
     radius_review: list[int] = []
+    pacific_review: list[int] = []
+    pacific_cache: dict[tuple[str, int, int], bool] = {}
     file_count = 0
     rasters: set[str] = set()
     vectors: set[str] = set()
@@ -108,7 +111,26 @@ def _check(
         ):
             raise Issue("integrity")
         analysis = result.get("analysis")
-        if not with_branches and analysis in ("ndvi", "change"):
+        source = result["query"].get("source")
+        plane = result["crs"]
+        if (
+            not with_branches
+            and analysis == "buffer"
+            and type(source) is int
+            and type(plane) is int
+            and pacific_pair(source, plane)
+        ):
+            pair = dataset, source, plane
+            if pair not in pacific_cache:
+                files, sources = checked_inputs(db, dataset)
+                if dataset not in inputs:
+                    file_count += len(sources)
+                    inputs[dataset] = sources
+                pacific_cache[pair] = review_pacific_edges(files, source, plane)
+                del files
+            if pacific_cache[pair]:
+                pacific_review.append(n)
+        elif not with_branches and analysis in ("ndvi", "change"):
             # A title change may reuse a large scene. Cache only findings for
             # this transaction, never full files, pixels or external paths.
             keys_for_image = ("red_band", "nir_band") if analysis == "ndvi" else ("band",)
@@ -223,6 +245,7 @@ def _check(
     return {
         **({"rasterReview": raster_review} if raster_review else {}),
         **({"radiusReview": radius_review} if radius_review else {}),
+        **({"pacificReview": pacific_review} if pacific_review else {}),
         **({"archiveReferences": references} if references else {}),
         "versions": len(parents),
         "batches": len(inputs),

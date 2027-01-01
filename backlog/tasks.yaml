@@ -6027,7 +6027,8 @@ tasks:
     - 从已核对的原始输入检查换投影的版本，明确提示重新核对并保留历史
     accept:
     - 对照多个版本及撤销、重开后的核对记录，正常图层不误报
-    status: todo
+    status: done
+    evidence: [core/sa_tools/audit.py, tests/test_pacific_review.py]
   - id: T95.03
     title: 核对跨经线图层的拒绝、改正和重开
     covers: [K03-04, K07-06, K18-03]

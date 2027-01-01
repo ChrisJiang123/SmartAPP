@@ -458,21 +458,43 @@ def project(layers: list[Layer], requested: int | None = None) -> int:
     return _project_checked(layers, requested)
 
 
+class _PacificEdge(DetailedIssue):
+    """Projection cut crossed by one connected component."""
+
+
+def review_pacific_edges(files: list[File], source: int, plane: int) -> bool:
+    """Check the original linework, before projecting or dissolving any buffers."""
+    inputs, _ = normalize(files)
+    if len(inputs) != 2:
+        raise Issue("integrity")
+    data = {"analysis": "buffer", "query": {"source": source}}
+    layers = [_saved_layer(file, data) for file in inputs]
+    source_layers(layers, source)
+    try:
+        project(layers, plane)
+    except _PacificEdge:
+        return True
+    except ProjError as exc:
+        raise Issue("crs") from exc
+    return False
+
+
+def pacific_pair(source: int, plane: int) -> bool:
+    return (source == 3832 and plane in (3395, 3857)) or (plane == 3832 and source in (4326, 3395, 3857))
+
+
 def _check_pacific_edges(layer: Layer, plane: int, projected: list[Any]) -> None:
     # After both CRS extent checks, the Pacific area has two disjoint
     # longitude intervals on either side of 180 degrees. In Greenwich-based
     # Mercator grids and longitude coordinates they have opposite signs.
     # A single part spanning both intervals cannot retain its edges when
     # we change the cut. Never compare unrelated points, islands or lines.
-    if layer.code == 3832 and plane in (3395, 3857):
-        parts = projected
-    elif plane == 3832 and layer.code in (4326, 3395, 3857):
-        parts = layer.items
-    else:
+    if not pacific_pair(layer.code, plane):
         return
+    parts = projected if layer.code == 3832 else layer.items
     bounds = sh.bounds(sh.get_parts(parts))
     if ((bounds[:, 0] < 0) & (bounds[:, 2] > 0)).any():
-        raise DetailedIssue(
+        raise _PacificEdge(
             "crs", zh.PACIFIC_EDGES.format(name=layer.name, code=layer.code, target=plane)
         )
 
