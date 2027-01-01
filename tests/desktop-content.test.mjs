@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {EventEmitter} from 'node:events'
-import {visibleText,waitForComposer,waitForContent} from './desktop-content.mjs'
+import {visibleText,waitForComposer,waitForContent,windowProgress} from './desktop-content.mjs'
 
 test('K11_02 captures the startup stage and releases listeners without exposing a request',async()=>{
   const events=[],page=new EventEmitter()
@@ -186,4 +186,18 @@ test('K11_03 pass the same expression to the full response locator',async t=>{
   await visibleText(page,'.response > p',words,1000)
   assert(waited)
   assert.equal(page.callbacks.size,0)
+})
+
+
+test('K11_02 K11_03 K11_08 completed window timing includes captures without exposing their names',()=>{
+  const lines=[],entries=new Map(),times=[600.2,921.6,1492.1]
+  const report=windowProgress(()=>times.shift(),line=>lines.push(line))
+  entries.set('private-case','private-digest')
+  report(1,entries.size)
+  entries.set('next-private','next-digest')
+  report(2,entries.size)
+  assert.deepEqual(lines,[
+    'Window checks {"window":1,"elapsedMs":321,"totalMs":321,"captures":1}',
+    'Window checks {"window":2,"elapsedMs":571,"totalMs":892,"captures":2}'
+  ])
 })

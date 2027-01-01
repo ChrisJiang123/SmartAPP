@@ -6377,7 +6377,8 @@ tasks:
   - T102
   not_doing:
   - 不改试用程序的工作方式，不改题目、结果、截图、动画、文字可见性检查或超时门槛
-  status: doing
+  status: done
+  evidence: [docs/tasks/T103-report.md, tests/desktop-content.mjs, tests/desktop.mjs]
   steps:
   - id: T103.01
     title: 地图标题变化时及时检查
@@ -6404,4 +6405,5 @@ tasks:
     - 复查每个窗口的启动、可见控件和截图，记录同机对照
     accept:
     - 保持原有对话、截图与门槛，记录完整耗时及其局限
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/desktop-content.test.mjs, docs/tasks/T103-report.md]

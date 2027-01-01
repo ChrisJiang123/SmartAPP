@@ -1,3 +1,18 @@
+// Keep window timing in the local runner's output. A stopped process may
+// never write desktop.json, so report every completed close independently.
+export function windowProgress(now=()=>performance.now(),write=console.log){
+  const started=now()
+  let previous=0
+  return (number,captures)=>{
+    // Accumulate rounded milestones so window times always add up to the total.
+    const totalMs=Math.round(now()-started)
+    write('Window checks '+JSON.stringify({
+      window:number,elapsedMs:totalMs-previous,totalMs,captures
+    }))
+    previous=totalMs
+  }
+}
+
 // Keep the existing readiness deadline. If the renderer never loads, avoid
 // asking it to evaluate anything just to explain which stage timed out.
 export async function waitForComposer(page,started,number,write=console.log){

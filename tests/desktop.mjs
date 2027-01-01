@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import {capture,checksum,verifyCaptures,visibleControls} from './desktop-captures.mjs'
 import {observeBackend} from './backend-exit.mjs'
-import {visibleText,waitForComposer,waitForContent} from './desktop-content.mjs'
+import {visibleText,waitForComposer,waitForContent,windowProgress} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFile,execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
+const recordClose=windowProgress()
 const task=process.argv[2]||'T01'
 if (!['T01','T02'].includes(task))throw Error('No dialogue for this task')
 const installed=process.env.SMARTAPP_TEST_EXE
@@ -27,6 +28,7 @@ let closedWindows=0,observedFade=false
 async function finishWindow(){
   await Promise.all([backend?.wait(),closeWindow(app,page,closedWindows+1)])
   closedWindows++
+  recordClose(closedWindows,captures.size)
   if(installed){
     assert(backend)
     checks.push({serviceClosed:closedWindows})
