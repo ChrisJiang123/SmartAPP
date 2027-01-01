@@ -6729,3 +6729,46 @@ tasks:
     - 快速来回拖动后不留隐藏列，手动选择的滚动位置不被强制重置
     status: done
     evidence: [ui/app/zonePosition.ts, tests/desktop.mjs]
+- id: T111
+  title: 保留滚动表格中的负号和有效数字
+  stage: S8
+  pack: core
+  goal: 防止左右滚动或窗口缩放把残差、坐标和地块表里的数值截成另一个数。确保仍能逐列查看原值。
+  say:
+  - user: 测点“P0”的北残差
+    expect: 定位北残差。手动横移后，检查点 P4 的东残差不能由负数变成正数
+  - user: 半径800米缓冲区
+    expect: 在地块表中切换到长编号行，仍能横向查看完整读数
+  - user: 点号P6的东残差是多少米
+    expect: 改变窗口宽度和再次展开明细后，地图和表格继续对准同一点，东残差与答复一致
+  deps:
+  - T110
+  not_doing:
+  - 不修改测点、地块、拟合算法、显示精度或导出内容，不增加控件
+  status: doing
+  steps:
+  - id: T111.01
+    title: 保护固定编号旁的符号与两端读数
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 复用分区表的可见列检查，覆盖九列残差表和坐标、地块明细
+    accept:
+    - P4 东残差 -0.2 的负号滑入点号下方时隐去整列，旁边的北残差仍可见
+    status: done
+    evidence: [ui/app/WindowTable.vue, ui/app/zoneEdges.ts, tests/desktop.mjs]
+  - id: T111.02
+    title: 在虚拟滚动的地块表中复查宽编号
+    covers: [K11-03, K18-03]
+    deliver:
+    - 根据实际可用空间决定编号能否固定，适配横向滚动中编号列的宽度变化
+    accept:
+    - 从短编号滚到长编号，再回到短编号时，表头和完整列同步更新，每个数值都能读到
+    status: todo
+  - id: T111.03
+    title: 复查测点定位与窗口变化
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 核对查询后展开、缩放和重开时的完整读数
+    accept:
+    - 保留手动滚动位置，重开时可见选中的字段，地图标注与表格点号一致
+    status: todo

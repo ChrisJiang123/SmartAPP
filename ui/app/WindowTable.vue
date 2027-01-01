@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Row extends { id: string }">
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue'
+import {vReadingEdges} from './zoneEdges'
 const props=defineProps<{rows: Row[];target?:{id:string;turn:number;field?:string}}>()
 const scroll=ref<HTMLDivElement>()
 const offset=ref(0)
@@ -98,7 +99,7 @@ watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush
 </script>
 <template>
   <div class="scroll" ref="scroll" @scroll="offset=scroll?.scrollTop??0">
-    <table :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
+    <table v-reading-edges :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
       <thead><tr><slot name="heading"/></tr></thead>
       <tbody>
         <tr v-for="(row,i) in visible" :key="row.id" :aria-current="row.id===target?.id?true:undefined" :aria-rowindex="first+i+2">
@@ -117,7 +118,7 @@ watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush
 .windowed tbody::before,.windowed tbody::after{content:'';display:table-row}
 .windowed tbody::before{height:var(--leading)}
 .windowed tbody::after{height:var(--trailing)}
-tbody tr[aria-current=true] :deep(td){background:var(--soft)}
+tbody tr[aria-current=true],tbody tr[aria-current=true] :deep(td){background:var(--soft)}
 tbody tr[aria-current=true] :deep(td[aria-current=true]){box-shadow:inset 0 -2px var(--ink);font-weight:600}
 tbody tr[aria-current=true] :deep(td:first-child){box-shadow:inset 3px 0 var(--ink),1px 0 var(--line);font-weight:600}
 </style>

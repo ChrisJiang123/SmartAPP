@@ -4,15 +4,18 @@ const dispose=new WeakMap<HTMLTableElement,()=>void>()
 
 // Compare the header boxes once per column. A single attribute covers all
 // rows, including tables with thousands of parcels and the short early layout.
-export const vZoneEdges:ObjectDirective<HTMLTableElement>={
+export const vReadingEdges:ObjectDirective<HTMLTableElement>={
   mounted(table){
     const panel=table.parentElement,head=table.tHead?.rows[0]
     if(!panel||!head)return
     let left=-1
     const update=()=>{
       if(!panel.clientWidth||!head.cells.length)return
-      const right=panel.getBoundingClientRect().left+panel.clientWidth
-      const pinned=head.cells[0].getBoundingClientRect().right
+      const start=panel.getBoundingClientRect().left+panel.clientLeft
+      const right=start+panel.clientWidth
+      // Long identifiers scroll with the data. Even after the first
+      // column has left the viewport, the panel still clips the numbers.
+      const pinned=Math.max(start,head.cells[0].getBoundingClientRect().right)
       const hidden:string[]=[]
       for(let i=1;i<head.cells.length;i++){
         const box=head.cells[i].getBoundingClientRect()

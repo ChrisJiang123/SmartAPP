@@ -1158,6 +1158,32 @@ try{
     await ready(1)
     await confirmReading('P0','deltaN','北残差','控制点')
     await shot('signed-residual')
+    const clippedSign=await cell.evaluate(td=>{
+      const panel=td.closest('.scroll')
+      const row=Array.from(td.closest('table').tBodies[0].rows).find(row=>row.cells[0].textContent==='P4')
+      const east=row.querySelector('td[data-field=deltaE]')
+      const text=document.createRange()
+      text.selectNodeContents(east)
+      panel.scrollLeft+=text.getBoundingClientRect().left-row.cells[0].getBoundingClientRect().right+5
+      return east.textContent
+    })
+    assert.equal(clippedSign,'-0.2')
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert(await cell.evaluate(td=>{
+      const table=td.closest('table'),row=Array.from(table.tBodies[0].rows).find(row=>row.cells[0].textContent==='P4')
+      const east=row.querySelector('td[data-field=deltaE]')
+      const title=table.tHead.rows[0].cells[east.cellIndex]
+      return getComputedStyle(east).opacity==='0'&&getComputedStyle(title).opacity==='0'&&
+        getComputedStyle(td).opacity==='1'
+    }),'横向滚动不能把 P4 的东残差 -0.2 显示成 0.2')
+    await cell.evaluate(td=>{td.closest('.scroll').scrollLeft=0})
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert(await cell.evaluate(td=>{
+      const table=td.closest('table'),row=Array.from(table.tBodies[0].rows).find(row=>row.cells[0].textContent==='P4')
+      const east=row.querySelector('td[data-field=deltaE]')
+      return east.innerText==='-0.2'&&getComputedStyle(east).opacity==='1'&&
+        getComputedStyle(table.tHead.rows[0].cells[east.cellIndex]).opacity==='1'
+    }),'滚回后要能重新看到带负号的原数和标题')
     checks.push({signedResidual:true})
   }
   await newChat()
