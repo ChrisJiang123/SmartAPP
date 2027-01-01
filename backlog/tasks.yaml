@@ -6453,3 +6453,46 @@ tasks:
     - 阻止错误图层和表格继续传播，回退后正常查询，复查原记录未变
     status: done
     evidence: [tests/test_legacy_buffer_restore.py]
+- id: T105
+  title: 复核早期两期变化图的像元数与变化率
+  stage: S8
+  pack: rs
+  goal: 打开旧项目时核对总像元、有效区、变化面积、方向和统计表。归档可读时同样要核对图上数值。
+  say:
+  - user: 核对本次对话
+    expect: 早期版本的稳定、增加、减少像元或无效分类不一致时阻止继续引用
+  - user: 导出变化结果
+    expect: 变化面积、全图有效覆盖率或有效区变化率与明细不符时阻止下载
+  - user: 撤销回上一版
+    expect: 回到有效影像版本，保留两期原始文件和历史，可以重开和下载原来的变化图
+  deps:
+  - T104
+  not_doing:
+  - 不改变变化阈值、分割边界、无效像元类别、报表舍入和原始文件
+  status: doing
+  steps:
+  - id: T105.01
+    title: 对照原网格核实有效像元、方向与面积
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 复查全图像元、稳定增加减少三类像元、变化面积和无效类别
+    accept:
+    - 拦住计数与面积冲突，保留早期未附表记录和零变化结果
+    status: done
+    evidence: [core/sa_tools/change_record.py, tests/test_legacy_change_counts.py]
+  - id: T105.02
+    title: 核对变化率分母、表格与卡片
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 核实有效区分母、全图分母、四类原始像元明细与卡片上的数值
+    accept:
+    - 识别百分数、像元归类和面积字段冲突，未附卡片的早期版本仍可打开
+    status: todo
+  - id: T105.03
+    title: 复核旧图下载、撤销和重开
+    covers: [K01-05, K02-02, K11-03, K18-03]
+    deliver:
+    - 核实有效版与异常版的变化图、压缩包、前后版本及下载结果
+    accept:
+    - 回退和重开后仍可使用有效版本，原始数据和旧版记录保持不变
+    status: todo
