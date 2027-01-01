@@ -6625,7 +6625,8 @@ tasks:
     - 识别两类问法及指定版本，按分区有效性和变化像元答复
     accept:
     - 保留编号和原有面积查询，能区分无像元、无有效像元和有观测但无变化
-    status: todo
+    status: done
+    evidence: [core/sa_agent/point_request.py, tests/test_zone_questions.py]
   - id: T108.03
     title: 在地图明细中指明所问比例
     covers: [K03-01, K07-06, K11-03]

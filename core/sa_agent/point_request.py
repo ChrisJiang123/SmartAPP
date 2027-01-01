@@ -106,6 +106,15 @@ _AREA_WORDS = (
     r"有?多大",
     r"(?:(?:是|有)?多少)?",
 )
+_ZONE_METRICS = {
+    re.compile(_MEASURE_PREFIX + target + r"\s*的?\s*" + suffix): field
+    for target in _PARCEL_TARGETS
+    for field, suffix in (
+        ("change_percent", r"(?:(?:有效像元)?变化率|变化像元(?:占比|比例))(?:(?:是|有)?多少)?"),
+        ("valid_percent", r"有效像元(?:占比|比例)(?:(?:是|有)?多少)?"),
+        ("valid_percent", r"有效像元占百分之多少"),
+    )
+}
 _MEASURES = {
     re.compile(_MEASURE_PREFIX + target + r"\s*" + suffix): field
     for target in _PARCEL_TARGETS
@@ -133,6 +142,7 @@ _NAMED_LOCATIONS = _locators(_PARCEL)
 _PARCELS = (
     *_ORIGINS,
     *_CHANGE_AREA,
+    *_ZONE_METRICS,
     *_MEASURES,
     *_NAMED_LOCATIONS,
     *(p for target in _OTHER_TARGETS for p in _locators(target)),
@@ -176,6 +186,8 @@ def parcel_request(text: str) -> Json | None:
                     params["site_label"] = site
             if pattern in _ORIGINS:
                 params["identifier_source"] = True
+            if pattern in _ZONE_METRICS:
+                params["zone_metric"] = _ZONE_METRICS[pattern]
             if pattern in _CHANGE_AREA:
                 params["change_only"] = True
             if version:

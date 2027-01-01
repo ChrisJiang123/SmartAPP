@@ -272,18 +272,38 @@ PARCEL_ID_TEMPORARY = "这是按原文件要素顺序生成的临时编号。调
 PARCEL_ID_TRIMMED = "读取编号时去除了首尾空白，原文件未改动。"
 PARCELS_DESCRIPTION = (
     "可核对周边查询、缓冲区或两期影像分区结果中单个 GeoJSON、GeoPackage 或 Shapefile 地块的编号来源和要素顺序（从 1 起）。"
+    "两期影像分区结果支持按地块核对变化率、有效像元占比和实际计数。"
     "查询缓冲区单块地的覆盖率时按原始覆盖面积除以整块面积，返回百分数。"
     "可指定单块地的整块、覆盖或未覆盖面积的显示单位，不修改当前地图。"
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
     "询问最近距离时附上两端的投影东、北坐标、并列地物数和所选地物在参照图层中的顺序（从 1 起）。"
 )
 PARCEL_CHANGE = "第 {version} 版的地块“{id}”{detail}"
-ZONE_STATUS = {
-    "no_valid": "没有有效像元，无法计算变化面积。",
-    "shared_only": "只有边界上的像元中心，已归入相邻地块。无法单独计算变化面积。",
-    "no_center": "在影像内没有像元中心，无法计算变化面积。",
-    "outside_grid": "位于影像范围外，无法计算变化面积。",
+_ZONE_REASON = {
+    "no_valid": "没有有效像元，无法计算",
+    "shared_only": "只有边界上的像元中心，已归入相邻地块。无法单独计算",
+    "no_center": "在影像内没有像元中心，无法计算",
+    "outside_grid": "位于影像范围外，无法计算",
 }
+ZONE_STATUS = {key: reason + "变化面积。" for key, reason in _ZONE_REASON.items()}
+
+
+def zone_rate(status: str, field: str, numerator: int, denominator: int, percent: float | None) -> str:
+    change = field == "change_percent"
+    label = "变化率" if change else "有效像元占比"
+    if percent is None:
+        return _ZONE_REASON[status] + label + "。"
+    if 0 < numerator < denominator and percent == 0:
+        rate = "小于 0.000001%"
+    elif 0 < numerator < denominator and percent == 100:
+        rate = "大于 99.999999%"
+    else:
+        rate = f"为 {percent:.6f}".rstrip("0").rstrip(".") + "%"
+    if change:
+        return f"有 {denominator} 个有效像元，其中 {numerator} 个发生变化，变化率{rate}。"
+    return f"分得 {denominator} 个像元，其中 {numerator} 个有效，有效像元占比{rate}。"
+
+
 ZONE_CHANGE = "有 {valid} 个有效像元，其中 {changed} 个发生变化，变化面积为 {area} 平方米。"
 ZONE_PARTIAL = "影像只覆盖了部分地块。"
 ZONE_ID_OUTSIDE = "这块地在影像范围外，图上没有轮廓。"
