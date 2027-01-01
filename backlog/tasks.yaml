@@ -6591,3 +6591,46 @@ tasks:
     - 没有观测时不显示变化面积数字，零变化仍可查，原项目不被改动
     status: done
     evidence: [core/sa_tools/parcel_lookup.py, ui/app/App.vue, tests/test_legacy_zone_lookup.py]
+- id: T108
+  title: 询问一块地的变化率和有效像元占比
+  stage: S8
+  pack: rs
+  goal: 按版本和编号读出分区像元比例，交代实际分母，在地图明细中指出对应的一格。
+  say:
+  - user: 地块5的变化率是多少
+    expect: 说明两个有效像元中一个变化，变化率为 50%，不套用整图统计
+  - user: 地块0的有效像元占比是多少
+    expect: 分配到一个像元但没有有效观测时占比为 0%，变化率仍然缺测
+  - user: 查看第1版的地块5的变化像元占比
+    expect: 返回指定版本的比例，当前成果版本不变
+  deps:
+  - T107
+  not_doing:
+  - 不新增命令或按钮，不用地块面积或图幅覆盖率代替像元计数，不改像元分配规则
+  status: doing
+  steps:
+  - id: T108.01
+    title: 按编号读取分区表中的两项比例
+    covers: [K03-01, K07-06, K18-03]
+    deliver:
+    - 扩展登记的地块查询，保留分子、分母和缺测状态
+    accept:
+    - 与分区表和原始计数一致，零分母不产生数值，非变化图和冲突参数明确拒绝
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, tests/test_zone_metric.py]
+  - id: T108.02
+    title: 说清楚这块地中哪些像元参与了计算
+    covers: [K01-05, K03-02, K07-06, K18-03]
+    deliver:
+    - 识别两类问法及指定版本，按分区有效性和变化像元答复
+    accept:
+    - 保留编号和原有面积查询，能区分无像元、无有效像元和有观测但无变化
+    status: todo
+  - id: T108.03
+    title: 在地图明细中指明所问比例
+    covers: [K03-01, K07-06, K11-03]
+    deliver:
+    - 选中对应地块的比例列，复查重开和缺测显示
+    accept:
+    - 窄窗口仍能读到编号和比例，真实零值与缺测有别，地图和表格与答复一致
+    status: todo

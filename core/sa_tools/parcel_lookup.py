@@ -87,6 +87,20 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
             raise Issue("parcel_measure")
         step(1)
         zone_report = _zone(query.parcel_id, version, data)
+        if query.zone_metric:
+            from sa_data.zonal import pixel_percent
+
+            zone = zone_report["zone"]
+            if query.zone_metric == "change_percent":
+                part, total = zone["changed"], zone["valid"]
+            else:
+                part, total = zone["valid"], zone["pixels"]
+            zone_report["zoneMetric"] = {
+                "field": query.zone_metric,
+                "numerator": part,
+                "denominator": total,
+                "percent": pixel_percent(part, total),
+            }
         notes = []
         if query.identifier_source:
             from sa_data.parcels import checked_zone_identifier
@@ -100,7 +114,7 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
                 notes.append(zh.ZONE_ID_OUTSIDE if outside else zh.ZONE_TABLE_ONLY)
         step(2)
         return Reply(outcome="unchanged", result=zone_report, notices=notes)
-    if query.change_only:
+    if query.change_only or query.zone_metric:
         raise Issue("parcel_change")
     if kind not in ("near", "buffer"):
         raise Issue("parcel_result")

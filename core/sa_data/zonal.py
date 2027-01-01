@@ -19,6 +19,11 @@ from sa_data.parcels import parse, project
 FIELDS = ("stable", "increase", "decrease", "beforeInvalid", "afterInvalid", "bothInvalid")
 
 
+def pixel_percent(count: int, total: int) -> float | None:
+    """Use the same precision when reading a table that predates percentage columns."""
+    return round(100 * count / total, 6) if total else None
+
+
 def _summary(values: list[int], pixel_area: float, shared: int) -> Json:
     row: Json = dict(zip(FIELDS, values, strict=True))
     pixels = sum(values)
@@ -31,8 +36,8 @@ def _summary(values: list[int], pixel_area: float, shared: int) -> Json:
         changed=changed,
         shared=shared,
         area=changed * pixel_area if valid else None,
-        validPercent=round(100 * valid / pixels, 6) if pixels else None,
-        changedPercent=round(100 * changed / valid, 6) if valid else None,
+        validPercent=pixel_percent(valid, pixels),
+        changedPercent=pixel_percent(changed, valid),
     )
     return row
 

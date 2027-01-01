@@ -769,6 +769,7 @@ PARAMETER_LABELS: dict[str, str] = {
         "coverage_percent 为缓冲区覆盖率（百分数）。不能和 change_only=true 同用。"
     ),
     "identifier_source": "从该版原文件核对编号字段或临时编号，不能和单项测量或 change_only=true 同用。",
+    "zone_metric": "只查两期影像的一项分区比例。change_percent 为变化像元占有效像元的百分比，valid_percent 为有效像元占分给该地块像元的百分比。不能与面积、距离、编号来源或 change_only=true 同用。",
     "change_only": "只查两期影像的地块变化面积，不能用整块面积或缓冲区覆盖面积代替",
     "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
     "residual": "按公共点号读取一项残差，单位为米。deltaE、deltaN、deltaH 分别是东、北、高差残差，horizontal 是平面残差，spatial 是地心残差长度。",
@@ -833,6 +834,7 @@ DEFAULT_REASONS: dict[str, str] = {
     "title": "命令预设的显示标题，不参与计算。",
     "identifier_source": "默认不附带编号来源。",
     "measurement": "按保存的成果读取明细，不单选一项。",
+    "zone_metric": "默认不单列地块像元比例。",
     "change_only": "按成果类型读取地块、缓冲区或变化面积明细。",
     "point_id": "未指定点号和残差类型时只统计测点数量。",
     "residual": "默认不单列某个公共点的残差。",
