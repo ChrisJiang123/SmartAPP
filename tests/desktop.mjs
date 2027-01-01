@@ -6086,6 +6086,20 @@ try{
     })
     assert(await completeLabel(),'Keep the full point label inside the map and above its marker')
     await shot('search-long-point')
+    const resizePoint=async(width,height)=>{
+      await page.setViewportSize({width,height})
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      assert(await completeLabel(),'Keep the entire label clear of the title at '+width+'×'+height)
+      assert.equal(await pointLabel.textContent(),ids[0])
+      assert.equal(await page.locator('textarea').inputValue(),'下次核对北坐标')
+    }
+    await page.emulateMedia({colorScheme:'dark'})
+    await resizePoint(760,540)
+    await shot('point-label-compact')
+    await resizePoint(640,600)
+    await page.emulateMedia({colorScheme:'light'})
+    await resizePoint(1366,768)
+    checks.push({compactPointLabel:true})
     checks.push({searchLongPoint:true})
   }
   assert.deepEqual(errors,[])

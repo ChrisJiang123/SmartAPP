@@ -5889,7 +5889,8 @@ tasks:
     - 标签按地图可用宽度排版，兼顾地图标题、点位和输入区
     accept:
     - 核对窗口缩小和恢复后仍能认清点号，原草稿和所选点不变
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T92.03
     title: 拖动地图时核对边缘点号
     covers: [K07-06, K11-03]

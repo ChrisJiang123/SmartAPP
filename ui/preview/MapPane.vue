@@ -380,7 +380,7 @@ watch(parcelId,()=>{for(const layer of groups.value)if(layer.get('group')==='par
 onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)})
 </script>
 <template>
-  <aside class="preview" :class="{raster:rasterView()}">
+  <aside class="preview" :class="{raster:rasterView(),points:shown.analysis==='projection'||shown.analysis==='survey'}">
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="target&&targetPixel&&split===0" class="locatedPoint"
       role="img" :aria-label="t.pointId+' '+target.id"
@@ -445,6 +445,13 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   width:max-content;overflow-wrap:anywhere;text-align:center;
   color:#fff;background:#833e08;border-radius:7px;padding:2px 9px;
   max-width:min(300px,42vw)
+}
+@media(max-width:895px){
+  /* In the stacked layout the map is broad but shares its height with
+     the chat. Wrap across the available width before adding more lines. */
+  .locatedPoint span{max-width:calc(100vw - 56px);font-size:12px;line-height:17px}
+  .points .maphead{top:5px}
+  .points .mapname{padding-block:2px}
 }
 @media(prefers-color-scheme:dark){
   .locatedPoint{border-color:#ffb260;box-shadow:0 0 0 2px #202020,0 1px 7px #0006}
