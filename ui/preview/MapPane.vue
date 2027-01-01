@@ -248,8 +248,15 @@ function placeTarget(){
   if(!p.target||!maps.length){targetPixel.value=undefined;return}
   const pixel=maps[0].getPixelFromCoordinate([p.target.east,p.target.north])
   if(!pixel||!pixel.every(Number.isFinite)){targetPixel.value=undefined;return}
+  const size=maps[0].getSize()
+  if(!size||pixel[0]<0||pixel[0]>=size[0]||pixel[1]<0||pixel[1]>=size[1]){
+    targetPixel.value=undefined
+    return
+  }
   const old=targetPixel.value
-  if(!old||pixel[0]!==old[0]||pixel[1]!==old[1])targetPixel.value=pixel
+  if(!old||pixel[0]!==old[0]||pixel[1]!==old[1]||size[0]!==old[2]){
+    targetPixel.value=[pixel[0],pixel[1],size[0]]
+  }
 }
 function focusTarget(){
   pointLabels?.changed()
@@ -384,7 +391,8 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div class="canvas" ref="host" @mouseleave="parcelId=undefined"></div>
     <div v-if="target&&targetPixel&&split===0" class="locatedPoint"
       role="img" :aria-label="t.pointId+' '+target.id"
-      :style="{left:targetPixel[0]+'px',top:targetPixel[1]+'px'}"><span>{{target.id}}</span></div>
+      :style="{left:targetPixel[0]+'px',top:targetPixel[1]+'px',
+        '--left-space':targetPixel[0]+'px','--right-space':targetPixel[2]-targetPixel[0]+'px'}"><span>{{target.id}}</span></div>
     <div v-if="before" class="canvas old" ref="left" :style="{clipPath:'inset(0 '+(100-split)+'% 0 0)'}"></div>
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
@@ -440,7 +448,9 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   border:2px solid #c9640b;box-shadow:0 0 0 2px #fff,0 1px 7px #0004
 }
 .locatedPoint span{
-  position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);
+  position:absolute;left:50%;bottom:calc(100% + 6px);
+  /* Clamp the label, never the marker's geographic position. */
+  transform:translateX(clamp(calc(10px - var(--left-space)),-50%,calc(var(--right-space) - 100% - 10px)));
   font-size:13px;line-height:20px;font-weight:600;white-space:break-spaces;
   width:max-content;overflow-wrap:anywhere;text-align:center;
   color:#fff;background:#833e08;border-radius:7px;padding:2px 9px;
@@ -449,7 +459,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
 @media(max-width:895px){
   /* In the stacked layout the map is broad but shares its height with
      the chat. Wrap across the available width before adding more lines. */
-  .locatedPoint span{max-width:calc(100vw - 56px);font-size:12px;line-height:17px}
+  .locatedPoint span{max-width:min(540px,calc(100vw - 56px));font-size:12px;line-height:17px}
   .points .maphead{top:5px}
   .points .mapname{padding-block:2px}
 }

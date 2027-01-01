@@ -5871,7 +5871,8 @@ tasks:
   - T91
   not_doing:
   - 不移动实测点，不改地图缩放级别和原始点号，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T92-report.md, ui/preview/MapPane.vue, tests/desktop.mjs]
   steps:
   - id: T92.01
     title: 地图定位标签保留原点号末尾
@@ -5898,4 +5899,5 @@ tasks:
     - 保留点圈的位置，标签在边缘向内排版，点位移出地图时不留下悬空标签
     accept:
     - 将目标依次拖到地图两侧，核对末尾字符、位置和移出后重新定位
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]

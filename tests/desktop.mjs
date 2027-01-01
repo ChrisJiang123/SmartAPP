@@ -6100,6 +6100,35 @@ try{
     await page.emulateMedia({colorScheme:'light'})
     await resizePoint(1366,768)
     checks.push({compactPointLabel:true})
+    const map=await page.locator('.preview .canvas').first().boundingBox()
+    const move=async x=>{
+      await page.mouse.move(map.x+map.width*x,map.y+map.height*.5,{steps:5})
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    }
+    await move(.5)
+    await page.mouse.down()
+    try{
+      await move(.51)
+      const checkEdge=async side=>{
+        await move(side==='right'?.90:.10)
+        const part=await pointLabel.evaluate(el=>{
+          const ring=el.parentElement.getBoundingClientRect(),box=el.closest('.preview').getBoundingClientRect()
+          return (ring.left+ring.width/2-box.left)/box.width
+        })
+        assert(side==='right'?part>.8&&part<1:part>0&&part<.2)
+        assert(await completeLabel(),'Only the label should move inward at the '+side+' edge')
+        assert.equal(await pointLabel.textContent(),ids[0])
+      }
+      await checkEdge('right')
+      await shot('point-label-right')
+      await checkEdge('left')
+      await move(-.08)
+      assert.equal(await pointLabel.count(),0)
+      await move(.5)
+      assert(await completeLabel())
+    }finally{await page.mouse.up()}
+    assert.equal(await page.locator('textarea').inputValue(),'下次核对北坐标')
+    checks.push({panPointLabel:true})
     checks.push({searchLongPoint:true})
   }
   assert.deepEqual(errors,[])

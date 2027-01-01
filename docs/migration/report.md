@@ -623,6 +623,7 @@
 | 切换对话后保护新草稿 | 0.0.520 首批 | tests/test_late_progress.py 核对未保存提示和重开。tests/desktop.mjs 复查 followup-new-chat。 |
 | 在点图上看清完整点号 | 0.0.521 首批 | tests/desktop.mjs 核对 search-long-point 与检索后所选点号。 |
 | 窄窗口里的地图点号 | 0.0.522 首批 | tests/desktop.mjs 核对 point-label-compact 和恢复原窗口时的点号与草稿。 |
+| 拖动地图核对长点号 | 0.0.523 首批 | tests/desktop.mjs 核对 point-label-right 和移出后返回地图的点号。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节
