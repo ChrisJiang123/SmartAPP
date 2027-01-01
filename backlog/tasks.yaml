@@ -5751,7 +5751,8 @@ tasks:
     - 问某个坐标时只答对应数值，注明单位、坐标系和版本。保留原点号
     accept:
     - 查询历史版与重开后的当前版，识别前导零、引号、全角字符。复合修改与轴名不符时不修改成果
-    status: todo
+    status: done
+    evidence: [tests/test_axis_questions.py, core/sa_agent/point_request.py, core/sa_agent/work.py, core/sa_tools/layer_links.py]
   - id: T89.03
     title: 在明细里复查所问的坐标
     covers: [K07-06, K11-03, K11-07]

@@ -1043,8 +1043,20 @@ class Service:
                         answer = zh.survey_peak(version=lookup["version"], **lookup["peak"])
                     elif point := lookup.get("point"):
                         basis = zh.POINT_LOCAL if lookup["crs"] is None else f"EPSG:{lookup['crs']}"
-                        template = zh.POINT_DEGREES if lookup["unit"] == "degree" else zh.POINT_POSITION
-                        answer = template.format(version=lookup["version"], basis=basis, **point)
+                        if coordinate := lookup.get("coordinate"):
+                            answer = zh.point_coordinate(
+                                lookup["version"],
+                                point["id"],
+                                basis,
+                                lookup["analysis"] == "survey",
+                                coordinate["axis"],
+                                coordinate["value"],
+                            )
+                        else:
+                            template = (
+                                zh.POINT_DEGREES if lookup["unit"] == "degree" else zh.POINT_POSITION
+                            )
+                            answer = template.format(version=lookup["version"], basis=basis, **point)
                     else:
                         answer = zh.POINT_COUNT.format(**lookup)
                     entry.update(answer=answer, pointLookup=lookup, steps=job.steps, notices=[])

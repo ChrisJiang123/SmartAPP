@@ -307,6 +307,15 @@ POINT_COUNT = "第 {version} 版共有 {count} 个测点。"
 POINT_POSITION = "第 {version} 版的测点“{id}”位于东坐标 {east} 米、北坐标 {north} 米（{basis}）。"
 POINT_DEGREES = "第 {version} 版的测点“{id}”位于经度 {east}°、纬度 {north}°（{basis}）。"
 POINT_LOCAL = "自定义投影"
+
+
+def point_coordinate(version: int, label: str, basis: str, source: bool, axis: str, value: float) -> str:
+    name = {"east": "东坐标", "north": "北坐标", "longitude": "经度", "latitude": "纬度"}[axis]
+    unit = " 米" if axis in ("east", "north") else "°"
+    point = "源点" if source else "测点"
+    return f"第 {version} 版{point}“{label}”的{name}是 {value}{unit}（{basis}）。"
+
+
 PEAK_NAMES = {"horizontal": "平面残差", "height": "高程残差绝对值", "spatial": "地心残差长度"}
 
 
@@ -897,6 +906,7 @@ ERRORS = {
     "band_disagreement": "手动层号与文件内的波段标注不符，请核对产品说明。",
     "band_range": "所选层号超过了影像的波段数，请核对后重新填写。",
     "project_scope": "请在对应的项目对话中查看成果来源，无需添加文件。",
+    "point_coordinate": "请一次查一项坐标。东坐标和北坐标用米，经度和纬度用度。例如，测点001的东坐标是多少米？",
     "point_metre": "这版记录的是以米为单位的东坐标和北坐标。要查经度或纬度，请指定经纬度版本。",
     "point_degree": "这版记录的是经度和纬度。要查东坐标或北坐标，请指定投影后的版本。",
     "point_metric": "请一次指定一种检查点残差，例如“哪个检查点的平面残差最大”。也可以比较高程残差绝对值或地心残差长度。",

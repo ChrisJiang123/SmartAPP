@@ -53,6 +53,21 @@ _CHANGE_AREA = tuple(
     for target in _PARCEL_TARGETS
 )
 _MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
+_AXES = {"东坐标": "east", "北坐标": "north", "经度": "longitude", "纬度": "latitude"}
+_COORD_TARGETS = (_TARGET, r"第\s*" + _LABEL + r"\s*号点")
+_AXIS = r"\s*的?\s*(?P<axis>东坐标|北坐标|经度|纬度)"
+_COORD_STARTS = tuple(_MEASURE_PREFIX + target + _AXIS for target in _COORD_TARGETS)
+_COORDINATES = tuple(
+    re.compile(start + r"\s*(?:是?多少\s*(?P<unit>米|度|°)?)?") for start in _COORD_STARTS
+)
+
+
+def incomplete_coordinate(text: str) -> bool:
+    # Once a point and an axis are specified, a trailing action must not
+    # fall through to a projection change, even with an invalid unit.
+    return any(re.match(start, text.strip()) for start in _COORD_STARTS)
+
+
 _ORIGIN_SUFFIX = (
     r"编号(?:从哪(?:里)?来(?:的)?|来源|是怎么来的|是自动生成的吗"
     r"|(?:取自|来自|是|用的是|用了)哪(?:一?列|个字段))"
@@ -158,6 +173,15 @@ def point_request(text: str) -> Json | None:
             result: Json = {"peak": _PEAK_TYPES[field.replace("的", "")]}
             if version_text:
                 result["version"] = int(version_text)
+            return result
+    for pattern in _COORDINATES:
+        if match := pattern.fullmatch(raw):
+            version, quoted, ascii_quoted, bare, axis, unit = match.groups()
+            if unit and (unit == "米") != (axis in ("东坐标", "北坐标")):
+                return None
+            result = {"point_id": quoted or ascii_quoted or bare, "axis": _AXES[axis]}
+            if version:
+                result["version"] = int(version)
             return result
     for pattern in (_COUNT, _FIND, _WHERE, _NUMBER):
         match = pattern.fullmatch(raw)
