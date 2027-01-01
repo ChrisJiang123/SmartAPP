@@ -74,6 +74,9 @@
 | T95 太平洋投影连线 | 2027-01-01 复核完成 | `out/SmartApp-0.0.532-win-x64.exe` | [试用说明](tasks/T95-report.md) |
 | T96 早期地块 | 2027-01-01 复核完成 | `out/SmartApp-0.0.535-win-x64.exe` | [试用说明](tasks/T96-report.md) |
 | T97 残差表列 | 2027-01-01 复核完成 | `out/SmartApp-0.0.538-win-x64.exe` | [试用说明](tasks/T97-report.md) |
+| T98 单点残差 | 2027-01-01 进行中 | `out/SmartApp-0.0.539-win-x64.exe` | [复查方案](tasks/T98.md) |
+
+0.0.539 T98 从已核对的公共点表读取单项残差。6278 项测试及 26 个子用例通过。
 
 0.0.538 残差表和导出列按版本核对，见 docs/tasks/T97-report.md。6269 项测试及 26 个子用例通过。
 

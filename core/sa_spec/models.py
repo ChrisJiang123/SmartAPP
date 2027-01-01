@@ -103,10 +103,13 @@ class ParcelLookup(VersionQuery):
 class PointLookup(VersionQuery):
     point_id: str | None = Field(default=None, min_length=1, max_length=80)
     peak: Literal["horizontal", "height", "spatial"] | None = None
+    residual: Literal["deltaE", "deltaN", "deltaH", "horizontal", "spatial"] | None = None
     axis: Literal["east", "north", "longitude", "latitude"] | None = None
 
     @model_validator(mode="after")
     def select_one(self) -> "PointLookup":
+        if self.residual is not None and (self.point_id is None or self.axis is not None):
+            raise ValueError
         if self.axis is not None and self.point_id is None:
             raise ValueError
         if self.peak is not None and self.point_id is not None:

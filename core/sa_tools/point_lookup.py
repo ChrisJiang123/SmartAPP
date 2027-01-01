@@ -12,6 +12,15 @@ if TYPE_CHECKING:
     from sa_tools.project import ProjectRef
 
 
+def _residual(row: Json, field: str) -> int | float:
+    value = row.get(field)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise Issue("integrity")
+    if field in ("horizontal", "spatial") and value < 0:
+        raise Issue("integrity")
+    return value
+
+
 def _peak(rows: list[Json], metric: str) -> Json:
     # Use the actual per-point report. The vector reduction in some older
     # summaries and the scalar row lengths can differ in the last digit.
@@ -22,11 +31,9 @@ def _peak(rows: list[Json], metric: str) -> Json:
             raise Issue("integrity")
         if row["role"] != "check":
             continue
-        value = row.get(field)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-            raise Issue("integrity")
+        value = _residual(row, field)
         magnitude = abs(value) if metric == "height" else value
-        if magnitude < 0 or not isinstance(row.get("id"), str):
+        if not isinstance(row.get("id"), str):
             raise Issue("integrity")
         if not best or magnitude > best["magnitude"]:
             best = {
@@ -50,7 +57,7 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
     step(0)
     version, result, _ = project.checked_version(query.version)
     kind = result.get("analysis")
-    if query.peak and kind != "survey":
+    if (query.peak or query.residual) and kind != "survey":
         raise Issue("point_survey")
     if kind not in ("projection", "survey"):
         raise Issue("point_result")
@@ -73,12 +80,13 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
         "crs": crs,
     }
     selected = query.point_id
-    if query.peak:
+    if query.peak or query.residual:
         stats = result.get("stats")
         if not isinstance(stats, dict):
             raise Issue("integrity")
-        if query.peak == "spatial" and "maxCheckSpatial" not in stats:
+        if "spatial" in (query.peak, query.residual) and "maxCheckSpatial" not in stats:
             raise Issue("point_spatial")
+    if query.peak:
         peak = _peak(rows, query.peak)
         report["peak"] = peak
         if peak["count"] == 1:
@@ -99,6 +107,14 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
             ):
                 raise Issue("integrity")
         report["point"] = {field: row[field] for field in ("id", "east", "north")}
+        if query.residual:
+            if row.get("role") not in ("check", "control"):
+                raise Issue("integrity")
+            report["residual"] = {
+                "role": row["role"],
+                "field": query.residual,
+                "value": _residual(row, query.residual),
+            }
     step(2)
     if selected is not None and "point" not in report:
         raise Issue("point_missing")
