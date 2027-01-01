@@ -1,8 +1,64 @@
 """Validate the coordinate table before display, lookup and export."""
 
-from sa_spec.models import Issue, Json
+from sa_spec.models import (
+    CustomQuery,
+    GeographicQuery,
+    Issue,
+    Json,
+    ProjectionQuery,
+    UtmQuery,
+    WebQuery,
+    is_utm,
+)
 
 from sa_tools.stored_json import stored_number
+
+
+def check_legacy_crs(result: Json) -> None:
+    # Run only for pre-receipt maps. Use the original grid definition,
+    # never try multiple interpretations of the coordinates.
+    from pyproj import CRS
+    from pyproj.exceptions import ProjError
+    from sa_crs.custom import custom_crs
+    from sa_crs.plane import to_geo
+    from sa_crs.points import projected_code
+
+    query = result["query"]
+    source = result.get("sourceCrs")
+    code = result["crs"]
+    if type(source) is not int or ("customWkt" in result) != (code is None):
+        raise Issue("integrity")
+    try:
+        if code is None:
+            wkt = result["customWkt"]
+            local = CustomQuery.model_validate(query)
+            if to_geo(source) != 4490 or not isinstance(wkt, str) or not wkt.strip():
+                raise Issue("integrity")
+            if not custom_crs(local).equals(CRS.from_wkt(wkt)):
+                raise Issue("integrity")
+        elif "meridian" in query:
+            grid = ProjectionQuery.model_validate(query)
+            if (
+                to_geo(source) != 4490
+                or projected_code(grid.meridian, grid.prefix, grid.width or 3) != code
+            ):
+                raise Issue("integrity")
+        elif type(query.get("target")) is not int or query["target"] != code:
+            raise Issue("integrity")
+        elif code == 4490:
+            GeographicQuery.model_validate(query)
+            if to_geo(source) != 4490:
+                raise Issue("integrity")
+        elif is_utm(source) or is_utm(code):
+            UtmQuery.model_validate(query)
+            if source != 4326 and not is_utm(source):
+                raise Issue("integrity")
+        else:
+            WebQuery.model_validate(query)
+            if source not in (4326, 3857):
+                raise Issue("integrity")
+    except (ValueError, TypeError, OverflowError, Issue, ProjError) as exc:
+        raise Issue("integrity") from exc
 
 
 def check_projection(result: Json) -> None:

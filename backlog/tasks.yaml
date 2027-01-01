@@ -6349,7 +6349,8 @@ tasks:
     - 对照分带参数、目标投影和自定义投影定义
     accept:
     - 核对三度带、六度带、经纬度、通用横轴墨卡托、网络墨卡托及自定义结果
-    status: todo
+    status: done
+    evidence: [core/sa_tools/projection_record.py, tests/test_projection_legacy_crs.py]
   - id: T102.03
     title: 复查错误坐标记录的隔离和恢复
     covers: [K01-05, K02-02, K07-06, K11-03]
