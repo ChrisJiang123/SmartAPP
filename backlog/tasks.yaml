@@ -6545,3 +6545,46 @@ tasks:
     - 只有正常版本可以查看和下载，重开时有效结果与文件字节不变
     status: done
     evidence: [tests/test_legacy_index_restore.py]
+- id: T107
+  title: 复核早期分区表的变化面积和缺测记录
+  stage: S8
+  pack: rs
+  goal: 对照地块内外的原始像元数和面积。既阻止把错误变化面积读给用户，也保留有观测但变化为零和没有有效观测的区别。
+  say:
+  - user: 地块5的变化面积是多少
+    expect: 一格变化且每格 100 平方米时不允许读出 999999 平方米
+  - user: 核对本次对话
+    expect: 复查逐块计数、内外合计、重复编号和面积来源
+  - user: 地块0的变化面积是多少
+    expect: 另查地块2，缺测时说明没有有效像元，观测后无变化时回复 0 平方米
+  deps:
+  - T106
+  not_doing:
+  - 不重算或移动地块边界，不改变共边像元的归属，不改旧图层和旧表
+  status: doing
+  steps:
+  - id: T107.01
+    title: 核对逐块变化读数和观测状态
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 核实逐行变化面积、像元类别和缺测标记
+    accept:
+    - 不能把错误面积显示在地图和查询答复中，零变化与未观测分别核对
+    status: done
+    evidence: [core/sa_tools/zone_record.py, tests/test_legacy_zone_rows.py]
+  - id: T107.02
+    title: 复查地块内外分项和原图总量
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 对照地块内外汇总、分项数量、共边计数和地图编号
+    accept:
+    - 保留多地块共边与影像范围外记录，拒绝重复地块、遗漏和计数不平衡
+    status: todo
+  - id: T107.03
+    title: 保留早期分区表中的缺测含义
+    covers: [K01-05, K03-01, K07-06, K11-03]
+    deliver:
+    - 复查最早以零占位的缺测记录，统一查询和地图中的显示
+    accept:
+    - 没有观测时不显示变化面积数字，零变化仍可查，原项目不被改动
+    status: todo

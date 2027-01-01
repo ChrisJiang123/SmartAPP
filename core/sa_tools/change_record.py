@@ -30,5 +30,9 @@ def check_legacy_change(result: Json) -> None:
         for key, expected in (("validity", table), ("rates", rates), ("metrics", metrics)):
             if key in result and canonical(result[key]) != canonical(expected):
                 raise Issue("integrity")
+        if "zonal" in result:
+            from sa_tools.zone_record import check_zones
+
+            check_zones(result["zonal"], stats)
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
