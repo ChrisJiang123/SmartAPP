@@ -51,9 +51,10 @@ export async function download(data:MapData,key:string,uncovered=false){
   const table=data.analysis==='projection'?
     [[t.pointId,data.unit==='degree'?t.longitude:t.pointEast,data.unit==='degree'?t.latitude:t.pointNorth,t.pointSource,t.pointTarget,t.roundtrip,t.explore,...(data.customWkt?[t.wkt]:[])],
      ...data.rows.map(r=>[r.id,r.east,r.north,'EPSG:'+data.sourceCrs,data.crs===null?t.localLabel(data.query):'EPSG:'+data.crs,String(data.roundtripMm),note,...(data.customWkt?[data.customWkt]:[])])]:
-    [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.version(data.version),t.zone,split?t.bufferScope:t.scope],
+    [[t.id,t.distance,t.area,...(split?[t.covered,t.remaining]:[]),t.explore,t.originKeys.title,t.zone,t.originKeys.calculationCrs,t.parcelVersion,t.originKeys.side,t.selectionBasis],
     ...data.rows.map(r=>[r.id,String(r.distance),String(r.area),...(split?[String(r.covered),String(r.remaining)]:[]),
-      note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs])]
+      note,data.query.title,data.query.radius+' '+t.m,'EPSG:'+data.crs,
+      t.version(data.version),t[data.query.side],split?t.bufferScope:t.scope])]
   const csv=table.map(row=>row.map(cell).join(',')).join('\r\n')
   save(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),(data.analysis==='projection'?t.pointCsv:t.csv)+'-v'+data.version+'.csv')
 }

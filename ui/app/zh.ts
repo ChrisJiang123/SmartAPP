@@ -149,6 +149,7 @@ export const t={
   drop:'拖入文件或文件夹，支持 ZIP、TIFF、CSV、GeoJSON、GeoPackage 和 SHP 文件组',fileError:'请添加 TIFF、CSV、GeoPackage、UTF-8 的 GeoJSON、同名 SHP 文件组或包含上述数据的 ZIP。',clear:'移除',
   fail:'连接中断了，请稍后再试。',status:'正在理解你的要求…',inspection:'检查记录',pairFields:'原表列顺序',pairExamples:'同名点样例',pairAxes:'东坐标 E、北坐标 N、高程 H',pairSource:'源点',pairReference:'参考点',pairLine:(line:number)=>'第 '+line+' 行',check:'查看计算过程',steps:'正在',
   viewing:(shown:number,current:number)=>'正在查看第 '+shown+' 版，继续修改将基于第 '+current+' 版。',
+  parcelVersion:'结果版本',
   bufferSummary:(covered:number,total:number)=>'核对 '+total+' 块，'+covered+' 块有覆盖',
   version:(n:number)=>'第 '+n+' 版',summary:(n:number)=>n+' 个地块',open:'打开',export:'导出表格',
   layers:'图层',full:'放大',collapse:'还原',close:'关闭',undo:'撤回',before:'改前',after:'改后',compare:'改前 / 改后',

@@ -176,6 +176,36 @@ try{
   const desktopInputs=JSON.parse(inputResult.value.stdout)
   const files=desktopInputs.files
   await shot('empty')
+  // Inspect the generated CSV without opening a native save dialog in the runner.
+  const readCsv=()=>page.evaluate(async()=>{
+    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
+    let blob
+    try{
+      URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
+      HTMLAnchorElement.prototype.click=()=>{}
+      document.querySelector('[data-control=result_export]').click()
+      return await blob.text()
+    }finally{
+      URL.createObjectURL=create
+      HTMLAnchorElement.prototype.click=click
+    }
+  })
+  // All identifiers and titles in this fixture are free of quotes and commas.
+  const parcelColumns=async(split,version,direction,total,positive)=>{
+    const [labels,...rows]=(await readCsv()).split('\r\n').map(row=>row.slice(1,-1).split('","'))
+    assert.deepEqual(labels,[
+      '地块编号','最近距离（米）','整块面积（平方米）',...(split?['覆盖面积（平方米）','剩余面积（平方米）']:[]),
+      '探索预览','标题','距离范围','计算投影','结果版本','地块方向','选择依据'
+    ])
+    assert.equal(rows.length,total)
+    assert.equal(new Set(rows.map(row=>row[0])).size,total)
+    for(const row of rows){
+      assert.equal(row.length,labels.length)
+      assert.deepEqual(row.slice(-6),[split?'缓冲区分析':'水源周边地块','500 米','EPSG:4547','第 '+version+' 版',direction,
+        split?'缓冲并集覆盖，排除相切':'按最近距离筛选，含边界'])
+    }
+    assert.equal(rows.filter(row=>split?Number(row[3])>0:Number(row[1])<=500).length,positive)
+  }
   const mapScripts=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(
     item=>/\/MapPane-[\w-]+\.js$/.test(new URL(item.name).pathname)
   ).length)
@@ -209,6 +239,7 @@ try{
   assert(first>0)
   const answer=page.locator('.response > p').first()
   assert.match(await answer.innerText(),/500 米.*73 个地块.*2,254\.00 亩/)
+  await parcelColumns(false,1,'全部',73,73)
   const quantities=await answer.locator('.quantity').evaluateAll(units=>
     units.map(el=>[el.textContent,el.getClientRects().length]))
   assert.deepEqual(quantities,[['500 米',1],['73 个地块',1],['2,254.00 亩',1]])
@@ -372,6 +403,8 @@ try{
   assert.match(await page.locator('.card small').innerText(),/核对 164 块，73 块有覆盖/)
   assert.match(await page.locator('.table summary').innerText(),/地块明细 · 164/)
   checks.push({coverageCounts:true})
+  await parcelColumns(true,2,'全部',164,73)
+  checks.push({parcelCsvColumns:true})
   await shot('buffer')
   await say('改成800米')
   await ready(3)
@@ -516,20 +549,6 @@ try{
   assert.equal(await page.locator('tbody tr').count(),positions.length)
   assert.equal(await page.locator('tbody tr').first().locator('td').nth(1).innerText(),'500000.0000')
   await shot('projection')
-  // Inspect the generated CSV without opening a native save dialog in the runner.
-  const readCsv=()=>page.evaluate(async()=>{
-    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click
-    let blob
-    try{
-      URL.createObjectURL=file=>{blob=file;return create.call(URL,file)}
-      HTMLAnchorElement.prototype.click=()=>{}
-      document.querySelector('[data-control=result_export]').click()
-      return await blob.text()
-    }finally{
-      URL.createObjectURL=create
-      HTMLAnchorElement.prototype.click=click
-    }
-  })
   const csv=await readCsv()
   assert.equal(csv.split('\r\n').length,positions.length+1)
   assert.match(csv,/"P01","500000","3320113\.3978\d+","EPSG:4490","EPSG:4547"/)

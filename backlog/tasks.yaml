@@ -6303,7 +6303,8 @@ tasks:
     - 版本、标题、方向、投影和筛选依据分别成列，保留以平方米表示的面积
     accept:
     - 两种地块表的表头与实际值一一对应，标题和地块编号按文本安全写出
-    status: todo
+    status: done
+    evidence: [ui/app/export.ts, tests/test_parcel_summary_fields.py, tests/desktop.mjs]
   - id: T101.03
     title: 对照方向筛选和历史版本复查导出
     covers: [GIS-F02, K07-06, K11-03]
