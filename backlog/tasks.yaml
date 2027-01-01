@@ -6763,7 +6763,8 @@ tasks:
     - 根据实际可用空间决定编号能否固定，适配横向滚动中编号列的宽度变化
     accept:
     - 从短编号滚到长编号，再回到短编号时，表头和完整列同步更新，每个数值都能读到
-    status: todo
+    status: done
+    evidence: [ui/app/WindowTable.vue, ui/app/zoneEdges.ts, tests/desktop.mjs]
   - id: T111.03
     title: 复查测点定位与窗口变化
     covers: [K07-06, K11-03, K18-03]

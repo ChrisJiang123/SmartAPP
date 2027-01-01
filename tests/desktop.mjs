@@ -3846,6 +3846,35 @@ try{
       return cell.getBoundingClientRect().left<el.getBoundingClientRect().left && cell.clientWidth>=cell.scrollWidth-1
     })
     assert.ok(shifted)
+    const inspectColumns=()=>panel.evaluate(el=>{
+      const table=el.querySelector('table')
+      const row=table.tBodies[0].rows[0]
+      const start=el.getBoundingClientRect().left+el.clientLeft
+      const end=start+el.clientWidth
+      const left=Math.max(start,row.cells[0].getBoundingClientRect().right)
+      const columns=Array.from(row.cells).slice(1).map(cell=>{
+        const label=table.tHead.rows[0].cells[cell.cellIndex],box=cell.getBoundingClientRect()
+        const whole=box.left>=left-1&&box.right<=end+1
+        return {index:cell.cellIndex,whole,shown:getComputedStyle(cell).opacity==='1',
+          title:getComputedStyle(label).opacity==='1',width:Math.round(box.width)}
+      })
+      return {width:el.clientWidth,id:row.cells[0].offsetWidth,pin:table.classList.contains('pinId'),
+        x:el.scrollLeft,xMax:el.scrollWidth-el.clientWidth,columns}
+    })
+    const verifyPanel=async()=>{
+      await panel.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      const state=await inspectColumns()
+      assert.deepEqual(state.columns.filter(c=>c.whole!==c.shown||c.whole!==c.title),[],JSON.stringify(state))
+      return state
+    }
+    const endReadings=await verifyPanel()
+    assert(!endReadings.pin&&endReadings.columns.at(-1).shown)
+    await panel.evaluate(el=>{el.scrollTop=0})
+    await page.waitForFunction(()=>document.querySelector('.parcelTable .pinId'))
+    const firstReadings=await verifyPanel()
+    assert(firstReadings.pin&&firstReadings.columns.at(-1).shown)
+    await panel.evaluate(el=>{el.scrollLeft=0})
+    assert((await verifyPanel()).columns[0].shown)
     checks.push({pinnedParcelId:true,wideIdScrollable:true})
   }
   {

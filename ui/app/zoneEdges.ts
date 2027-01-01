@@ -1,10 +1,10 @@
 import type {ObjectDirective} from 'vue'
 
-const dispose=new WeakMap<HTMLTableElement,()=>void>()
+const active=new WeakMap<HTMLTableElement,{update:()=>void;stop:()=>void}>()
 
 // Compare the header boxes once per column. A single attribute covers all
 // rows, including tables with thousands of parcels and the short early layout.
-export const vReadingEdges:ObjectDirective<HTMLTableElement>={
+export const vReadingEdges:ObjectDirective<HTMLTableElement,boolean|undefined>={
   mounted(table){
     const panel=table.parentElement,head=table.tHead?.rows[0]
     if(!panel||!head)return
@@ -32,14 +32,18 @@ export const vReadingEdges:ObjectDirective<HTMLTableElement>={
     observer.observe(table)
     for(const cell of Array.from(head.cells))observer.observe(cell)
     panel.addEventListener('scroll',scroll,{passive:true})
-    dispose.set(table,()=>{
+    active.set(table,{update,stop(){
       observer.disconnect()
       panel.removeEventListener('scroll',scroll)
-    })
+    }})
     update()
   },
+  updated(table,{value,oldValue}){
+    // Sticky positioning changes the edge without changing the cell's size.
+    if(value!==oldValue)active.get(table)?.update()
+  },
   beforeUnmount(table){
-    dispose.get(table)?.()
-    dispose.delete(table)
+    active.get(table)?.stop()
+    active.delete(table)
   }
 }

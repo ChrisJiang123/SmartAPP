@@ -13,8 +13,8 @@ function showOnOpen(){
 }
 onMounted(()=>{
   const panel=scroll.value
-  const id=panel?.querySelector('th')
-  if(!panel||!id)return
+  const head=panel?.querySelector('thead')?.rows[0]
+  if(!panel||!head)return
   // A closed native details element can retain its last measured width
   // and height. Reopening it need not trigger a resize notification.
   details=panel.closest('details')
@@ -35,10 +35,12 @@ onMounted(()=>{
     }
     width=panel.clientWidth
     open=shown
-    pinId.value=panel.scrollWidth>panel.clientWidth&&id.offsetWidth*2<=panel.clientWidth
+    const [id,...columns]=Array.from(head.cells,cell=>cell.getBoundingClientRect().width)
+    // Every reading must fit beside a pinned ID, even a precise coordinate.
+    pinId.value=panel.scrollWidth>width&&id*2<=width&&columns.every(size=>id+size<=width)
   })
   observer.observe(panel)
-  observer.observe(id)
+  for(const label of Array.from(head.cells))observer.observe(label)
 })
 onBeforeUnmount(()=>{
   observer?.disconnect()
@@ -99,7 +101,7 @@ watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush
 </script>
 <template>
   <div class="scroll" ref="scroll" @scroll="offset=scroll?.scrollTop??0">
-    <table v-reading-edges :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
+    <table v-reading-edges="pinId" :class="{windowed,pinId}" :style="space" :aria-rowcount="rows.length+1">
       <thead><tr><slot name="heading"/></tr></thead>
       <tbody>
         <tr v-for="(row,i) in visible" :key="row.id" :aria-current="row.id===target?.id?true:undefined" :aria-rowindex="first+i+2">
