@@ -98,10 +98,23 @@ function distanceValue(value:number,radius:number,id:string){
   // Do not turn different sides of a radius into an apparent tie.
   return Math.sign(value-radius)===Math.sign(Number(shown)-radius)?shown:String(value)
 }
+type BalanceKey=typeof t.balanceKeys[number]
+type AreaLedger=Partial<Record<BalanceKey,number>>
+const counterparts:Record<BalanceKey,BalanceKey[]>={
+  area:['covered','remaining'],zoneArea:['covered','outside'],
+  covered:['area','zoneArea'],remaining:['area'],outside:['zoneArea']
+}
+function balanceValue(ledger:AreaLedger,key:BalanceKey,raw=false){
+  return areaReading(ledger[key],counterparts[key].map(peer=>ledger[peer]),raw)
+}
 function areaValue(squareMetres:number|undefined,...related:(number|undefined)[]){
+  return areaReading(squareMetres,related,false)
+}
+function areaReading(squareMetres:number|undefined,related:(number|undefined)[],raw:boolean){
   if(squareMetres==null)return ''
-  const {factor}=areaDisplay.value
-  const format=(value:number)=>factor===1?metricValue(value):String(Number(value.toPrecision(8)))
+  const factor=raw?1:areaDisplay.value.factor
+  const format=(value:number)=>raw?String(Number(value.toPrecision(10))):
+    factor===1?metricValue(value):String(Number(value.toPrecision(8)))
   const value=squareMetres*factor
   const shown=format(value)
   // The whole and either part can look equal after rounding. Compare
@@ -941,8 +954,8 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                   <dl v-if="current.analysis==='buffer'&&current.zoneArea!=null&&current.covered!=null&&current.remaining!=null&&current.outside!=null" class="balance" :aria-label="t.balanceTitle">
                     <div v-for="key in t.balanceKeys" :key="key">
                       <dt>{{t.balance[key]}}</dt>
-                      <dd>{{areaValue(current[key])}} {{areaDisplay.unit}}</dd>
-                      <dd v-if="areaDisplay.factor!==1" class="raw">{{Number(current[key]!.toPrecision(10))}} {{t.m2}}</dd>
+                      <dd>{{balanceValue(current,key)}} {{areaDisplay.unit}}</dd>
+                      <dd v-if="areaDisplay.factor!==1" class="raw">{{balanceValue(current,key,true)}} {{t.m2}}</dd>
                     </div>
                   </dl>
                   <p v-if="areaDisplay.unit!==t.m2">{{t.rawExport}}</p>

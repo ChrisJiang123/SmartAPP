@@ -5521,7 +5521,8 @@ tasks:
     - 面积核对同时考虑所选地块和缓冲并集两个总量
     accept:
     - 有余量时地块内覆盖与地块总面积的显示可区分，完全覆盖时两者显示一致
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T84.03
     title: 复查指定地块的面积读数
     covers: [K01-04, K07-06, K11-07]
