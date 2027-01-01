@@ -1,5 +1,7 @@
 """Reconcile early parcel statistics with the change image without resampling it."""
 
+import math
+
 from sa_data.zonal import FIELDS, _areas, _summary
 from sa_spec.models import Issue, Json
 
@@ -73,8 +75,66 @@ def check_zones(zones: object, stats: Json) -> None:
     if not isinstance(rows, list) or not rows:
         raise Issue("integrity")
     early = "inside" not in zones
+    names: set[str] = set()
+    mapped: set[str] = set()
+    counts = [0] * len(FIELDS)
     for row in rows:
         if not isinstance(row, dict):
             raise Issue("integrity")
-        _values(row, stats["pixelArea"], early)
+        name = row.get("id")
+        if not isinstance(name, str) or not name.strip() or name in names:
+            raise Issue("integrity")
+        names.add(name)
+        for index, value in enumerate(_values(row, stats["pixelArea"], early)):
+            counts[index] += value
         _status(row, early)
+        if row["gridArea"] > 0:
+            mapped.add(name)
+    outside = zones.get("outside")
+    if not isinstance(outside, dict) or _count(outside, "shared"):
+        raise Issue("integrity")
+    other = _values(outside, stats["pixelArea"], early)
+    if any(a + b != stats[key] for key, a, b in zip(FIELDS, counts, other, strict=True)):
+        raise Issue("integrity")
+
+    shared = sum(row["shared"] for row in rows)
+    inside = _summary(counts, stats["pixelArea"], shared)
+    _check_values(
+        zones,
+        {
+            "unobserved": sum(not row["valid"] for row in rows),
+            "changed": inside["changed"],
+            "shared": shared,
+        },
+    )
+    if early:
+        if "partial" in zones:
+            raise Issue("integrity")
+        if "parcels" not in zones:
+            # The first partition table had no clipped drawing layer.
+            return
+    else:
+        if not isinstance(zones["inside"], dict):
+            raise Issue("integrity")
+        extents = {row["extent"] for row in rows}
+        inside.update(
+            _areas(
+                math.fsum(row["parcelArea"] for row in rows),
+                math.fsum(row["gridArea"] for row in rows),
+                next(iter(extents)) if len(extents) == 1 else "partial",
+            )
+        )
+        _check_values(zones["inside"], inside)
+        if _count(zones, "partial") != sum(row["extent"] == "partial" for row in rows):
+            raise Issue("integrity")
+    parcels = zones.get("parcels")
+    if not isinstance(parcels, list) or len(parcels) != len(mapped):
+        raise Issue("integrity")
+    for shape in parcels:
+        if (
+            not isinstance(shape, dict)
+            or not isinstance(shape.get("id"), str)
+            or shape["id"] not in mapped
+        ):
+            raise Issue("integrity")
+        mapped.remove(shape["id"])

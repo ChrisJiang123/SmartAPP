@@ -6579,7 +6579,8 @@ tasks:
     - 对照地块内外汇总、分项数量、共边计数和地图编号
     accept:
     - 保留多地块共边与影像范围外记录，拒绝重复地块、遗漏和计数不平衡
-    status: todo
+    status: done
+    evidence: [core/sa_tools/zone_record.py, tests/test_legacy_zone_totals.py]
   - id: T107.03
     title: 保留早期分区表中的缺测含义
     covers: [K01-05, K03-01, K07-06, K11-03]
