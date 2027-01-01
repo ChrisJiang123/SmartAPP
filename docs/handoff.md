@@ -1,9 +1,9 @@
 # 接力说明
 
-2027-01-01　T01 待试用，T02 待复核，进行 T93。先看 feedback.md 和 questions.md。
+2027-01-01　T01 待试用，T02 待复核，T93 完成地图换色复查。先看 feedback.md 和 questions.md。
 Windows 在仓库下运行 `.venv\Scripts\python.exe tools/dev.py test`，打包用 package。
 项目源在 core/，前端在 ui/app/，预览和桌面分别在 ui/preview/ 和 ui/shell/。
-0.0.525 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
+0.0.526 用 Windows Codex 风格侧栏和输入框，保留地块查询、修改、历史、右侧地图。
 安装复测结果和截图在 out/installed/，打包会更新该目录。只提交源码和文档。
 HC-17 等用户真实试用。整窗控件超旧样板限制，见 ADR-003。T03 开工前需用户结论。
 引擎用本机模拟模型通过契约测试，未独立抓包。HC-08 未用真实账户。HC-01 旧仓库只读。
@@ -30,9 +30,10 @@ T36 先看完整的新影像。T37 至 T56 核对地图、键盘、退出、历�
 T57 至 T92 复查测点、地块、影像和进度，见 docs/tasks/ 各项报告。
 0.0.524 T93 在原图层切换测点配色并保留查看位置。
 0.0.525 T93 核对手动放大地块后的深浅色配图。
+0.0.526 T93 深浅色往返复查见 docs/tasks/T93-report.md。
 按 README 的 replay-nlu 命令回放外部题目。--require-all 在还有未覆盖时应返回 1。
 T03 等待 HC-17。未获结论前继续按 docs/spec/21-working-rules.md 第 4 节查找并改进可以独立处理的问题。
 0.0.5 首轮安装测试在等待输入框时窗口关闭，单独复测通过。避免同时跑多套桌面测试，重现时采集启动日志定位。
-每次用 python tools/check_spec.py --next 和 --card T93 核对，改任务状态后 --render。
-0.0.524 已同步远端，Windows CI 53106219301 已启动。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
+每次用 python tools/check_spec.py --next 和 --card <任务编号> 核对，改任务状态后 --render。
+0.0.525 已同步远端，Windows CI 53107859553 通过。开工先检查 git status -sb。网络中断时保留本机提交，恢复后核实远端主干和 Windows CI，继续推送通过本机测试的版本。
 只向 ChrisJiang123/SmartAPP 的 main 常规推送，排除密钥、试用数据和构建产物。

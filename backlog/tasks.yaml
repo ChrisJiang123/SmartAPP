@@ -5917,7 +5917,8 @@ tasks:
   - T92
   not_doing:
   - 不另设主题开关，不改变底图坐标和版本，不替换现有图层数据
-  status: doing
+  status: done
+  evidence: [docs/tasks/T93-report.md, tests/desktop.mjs, ui/preview/MapPane.vue]
   steps:
   - id: T93.01
     title: 测点图换色时保留拖动位置
@@ -5944,4 +5945,5 @@ tasks:
     - 检查对照时两边同步换色，保留分隔线、图层选择和草稿
     accept:
     - 深浅色往返切换后仍能比较版本、恢复图层并继续修改
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/preview/MapPane.vue]

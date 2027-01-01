@@ -6174,6 +6174,48 @@ try{
     assert.equal(await bar.innerText(),zoomed)
     assert(await canvas.evaluate(el=>el.isConnected))
     checks.push({parcelThemeZoom:true})
+    await say('改成800米')
+    await ready(2)
+    const divider=page.locator('.compare input')
+    await divider.press('ArrowRight')
+    const position=await divider.inputValue()
+    assert.notEqual(position,'50')
+    const layerButton=page.locator('button[data-control=layers]')
+    const waterToggle=page.locator('.layers input').last()
+    await layerButton.click()
+    await waterToggle.uncheck()
+    await waterToggle.press('Escape')
+    await page.locator('textarea').fill('继续看东侧地块')
+    const versionColors=async rgb=>{
+      await page.waitForFunction(([red,green,blue])=>{
+        const layers=Array.from(document.querySelectorAll('.preview .canvas'))
+        return layers.length===2&&layers.every(el=>Array.from(el.querySelectorAll('canvas')).some(canvas=>{
+          const bytes=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+          for(let i=0;i<bytes.length;i+=4){
+            if(bytes[i]===red&&bytes[i+1]===green&&bytes[i+2]===blue&&bytes[i+3]===255)return true
+          }
+          return false
+        }))
+      },rgb)
+      assert.equal(await divider.inputValue(),position)
+      assert.equal(await page.locator('.legend .blue').count(),0)
+      assert.equal(await page.locator('textarea').inputValue(),'继续看东侧地块')
+    }
+    await versionColors([239,112,78])
+    await page.emulateMedia({colorScheme:'dark'})
+    await versionColors([220,102,69])
+    await shot('parcel-theme-compare')
+    await page.emulateMedia({colorScheme:'light'})
+    await versionColors([239,112,78])
+    await layerButton.click()
+    assert(!await waterToggle.isChecked())
+    await waterToggle.check()
+    await waterToggle.press('Escape')
+    await page.locator('.legend .blue').waitFor()
+    await say('只算东边那片')
+    await ready(3)
+    assert.match(await page.locator('.mapname').innerText(),/东侧/)
+    checks.push({comparisonPalette:true})
   }
   assert.deepEqual(errors,[])
   const t02={
