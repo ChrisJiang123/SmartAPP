@@ -483,6 +483,15 @@ def pacific_pair(source: int, plane: int) -> bool:
     return (source == 3832 and plane in (3395, 3857)) or (plane == 3832 and source in (4326, 3395, 3857))
 
 
+def saved_pacific_pair(data: Json) -> tuple[int, int] | None:
+    if data.get("analysis") != "buffer":
+        return None
+    source, plane = data["query"].get("source"), data["crs"]
+    if type(source) is int and type(plane) is int and pacific_pair(source, plane):
+        return source, plane
+    return None
+
+
 def _check_pacific_edges(layer: Layer, plane: int, projected: list[Any]) -> None:
     # After both CRS extent checks, the Pacific area has two disjoint
     # longitude intervals on either side of 180 degrees. In Greenwich-based

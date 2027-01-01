@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from sa_spec import area as areas
 from sa_spec import zh
-from sa_spec.models import Issue, Json, ParcelLookup, Reply
+from sa_spec.models import DetailedIssue, Issue, Json, ParcelLookup, Reply
 
 if TYPE_CHECKING:
     from sa_tools.project import ProjectRef
@@ -101,6 +101,11 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
     if kind not in ("near", "buffer"):
         raise Issue("parcel_result")
     step(1)
+    from sa_data.parcels import review_pacific_edges, saved_pacific_pair
+
+    grids = saved_pacific_pair(data)
+    if grids and review_pacific_edges(files, *grids):
+        raise DetailedIssue("crs", zh.PACIFIC_QUERY.format(version=version))
     key = query.parcel_id
     shape = _match(data.get("parcels"), key)
     row = _match(data.get("rows"), key)

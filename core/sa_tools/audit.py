@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import closing
 from typing import Literal
 
-from sa_data.parcels import pacific_pair, review_pacific_edges
+from sa_data.parcels import review_pacific_edges, saved_pacific_pair
 from sa_spec.models import PAIR_MAX, PAIR_MIN, Issue, Json, Reply, Strict
 from sa_spec.provenance import (
     resolved_params,
@@ -111,22 +111,14 @@ def _check(
         ):
             raise Issue("integrity")
         analysis = result.get("analysis")
-        source = result["query"].get("source")
-        plane = result["crs"]
-        if (
-            not with_branches
-            and analysis == "buffer"
-            and type(source) is int
-            and type(plane) is int
-            and pacific_pair(source, plane)
-        ):
-            pair = dataset, source, plane
+        if not with_branches and (grids := saved_pacific_pair(result)):
+            pair = dataset, *grids
             if pair not in pacific_cache:
                 files, sources = checked_inputs(db, dataset)
                 if dataset not in inputs:
                     file_count += len(sources)
                     inputs[dataset] = sources
-                pacific_cache[pair] = review_pacific_edges(files, source, plane)
+                pacific_cache[pair] = review_pacific_edges(files, *grids)
                 del files
             if pacific_cache[pair]:
                 pacific_review.append(n)

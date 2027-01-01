@@ -211,6 +211,9 @@ LINEAGE = "第 {number} 版来自 {files} 份输入，经过 {count} 次操作�
 AUDIT_NAME = "核对对话数据"
 AUDIT_DESCRIPTION = "只读核对本次对话各个版本、原始附件及存储的影像和地块文件，包括已撤销的版本。"
 AUDIT_STEPS = ["读取对话版本", "核对已存数据和参数来源", "核对撤销和重做记录"]
+PACIFIC_QUERY = (
+    "第 {version} 版在 180° 经线附近存在错误连线，地块位置和统计需要复核。请先核对投影和原文件后重算。"
+)
 AUDIT_PACIFIC_REVIEW = "旧版投影在 180° 经线附近可能错误连线，请复核原件后重算。"
 AUDIT_PACIFIC_MIXED = "旧版投影在 180° 经线附近可能错误连线，{other}也需复核。"
 AUDIT_PACIFIC_DETAIL = "第 {version} 版在 180° 经线两侧的连线可能有误，请复核投影、距离和面积。"

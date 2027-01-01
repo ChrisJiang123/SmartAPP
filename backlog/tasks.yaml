@@ -6039,3 +6039,46 @@ tasks:
     - 失败时保留之前的地图，改用连续投影可读出原面积，撤销和重开后均能核对
     status: done
     evidence: [tests/test_pacific_correction.py, tests/desktop.mjs]
+- id: T96
+  title: 复查早期跨经线结果的使用入口
+  stage: S8
+  pack: core
+  goal: 早期版本存在错误连线时，查询地块和导出前给出提示，避免继续沿用有问题的图面统计。原对话可以核对、撤销、重做。
+  say:
+  - user: 第1版的地块0的面积是多少
+    expect: 从原件复查连线，指出第 1 版需要重算，不报错误的面积或距离
+  - user: 把第1版缓冲结果打包
+    expect: 检查历史图层，避免直接取出错误边界，正常版本仍可下载
+  - user: 打开早期项目，再看看第1版
+    expect: 当前和历史预览都明确提示问题。改用连续投影重算后可正常查看和导出
+  deps:
+  - T95
+  not_doing:
+  - 不改原始附件、历史图层或已发出的答复，不替用户选投影
+  status: doing
+  steps:
+  - id: T96.01
+    title: 查询单个地块前复查所问的版本
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 查询和整段对话核对共用一项检查，避免把早期面积、距离或位置当作可靠读数
+    accept:
+    - 查当前和早期版，比较重算后的正确结果，撤销和重做保留原件
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, tests/test_pacific_lookup.py]
+  - id: T96.02
+    title: 下载覆盖面或剩余面之前检查原件
+    covers: [K01-05, K18-03]
+    deliver:
+    - 地块文件和打包结果均不交付错误连线造成的图层
+    accept:
+    - 复查原项目、覆盖面和剩余面，正常版本核对文件内容
+    status: todo
+  - id: T96.03
+    title: 在早期项目和历史预览中提示问题
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 打开项目时标明疑点，避免把问题版本直接导成表格
+    accept:
+    - 复查早期项目、历史版本切换和正确结果，保留原件与后续对话能力
+    status: todo
