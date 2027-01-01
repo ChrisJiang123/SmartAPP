@@ -63,7 +63,9 @@ def points(query: PointLookup, project: ProjectRef, step: Callable[[int], None])
         raise Issue("point_result")
     step(1)
     rows = result.get("rows")
-    unit = "m" if kind == "survey" else result.get("unit")
+    # The first three-degree strip records have no unit. check_projection
+    # permits that omission only on verified, metre-based strip results.
+    unit = "m" if kind == "survey" else result.get("unit", "m")
     crs = result.get("crs")
     if (
         not isinstance(rows, list)

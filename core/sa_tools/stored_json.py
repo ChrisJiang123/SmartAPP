@@ -4,7 +4,21 @@ import json
 import math
 from typing import Any
 
+from sa_spec.models import Issue, Json
 from sa_spec.settings import unique_object
+
+
+def stored_number(row: Json, key: str) -> float:
+    value = row.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise Issue("integrity")
+    try:
+        number = float(value)
+    except OverflowError:
+        raise Issue("integrity") from None
+    if not math.isfinite(number) or number != value:
+        raise Issue("integrity")
+    return number
 
 
 def _number(literal: str) -> float:

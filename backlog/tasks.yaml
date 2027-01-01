@@ -6315,3 +6315,46 @@ tasks:
     - 缓冲区的零覆盖行与有覆盖行均保留，撤销或重开后不使用旧条件
     status: done
     evidence: [tests/desktop.mjs, tests/test_buffer_card_counts.py]
+- id: T102
+  title: 打开早期点表时复查坐标单位和投影
+  stage: S8
+  pack: gis
+  goal: 不把投影坐标按经纬度读出，也不把经纬度标成米。对照早期版本的投影参数和逐点记录，允许有效的早期三度带点表继续查询。
+  say:
+  - user: 测点A10的经度是多少
+    expect: 遇到投影和单位矛盾的记录，阻止错误地图和坐标读数
+  - user: 核对本次对话
+    expect: 复查点表中的坐标系、带宽、中央经线、带号和目标投影，错误版本不能通过检查
+  - user: 撤销，再查测点A10的东坐标
+    expect: 可以回到正常点表，早期未单列单位的三度带结果仍能读取
+  deps:
+  - T101
+  not_doing:
+  - 不改写原项目，不交换东西和南北坐标，不从数值大小猜测坐标系
+  status: doing
+  steps:
+  - id: T102.01
+    title: 按版本复查坐标单位和逐点记录
+    covers: [K01-05, K02-02, K07-06]
+    deliver:
+    - 检查坐标单位、点号、值和行数，保留合法的早期三度带点表
+    accept:
+    - 拦截错误单位及无效点表，正常版本保留原坐标与原始点号
+    status: done
+    evidence: [core/sa_tools/projection_record.py, tests/test_projection_legacy_values.py]
+  - id: T102.02
+    title: 核对目标坐标系与版本所用参数
+    covers: [K01-05, K02-02, K18-03]
+    deliver:
+    - 对照分带参数、目标投影和自定义投影定义
+    accept:
+    - 核对三度带、六度带、经纬度、通用横轴墨卡托、网络墨卡托及自定义结果
+    status: todo
+  - id: T102.03
+    title: 复查错误坐标记录的隔离和恢复
+    covers: [K01-05, K02-02, K07-06, K11-03]
+    deliver:
+    - 复查历史预览、撤销后查坐标和重新打开点图
+    accept:
+    - 异常版本不带出错误坐标，旧项目保持原状，回到正常版本可继续核对
+    status: todo

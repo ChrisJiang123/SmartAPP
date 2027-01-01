@@ -2,14 +2,14 @@
 
 import hashlib
 import json
-import math
 import sqlite3
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
 
-from sa_tools.stored_json import read_record
+from sa_tools.projection_record import check_projection
+from sa_tools.stored_json import read_record, stored_number
 
 
 def verify_blob(db: sqlite3.Connection, table: Literal["vector_exports", "rasters"], key: str) -> None:
@@ -158,19 +158,6 @@ def version_stamp(number: int, dataset: str, result: Json) -> str | None:
     )
 
 
-def _survey_value(row: Json, key: str) -> float:
-    value = row.get(key)
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise Issue("integrity")
-    try:
-        number = float(value)
-    except OverflowError:
-        raise Issue("integrity") from None
-    if not math.isfinite(number) or number != value:
-        raise Issue("integrity")
-    return number
-
-
 def _survey_columns(result: Json) -> None:
     query, stats, rows = result.get("query"), result.get("stats"), result.get("rows")
     if (
@@ -208,16 +195,16 @@ def _survey_columns(result: Json) -> None:
         ):
             raise Issue("integrity")
         names.add(name)
-        source = (_survey_value(row, "east"), _survey_value(row, "north"))
+        source = (stored_number(row, "east"), stored_number(row, "north"))
         if source in sources:
             raise Issue("integrity")
         sources.add(source)
         for axis in ("deltaE", "deltaN", "deltaH"):
-            _survey_value(row, axis)
-        distance = _survey_value(row, "outsideM")
-        if distance < 0 or _survey_value(row, "horizontal") < 0:
+            stored_number(row, axis)
+        distance = stored_number(row, "outsideM")
+        if distance < 0 or stored_number(row, "horizontal") < 0:
             raise Issue("integrity")
-        if spatial and _survey_value(row, "spatial") < 0:
+        if spatial and stored_number(row, "spatial") < 0:
             raise Issue("integrity")
         position = row.get("position")
         if (position == "outside") != (distance > 0):
@@ -249,7 +236,7 @@ def _survey_columns(result: Json) -> None:
         direct["maxCheckSpatial"] = length
     elif stats.keys() & {"controlSpatial", "checkSpatial", "maxCheckSpatial"}:
         raise Issue("integrity")
-    if any(key in stats and _survey_value(stats, key) != expected for key, expected in direct.items()):
+    if any(key in stats and stored_number(stats, key) != expected for key, expected in direct.items()):
         raise Issue("integrity")
     for measure in (
         "maxCheckHorizontal",
@@ -260,7 +247,7 @@ def _survey_columns(result: Json) -> None:
         "controlSpatial",
         "checkSpatial",
     ):
-        if measure in stats and _survey_value(stats, measure) < 0:
+        if measure in stats and stored_number(stats, measure) < 0:
             raise Issue("integrity")
 
     checks = len(rows) - controls
@@ -286,6 +273,8 @@ def check_payload(result: Json) -> None:
         raise Issue("integrity")
     if result.get("analysis") == "survey":
         _survey_columns(result)
+    elif result.get("analysis") == "projection":
+        check_projection(result)
 
 
 def check_layer(receipts: dict[int, Receipt], number: int, dataset: str, result: Json) -> None:

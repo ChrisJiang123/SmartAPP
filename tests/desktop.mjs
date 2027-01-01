@@ -40,11 +40,20 @@ const start=async(project)=>{
   if(project)launch.args.push('--project',project)
   const started=performance.now()
   app=await electron.launch({...launch,env,timeout:20000})
-  assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
-  page=await app.firstWindow({timeout:18000})
+  assert.equal(await app.evaluate(async({app})=>{
+    await app.whenReady()
+    return app.getPath('userData')
+  }),root)
+  // launch() spawns the service before waiting for its local URL. Retain
+  // the service handle while Electron creates the first window. Both must
+  // be ready before a single interaction with the installed application.
+  const [window,service]=await Promise.all([
+    app.firstWindow({timeout:18000}),installed?observeBackend(app,installed):undefined
+  ])
+  page=window
+  backend=service
   await observeClosure(app,closedWindows+1)
   observedFade=false
-  if(installed)backend=await observeBackend(app,installed)
   page.setDefaultTimeout(contentBudget)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
@@ -88,21 +97,34 @@ async function shot(name){
   observedFade=await page.evaluate(async seen=>{
     const frame=()=>new Promise(done=>requestAnimationFrame(()=>done()))
     await document.fonts.ready
-    await frame()
-    // Finish visible transitions, while ongoing progress indicators keep animating.
-    const effects=document.getAnimations().filter(effect=>
+    // Reading animations flushes pending styles. A repeat fade can finish
+    // before the first frame, so that frame also counts toward settling it.
+    // Check again on the frame to include transitions started by map layout.
+    const running=()=>document.getAnimations().filter(effect=>
       effect.playState==='running'&&Number.isFinite(effect.effect?.getComputedTiming().endTime))
-    // Observe a real fade in each window, then capture the same final frame
-    // for subsequent previews. Never advance progress or revision indicators.
-    const fade=effects.find(a=>a.animationName==='preview-in'&&a.effect?.target?.matches('.preview'))
-    if(fade&&seen)fade.finish()
-    if(effects.length){
+    const fades=new Set()
+    const settle=async effects=>{
+      for(const effect of effects){
+        if(effect.animationName==='preview-in'&&effect.effect?.target?.matches('.preview')){
+          fades.add(effect)
+          if(seen)effect.finish()
+        }
+      }
       await Promise.allSettled(effects.map(effect=>effect.finished))
-      await frame()
+    }
+    const first=running()
+    if(first.length)await settle(first)
+    await frame()
+    const next=running()
+    if(next.length){
+      await settle(next)
       await frame()
     }
-    if(fade&&getComputedStyle(fade.effect.target).opacity!=='1')throw Error('Incomplete preview fade')
-    return seen||!!fade
+    if(first.length||next.length)await frame()
+    for(const fade of fades){
+      if(getComputedStyle(fade.effect.target).opacity!=='1')throw Error('Incomplete preview fade')
+    }
+    return seen||fades.size>0
   },observedFade)
   // Both reads inspect the settled frame. Finish both before the next action.
   const [controls,image]=await Promise.allSettled([
