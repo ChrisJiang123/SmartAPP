@@ -6699,7 +6699,8 @@ tasks:
   - T109
   not_doing:
   - 不改原值、精度、分区归属和导出内容，不新增控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T110-report.md, tests/desktop.mjs]
   steps:
   - id: T110.01
     title: 让末端连续的计数和面积尽量同时显示
@@ -6726,4 +6727,5 @@ tasks:
     - 核对展开、重开、窄屏和不含比例的早期表
     accept:
     - 快速来回拖动后不留隐藏列，手动选择的滚动位置不被强制重置
-    status: todo
+    status: done
+    evidence: [ui/app/zonePosition.ts, tests/desktop.mjs]

@@ -38,7 +38,7 @@ export function useZonePosition(
     // A new answer can arrive with the table already open. Entering the
     // stacked layout resets horizontal scroll, so restore the column on
     // return to side-by-side panes until the reader scrolls the table.
-    if(!table.clientWidth||!table.querySelector('td[aria-current=true]'))return
+    if(!table.clientWidth)return
     let width=table.clientWidth,left=table.scrollLeft,top=table.scrollTop
     const observer=new ResizeObserver(()=>{
       if(!table.clientWidth||reading.value){stop();return}
