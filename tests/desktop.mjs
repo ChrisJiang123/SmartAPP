@@ -6145,6 +6145,36 @@ try{
     checks.push({panPointLabel:true})
     checks.push({searchLongPoint:true})
   }
+  {
+    await page.emulateMedia({colorScheme:'light'})
+    await newChat()
+    await say('用示例数据试试')
+    await ready(1)
+    const panel=page.locator('.preview .canvas:not(.old)')
+    const bar=page.locator('.preview .scale span')
+    const previous=await bar.innerText()
+    const box=await panel.boundingBox()
+    await page.mouse.move(box.x+box.width*.55,box.y+box.height*.45)
+    await page.mouse.wheel(0,-440)
+    await page.waitForFunction(start=>document.querySelector('.scale span').innerText!==start,previous)
+    await page.waitForFunction(async()=>{
+      const rule=document.querySelector('.scale div'),width=rule.style.width
+      await new Promise(done=>setTimeout(done,150))
+      return width===rule.style.width
+    })
+    const zoomed=await bar.innerText()
+    assert.notEqual(previous,zoomed)
+    const canvas=await panel.locator('canvas').first().elementHandle()
+    await page.emulateMedia({colorScheme:'dark'})
+    await shot('parcel-zoom-dark')
+    assert.equal(await bar.innerText(),zoomed)
+    assert(await canvas.evaluate(el=>el.isConnected))
+    await page.emulateMedia({colorScheme:'light'})
+    await shot('parcel-zoom-light')
+    assert.equal(await bar.innerText(),zoomed)
+    assert(await canvas.evaluate(el=>el.isConnected))
+    checks.push({parcelThemeZoom:true})
+  }
   assert.deepEqual(errors,[])
   const t02={
     vegetation:['ndvi','band-stats','missing-nir','ndvi-origins'],

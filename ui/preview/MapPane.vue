@@ -141,14 +141,16 @@ function addParcels(map:Map,parcels:{id:string;geometry:Geometry}[],compare:bool
     if(!e.dragging)parcelId.value=map.forEachFeatureAtPixel(e.pixel,f=>String(f.getId()),{layerFilter:l=>l===layer})
   })
 }
-function makeMap(el:HTMLElement,d:MapData,compare:boolean){
-  const scheme=dark.matches
+function parcelStyles(scheme:boolean){
   const base=scheme?style('#2a3431','#515f59'):style('#ebeee5','#bac4b4')
   const active=style(scheme?'#dc6645':'#ef704e',scheme?'#242d2b':'#fff9f5',1.45)
   const line=scheme?'#72bdf0':pointColors.control
   const waterStyle=new Style({stroke:new Stroke({width:5,color:line}),fill:new Fill({color:line}),
     image:new CircleStyle({radius:5,fill:new Fill({color:line}),stroke:new Stroke({color:'white',width:2})})})
   const zoneStyle=style(scheme?'#69b2ea14':'#70beef15',line,1.5,[6,5])
+  return {base,active,waterStyle,zoneStyle,scheme}
+}
+function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   if(d.analysis==='ndvi'||d.analysis==='change'){
     const raster=new ImageLayer({source:new ImageStatic({
       url:d.preview,imageExtent:d.extent,projection:view.getProjection(),interpolate:false
@@ -164,7 +166,8 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     const marker=(color:string,width=1.5)=>new Style({image:new CircleStyle({
       radius:5,fill:new Fill({color}),stroke:new Stroke({color:'white',width}),declutterMode:'obstacle'
     })})
-    let control=marker(line,2)
+    const scheme=dark.matches
+    let control=marker(scheme?'#72bdf0':pointColors.control,2)
     const check=marker(pointColors.check),outside=marker(pointColors.outside)
     const source=new VectorSource({features:d.rows.map(row=>new Feature({
       geometry:new Point([row.east,row.north]),key:row.id,position:pointRole(row)
@@ -200,6 +203,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     return
   }
   const old=new Set(p.before && p.before.analysis!=='projection' && p.before.analysis!=='ndvi' && p.before.analysis!=='change' && p.before.analysis!=='survey'?p.before.parcels.filter(o=>o.hit).map(o=>o.id):[])
+  let {base,active,waterStyle,zoneStyle,scheme}=parcelStyles(dark.matches)
   const changed:Feature[]=[]
   const parcels=new VectorLayer({source:new VectorSource({features:d.parcels.map(o=>{
     const f=read(o.geometry)
@@ -218,6 +222,16 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   groups.value.push(coverage)
   const zone=new VectorLayer({source:new VectorSource({features:[read(d.zone)]}),style:zoneStyle})
   const water=new VectorLayer({source:new VectorSource({features:d.water.map(read)}),style:waterStyle})
+  recolorLayers.push(()=>{
+    const next=parcelStyles(dark.matches)
+    base=next.base
+    active=next.active
+    scheme=next.scheme
+    parcels.changed()
+    coverage.setStyle(active)
+    zone.setStyle(next.zoneStyle)
+    water.setStyle(next.waterStyle)
+  })
   for(const [key,layer] of Object.entries({parcels,zone,water})){
     layer.set('group',key)
     groups.value.push(layer)
@@ -375,11 +389,9 @@ watch(split,(value,previous)=>{
   if(p.target&&(value===0||previous===0))pointLabels?.changed()
 },{flush:'sync'})
 function refreshColors(){
-  // Raster colours come from the result itself. The surrounding chrome
-  // follows CSS, so changing the theme need not discard a local view.
-  if(recolorLayers.length){
-    for(const recolor of recolorLayers)recolor()
-  }else if(!rasterView())mount()
+  // Keep the same map, interaction, comparison and revision timers.
+  // Raster images already contain their own colours.
+  for(const recolor of recolorLayers)recolor()
 }
 onMounted(()=>{mount();dark.addEventListener('change',refreshColors)})
 watch(()=>p.data,(next,previous)=>{

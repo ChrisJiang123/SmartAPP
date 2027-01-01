@@ -5935,7 +5935,8 @@ tasks:
     - 更新地块、参照图层与缓冲区的颜色，保留手动选择的查看范围
     accept:
     - 放大地块后切换两次配色，复查比例尺、图层和范围
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T93.03
     title: 复查双版对照和图层开关
     covers: [K07-09, K11-03, K11-07]
