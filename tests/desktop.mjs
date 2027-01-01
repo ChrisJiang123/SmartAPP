@@ -6076,6 +6076,15 @@ try{
     await ready(1)
     assert.equal(await page.locator('textarea').inputValue(),'下次核对北坐标')
     assert.equal(await page.locator('.preview .locatedPoint').textContent(),ids[0])
+    const pointLabel=page.locator('.preview .locatedPoint span')
+    const completeLabel=()=>pointLabel.evaluate(el=>{
+      const box=el.getBoundingClientRect(),area=el.closest('.preview').getBoundingClientRect()
+      const heading=el.closest('.preview').querySelector('.maphead').getBoundingClientRect()
+      const ring=el.parentElement.getBoundingClientRect()
+      return el.clientWidth===el.scrollWidth&&el.clientHeight===el.scrollHeight&&
+        box.left>=area.left&&box.right<=area.right&&box.top>=heading.bottom&&box.bottom<=ring.top
+    })
+    assert(await completeLabel(),'Keep the full point label inside the map and above its marker')
     await shot('search-long-point')
     checks.push({searchLongPoint:true})
   }

@@ -5855,3 +5855,46 @@ tasks:
     - 停止、插话、保存失败和项目重开后核对地图版本及对话条数
     status: done
     evidence: [tests/test_late_progress.py, tests/desktop.mjs]
+- id: T92
+  title: 在地图上辨认末尾不同的长点号
+  stage: S8
+  pack: core
+  goal: 从搜索结果返回点图后，能够看清完整点号。缩小窗口或拖动地图时仍能分清所选点的位置。
+  say:
+  - user: 定位末尾为００１的长点号
+    expect: 地图标签能看清最后三位，与正文和原始点表一致
+  - user: 回看同前缀的另一个点
+    expect: 窄窗口和深色模式下，点号不盖住地图标题和选中的位置
+  - user: 在图上查看这个点周围
+    expect: 拖动时圈跟随原点，点仍在图内时能读完整编号，移出图外不留下孤立标签
+  deps:
+  - T91
+  not_doing:
+  - 不移动实测点，不改地图缩放级别和原始点号，不增加控件
+  status: doing
+  steps:
+  - id: T92.01
+    title: 地图定位标签保留原点号末尾
+    covers: [K07-06, K11-03]
+    deliver:
+    - 长编号在定位标签内换行，保留全角文字、尾号和连续空格
+    accept:
+    - 在两个长点号之间查找，复查地图所选点与正文对应到完整编号
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
+  - id: T92.02
+    title: 在窄窗口和深色模式下复查定位标签
+    covers: [K11-03, K11-07]
+    deliver:
+    - 标签按地图可用宽度排版，兼顾地图标题、点位和输入区
+    accept:
+    - 核对窗口缩小和恢复后仍能认清点号，原草稿和所选点不变
+    status: todo
+  - id: T92.03
+    title: 拖动地图时核对边缘点号
+    covers: [K07-06, K11-03]
+    deliver:
+    - 保留点圈的位置，标签在边缘向内排版，点位移出地图时不留下悬空标签
+    accept:
+    - 将目标依次拖到地图两侧，核对末尾字符、位置和移出后重新定位
+    status: todo

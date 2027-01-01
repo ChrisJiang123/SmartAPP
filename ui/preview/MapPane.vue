@@ -441,9 +441,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
 }
 .locatedPoint span{
   position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);
-  font-size:13px;line-height:20px;font-weight:600;white-space:pre;
+  font-size:13px;line-height:20px;font-weight:600;white-space:break-spaces;
+  width:max-content;overflow-wrap:anywhere;text-align:center;
   color:#fff;background:#833e08;border-radius:7px;padding:2px 9px;
-  max-width:min(220px,42vw);text-overflow:ellipsis;overflow:hidden
+  max-width:min(300px,42vw)
 }
 @media(prefers-color-scheme:dark){
   .locatedPoint{border-color:#ffb260;box-shadow:0 0 0 2px #202020,0 1px 7px #0006}
