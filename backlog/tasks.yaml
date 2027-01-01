@@ -5549,7 +5549,8 @@ tasks:
   - T84
   not_doing:
   - 不做模糊匹配，不按第几行猜编号，不更改来源字段、图层选择或查询半径
-  status: doing
+  status: done
+  evidence: [docs/tasks/T85-report.md, tests/test_declared_history.py, core/sa_agent/point_request.py]
   steps:
   - id: T85.01
     title: 识别编号在地块前后的两种表达
@@ -5576,4 +5577,5 @@ tasks:
     - 复查不同半径时同一编号的入选情况，保持历史答复和当前地图的边界
     accept:
     - 核对地图标记、所选行和保存后重新打开的对话
-    status: todo
+    status: done
+    evidence: [tests/test_declared_history.py, tests/desktop.mjs]

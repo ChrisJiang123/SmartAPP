@@ -5432,6 +5432,20 @@ try{
     assert.match(await page.locator('article .answer').last().innerText(),/第 2 个文件“地块\.geojson”的第 3 个要素/)
     await shot('identifier-source')
     checks.push({identifierSources:true})
+    await askParcel('编号为001的地块面积是多少','地块“001”整块面积为 10000')
+    await caption.filter({hasText:'“001”'}).waitFor()
+    await say('改成800米')
+    await ready(2)
+    await askParcel('地块东区的面积是多少','地块“东区”整块面积为 10000')
+    await caption.filter({hasText:'“东区”'}).waitFor()
+    await page.locator('.result .table summary').click()
+    assert.equal(await selection.innerText(),'东区')
+    await shot('chinese-id-row')
+    await askParcel('第1版的编号为东区的地块入选了吗','第 1 版的地块“东区”在图上，未入选')
+    assert.equal(await caption.count(),0)
+    assert.equal(await selection.count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
+    checks.push({declaredParcel:true})
   }
   {
     const boxes=[[30,-10,40,0],[1,-2,2,-1],[5,-18,9,-12],[1,-19,5,-11],[60,-10,70,0],[10,-10,30,0],[10,-20,30,-10]]
