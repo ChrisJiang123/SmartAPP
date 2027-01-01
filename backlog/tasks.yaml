@@ -5641,7 +5641,8 @@ tasks:
   - T86
   not_doing:
   - 不放宽启动与安装验证期限，不减少截图、对话或地图能力，不记录项目路径和消息内容
-  status: doing
+  status: done
+  evidence: [docs/tasks/T87-report.md, tests/desktop.mjs, ui/app/App.vue]
   steps:
   - id: T87.01
     title: 记录输入框出现和获得焦点的阶段
@@ -5668,4 +5669,5 @@ tasks:
     - 在 Windows 安装和项目重开检查中核对输入与地图
     accept:
     - 复查空白首页、首次地图、修改、撤销和重开。不将一次计时当成性能保证
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, tests/desktop-content.test.mjs]
