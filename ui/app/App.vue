@@ -96,6 +96,10 @@ const parcelHeaders=computed(()=>{
 function metricValue(value:number){
   return !value||value>=0.01?value.toFixed(2):String(Number(value.toPrecision(8)))
 }
+function coordinateValue(value:number,id:string,unit?:'m'|'degree'){
+  const shown=value.toFixed(unit==='degree'?9:4)
+  return locatedPoint.value?.id===id&&Number(shown)!==value?String(value):shown
+}
 function distanceValue(value:number,radius:number,id:string){
   const shown=metricValue(value)
   const target=locatedParcel.value
@@ -969,7 +973,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
                   <WindowTable :rows="current.rows" :target="locatedPoint">
                     <template #heading><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></template>
-                    <template #default="{row}"><td>{{row.id}}</td><td>{{row.east.toFixed(current.unit==='degree'?9:4)}}</td><td>{{row.north.toFixed(current.unit==='degree'?9:4)}}</td></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td>{{coordinateValue(row.east,row.id,current.unit)}}</td><td>{{coordinateValue(row.north,row.id,current.unit)}}</td></template>
                   </WindowTable>
                 </details>
                 <details v-else class="table" @toggle="toggleLookup($event,!!locatedParcel)">

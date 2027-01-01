@@ -5705,7 +5705,8 @@ tasks:
     - 同版同点的原始坐标可以直接对照，其他点仍用常用显示位数
     accept:
     - 核对原经纬度投影后的东、北坐标，切换测点时原行恢复常用读数
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T88.03
     title: 复查零度线两侧很小的非零坐标
     covers: [K01-04, K07-06, K18-03]
