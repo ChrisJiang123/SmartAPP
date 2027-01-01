@@ -5733,7 +5733,8 @@ tasks:
   - T88
   not_doing:
   - 不代换坐标轴，不推测坐标系，不推算高程或移动源点
-  status: doing
+  status: done
+  evidence: [docs/tasks/T89-report.md, tests/test_coordinate_axis.py, tests/test_axis_questions.py, tests/desktop.mjs]
   steps:
   - id: T89.01
     title: 按原点号和版本读取指定坐标
@@ -5760,4 +5761,5 @@ tasks:
     - 复用坐标表已有行列标识和地图定位，重开后保留当前版本的选择
     accept:
     - 切换测点与坐标时高亮跟随选择，历史查询不会标记当前结果，草稿不丢
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue, ui/app/WindowTable.vue, ui/app/types.ts]

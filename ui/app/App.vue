@@ -205,6 +205,20 @@ const locatedPoint=computed(()=>{
   if(value==null||value!==peak.value||peak.magnitude!==(field==='deltaH'?Math.abs(value):value))return
   return {...marker,field} as const
 })
+const projectionTarget=computed(()=>{
+  const marker=locatedPoint.value, data=current.value, coordinate=last.value?.pointLookup?.coordinate
+  if(!marker||data?.analysis!=='projection')return
+  if(!coordinate)return marker
+  const {axis,value}=coordinate
+  const field=data.unit==='degree'?
+    (axis==='longitude'?'east':axis==='latitude'?'north':undefined):
+    (axis==='east'||axis==='north'?axis:undefined)
+  return field&&marker[field]===value?{...marker,field}:undefined
+})
+function currentAxis(id:string,field:'east'|'north'){
+  const target=projectionTarget.value
+  return target?.id===id&&'field' in target&&target.field===field?true:undefined
+}
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
 const {filtered,searching,notice:searchNotice}=useChatSearch(query,chats)
 const parcelId=ref<string>()
@@ -974,9 +988,9 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 </details>
                 <details v-else-if="current.analysis==='projection'" class="table" @toggle="toggleLookup($event,!!locatedPoint)">
                   <summary data-control="step_toggle">{{t.pointTitle}} · {{current.rows.length}}</summary>
-                  <WindowTable :rows="current.rows" :target="locatedPoint">
+                  <WindowTable :rows="current.rows" :target="projectionTarget">
                     <template #heading><th>{{t.pointId}}</th><th>{{current.unit==='degree'?t.longitude:t.pointEast}}</th><th>{{current.unit==='degree'?t.latitude:t.pointNorth}}</th></template>
-                    <template #default="{row}"><td>{{row.id}}</td><td>{{coordinateValue(row.east,row.id,current.unit)}}</td><td>{{coordinateValue(row.north,row.id,current.unit)}}</td></template>
+                    <template #default="{row}"><td>{{row.id}}</td><td data-field="east" :aria-current="currentAxis(row.id,'east')">{{coordinateValue(row.east,row.id,current.unit)}}</td><td data-field="north" :aria-current="currentAxis(row.id,'north')">{{coordinateValue(row.north,row.id,current.unit)}}</td></template>
                   </WindowTable>
                 </details>
                 <details v-else class="table" @toggle="toggleLookup($event,!!locatedParcel)">

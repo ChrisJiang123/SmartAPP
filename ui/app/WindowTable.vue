@@ -118,5 +118,6 @@ watch([()=>props.target?.id,()=>props.target?.turn,()=>props.rows],reveal,{flush
 .windowed tbody::before{height:var(--leading)}
 .windowed tbody::after{height:var(--trailing)}
 tbody tr[aria-current=true] :deep(td){background:var(--soft)}
+tbody tr[aria-current=true] :deep(td[aria-current=true]){box-shadow:inset 0 -2px var(--ink);font-weight:600}
 tbody tr[aria-current=true] :deep(td:first-child){box-shadow:inset 3px 0 var(--ink),1px 0 var(--line);font-weight:600}
 </style>
