@@ -5947,3 +5947,46 @@ tasks:
     - 深浅色往返切换后仍能比较版本、恢复图层并继续修改
     status: done
     evidence: [tests/desktop.mjs, ui/preview/MapPane.vue]
+- id: T94
+  title: 上下拖动地图时看清测点编号
+  stage: S8
+  pack: core
+  goal: 测点接近上下边缘时，仍能读到点号，避开图名、图例和比例尺。保留点圈在地图上的位置。
+  say:
+  - user: 把刚查的点拖到图的上方
+    expect: 上方空间不足时改在点圈下方显示完整编号
+  - user: 拖到图名旁边继续看
+    expect: 不让图名遮住长点号，缩小窗口后重新核对
+  - user: 再往下拖到图例旁
+    expect: 点圈跟随地图，标签避开图例和比例尺，拖回后仍能看到同一个点
+  deps:
+  - T93
+  not_doing:
+  - 不修改地理坐标、缩放、图层顺序或定位操作，不增加控件
+  status: doing
+  steps:
+  - id: T94.01
+    title: 靠近上边缘时把点号放在点圈下方
+    covers: [K07-06, K11-03]
+    deliver:
+    - 按实际文字高度判断标签能否在点圈上方放下
+    accept:
+    - 在上下两侧之间拖动长点号，复查没有截去原文
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
+  - id: T94.02
+    title: 给图名和坐标系说明留出位置
+    covers: [K11-03, K11-07]
+    deliver:
+    - 根据标题实际高度安排上侧标签，拖到图名旁也能辨认
+    accept:
+    - 左上方和窄窗口内核对文字位置，保留原编号和草稿
+    status: todo
+  - id: T94.03
+    title: 底部标注与图例分开显示
+    covers: [K07-06, K11-03, K11-07]
+    deliver:
+    - 根据图例和比例尺的位置调整靠近下边缘的长点号
+    accept:
+    - 拖到下边缘两侧并返回，点圈位置和输入不变，图例与点号均可读
+    status: todo

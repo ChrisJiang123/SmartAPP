@@ -6140,6 +6140,20 @@ try{
       assert.equal(await pointLabel.count(),0)
       await move(.5)
       assert(await completeLabel())
+      const moveUp=async y=>{
+        await page.mouse.move(map.x+map.width*.5,map.y+map.height*y,{steps:5})
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      }
+      await moveUp(.12)
+      assert(await pointLabel.evaluate(el=>{
+        const label=el.getBoundingClientRect(),ring=el.parentElement.getBoundingClientRect()
+        const area=el.closest('.preview').getBoundingClientRect()
+        return ring.top<area.top+area.height/4&&label.top>=ring.bottom&&label.bottom<=area.bottom
+      }),'At the upper edge the point label must remain visible below the marker')
+      await shot('point-label-upper')
+      await moveUp(.89)
+      assert(await completeLabel())
+      await moveUp(.5)
     }finally{await page.mouse.up()}
     assert.equal(await page.locator('textarea').inputValue(),'下次核对北坐标')
     checks.push({panPointLabel:true})
