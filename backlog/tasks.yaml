@@ -5567,7 +5567,8 @@ tasks:
     - 接受有清晰分隔的单个中文编号，拒绝并列、附带编辑和容易误作范围的说法
     accept:
     - 分别核对东区和西区的读数及编号来源，含空格或歧义的编号仍能加引号定位
-    status: todo
+    status: done
+    evidence: [tests/test_parcel_chinese_names.py, core/sa_agent/point_request.py]
   - id: T85.03
     title: 在地图和重开的历史结果中核对编号
     covers: [K01-04, K07-06, K11-07]

@@ -11,7 +11,14 @@ from sa_agent.area_units import UNIT_PATTERN, canonical_unit
 
 _PREFIX = r"(?:请|帮我)?(?:在图上)?"
 _VERSION = r"(?:(?:第\s*([1-9][0-9]{0,17})\s*版|当前版本?|这张图)的?\s*)?"
-_LABEL = r'(?:“([^”\r\n]{1,80})”|"([^"\r\n]{1,80})"|([a-zA-Z0-9Ａ-Ｚａ-ｚ０-９_./-]{1,80}))'
+
+
+def _label(bare: str) -> str:
+    return r'(?:“([^”\r\n]{1,80})”|"([^"\r\n]{1,80})"|(' + bare + r"))"
+
+
+_SIMPLE_ID = r"[a-zA-Z0-9Ａ-Ｚａ-ｚ０-９_./-]{1,80}"
+_LABEL = _label(_SIMPLE_ID)
 _COUNT = re.compile(_PREFIX + _VERSION + r"(?:有几个测点|有多少个?测点|共多少个?点|测点数量是多少)")
 _TARGET = r"(?:测点|点号)\s*[:：]?\s*" + _LABEL
 _FIND = re.compile(_PREFIX + r"(?:定位|找到|找一下|查找|查看)\s*" + _VERSION + _TARGET)
@@ -30,11 +37,15 @@ _PEAKS = (
 )
 
 
-_PARCEL = r"(?:地块|宗地)(?:编号)?\s*[:：]?\s*" + _LABEL
+# A Chinese name needs an explicit boundary before the question, otherwise
+# an action or a scope can be mistaken for part of the identifier.
+_CHINESE = r"[\u4e00-\u9fff]{1,80}"
+_DELIMITED = _label(_SIMPLE_ID + "|" + _CHINESE + r"(?=\s*的)")
+_PARCEL = r"(?:地块|宗地)(?!编号(?:为|是))(?:编号)?\s*[:：]?\s*" + _DELIMITED
 # Match both orders without rewriting the request or joining adjacent ID tokens.
 _NUMBERED_PARCEL = r"(?:第\s*)?" + _LABEL + r"\s*号(?:地块|宗地)"
-_ID_FIRST = r"编号(?:为|是)\s*" + _LABEL + r"\s*的(?:地块|宗地)"
-_ID_LAST = r"(?:地块|宗地)编号(?:为|是)\s*" + _LABEL
+_ID_FIRST = r"编号(?:为|是)\s*" + _label(_SIMPLE_ID + "|" + _CHINESE) + r"\s*的(?:地块|宗地)"
+_ID_LAST = r"(?:地块|宗地)编号(?:为|是)\s*" + _DELIMITED
 _OTHER_TARGETS = (_NUMBERED_PARCEL, _ID_FIRST, _ID_LAST)
 _PARCEL_TARGETS = (_PARCEL, *_OTHER_TARGETS)
 _CHANGE_AREA = tuple(
@@ -45,11 +56,6 @@ _MEASURE_PREFIX = _PREFIX + r"(?:查一下|查询|查看|查)?\s*" + _VERSION
 _ORIGIN_SUFFIX = (
     r"编号(?:从哪(?:里)?来(?:的)?|来源|是怎么来的|是自动生成的吗"
     r"|(?:取自|来自|是|用的是|用了)哪(?:一?列|个字段))"
-)
-# A single Chinese name with an explicit 的 has a clear end. Keep compound
-# names and names containing spaces in quotes, as for ordinary locations.
-_NAMED_ORIGIN = re.compile(
-    _MEASURE_PREFIX + r"(?:地块|宗地)(?P<name>[\u4e00-\u9fff]{1,80})的" + _ORIGIN_SUFFIX
 )
 _ORIGINS = tuple(
     re.compile(_MEASURE_PREFIX + target + r"\s*的?" + _ORIGIN_SUFFIX) for target in _PARCEL_TARGETS
@@ -99,21 +105,25 @@ _PARCELS = (
 )
 
 
+def _ambiguous_name(name: str) -> bool:
+    if name in ("内", "外", "中", "里", "当前", "附近", "这些", "那些", "整体", "变化"):
+        return True
+    return bool(
+        re.search(
+            r"的|编号|地块|宗地|以及|和|与|或|改|删除|全部|所有|范围|选中|入选|半径|覆盖|缓冲|距离|合计|总共|每个|第.+块",
+            name,
+        )
+        or re.search(RAW_DISTANCE, name)
+    )
+
+
 def parcel_request(text: str) -> Json | None:
     raw = text.strip().rstrip("。！？!?").strip()
-    if name_match := _NAMED_ORIGIN.fullmatch(raw):
-        name = name_match["name"]
-        if re.search(r"编号|地块|宗地|以及|和|与|改|删除|全部|所有", name) or re.fullmatch(
-            RAW_DISTANCE, name
-        ):
-            return None
-        named: Json = {"parcel_id": name, "identifier_source": True}
-        if name_match[1]:
-            named["version"] = int(name_match[1])
-        return named
     for pattern in _PARCELS:
         if match := pattern.fullmatch(raw):
             version, quoted, ascii_quoted, bare = match.groups()[:4]
+            if bare and re.fullmatch(_CHINESE, bare) and _ambiguous_name(bare):
+                return None
             if (
                 pattern not in _NAMED_LOCATIONS
                 and bare
