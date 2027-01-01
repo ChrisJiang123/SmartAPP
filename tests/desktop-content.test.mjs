@@ -1,6 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {waitForContent} from './desktop-content.mjs'
+import {EventEmitter} from 'node:events'
+import {waitForComposer,waitForContent} from './desktop-content.mjs'
+
+test('K11_02 captures the startup stage and releases listeners without exposing a request',async()=>{
+  const events=[],page=new EventEmitter()
+  const failure=Error('private message')
+  page.waitForSelector=async selector=>{
+    assert.equal(selector,'textarea')
+    page.emit('domcontentloaded')
+    page.emit('requestfailed',{resourceType:()=>'script',url:()=>'/private'})
+    page.emit('requestfailed',{resourceType:()=>'private'})
+    page.emit('response',{status:()=>503,request:()=>({resourceType:()=>'stylesheet'})})
+    throw failure
+  }
+  page.waitForFunction=()=>assert.fail('no input to focus')
+  await assert.rejects(waitForComposer(page,performance.now(),3,line=>events.push(line)),error=>error===failure)
+  assert.deepEqual(page.eventNames(),[])
+  assert.equal(events.length,1)
+  assert.match(events[0],/desktop 3 startup/)
+  assert.match(events[0],/"stage":"input"/)
+  assert.match(events[0],/"dom":true/)
+  assert.match(events[0],/"script":1/)
+  assert.match(events[0],/"stylesheet":1/)
+  assert.doesNotMatch(events[0],/private/)
+})
+
+test('K11_02 retains the visible and focused input checks on each startup',async()=>{
+  const page=new EventEmitter()
+  page.waitForSelector=async selector=>assert.equal(selector,'textarea')
+  page.waitForFunction=async()=>{throw Error('focus')}
+  await assert.rejects(waitForComposer(page,performance.now(),1,line=>assert.match(line,/"stage":"focus"/)),/focus/)
+  assert.deepEqual(page.eventNames(),[])
+  page.waitForFunction=async()=>{page.emit('load')}
+  const result=await waitForComposer(page,performance.now(),2,()=>{})
+  assert.equal(result.stage,'ready')
+  assert.equal(result.loaded,true)
+  assert(result.windowMs>=0&&result.readyMs>=result.windowMs)
+  assert.deepEqual(page.eventNames(),[])
+})
 
 function surface(t){
   const nodes=new Map()

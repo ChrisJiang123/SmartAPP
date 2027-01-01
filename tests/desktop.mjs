@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {capture,checksum,verifyCaptures,visibleControls} from './desktop-captures.mjs'
 import {observeBackend} from './backend-exit.mjs'
-import {waitForContent} from './desktop-content.mjs'
+import {waitForComposer,waitForContent} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -36,6 +36,7 @@ async function finishWindow(){
 const start=async(project)=>{
   const launch=installed?{executablePath:installed,args:['--user-data-dir='+root]}:{args:['.']}
   if(project)launch.args.push('--project',project)
+  const started=performance.now()
   app=await electron.launch({...launch,env,timeout:20000})
   assert.equal(await app.evaluate(({app})=>app.getPath('userData')),root)
   page=await app.firstWindow({timeout:18000})
@@ -45,8 +46,7 @@ const start=async(project)=>{
   page.setDefaultTimeout(contentBudget)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
-  await page.waitForSelector('textarea')
-  await page.waitForFunction(()=>document.activeElement?.tagName==='TEXTAREA')
+  checks.push({startup:await waitForComposer(page,started,closedWindows+1)})
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1366,768))
   await page.setViewportSize({width:1366,height:768})
   await page.locator('.drawer').waitFor()

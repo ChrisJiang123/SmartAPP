@@ -5625,3 +5625,46 @@ tasks:
     - 保留草稿和地图，询问旧版时不标记当前版
     status: done
     evidence: [ui/app/SurveyResults.vue, ui/app/App.vue, tests/desktop.mjs]
+- id: T87
+  title: 核对 Windows 首屏与地图的加载过程
+  stage: S8
+  pack: core
+  goal: 首次进入空白对话能先输入，打开地图时继续使用完整预览。启动失败能区分看不到输入框和焦点未到位。
+  say:
+  - user: 用示例数据试试
+    expect: 首页只有输入需要的资源，首次得到空间结果时加载右侧地图
+  - user: 改成800米
+    expect: 当前地图继续显示新结果，复用同一预览模块
+  - user: 撤销
+    expect: 仍能回到首版。重开项目能恢复已有的结果和输入焦点
+  deps:
+  - T86
+  not_doing:
+  - 不放宽启动与安装验证期限，不减少截图、对话或地图能力，不记录项目路径和消息内容
+  status: doing
+  steps:
+  - id: T87.01
+    title: 记录输入框出现和获得焦点的阶段
+    covers: [K11-02, K11-03]
+    deliver:
+    - 在启动检查中区分输入、焦点和已就绪，记录窗口时间及等待时观察到的资源失败
+    accept:
+    - 保留原有等待和错误，检查成功、超时、资源缺失后清理监听并不泄露请求内容
+    status: done
+    evidence: [tests/desktop-content.mjs, tests/desktop-content.test.mjs, tests/desktop.mjs]
+  - id: T87.02
+    title: 空白对话先加载输入和导航
+    covers: [K11-02, K11-03, K11-07]
+    deliver:
+    - 将右侧地图依赖与首屏分开，有空间结果时自动加载
+    accept:
+    - 比对同一环境空白对话的资源请求，核对首次地图和修改预览
+    status: todo
+  - id: T87.03
+    title: 复查首次预览、再次修改和重开
+    covers: [K01-04, K11-02, K11-03]
+    deliver:
+    - 在 Windows 安装和项目重开检查中核对输入与地图
+    accept:
+    - 复查空白首页、首次地图、修改、撤销和重开。不将一次计时当成性能保证
+    status: todo
