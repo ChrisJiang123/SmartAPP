@@ -6637,3 +6637,46 @@ tasks:
     - 窄窗口仍能读到编号和比例，真实零值与缺测有别，地图和表格与答复一致
     status: done
     evidence: [tests/desktop.mjs, ui/app/zonePosition.ts]
+- id: T109
+  title: 按地块问变化像元数与有效像元数
+  stage: S8
+  pack: rs
+  goal: 回答一块地中有几个像元变化、几个像元有效，并在分区明细中对齐计数和观测状态。
+  say:
+  - user: 地块5有几个变化像元
+    expect: 从分给该块的两个有效像元中找到一个变化像元，整图还有其他变化像元
+  - user: 地块0的有效像元数是多少
+    expect: 分到一个像元，有效数为零，变化数量缺测
+  - user: 查询第1版的地块2的变化面积是多少
+    expect: 该块有一个有效像元，变化数和变化面积都为零，当前版本不变
+  deps:
+  - T108
+  not_doing:
+  - 不按面积反推数量，不改原图、边界和像元归属，不增加按钮
+  status: doing
+  steps:
+  - id: T109.01
+    title: 复用分区表中的逐块计数
+    covers: [K01-05, K03-01, K07-06, K18-03]
+    deliver:
+    - 登记单项有效与变化计数，保留状态和版本
+    accept:
+    - 零与缺测按分母判断，拒绝非影像分区图及冲突参数
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, tests/test_zone_count.py]
+  - id: T109.02
+    title: 按像元数量答复和追问
+    covers: [K03-02, K07-03, K07-06, K18-03]
+    deliver:
+    - 支持计数、带查询前缀的变化面积问法以及不明确的比例请求
+    accept:
+    - 不再让询问像元数的用户重写距离，保留版本和原编号，缺测说明原因
+    status: todo
+  - id: T109.03
+    title: 分区明细同时列出有效像元和变化像元
+    covers: [K03-01, K07-06, K11-03]
+    deliver:
+    - 定位单项计数及其标题，保留地图定位和手动滚动
+    accept:
+    - 重开或收放窗口后能复查选中计数，附图、无图和共边地块逐一核对
+    status: todo

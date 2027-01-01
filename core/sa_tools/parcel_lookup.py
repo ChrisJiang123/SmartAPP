@@ -88,19 +88,23 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
         step(1)
         zone_report = _zone(query.parcel_id, version, data)
         if query.zone_metric:
-            from sa_data.zonal import pixel_percent
-
             zone = zone_report["zone"]
-            if query.zone_metric == "change_percent":
+            if query.zone_metric in ("change_percent", "change_count"):
                 part, total = zone["changed"], zone["valid"]
             else:
                 part, total = zone["valid"], zone["pixels"]
-            zone_report["zoneMetric"] = {
-                "field": query.zone_metric,
-                "numerator": part,
-                "denominator": total,
-                "percent": pixel_percent(part, total),
-            }
+            if query.zone_metric in ("change_count", "valid_count"):
+                # An empty observation set cannot establish zero changes.
+                zone_report["zoneCount"] = {"field": query.zone_metric, "count": part if total else None}
+            else:
+                from sa_data.zonal import pixel_percent
+
+                zone_report["zoneMetric"] = {
+                    "field": query.zone_metric,
+                    "numerator": part,
+                    "denominator": total,
+                    "percent": pixel_percent(part, total),
+                }
         notes = []
         if query.identifier_source:
             from sa_data.parcels import checked_zone_identifier

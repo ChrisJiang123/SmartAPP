@@ -118,9 +118,10 @@ def lookup_changed(chat: str, turn: int, entry: Json) -> bool:
     if "lookupStamp" not in entry:
         # Legacy lookups predate receipts. Later fields must always carry a receipt.
         parcel, point = entry.get("parcelLookup"), entry.get("pointLookup")
-        return (isinstance(parcel, dict) and ("segment" in parcel or "zoneMetric" in parcel)) or (
-            isinstance(point, dict) and ("coordinate" in point or "residual" in point)
-        )
+        return (
+            isinstance(parcel, dict)
+            and ("segment" in parcel or "zoneMetric" in parcel or "zoneCount" in parcel)
+        ) or (isinstance(point, dict) and ("coordinate" in point or "residual" in point))
     recorded = entry["lookupStamp"]
     if not isinstance(recorded, str):
         return True
