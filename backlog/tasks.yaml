@@ -6775,3 +6775,46 @@ tasks:
     - 保留手动滚动位置，重开时可见选中的字段，地图标注与表格点号一致
     status: done
     evidence: [ui/app/logPosition.ts, tests/desktop.mjs]
+- id: T112
+  title: 在标题和搜索结果里分清开头相同的对话
+  stage: S8
+  pack: core
+  goal: 当前窗口能读到完整第一问，搜索同名历史时能用已有的消息片段对照结尾，保留地图与键盘选择。
+  say:
+  - user: 拟合布尔沙七参数，源 EPSG:4547，参考 EPSG:32650，椭球高
+    expect: 顶栏及当前对话的悬停文字保留末尾的椭球高，不再只剩一个椭字
+  - user: 比较两期影像，第 1 波段，按地块统计变化面积，地块的源坐标系为 EPSG:4547，阈值 5
+    expect: 能与开头相同但阈值为 20 的对话区分，搜索标题时显示已匹配的后半句
+  - user: 第 1 波段，按地块统计变化面积
+    expect: 搜索时用方向键选中阈值 5，消息检索完成后仍然能直接回车打开该地图
+  deps:
+  - T111
+  not_doing:
+  - 不改项目保存格式、消息原文或搜索排序，不读取额外历史，不增加控件
+  status: doing
+  steps:
+  - id: T112.01
+    title: 从已打开的首条消息恢复完整标题
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 核对保存的标题和用户首句，在当前对话展示完整文字和可见省略号
+    accept:
+    - 标题和悬停提示包含椭球高，窄窗口不挤占打开文件和地图位置
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
+  - id: T112.02
+    title: 对照同名搜索结果的原句结尾
+    covers: [K07-12, K11-04]
+    deliver:
+    - 从现有搜索结果中提取可核对的同名标题后文
+    accept:
+    - 两个同名结果显示各自的阈值，题名不同或找不到对应原句时不拼接文字
+    status: todo
+  - id: T112.03
+    title: 检索完成后保留选择和阅读位置
+    covers: [K07-12, K11-04]
+    deliver:
+    - 再核对选择行、搜索输入焦点和打开后的地图
+    accept:
+    - 搜索结果变高时所选对话保持可见，回车进入原来选择的对话
+    status: todo

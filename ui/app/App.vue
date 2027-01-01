@@ -305,7 +305,14 @@ const expanded=ref(true),search=ref(false),searchBox=ref<HTMLInputElement>()
 const clock=ref(Date.now())
 const prefs=ref({provider:'local',policy:'local'})
 const tick=window.setInterval(()=>{clock.value=Date.now()},30000)
-const title=computed(()=>chats.value.find(c=>c.id===state.value?.id)?.label||t.newChat)
+const title=computed(()=>{
+  const label=chats.value.find(c=>c.id===state.value?.id)?.label
+  const first=entries.value[0]?.user
+  // Project.save keeps at most 36 Unicode code points. Only expand that
+  // exact prefix of the open chat, leaving other project labels intact.
+  if(label&&Array.from(label).length===36&&first?.startsWith(label))return first
+  return label||t.newChat
+})
 function ago(stamp:number){
   const mins=Math.floor((clock.value-stamp)/60000)
   if(mins<1)return t.started
@@ -874,11 +881,11 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
         <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
       </button>
       <div class="recent" v-if="expanded" id="chat-matches" :role="search?'listbox':undefined" :aria-label="search?t.search:undefined">
-        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||c.label" :id="'match-'+c.id"
+        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||(c.id===state?.id?title:c.label)" :id="'match-'+c.id"
           :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
           :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id,undefined,c.hit)">
           <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine"><template v-if="c.parts">{{c.parts[0]}}<mark>{{c.parts[1]}}</mark>{{c.parts[2]}}</template><template v-else>{{c.hit.snippet}}</template></span></span>
-          <span v-else>{{c.label}}</span><small>{{ago(c.updated)}}</small>
+          <span v-else>{{c.id===state?.id?title:c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
         <small v-if="searchNotice" role="status">{{searchNotice}}</small>
         <small v-else-if="searching" role="status">{{t.searchingMessages}}</small>

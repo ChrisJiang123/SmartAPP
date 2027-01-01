@@ -19,7 +19,7 @@ main.rail{padding-left:var(--sidebar)}
 .chrome svg, .drawer svg{width:17px;height:17px;stroke-width:1.65}
 .navigation .menu svg{width:19px;height:19px}
 .threadTitle{display:flex;align-items:baseline;min-width:0;padding-left:6px;font-size:13px;gap:10px}
-.threadTitle b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550;max-width:350px}
+.threadTitle b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550;max-width:480px}
 .windowActions{margin-left:auto;display:flex;align-items:center;gap:7px}
 .windowActions .fileOpen{width:auto;white-space:nowrap;padding:0 10px;font-size:13px;gap:6px;border:1px solid var(--line);height:26px}
 .windowActions .fileOpen svg{width:15px;height:15px}

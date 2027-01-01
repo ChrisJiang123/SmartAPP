@@ -1034,6 +1034,14 @@ try{
   await say('位置矢量法')
   await ready(1)
   await visibleText(page,'.mapname','位置矢量法',contentBudget)
+  {
+    const original=await page.locator('.promptText').first().innerText()
+    const heading=page.locator('.threadTitle b')
+    assert.equal(await heading.getAttribute('title'),original)
+    assert.equal(await page.locator('.recent button.selected').getAttribute('title'),original)
+    assert.equal(await heading.innerText(),original)
+    assert(await heading.evaluate(el=>el.getBoundingClientRect().right<=el.nextElementSibling.getBoundingClientRect().left))
+  }
   await page.locator('.fit summary').click()
   assert.match(await page.locator('.fit').innerText(),/检查点三维 RMSE/)
   await shot('helmert-fit')
