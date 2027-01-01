@@ -4,8 +4,16 @@ import {api, type Chat} from './types'
 import {t} from './zh'
 
 export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string;offsets?:[number,number]}
-type Result={hits:Hit[];partial:boolean}
-type Row=Chat&{hit?:Hit}
+type Result={hits:(Hit&{snippetOffsets?:[number,number]})[];partial:boolean}
+type Row=Chat&{hit?:Hit;parts?:[string,string,string]}
+
+function hitParts(hit:Result['hits'][number]):Row['parts']{
+  if(!hit.snippetOffsets)return
+  const [start,end]=hit.snippetOffsets
+  const points=Array.from(hit.snippet)
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>points.length)return
+  return [points.slice(0,start).join(''),points.slice(start,end).join(''),points.slice(end).join('')]
+}
 
 const searchKey=(value:string)=>value.normalize('NFKC').trim().toLowerCase()
 
@@ -36,7 +44,7 @@ export function markMatch(target:HTMLElement,hit:Hit){
 }
 
 export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
-  const hits=shallowRef(new Map<string,Hit>())
+  const hits=shallowRef(new Map<string,Result['hits'][number]>())
   const searching=ref(false),notice=ref('')
   const filtered=computed(()=>{
     const key=searchKey(query.value)
@@ -46,7 +54,10 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
     for(const chat of chats.value){
       if(!chat.label)continue
       if(searchKey(chat.label).includes(key))titles.push(chat)
-      else if(hits.value.has(chat.id))messages.push({...chat,hit:hits.value.get(chat.id)})
+      else{
+        const hit=hits.value.get(chat.id)
+        if(hit)messages.push({...chat,hit,parts:hitParts(hit)})
+      }
     }
     return titles.concat(messages)
   })

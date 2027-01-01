@@ -862,7 +862,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
         <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||c.label" :id="'match-'+c.id"
           :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
           :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id,undefined,c.hit)">
-          <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine">{{c.hit.snippet}}</span></span>
+          <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine"><template v-if="c.parts">{{c.parts[0]}}<mark>{{c.parts[1]}}</mark>{{c.parts[2]}}</template><template v-else>{{c.hit.snippet}}</template></span></span>
           <span v-else>{{c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
         <small v-if="searchNotice" role="status">{{searchNotice}}</small>
