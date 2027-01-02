@@ -363,6 +363,10 @@ function showMatch(){
 // A new query can reset the selection while the list remains scrolled to the end.
 // Wait for the filtered rows, and leave focus in the search field.
 watch([query,searchIndex,()=>highlighted.value?.id],showMatch,{flush:'post'})
+// Additional lines can push an unchanged keyboard selection below the list.
+watch(searching,busy=>{
+  if(!busy&&keyboardChoice.value&&document.activeElement===searchBox.value)showMatch()
+},{flush:'post'})
 function keepSidebar(){
   // This interaction took place after the user started opening a chat.
   if(opening.value)opening.value.keepSidebar=true

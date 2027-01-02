@@ -4625,6 +4625,54 @@ try{
     const menu=page.locator('.navigation .menu')
     const list=page.locator('.recent')
     const search=page.locator('.search input')
+    const picked=page.locator('.recent [aria-selected=true]')
+    if(await list.isVisible())await menu.click()
+    const shared='比较两期影像，第 1 波段，按地块统计变化面积，地块的源坐标系为 EPS'
+    await page.evaluate(shared=>{
+      const rows=Array.from({length:30},(_,i)=>({id:'twin-'+i,head:1,label:shared,updated:Date.now()-i*60000}))
+      const original=window.fetch
+      window.fetch=function(url,...args){
+        if(url==='/api/chats'&&!args[0]?.method)return Promise.resolve(Response.json(rows))
+        if(url==='/api/chats/search'){
+          window.fetch=original
+          return new Promise(done=>{
+            window.finishTitles=()=>done(Response.json({hits:rows.map(({id},i)=>({
+              id,part:'user',turn:1,snippet:shared+'G:4547，阈值 '+(i+1)
+            })),partial:false}))
+          })
+        }
+        return original.call(this,url,...args)
+      }
+    },shared)
+    await menu.click()
+    await page.locator('#match-twin-0').waitFor()
+    await page.keyboard.press('Control+k')
+    await search.fill('比较两期影像')
+    await list.getByText(shared,{exact:true}).first().waitFor()
+    await page.waitForFunction(()=>!!window.finishTitles)
+    const jump=Math.floor(await list.evaluate(el=>el.clientHeight/el.querySelector('button').offsetHeight))-2
+    assert(jump>1)
+    for(let i=0;i<jump;i++)await search.press('ArrowDown')
+    const choice=await picked.getAttribute('id')
+    await page.evaluate(()=>{window.finishTitles();delete window.finishTitles})
+    await picked.locator('.titleTail').waitFor({timeout:2300})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+    assert.equal(await picked.getAttribute('id'),choice)
+    assert.equal(await search.getAttribute('aria-activedescendant'),choice)
+    assert(await picked.evaluate(el=>{
+      const panel=el.closest('.recent').getBoundingClientRect(),row=el.getBoundingClientRect()
+      return row.top>=panel.top-1&&row.bottom<=panel.bottom+1
+    }),'标题后文到达时必须保留高亮的同名对话并使其完整可见')
+    await search.press('Escape')
+    await menu.click()
+    await menu.click()
+    await page.locator('#match-twin-0').waitFor({state:'detached'})
+    checks.push({lateTitleSelection:true})
+  }
+  {
+    const menu=page.locator('.navigation .menu')
+    const list=page.locator('.recent')
+    const search=page.locator('.search input')
     const marked=page.locator('.recent [aria-selected=true]')
     if(await list.isVisible())await menu.click()
     const rows=['上游','中游','下游'].map((place,i)=>({

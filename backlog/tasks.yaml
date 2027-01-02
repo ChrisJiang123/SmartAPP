@@ -6791,7 +6791,8 @@ tasks:
   - T111
   not_doing:
   - 不改项目保存格式、消息原文或搜索排序，不读取额外历史，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T112-report.md, tests/desktop.mjs]
   steps:
   - id: T112.01
     title: 从已打开的首条消息恢复完整标题
@@ -6818,4 +6819,5 @@ tasks:
     - 再核对选择行、搜索输入焦点和打开后的地图
     accept:
     - 搜索结果变高时所选对话保持可见，回车进入原来选择的对话
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
