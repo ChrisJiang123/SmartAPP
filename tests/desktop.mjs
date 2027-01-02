@@ -6413,6 +6413,31 @@ try{
       await checkZoneValue(id,'无效像元',value)
       assert(await onScreen(),'同前缀地块编号应从首字到末字同时可见')
       await verifyColumns()
+      assert.equal(await caption.getAttribute('title'),'地块“'+id+'”')
+      assert(await caption.evaluate((box,id)=>{
+        if(box.textContent!==box.title)return false
+        const selection=getSelection(),copy=new Range()
+        copy.selectNodeContents(box)
+        selection.removeAllRanges()
+        selection.addRange(copy)
+        const exact=selection.toString()===box.title
+        selection.removeAllRanges()
+        if(!exact)return false
+        const nodes=document.createTreeWalker(box,NodeFilter.SHOW_TEXT)
+        const last=id.at(-1)
+        let node
+        while((node=nodes.nextNode())){
+          const at=node.data.indexOf(last)
+          if(at<0)continue
+          const range=new Range()
+          range.setStart(node,at)
+          range.setEnd(node,at+1)
+          const mark=range.getBoundingClientRect(),limit=box.getBoundingClientRect()
+          return mark.left>=limit.left&&mark.right<=limit.right+1&&mark.bottom<=limit.bottom+1&&
+            box.contains(document.elementFromPoint(mark.left+mark.width/2,mark.top+mark.height/2))
+        }
+        return false
+      },id),'地图标签末字可见并能悬停核对原编号')
       if(id===identifiers[0])await summary.click()
     }
     await shot('zone-long-identifier')

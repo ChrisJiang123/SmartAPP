@@ -7039,7 +7039,8 @@ tasks:
     - 过长时只省略中间部分，保留完整编号供核对
     accept:
     - 窄面板分得清末字，短编号无多余省略，距离和单位仍可核对
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T117.03
     title: 复查重开与历史版本中的编号
     covers: [K07-06, K11-03, K18-03]

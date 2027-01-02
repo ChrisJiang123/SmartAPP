@@ -62,6 +62,31 @@ const shownDistance=computed(()=>showParcel.value&&visible.value.water?p.parcelT
 const parcelCaption=computed(()=>shownDistance.value&&p.parcelTarget
   ?t.parcelDistance(p.parcelTarget.id,shownDistance.value.metres)
   :t.locatedParcel(p.parcelTarget?.id??''))
+const parcelParts=computed(()=>{
+  const label=parcelCaption.value
+  const id=p.parcelTarget?.id??''
+  // Reserve the last four characters and closing quote even when a long
+  // name fills the map. Never split a surrogate pair or a combining mark.
+  const parts=Array.from(new Intl.Segmenter('zh').segment(t.locatedParcel(id)))
+  const cut=parts.at(-5)?.index
+  if(!cut||parts.length<=8)return [label]
+  return [label.slice(0,cut),label.slice(cut)]
+})
+const parcelLine=ref<HTMLElement>()
+watch([parcelLine,parcelParts],([line,parts],_,cleanup)=>{
+  const tail=line?.lastElementChild
+  if(!line||!tail||parts.length<2)return
+  // Two inline spans keep the exact text when selecting the caption.
+  // A flex row would put a newline into a copied parcel identifier.
+  const measure=()=>line.style.setProperty('--parcel-tail',Math.ceil(tail.getBoundingClientRect().width)+'px')
+  const observer=new ResizeObserver(measure)
+  observer.observe(tail)
+  measure()
+  cleanup(()=>{
+    observer.disconnect()
+    line.style.removeProperty('--parcel-tail')
+  })
+},{flush:'post'})
 let timer:number
 const markVisible=ref(false)
 let stopMark:(()=>void)|undefined
@@ -445,7 +470,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
     <div v-if="before&&split>0&&split<100" class="divider" :style="{left:split+'%'}"></div>
     <div class="maphead" ref="heading" @keydown.esc="dismissLayers">
       <div class="mapname"><strong>{{shown.query.title}}</strong><small v-if="shown.analysis==='survey'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.query.datum}}</small><small v-else-if="shown.analysis==='change'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{t.threshold(shown.query.band,shown.query.threshold)}}</small><small v-else-if="shown.analysis==='ndvi'"><template v-if="mixed">{{t.after}} </template>{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.width}} × {{shown.height}} · {{t.indexBands(shown.query.red_band,shown.query.nir_band)}}</small><small v-else-if="shown.analysis==='projection'&&shown.crs===null">{{t.version(shown.version)}} · {{t.localLabel(shown.query)}}</small><small v-else-if="shown.analysis==='projection'">{{t.version(shown.version)}} · EPSG:{{shown.crs}} · {{shown.crs===3857?t.webLabel:shown.unit==='degree'?t.geoLabel:t.utmZone(shown.crs)||shown.query.meridian+'°'}}</small><small v-else>{{t.version(shown.version)}} · {{shown.query.radius}} {{t.m}} · {{t[shown.query.side]}}</small>
-        <small v-if="showParcel&&parcelTarget" class="locatedParcel" role="status" :title="parcelCaption">{{parcelCaption}}</small>
+        <small v-if="showParcel&&parcelTarget" ref="parcelLine" class="locatedParcel" role="status" :title="parcelCaption" :aria-label="parcelCaption"><span v-for="(part,index) in parcelParts" :key="index">{{part}}</span></small>
         <small v-if="markVisible" role="status" class="revision-note">{{t.changeHighlight}}</small>
         <small v-if="shown!==data">{{t.editTarget(data.version)}}</small>
         <small v-if="mixed&&before?.analysis==='change'">{{t.before}} {{t.version(before.version)}} · {{t.threshold(before.query.band,before.query.threshold)}}</small>
@@ -489,7 +514,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
 </template>
 <style scoped>
 .mapname:has(.locatedParcel){min-width:0}
-.mapname .locatedParcel{white-space:pre;text-overflow:ellipsis;overflow:hidden;border-left:3px solid #6739cc;padding-left:6px}
+.mapname .locatedParcel{white-space:pre;overflow:hidden;border-left:3px solid #6739cc;padding-left:6px;pointer-events:auto;user-select:text}
+.locatedParcel span{display:inline-block;vertical-align:top}
+.locatedParcel span:first-child{max-width:calc(100% - var(--parcel-tail,0px));overflow:hidden;text-overflow:ellipsis}
+.locatedParcel span+span{max-width:65%;white-space:pre-wrap;overflow-wrap:anywhere}
 .locatedPoint{
   pointer-events:none;position:absolute;transform:translate(-50%,-50%);
   width:28px;height:28px;border-radius:50%;box-sizing:border-box;
