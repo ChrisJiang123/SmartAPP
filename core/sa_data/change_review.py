@@ -162,6 +162,21 @@ def verify_saved_classes(z: ZipFile, stats: Json) -> None:
     _check_table(z, "pixels.csv", {original.encode(), current.encode()})
 
 
+def verify_saved_validity(z: ZipFile, table: Json, *, early: bool) -> None:
+    # A row without percentages still fixes the original observation period.
+    # Never combine a three-column header with a later four-column row.
+    def encode(columns: tuple[str, ...]) -> bytes:
+        lines = [",".join(columns)]
+        lines.extend(",".join(str(row[key]) for key in columns) for row in table["rows"])
+        return ("\r\n".join(lines) + "\r\n").encode()
+
+    common = ("class", "pixels", "area_m2")
+    layouts = {encode((*common, "grid_percent"))}
+    if early:
+        layouts.add(encode(common))
+    _check_table(z, "validity.csv", layouts)
+
+
 def verify_saved_tables(z: ZipFile, zones: Json) -> None:
     """Compare the full ledger with the files produced by the same revision."""
     names = z.namelist()

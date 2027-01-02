@@ -40,8 +40,8 @@ class _Archive(BufferedIOBase):
         return self._data.read(-1 if size is None else size)
 
 
-def _tables(result: Json, db: sqlite3.Connection) -> None:
-    from sa_data.change_review import verify_saved_classes, verify_saved_tables
+def _tables(result: Json, table: Json, db: sqlite3.Connection) -> None:
+    from sa_data.change_review import verify_saved_classes, verify_saved_tables, verify_saved_validity
 
     key = result.get("rasterId")
     if not isinstance(key, str):
@@ -63,6 +63,7 @@ def _tables(result: Json, db: sqlite3.Connection) -> None:
                 verify_saved_tables(archive, result["zonal"])
             else:
                 verify_saved_classes(archive, result["stats"])
+                verify_saved_validity(archive, table, early="validity" not in result)
     except (BadZipFile, OSError, EOFError, ValueError, RuntimeError, OverflowError) as exc:
         raise Issue("integrity") from exc
 
@@ -100,6 +101,6 @@ def check_legacy_change(result: Json, source: RevisionSource) -> None:
                 from sa_data.zone_drawing import check_drawing
 
                 check_drawing(result, source.files())
-        _tables(result, source.db)
+        _tables(result, table, source.db)
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc

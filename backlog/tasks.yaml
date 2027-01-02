@@ -7545,7 +7545,8 @@ tasks:
     - 按原始列和百分比列核对四类观测
     accept:
     - 两种历史列布局均可读，分期数量、缺测类别、计算面积或比例错配时拒绝显示
-    status: todo
+    status: done
+    evidence: [core/sa_data/change_review.py, tests/test_saved_change_validity.py]
   - id: T128.03
     title: 核对项目复核和历史版本切换
     covers: [K01-05, K07-06, K18-03]
