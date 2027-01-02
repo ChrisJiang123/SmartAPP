@@ -7235,3 +7235,46 @@ tasks:
     - 阻止下载图表不符的版本，保留可用版本的地图、原文件和读数
     status: done
     evidence: [tests/test_legacy_coverage_download.py]
+- id: T122
+  title: 按提示询问分类像元总数和地块全部像元
+  stage: S8
+  pack: rs
+  goal: 消除无效像元总数的重复提示，区分地块全部像元、有效像元和变化像元。
+  say:
+  - user: 地块6的无效像元总数是多少
+    expect: 按刚才的提示继续问，直接给出同一地块的无效像元数量
+  - user: 地块5有几个像元
+    expect: 说明按中心点分配的像元总数，包含无效像元，不把总数读成有效数或变化数
+  - user: 第1版地块6的像元总数是多少
+    expect: 可以在地图明细里核对读数和版本，不替换当前结果
+  deps:
+  - T121
+  not_doing:
+  - 不改变像元归属、无效值、变化阈值或面积算法，不通过面积估算数量，不新增控件
+  status: doing
+  steps:
+  - id: T122.01
+    title: 接受提示中建议的分类像元总数
+    covers: [K03-02, K07-06, K18-03]
+    deliver:
+    - 支持无效、有效、变化以及各细分类别的总数说法
+    accept:
+    - 按提示追问后能拿到读数，组合查询、条件不清和混合修改仍提醒分开说
+    status: done
+    evidence: [core/sa_agent/point_request.py, tests/test_zone_category_totals.py]
+  - id: T122.02
+    title: 按编号查询分给一块地的全部像元
+    covers: [K01-05, K03-01, K07-06, K18-03]
+    deliver:
+    - 从原记录读取已分配的中心数量，说明与有效像元数的差别
+    accept:
+    - 保留缺测中心，区分未分到中心、共有边界和影像外地块，支持指定版本
+    status: todo
+  - id: T122.03
+    title: 核对地图明细和安装后的查询
+    covers: [K01-05, K05-01, K07-06, K18-03]
+    deliver:
+    - 对照所问地块和全部像元数，核对版本切换和重开
+    accept:
+    - 复查分类与总数不会串列，查看早期版本后当前图不变
+    status: todo

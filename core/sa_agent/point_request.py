@@ -132,7 +132,7 @@ _ZONE_METRICS = {
             for label, field in _COUNT_LABELS
             for pattern in (
                 r"有?" + _COUNT_WORDS + label,
-                label + r"(?:数(?:量)?(?:(?:是|有)?多少)?|有" + _COUNT_WORDS + r")",
+                label + r"(?:总?数(?:量)?(?:(?:是|有)?多少)?|有" + _COUNT_WORDS + r")",
             )
         ),
     )
