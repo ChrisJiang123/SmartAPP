@@ -7637,7 +7637,8 @@ tasks:
     - 为输入框关联提示，处理折叠结果区、替换待查关键词和再次回车
     accept:
     - 超长时没有过期选项或失效的提示引用，旧请求不会打开对话，修正后取消错误状态
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/chatSearch.ts, tests/desktop.mjs]
   - id: T130.03
     title: 对照正文和检索的字符边界
     covers: [K07-12, K11-03, K11-04]

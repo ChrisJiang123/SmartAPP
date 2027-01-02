@@ -275,7 +275,7 @@ function currentAxis(id:string,field:'east'|'north'){
   return target?.id===id&&'field' in target&&target.field===field?true:undefined
 }
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
-const {filtered,searching,searchNow,notice:searchNotice}=useChatSearch(query,chats)
+const {filtered,searching,searchNow,notice:searchNotice,tooLong:searchTooLong}=useChatSearch(query,chats)
 const parcelId=ref<string>()
 // The expanded statistics table always describes the active result, even while previewing history.
 const tableParcelId=computed({
@@ -361,6 +361,10 @@ watch(searching,busy=>{
   openSearchHit=false
   if(search.value&&document.activeElement===searchBox.value&&highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
 },{flush:'post'})
+function focusSearch(){
+  keepSidebar()
+  if(searchTooLong.value)expanded.value=true
+}
 function commitSearch(){
   const field=searchBox.value
   if(!field)return
@@ -941,8 +945,9 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
     <aside class="drawer">
       <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
-      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="keepSidebar" @input="searchInput" @compositionend="commitSearch" :placeholder="t.search" :aria-label="t.search"
+      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="focusSearch" @input="searchInput" @compositionend="commitSearch" :placeholder="t.search" :aria-label="t.search"
         role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
+        :aria-invalid="searchTooLong||undefined" :aria-describedby="searchTooLong&&expanded?'searchLimit':undefined"
         :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @blur="openSearchHit=false" @keydown="searchKeys"/></label>
       <button data-control="suggestion" @click="say(t.suggestions[0],'action')"><Icon name="spark"/>{{t.suggestions[0]}}</button>
       <div class="sectionHeading">{{t.project}}</div>
@@ -957,7 +962,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
           <span v-else-if="c.detail" class="chatMatch"><span>{{c.label}}</span><span class="hitLine titleTail">{{c.detail.tail}}</span></span>
           <span v-else>{{c.id===state?.id?title:c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
-        <small v-if="searchNotice" role="status">{{searchNotice}}</small>
+        <small v-if="searchNotice" :id="searchTooLong?'searchLimit':undefined" role="status">{{searchNotice}}</small>
         <small v-else-if="searching" role="status">{{t.searchingMessages}}</small>
         <small v-else-if="!filtered.length">{{query?t.noMatch:t.noChats}}</small>
       </div>

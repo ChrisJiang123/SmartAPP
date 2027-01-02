@@ -120,5 +120,5 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
       request.abort()
     })
   })
-  return {filtered,searching,notice,searchNow}
+  return {filtered,searching,notice,searchNow,tooLong}
 }
