@@ -1,11 +1,17 @@
 """Compare a computed NDVI grid against the original band pair before writing it."""
 
 import math
+import zlib
 from collections.abc import Callable, Iterator
+from struct import error as StructError
+from typing import IO
 
 import numpy as np
+import tifffile as tif
 from numpy.typing import NDArray
 from sa_spec.models import Issue, Json
+
+from sa_data.bands import MAX_BLOCK
 
 type Values = NDArray[np.float64]
 
@@ -80,3 +86,75 @@ def verify_index(
         type(stats[k]) is not type(v) or stats[k] != v for k, v in expected.items()
     ):
         raise Issue("raster_review")
+
+
+def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) -> None:
+    """Read only the original Float64 output tiles, ignoring their edge padding."""
+    measured: Json = {"windows": 0, "valid": 0, "outside": 0, "min": math.inf, "max": -math.inf}
+    columns = (width + 255) // 256
+    count = columns * ((height + 255) // 256)
+
+    def finite(page: tif.TiffPage) -> Iterator[float]:
+        for number, (data, position, _) in enumerate(page.segments(maxworkers=1)):
+            row, column = divmod(number, columns)
+            y, x = row * 256, column * 256
+            if (
+                data is None
+                or data.shape != (1, 256, 256, 1)
+                or position != (0, 0, y, x, 0)
+                or number >= count
+            ):
+                raise Issue("integrity")
+            measured["windows"] += 1
+            tile = data[0, : height - y, : width - x, 0]
+            if np.isinf(tile).any():
+                raise Issue("integrity")
+            values = tile[~np.isnan(tile)]
+            if values.size:
+                measured["valid"] += values.size
+                measured["outside"] += int(np.count_nonzero(np.abs(values) > 1))
+                measured["min"] = min(measured["min"], float(values.min()))
+                measured["max"] = max(measured["max"], float(values.max()))
+                yield from values.tolist()
+
+    try:
+        with tif.TiffFile(stream, _multifile=False) as file:
+            page = file.pages[0]
+            if (
+                len(file.pages) != 1
+                or not isinstance(page, tif.TiffPage)
+                or page.shape != (height, width)
+                or page.dtype != np.float64
+                or page.samplesperpixel != 1
+                or not page.is_tiled
+                or (page.tilelength, page.tilewidth) != (256, 256)
+                or page.compression not in (8, 32946)
+                or 42113 not in page.tags
+                or not math.isnan(page.nodata)
+                or len(page.databytecounts) != count
+                or any(not 0 < size <= MAX_BLOCK for size in page.databytecounts)
+            ):
+                raise Issue("integrity")
+            # A decoder can return all samples even if a trailing checksum
+            # is missing. Check complete, non-overlapping stored tile spans.
+            end = 0
+            for offset, size in zip(page.dataoffsets, page.databytecounts, strict=True):
+                if offset < end or offset + size > file.filehandle.size:
+                    raise Issue("integrity")
+                end = offset + size
+            # The original reduction sums cells in tile order, then divides once.
+            measured["mean"] = math.fsum(finite(page)) / measured["valid"]
+    except (
+        ArithmeticError,
+        ValueError,
+        OSError,
+        TypeError,
+        LookupError,
+        RuntimeError,
+        StructError,
+        EOFError,
+        zlib.error,
+    ) as exc:
+        raise Issue("integrity") from exc
+    if measured["windows"] != count or any(stats.get(k) != v for k, v in measured.items()):
+        raise Issue("integrity")
