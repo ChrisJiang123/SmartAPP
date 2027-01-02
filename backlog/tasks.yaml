@@ -7315,7 +7315,8 @@ tasks:
     - 让植被指数图和变化图共用显示规则，检查明暗主题、版本和窗口尺寸
     accept:
     - 无效像元不会被读成最低指数，双图底纹和影像边界一致，图例与比例尺都可见
-    status: todo
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T123.03
     title: 在对话卡片中保持一致的无效标记
     covers: [K09-09, K11-04, K18-03]

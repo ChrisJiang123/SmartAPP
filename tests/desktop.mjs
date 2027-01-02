@@ -3451,6 +3451,9 @@ try{
     await page.locator('.table summary').click()
     const shares=await page.locator('.validity tbody tr td:last-child').allTextContents()
     assert.deepEqual(shares,['>99.9999%','<0.0001%','0%','0%','0%','0%'])
+    await page.locator('.canvas:not(.old) .raster-extent').waitFor()
+    assert.equal(await page.locator('.legend .invalid-pixel').locator('..').innerText(),'无效像元')
+    assert.match(await page.locator('.legend').innerText(),/抽样预览/)
     checks.push({rareInvalidShare:true})
   }
   {
@@ -4274,6 +4277,14 @@ try{
       await page.setViewportSize({width,height})
       if(width===720)await page.emulateMedia({colorScheme:'dark'})
       await shot('raster-layout-'+width)
+      const backdrops=await page.locator('.preview .raster-extent').evaluateAll(nodes=>nodes.map(node=>{
+        const bounds=node.getBoundingClientRect()
+        return [bounds.x,bounds.y,bounds.width,bounds.height,getComputedStyle(node).backgroundImage]
+      }))
+      assert.equal(backdrops.length,2)
+      assert.deepEqual(backdrops[0],backdrops[1])
+      assert(backdrops[0][2]>0&&backdrops[0][3]>0)
+      assert.equal(backdrops[0][4],await page.locator('.legend .invalid-pixel').evaluate(n=>getComputedStyle(n).backgroundImage))
       await assertRasterVisible()
       const boxes=await page.evaluate(()=>{
         const root=document.querySelector('.preview')

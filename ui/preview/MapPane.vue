@@ -207,7 +207,7 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
     const raster=new ImageLayer({source})
     const map=new Map({target:el,view,controls:[],layers:[raster],
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
-    if(d.analysis==='change')shadeInvalid(map,source,d.extent)
+    shadeInvalid(map,source,d.extent)
     if(d.analysis==='change' && d.zonal?.parcels?.length)addParcels(map,d.zonal.parcels,compare)
     maps.push(map)
     extend(frame,d.extent)
@@ -527,10 +527,10 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
         <span><i class="increase"></i>{{t.changeFields.increase}}</span>
         <span><i class="decrease"></i>{{t.changeFields.decrease}}</span>
         <span><i class="stable"></i>{{t.changeFields.stable}}</span>
-        <span><i class="invalid-pixel"></i>{{t.pixelClass.nodata}}</span>
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
       <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{referenceName}}</span></template>
+      <span v-if="rasterView()"><i class="invalid-pixel"></i>{{t.pixelClass.nodata}}</span>
       <small v-if="(shown.analysis==='ndvi'||shown.analysis==='change')&&shown.previewGrid">{{shown.previewWarning?t.previewMiss[shown.previewWarning]:t.sampledGrid(shown.previewGrid.width,shown.previewGrid.height)}}</small>
       <small>{{data.demo?t.exampleLabel(data.siteExample,data.parcelExample,data.sampleScenes):t.explore}} · {{t.note}}</small>
     </div>
