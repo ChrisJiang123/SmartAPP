@@ -16,6 +16,7 @@ export const t={
   chatIntegrity:'无法读取这条对话的记录，请核对项目备份。其他对话仍可打开。',
   previewIntegrity:'未能核对这版的文件或计算记录，未切换预览。请检查项目备份。',
   otherDrafts:(count:number)=>'另有 '+count+' 条草稿，在输入框按 Alt+↑ 切换。',
+  draftLimit:(limit:number)=>`已保留全文。请把消息缩短到 ${limit} 个字符以内再发送。`,
   unsentDraft:'这条消息还没有发出，已保留在原对话中。',
   answerParts:(text:string)=>text.split(quantity),
   customHint:'输入新的东加常数和单位，或说“查看来源”',

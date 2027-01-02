@@ -7557,3 +7557,46 @@ tasks:
     - 只读核对保留旧项目字节，未损坏的版本可以查看和下载，不能重做有冲突的记录
     status: done
     evidence: [tests/test_first_change_grid.py, tests/test_legacy_change_restore.py]
+- id: T129
+  title: 不让过长消息截掉末尾的条件
+  stage: S8
+  pack: core
+  goal: 在 Windows 对话框保留粘贴和输入的整句话，发送前按接口规则检查长度，避免漏掉末尾的修改限制。
+  say:
+  - user: 保留原稿，只核对，不修改阈值
+    expect: 这段话放在一条超长消息的末尾仍完整保留，提醒缩短，不发送截断的请求
+  - user: 比较两期影像，第1波段，阈值5
+    expect: 缩短草稿后可以继续发送，附件不丢失，查看新结果和历史地图
+  - user: 地块编号里有生僻字
+    expect: 补充字符按接口的字符数计入，不会因为一个字占两个编码单元而提前截断
+  deps:
+  - T128
+  not_doing:
+  - 不放宽 2000 字符限制，不自动拆分、改写或发送草稿，不增加控件或更换输入法
+  status: doing
+  steps:
+  - id: T129.01
+    title: 完整保留粘贴正文并在发送前检查
+    covers: [K03-01, K07-12, K11-04]
+    deliver:
+    - 依照原请求去掉首尾空白后计算字符数，过长时就地说明
+    accept:
+    - 超长文字不会被截成可提交的半句话，回车和发送按钮都不能提交，输入区仍可编辑
+    status: done
+    evidence: [ui/app/App.vue, ui/app/zh.ts]
+  - id: T129.02
+    title: 保留带附件和地图的长草稿
+    covers: [K03-01, K07-12, K11-04]
+    deliver:
+    - 在小窗口、草稿切换和处理中修改的场景检查提示和停止操作
+    accept:
+    - 超长消息不会遮住提示和附件，来回切换保留原文，缩短后可以使用现有文件
+    status: todo
+  - id: T129.03
+    title: 对照 Windows 输入法和字符边界
+    covers: [K03-01, K07-12, K11-04]
+    deliver:
+    - 覆盖完整中文消息、首尾空白、补充字符和多行文字
+    accept:
+    - 2000 个字符可以提交，多一个时不发送，不因选词回车误提交
+    status: todo

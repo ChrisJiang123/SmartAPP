@@ -55,6 +55,16 @@ function adapt(){
 }
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
+const messageLimit=2000
+function exceedsLimit(message:string){
+  // The request sends trimmed Unicode code points. maxlength counts UTF-16
+  // units and truncates a paste before we can warn about a missing ending.
+  const value=message.trim()
+  return value.length>messageLimit&&(
+    value.length>2*messageLimit||Array.from(value).length>messageLimit
+  )
+}
+const tooLong=computed(()=>exceedsLimit(text.value))
 type BatchReader=ReturnType<typeof prepareAttachments>
 type Opening={reads:BatchReader[];interrupted:boolean;keepSidebar?:boolean}
 const opening=shallowRef<Opening>()
@@ -709,7 +719,7 @@ async function menu(){
 let requests=Promise.resolve()
 let lastSent:{id:string;seen:number;acceptedAt:number;receipt:string}|undefined
 function say(sentence=text.value,source:'composer'|'action'='composer'){
-  if(opening.value||!sentence.trim()||!state.value||reading.value)return
+  if(opening.value||!sentence.trim()||exceedsLimit(sentence)||!state.value||reading.value)return
   // An action in the conversation uses that turn's data. An unrelated composer
   // attachment must never be silently submitted or removed by that action.
   clearMatch()
@@ -1103,7 +1113,8 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
     </div>
     <div class="dock">
       <h1 v-if="blank">{{t.hello}}</h1>
-      <div v-if="error || previewWarning || state?.warning || state?.viewWarning || reconnecting || pendingCount" class="error" role="alert">
+      <div v-if="tooLong || error || previewWarning || state?.warning || state?.viewWarning || reconnecting || pendingCount" class="error" role="alert">
+        <span v-if="tooLong" id="draftLimit">{{t.draftLimit(messageLimit)}}</span>
         {{error || previewWarning || state?.warning || state?.viewWarning || (reconnecting?t.reconnecting:'')}}
         <span v-if="pendingCount">{{t.otherDrafts(pendingCount)}}</span>
       </div>
@@ -1121,12 +1132,12 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
           </template>
           <p v-else :class="{issue:overview?.issues.length}">{{overview?.summary??t.readOverview}}</p>
         </div>
-        <textarea :readonly="!!opening" :aria-busy="!!opening" data-control="input" ref="input" :aria-label="t.input" rows="1" maxlength="2000" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
+        <textarea :readonly="!!opening" :aria-busy="!!opening" data-control="input" ref="input" :aria-label="t.input" rows="1" :aria-invalid="tooLong||undefined" :aria-describedby="tooLong?'draftLimit':undefined" :placeholder="hint" v-model="text" @keydown="keydown" @input="resize"></textarea>
         <div class="line">
           <input hidden ref="picker" data-control="attach" type="file" multiple accept=".geojson,.json,.gpkg,.zip,.csv,.tif,.tiff,.shp,.dbf,.shx,.prj,.cpg" @change="upload(picker?.files??null)"/>
           <button class="icon plus" data-control="attach" :title="t.attach" :aria-label="t.attach" @click="picker?.click()"><Icon name="add"/></button>
           <button class="model" data-control="settings" :aria-label="t.model" @click="preferences">{{prefs.provider==='glm'?t.cloud:t.localModel}}<Icon name="down"/></button>
-          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!!opening||(!busy&&(!text.trim()||reading))" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
+          <button class="icon send" data-control="send_stop" :aria-label="busy?t.stop:t.send" :disabled="!!opening||(!busy&&(!text.trim()||tooLong||reading))" @click="busy?stop():say()"><Icon :name="busy?'stop':'up'"/></button>
         </div>
       </div>
       <div class="context">
