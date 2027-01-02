@@ -7113,7 +7113,8 @@ tasks:
   - T118
   not_doing:
   - 不向早期版本补写字段，不调整任何面积公式、显示精度、图形或限差
-  status: doing
+  status: done
+  evidence: [docs/tasks/T119-report.md, tests/test_legacy_area_download.py]
   steps:
   - id: T119.01
     title: 校对缓冲区面积单位、倍率和换算结果
@@ -7140,4 +7141,5 @@ tasks:
     - 核对重新打开、撤销、重做和下载对异常换算的一致处理
     accept:
     - 前一版读数和文件不受影响，错误版本不能取用，历史数据未被改写
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_area_download.py]
