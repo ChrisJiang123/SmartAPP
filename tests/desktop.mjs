@@ -2297,6 +2297,32 @@ try{
       assert.deepEqual(dispatched,['新搜索词','宗地坐标系是','完整输入'])
       await field.fill('')
     }
+    for(const finalInput of [false,true]){
+      const composition=await field.evaluate(async(el,finalInput)=>{
+        const original=window.fetch,issued=[]
+        window.fetch=function(url,options){
+          if(url==='/api/chats/search')issued.push(JSON.parse(options.body).text)
+          return original.call(this,url,options)
+        }
+        try{
+          el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+          el.value='ting wan'
+          el.dispatchEvent(new InputEvent('input',{isComposing:true,data:'ting wan',bubbles:true}))
+          el.dispatchEvent(new KeyboardEvent('keydown',{isComposing:true,key:'Enter',bubbles:true}))
+          await Promise.resolve()
+          await Promise.resolve()
+          const before=issued.length
+          el.value='汀湾复查'
+          el.dispatchEvent(new CompositionEvent('compositionend',{data:'汀湾复查',bubbles:true}))
+          if(finalInput)el.dispatchEvent(new InputEvent('input',{inputType:'insertText',data:'汀湾复查',bubbles:true}))
+          await Promise.resolve()
+          await Promise.resolve()
+          return {before,issued,focused:document.activeElement===el}
+        }finally{window.fetch=original}
+      },finalInput)
+      assert.deepEqual(composition,{before:0,issued:['汀湾复查'],focused:true})
+      await field.fill('')
+    }
     await field.fill('未找到的编号')
     await field.press('Enter')
     assert.equal(await results.count(),0)

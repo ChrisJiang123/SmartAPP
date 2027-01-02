@@ -7343,7 +7343,8 @@ tasks:
   - T123
   not_doing:
   - 不改变搜索顺序、可见范围、键盘选中规则或项目文件，不向外发送关键词，不增加控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T124-report.md, tests/desktop.mjs]
   steps:
   - id: T124.01
     title: 按回车时发出待处理的正文查询
@@ -7370,4 +7371,5 @@ tasks:
     - 核对选词、键盘选中、结果更新、焦点与草稿
     accept:
     - 候选字不触发搜索和对话跳转，完成选词后只检索一次，对照提交前后的等待
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]

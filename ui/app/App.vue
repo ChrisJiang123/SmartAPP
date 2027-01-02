@@ -919,7 +919,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
     <aside class="drawer">
       <button data-control="new_chat" @click="select()" :class="{chosen:blank}"><Icon name="new"/>{{t.newChat}}<kbd>Ctrl N</kbd></button>
       <button v-if="!search" data-control="search_chat" @click="find"><Icon name="search"/>{{t.search}}<kbd>Ctrl K</kbd></button>
-      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="keepSidebar" @input="searchInput" :placeholder="t.search" :aria-label="t.search"
+      <label v-else class="search"><Icon name="search"/><input data-control="search_chat" ref="searchBox" v-model="query" @focus="keepSidebar" @input="searchInput" @compositionend="commitSearch" :placeholder="t.search" :aria-label="t.search"
         role="combobox" aria-autocomplete="list" :aria-controls="expanded?'chat-matches':undefined" :aria-expanded="expanded"
         :aria-activedescendant="highlighted?'match-'+highlighted.id:undefined" @blur="openSearchHit=false" @keydown="searchKeys"/></label>
       <button data-control="suggestion" @click="say(t.suggestions[0],'action')"><Icon name="spark"/>{{t.suggestions[0]}}</button>
