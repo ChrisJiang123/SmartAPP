@@ -7741,3 +7741,46 @@ tasks:
     - 不能取用错位图和错误波段记录，上一版的位置信息、计算参数和下载字节不变
     status: done
     evidence: [tests/test_legacy_index_restore.py]
+- id: T133
+  title: 早期植被指数图改名后仍可打开和核对
+  stage: S8
+  pack: rs
+  goal: 让旧版本仅补写默认布尔值的标题修改仍能通过核对，同时拦截更换波段和其他实质变化。
+  say:
+  - user: 计算 NDVI
+    expect: 读取早期文件的波段和原图，保留每个版本的存档字节
+  - user: 把标题改成植被指数
+    expect: 能认出旧写入器在改名时补存的原默认值，其他参数必须与上一版一致
+  - user: 核对本次对话
+    expect: 实际源文件、数值、波段和类型变化仍被拦截，允许继续打开、撤销及重做原有的改名
+  deps:
+  - T132
+  not_doing:
+  - 不迁移项目，不放宽当前写入条件，不改原始波段或重算，不把数值零、空值和字符串当作布尔值
+  status: doing
+  steps:
+  - id: T133.01
+    title: 核对早期改名补写的默认值
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 只在无校验记录且符合当时写入格式的改名读取中核对省略与显式关闭
+    accept:
+    - 旧写入器生成的标题修改可打开和下载，其他字段或类型的变动不能通过
+    status: done
+    evidence: [tests/test_early_index_title.py]
+  - id: T133.02
+    title: 在旧图打开时核对改名来源
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 核对旧改名所指的上一版，统一项目复查和对话预览
+    accept:
+    - 错误改名不能作为当前地图显示，保留可撤销提示，不为项目写入额外记录
+    status: todo
+  - id: T133.03
+    title: 回放不同写入器的项目和撤回操作
+    covers: [K01-05, K02-02, K11-03, K18-03]
+    deliver:
+    - 对照不同年代生成的合成项目，复查历史切换和继续编辑
+    accept:
+    - 能读回原文件和统计，保留旧改名，撤销和重做后仍可使用
+    status: todo

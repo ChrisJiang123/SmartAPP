@@ -156,7 +156,7 @@ def _check(
         elif dataset not in inputs:
             inputs[dataset] = checked_sources(db, dataset)
             file_count += len(inputs[dataset])
-        verify_action(db, chat, row, result)
+        verify_action(db, chat, row, result, receipts)
         check_layer(receipts, n, dataset, result, revision_source(db, dataset))
         if bundle := _expected_bundle(result):
             expected[n] = bundle

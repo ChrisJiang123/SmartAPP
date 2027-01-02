@@ -8,6 +8,38 @@ from sa_tools.raster_source import RevisionSource
 from sa_tools.stored_json import stored_number, stored_positive
 
 
+def early_index_title(previous: Json, result: Json) -> bool:
+    # fdf4706 through 100b8f1 wrote an explicit False only on rename.
+    # A value moving the other way or a newer record is not this layout.
+    fields = {
+        "analysis",
+        "query",
+        "stats",
+        "count",
+        "crs",
+        "extent",
+        "pixelArea",
+        "calibration",
+        "origin",
+        "width",
+        "height",
+        "mode",
+        "preview",
+        "notices",
+        "losses",
+        "demo",
+        "rasterId",
+    }
+    if previous.get("analysis") != "ndvi" or previous.keys() != fields or result.keys() != fields:
+        return False
+    keys = {"title", "red_band", "nir_band"}
+    return (
+        previous["query"].keys() == keys
+        and result["query"].keys() == keys | {"named_pair"}
+        and result["query"]["named_pair"] is False
+    )
+
+
 def _range(stats: Json, valid: int) -> None:
     low = stored_number(stats, "min")
     high = stored_number(stats, "max")
@@ -50,6 +82,8 @@ def _bands(result: Json, metadata: str) -> None:
         for field in ("scale", "offset"):
             value = stored_number(record, field)
             ET.SubElement(tags, "Item", name=f"{role}_{field}").text = str(value)
+    if "named_pair" in query and type(query["named_pair"]) is not bool:
+        raise Issue("integrity")
     if query["red_band"] == query["nir_band"]:
         raise Issue("integrity")
     layouts = [tags]

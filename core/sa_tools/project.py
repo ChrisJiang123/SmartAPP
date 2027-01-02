@@ -5,7 +5,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +21,7 @@ from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
 from sa_tools.chat_search import conversation_hit, folded
+from sa_tools.index_record import early_index_title
 from sa_tools.layer_links import (
     check_download,
     check_layer,
@@ -376,7 +377,9 @@ def _unchanged(result: Json) -> str:
     return json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False)
 
 
-def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: Json) -> None:
+def verify_action(
+    db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: Json, receipts: Collection[int]
+) -> None:
     cmd = row["command"]
     if cmd is None:
         # Versions before action recording remain readable and marked as legacy.
@@ -387,7 +390,8 @@ def verify_action(db: sqlite3.Connection, chat: str, row: sqlite3.Row, result: J
         if cmd != _command(result):
             raise Issue("integrity")
         return
-    verify_rename(db, chat, row["parent"], row["dataset"], result)
+    unstamped = row["num"] not in receipts and row["parent"] not in receipts
+    verify_rename(db, chat, row["parent"], row["dataset"], result, unstamped=unstamped)
 
 
 def verify_rename(
@@ -397,6 +401,8 @@ def verify_rename(
     dataset: str,
     result: Json,
     entries: str | None = None,
+    *,
+    unstamped: bool = False,
 ) -> None:
     parent = db.execute(
         "SELECT dataset,result FROM versions WHERE chat=? AND num=?", (chat, number)
@@ -408,11 +414,11 @@ def verify_rename(
     if entries is not None:
         check_download(entries, number, dataset, parent["result"], revision_source(db, dataset))
     previous = read_record(parent["result"])
-    if (
-        not isinstance(previous, dict)
-        or not isinstance(previous.get("query"), dict)
-        or _unchanged(previous) != _unchanged(result)
-    ):
+    if not isinstance(previous, dict) or not isinstance(previous.get("query"), dict):
+        raise Issue("integrity")
+    if entries is None and unstamped and early_index_title(previous, result):
+        previous = {**previous, "query": {**previous["query"], "named_pair": False}}
+    if _unchanged(previous) != _unchanged(result):
         raise Issue("integrity")
     if "origins" in previous:
         # Changing a title must not move any other value to a different message or source.
@@ -530,7 +536,7 @@ class ProjectRef:
         vectors: set[str] = set()
         while n:
             row = db.execute(
-                """SELECT v.parent,v.dataset,v.result,a.command
+                """SELECT v.num,v.parent,v.dataset,v.result,a.command
                 FROM versions v LEFT JOIN actions a ON a.chat=v.chat AND a.num=v.num
                 WHERE v.chat=? AND v.num=?""",
                 (self.chat, n),
@@ -543,7 +549,7 @@ class ProjectRef:
             if dataset not in verified:
                 verified[dataset] = checked_sources(db, dataset)
             result = read_record(row["result"])
-            verify_action(db, self.chat, row, result)
+            verify_action(db, self.chat, row, result, receipts)
             check_layer(receipts, n, dataset, result, revision_source(db, dataset))
             review_exports(db, result, rasters, vectors)
             if "origins" in result:
