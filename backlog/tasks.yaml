@@ -7067,7 +7067,8 @@ tasks:
   - T117
   not_doing:
   - 不移动点位，不推断真实用途或通行距离，不重算历史覆盖多边形，不改阈值或面积容差
-  status: doing
+  status: done
+  evidence: [docs/tasks/T118-report.md, tests/test_legacy_map_versions.py]
   steps:
   - id: T118.01
     title: 按编号对照地块与参照地物的最近距离
@@ -7094,4 +7095,5 @@ tasks:
     - 验证旧表在检查、回退、重新打开和下载时的表现
     accept:
     - 独立复测错误版本无法重做或下载，前一版的回答和文件不变
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_map_versions.py]
