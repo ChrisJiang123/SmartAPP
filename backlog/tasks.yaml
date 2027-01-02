@@ -7465,3 +7465,46 @@ tasks:
     - 正常旧成果保留编号、数值和文件，错配不能通过历史操作继续传播，原始附件不改写
     status: done
     evidence: [tests/test_zone_drawing_restore.py]
+- id: T127
+  title: 对照旧变化图压缩包中的逐地块读数
+  stage: S8
+  pack: rs
+  goal: 防止表格读数在两个地块间调换后，因总数仍相同而通过历史复查。
+  say:
+  - user: 地块6变化了多少
+    expect: 保留原来没有有效观测的地块，不把地块5的读数标到地块6上
+  - user: 核对本次对话
+    expect: 两张分区表与项目读数不一致时指出记录异常，不自动改写
+  - user: 撤销
+    expect: 可以回到数据一致的版本，历史文件不被改写，损坏版本仍不可下载
+  deps:
+  - T126
+  not_doing:
+  - 不重算像元，不更换压缩包，不改原表的数字、编号、单位或转义规则
+  status: doing
+  steps:
+  - id: T127.01
+    title: 按编号复查完整分区表
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 共用逐行回读逻辑，检查压缩包中两张分区表的存在性、唯一性和内容
+    accept:
+    - 拒绝缺表、重复表、额外行以及合计未变的分区互换
+    status: done
+    evidence: [tests/test_saved_zone_tables.py]
+  - id: T127.02
+    title: 在历史恢复和下载之前核对表格
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 在同一只读事务中核对项目和档案，无需解开影像到磁盘
+    accept:
+    - 不匹配的分区不能用来显示、定位、下载或派生版本，正常文件可原样读取
+    status: todo
+  - id: T127.03
+    title: 对照早期单表和现行双表
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 复查第一代分区表、缺测与真实零、历史读数及安装回放
+    accept:
+    - 第一代的编号与缺测写法可读取，互换读数仍拦截，恢复操作不改历史行
+    status: todo

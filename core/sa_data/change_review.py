@@ -5,7 +5,7 @@ import hashlib
 from collections.abc import Iterable
 from io import BytesIO, TextIOWrapper
 from itertools import zip_longest
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
 import numpy as np
 from sa_spec import zh
@@ -89,6 +89,27 @@ def check_zones(z: ZipFile, zones: Json) -> None:
     )
 
 
+def verify_saved_tables(z: ZipFile, zones: Json) -> None:
+    """Compare the full ledger with the files produced by the same revision."""
+    names = z.namelist()
+    for name in ("zonal.csv", "zonal_balance.csv"):
+        if names.count(name) != 1:
+            raise Issue("integrity")
+        info = z.getinfo(name)
+        # All SmartApp writers store these records verbatim. Reject ambiguity
+        # or unrequested compression before parsing either member.
+        if (
+            info.compress_type != ZIP_STORED
+            or info.compress_size != info.file_size
+            or info.flag_bits & 1
+        ):
+            raise Issue("integrity")
+    try:
+        check_zones(z, zones)
+    except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError, RuntimeError) as exc:
+        raise Issue("integrity") from exc
+
+
 def verify_change(
     buffer: BytesIO,
     digests: dict[str, bytes],
@@ -136,7 +157,7 @@ def verify_change(
                 ([r["class"], r["pixels"], r["area_m2"], r["grid_percent"]] for r in validity["rows"]),
             )
             if zones is not None:
-                check_zones(z, zones)
+                verify_saved_tables(z, zones)
             if warning and z.read("sample.txt") != warning.encode("utf-8-sig"):
                 raise Issue("integrity")
     except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError) as exc:
