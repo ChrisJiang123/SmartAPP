@@ -67,6 +67,8 @@ function showNames(rows:Row[],hits:Map<string,Hit>){
 export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
   const hits=shallowRef(new Map<string,Result['hits'][number]>())
   const searching=ref(false),notice=ref('')
+  let scheduled:(()=>void)|undefined
+  const searchNow=()=>scheduled?.()
   const filtered=computed(()=>{
     const key=searchKey(query.value)
     const titles:Row[]=[],messages:Row[]=[]
@@ -90,7 +92,12 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
     searching.value=!!text
     if(!text)return
     const request=new AbortController()
-    const timer=window.setTimeout(async()=>{
+    const send=async()=>{
+      // An explicit request can arrive before the typing delay expires.
+      // Only its own scheduled callback may take the pending query.
+      if(scheduled!==send||request.signal.aborted)return
+      scheduled=undefined
+      window.clearTimeout(timer)
       try{
         const result=await api<Result>('chats/search',{text,locate:true},request.signal)
         if(request.signal.aborted)return
@@ -101,11 +108,14 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
       }finally{
         if(!request.signal.aborted)searching.value=false
       }
-    },150)
+    }
+    const timer=window.setTimeout(send,150)
+    scheduled=send
     onCleanup(()=>{
+      if(scheduled===send)scheduled=undefined
       window.clearTimeout(timer)
       request.abort()
     })
   })
-  return {filtered,searching,notice}
+  return {filtered,searching,notice,searchNow}
 }

@@ -2244,6 +2244,27 @@ try{
     await visibleText(page,'.mapname','381 米',contentBudget)
     await page.locator('textarea').fill('保留我的草稿')
     await page.keyboard.press('Control+k')
+    {
+      // Exercise a committed search before the normal typing timer can run.
+      // Keep the real fetch and observe only this synthetic field value.
+      const sent=await field.evaluate(async el=>{
+        const original=window.fetch,issued=[]
+        window.fetch=function(url,options){
+          if(url==='/api/chats/search')issued.push(JSON.parse(options.body).text)
+          return original.call(this,url,options)
+        }
+        try{
+          el.value='未出现的索引词'
+          el.dispatchEvent(new InputEvent('input',{data:'词',inputType:'insertText',bubbles:true}))
+          await Promise.resolve()
+          const before=issued.length
+          for(let i=0;i<2;i++)el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))
+          return {before,issued}
+        }finally{window.fetch=original}
+      })
+      assert.deepEqual(sent,{before:0,issued:['未出现的索引词']})
+      await field.fill('')
+    }
     await field.fill('未找到的编号')
     await field.press('Enter')
     assert.equal(await results.count(),0)

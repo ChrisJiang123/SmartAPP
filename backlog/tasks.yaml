@@ -7327,3 +7327,46 @@ tasks:
     - 对比修改前后的影像和缩略图，无效纹理不扩展到图外，切换到其他结果不会残留
     status: done
     evidence: [ui/preview/Thumbnail.vue, tests/desktop.mjs]
+- id: T124
+  title: 及时检索已经输入完成的对话关键词
+  stage: S8
+  pack: core
+  goal: 在 Windows 桌面搜索中减少回车、粘贴和中文输入完成后的等待，避免重复查询和旧结果误打开。
+  say:
+  - user: 宗地坐标系是
+    expect: 搜索正文时按回车即可提交尚未发出的查询，重复回车不重复发送
+  - user: 地块内变化面积为 200 平方米
+    expect: 粘贴完整条件后立即查询正文，连续按键仍会合并
+  - user: 汀湾复查
+    expect: 输入法选词时不打开对话，选词完成后查询最终文字，保留当前地图和草稿
+  deps:
+  - T123
+  not_doing:
+  - 不改变搜索顺序、可见范围、键盘选中规则或项目文件，不向外发送关键词，不增加控件
+  status: doing
+  steps:
+  - id: T124.01
+    title: 按回车时发出待处理的正文查询
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 复用原查询，处理回车与待执行计时器同时就绪的情况
+    accept:
+    - 连续回车只发送一次，单键输入仍合并等待，已选中的标题照常打开
+    status: done
+    evidence: [ui/app/chatSearch.ts, ui/app/App.vue, tests/desktop.mjs]
+  - id: T124.02
+    title: 粘贴完整关键词后立即查找
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 对照粘贴、替换和逐字键入，检索最终保留的内容
+    accept:
+    - 只提交当前搜索词，清空或更换查询后旧结果不能返回列表
+    status: todo
+  - id: T124.03
+    title: 复核中文输入法和桌面选择
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 核对选词、键盘选中、结果更新、焦点与草稿
+    accept:
+    - 候选字不触发搜索和对话跳转，完成选词后只检索一次，对照提交前后的等待
+    status: todo

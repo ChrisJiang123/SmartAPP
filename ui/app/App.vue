@@ -273,7 +273,7 @@ function currentAxis(id:string,field:'east'|'north'){
   return target?.id===id&&'field' in target&&target.field===field?true:undefined
 }
 const blank=computed(()=>!entries.value.length && !busy.value && sending.value!==state.value?.id)
-const {filtered,searching,notice:searchNotice}=useChatSearch(query,chats)
+const {filtered,searching,searchNow,notice:searchNotice}=useChatSearch(query,chats)
 const parcelId=ref<string>()
 // The expanded statistics table always describes the active result, even while previewing history.
 const tableParcelId=computed({
@@ -367,6 +367,7 @@ function searchKeys(event:KeyboardEvent){
   if(event.key==='Enter'){
     event.preventDefault()
     openSearchHit=!highlighted.value&&searching.value
+    if(openSearchHit)searchNow()
     if(highlighted.value)void select(highlighted.value.id,undefined,highlighted.value.hit)
     return
   }
