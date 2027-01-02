@@ -49,9 +49,12 @@ def main() -> None:
             server.should_exit = True
 
         threading.Thread(target=parent, daemon=True).start()
-        sock.listen()
-        print(origin, flush=True)
-        server.run(sockets=[sock])
+        # Only the desktop host owns a persistent SQLite connection. Close
+        # it before the parent observes a normal exit and copies the project.
+        with app.state.service.db.desktop_session():
+            sock.listen()
+            print(origin, flush=True)
+            server.run(sockets=[sock])
 
 
 if __name__ == "__main__":

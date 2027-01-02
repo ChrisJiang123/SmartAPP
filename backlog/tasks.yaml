@@ -6993,7 +6993,8 @@ tasks:
     - 跟随应用启动、正常退出、父进程关闭和指定项目重开
     accept:
     - 从实际服务保存、关闭，读取异地副本，对照原版与新版
-    status: todo
+    status: done
+    evidence: [core/sa_server/__main__.py, tests/test_desktop_project.py]
   - id: T116.03
     title: 复查日志清理、跨窗口可见性与耗时
     covers: [K01-01, K01-05, K03-04]
