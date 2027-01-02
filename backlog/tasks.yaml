@@ -7281,3 +7281,46 @@ tasks:
     - 复查分类与总数不会串列，查看早期版本后当前图不变
     status: done
     evidence: [tests/desktop.mjs, ui/app/App.vue]
+- id: T123
+  title: 在影像预览中区分无效像元和图外空白
+  stage: S8
+  pack: rs
+  goal: 在 Windows 地图和对话缩略图里看出哪些像元没有读数，保持原图、像元和导出文件不变。
+  say:
+  - user: 比较两期影像，第1波段，阈值5
+    expect: 三个无效像元有独立纹理和图例，能与未变像元、影像外的空白区分
+  - user: 计算NDVI，红光第1层，近红外第2层
+    expect: 无效区在指数预览中同样可辨，缩放、切换主题和版本时不移位
+  - user: 阈值改成4
+    expect: 在对话卡片和比较地图中核对无效位置，缩略图四周留白不被涂成无效区域
+  deps:
+  - T122
+  not_doing:
+  - 不添加控件，不插值或补算无效像元，不改变原图、PNG 预览、统计、抽样或导出文件
+  status: doing
+  steps:
+  - id: T123.01
+    title: 按地图范围衬出变化图的无效像元
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 在实际影像范围内衬出透明像元，图例用同一纹理说明含义
+    accept:
+    - 四列两行的合成图上能辨认三处无效像元，图外无斜线，原预览透明度不变
+    status: done
+    evidence: [ui/preview/MapPane.vue, tests/desktop.mjs]
+  - id: T123.02
+    title: 对照指数图和两版影像的实际范围
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 让植被指数图和变化图共用显示规则，检查明暗主题、版本和窗口尺寸
+    accept:
+    - 无效像元不会被读成最低指数，双图底纹和影像边界一致，图例与比例尺都可见
+    status: todo
+  - id: T123.03
+    title: 在对话卡片中保持一致的无效标记
+    covers: [K09-09, K11-04, K18-03]
+    deliver:
+    - 在缩略图中按实际绘制区域衬出无效像元
+    accept:
+    - 对比修改前后的影像和缩略图，无效纹理不扩展到图外，切换到其他结果不会残留
+    status: todo

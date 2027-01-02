@@ -175,13 +175,39 @@ function parcelStyles(scheme:boolean){
   const zoneStyle=style(scheme?'#69b2ea14':'#70beef15',line,1.5,[6,5])
   return {base,active,waterStyle,zoneStyle,scheme}
 }
+// Keep the original transparent PNG, including its sampling grid. A separate
+// background inside the image footprint leaves the rest of the map unmarked.
+function shadeInvalid(map:Map,source:ImageStatic,extent:number[]){
+  const backing=document.createElement('div')
+  backing.className='raster-extent'
+  backing.setAttribute('aria-hidden','true')
+  source.once('imageloadend',()=>{
+    // An image arriving after a version switch cannot own the new viewport.
+    if(!map.getTargetElement())return
+    map.on('postrender',()=>{
+      const size=map.getSize()
+      if(!size)return
+      // Raster rotation is disabled. Clip the two projected corners to the
+      // viewport to avoid constructing a giant surface at high magnification.
+      const [west,top]=map.getPixelFromCoordinate([extent[0],extent[3]])
+      const [east,bottom]=map.getPixelFromCoordinate([extent[2],extent[1]])
+      backing.hidden=east<=0||west>=size[0]||bottom<=0||top>=size[1]
+      if(backing.hidden)return
+      const inset=[top,size[0]-east,size[1]-bottom,west].map(v=>Math.max(0,v)+'px').join(' ')
+      if(backing.style.inset!==inset)backing.style.inset=inset
+      if(!backing.parentElement)map.getViewport()?.prepend(backing)
+    })
+  })
+}
 function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   if(d.analysis==='ndvi'||d.analysis==='change'){
-    const raster=new ImageLayer({source:new ImageStatic({
+    const source=new ImageStatic({
       url:d.preview,imageExtent:d.extent,projection:view.getProjection(),interpolate:false
-    })})
+    })
+    const raster=new ImageLayer({source})
     const map=new Map({target:el,view,controls:[],layers:[raster],
       interactions:compare?[]:defaults({altShiftDragRotate:false,pinchRotate:false})})
+    if(d.analysis==='change')shadeInvalid(map,source,d.extent)
     if(d.analysis==='change' && d.zonal?.parcels?.length)addParcels(map,d.zonal.parcels,compare)
     maps.push(map)
     extend(frame,d.extent)
@@ -501,6 +527,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
         <span><i class="increase"></i>{{t.changeFields.increase}}</span>
         <span><i class="decrease"></i>{{t.changeFields.decrease}}</span>
         <span><i class="stable"></i>{{t.changeFields.stable}}</span>
+        <span><i class="invalid-pixel"></i>{{t.pixelClass.nodata}}</span>
       </template>
       <span v-else-if="data.analysis==='ndvi'" class="ndvi-scale">NDVI　−1 <i></i> 1</span>
       <span v-else-if="data.analysis==='projection'"><i class="blue"></i>{{t.points}}</span><template v-else><span v-if="visible.parcels"><i class="orange"></i>{{p.data.analysis==='buffer'?t.coverage:t.hit}}</span><span v-if="visible.water"><i class="blue"></i>{{referenceName}}</span></template>
@@ -517,6 +544,11 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
   </aside>
 </template>
 <style scoped>
+.canvas :deep(.raster-extent){position:absolute;pointer-events:none}
+.legend .invalid-pixel{height:12px}
+.canvas :deep(.raster-extent),.legend .invalid-pixel{
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 23%,var(--paper)) 0 1px,var(--paper) 1px 6px)
+}
 .mapname:has(.locatedParcel){min-width:0}
 .mapname .locatedParcel{white-space:pre;overflow:hidden;border-left:3px solid #6739cc;padding-left:6px;pointer-events:auto;user-select:text}
 .locatedParcel span{display:inline-block;vertical-align:top}

@@ -5207,6 +5207,31 @@ try{
     await visibleSoon(title.filter({hasText:/第 1 版.*阈值 5$/}))
     await visibleSoon(page.locator('.response .answer').filter({hasText:'200 平方米'}))
     await shot('command-threshold-boundary')
+    {
+      const key=page.locator('.legend .invalid-pixel')
+      assert.equal(await key.count(),1)
+      assert.equal(await key.locator('..').innerText(),'无效像元')
+      const readMask=()=>page.evaluate(()=>{
+        const pane=document.querySelector('.canvas:not(.old)')
+        const node=pane.querySelector('.raster-extent')
+        if(!node)throw Error('missing raster extent')
+        const box=node.getBoundingClientRect(),p=pane.getBoundingClientRect()
+        const c=pane.querySelector('canvas'),d=c.getBoundingClientRect()
+        const style=getComputedStyle(node)
+        const alpha=(dx,dy)=>c.getContext('2d').getImageData((box.left+box.width*dx-d.left)*c.width/d.width,(box.top+box.height*dy-d.top)*c.height/d.height,1,1).data[3]
+        return {rect:[box.x-p.x,box.y-p.y,box.width,box.height],pane:[p.width,p.height],
+          image:style.backgroundImage,swatch:getComputedStyle(document.querySelector('.legend .invalid-pixel')).backgroundImage,
+          pointer:style.pointerEvents,mask:[alpha(.125,.25),alpha(.875,.25),alpha(.375,.75),alpha(.625,.75)]}
+      })
+      const first=await readMask()
+      assert.equal(first.image,first.swatch)
+      assert.match(first.image,/repeating-linear-gradient/)
+      assert.equal(first.pointer,'none')
+      assert.deepEqual(first.mask,[255,0,0,0])
+      assert(first.rect[0]>0&&first.rect[1]>0)
+      assert(first.rect[0]+first.rect[2]<first.pane[0]&&first.rect[1]+first.rect[3]<first.pane[1])
+      checks.push({invalidPixels:true})
+    }
     await say('阈值改为5.000000000000001')
     await ready(2)
     await visibleSoon(title.filter({hasText:'阈值 5.000000000000001'}))
