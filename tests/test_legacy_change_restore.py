@@ -20,6 +20,8 @@ from test_live_version import run_live
         "json_set(result,'$.stats.stable',90000)",
         "json_set(result,'$.validity.rows[0].pixels',8)",
         "json_set(result,'$.rates.changedPercent',37.5)",
+        "json_set(result,'$.stats.increase',3,'$.stats.decrease',0)",
+        "json_set(json_remove(result,'$.validity'),'$.stats.beforeInvalid',2,'$.stats.afterInvalid',0)",
     ],
 )
 def test_K01_05_K02_02_K11_03_K18_03_download_and_undo_early_change(tmp_path, edit):

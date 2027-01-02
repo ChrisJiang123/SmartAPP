@@ -731,6 +731,7 @@
 | 分区表核对兼顾旧版写法 | 0.0.628 首批 | tests/test_first_zone_table.py 核对单双表差异和早期编号。 |
 | 区分增加和减少数量的错配 | 0.0.629 首批 | tests/test_saved_change_classes.py 复查分类计数、总量及半数舍入。 |
 | 区分前期和后期无效读数 | 0.0.630 首批 | tests/test_saved_change_validity.py 逐行核对两种列数、类别、面积和占比。 |
+| 旧全图变化图复核完成 | 0.0.631 首批 | tests/test_first_change_grid.py、tests/test_legacy_change_restore.py 检查三列文件和版本操作。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

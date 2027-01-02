@@ -7527,7 +7527,8 @@ tasks:
   - T127
   not_doing:
   - 不重新分类，不改阈值与舍入方式，不加数值容差，不把早期文件改写为新格式
-  status: doing
+  status: done
+  evidence: [docs/tasks/T128-report.md, tests/test_legacy_change_restore.py]
   steps:
   - id: T128.01
     title: 逐项核对全图变化分类表
@@ -7554,4 +7555,5 @@ tasks:
     - 复查项目原始记录、下载和撤回，补充安装版回放
     accept:
     - 只读核对保留旧项目字节，未损坏的版本可以查看和下载，不能重做有冲突的记录
-    status: todo
+    status: done
+    evidence: [tests/test_first_change_grid.py, tests/test_legacy_change_restore.py]
