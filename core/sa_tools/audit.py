@@ -17,7 +17,14 @@ from sa_spec.provenance import (
 )
 
 from sa_tools.layer_links import check_layer, layer_receipts, lookup_changed, review_exports, verify_blob
-from sa_tools.project import ProjectRef, checked_inputs, checked_sources, verify_action, with_readings
+from sa_tools.project import (
+    ProjectRef,
+    checked_inputs,
+    checked_sources,
+    input_loader,
+    verify_action,
+    with_readings,
+)
 from sa_tools.raster_sources import review_headers
 from sa_tools.stored_json import read_record
 
@@ -150,7 +157,7 @@ def _check(
             inputs[dataset] = checked_sources(db, dataset)
             file_count += len(inputs[dataset])
         verify_action(db, chat, row, result)
-        check_layer(receipts, n, dataset, result)
+        check_layer(receipts, n, dataset, result, input_loader(db, dataset))
         if bundle := _expected_bundle(result):
             expected[n] = bundle
         with_readings(db, dataset, result, inputs[dataset], readings)

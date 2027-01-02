@@ -1,6 +1,7 @@
 """Assign pixel centres to disjoint parcels, with deterministic ownership on boundaries."""
 
 import math
+from typing import Any
 
 import numpy as np
 import shapely as sh  # type: ignore[import-untyped]
@@ -61,8 +62,18 @@ def _areas(total: float, covered: float, extent: str) -> Json:
     }
 
 
-class Zonal:
-    def __init__(self, file: File, source: int | None, grid: Grid, width: int, height: int):
+def drawn_face(clipped: Any) -> Any:
+    # A second island may touch the grid along a line. The map retains
+    # only the polygonal components, including in early saved results.
+    if clipped.geom_type == "GeometryCollection":
+        return sh.union_all([g for g in clipped.geoms if g.area > 0])
+    return clipped
+
+
+class ZoneLayer:
+    """Project the original parcels without allocating a raster or sampling pixels."""
+
+    def __init__(self, file: File, source: int | None, code: int):
         layer = parse(file, parcel=True)
         self.gpkg = file.name.lower().endswith(".gpkg")
         if source is None:
@@ -91,7 +102,7 @@ class Zonal:
         if conflict := layer.conflict():
             raise DetailedIssue("duplicate", conflict)
         try:
-            project([layer], grid.code)
+            project([layer], code)
         except ProjError as exc:
             raise Issue("crs") from exc
         if conflict := overlap(layer.items, layer.name):
@@ -99,6 +110,11 @@ class Zonal:
         order = sorted(range(len(layer.keys)), key=layer.keys.__getitem__)
         self.keys = [layer.keys[i] for i in order]
         self.shapes = [layer.items[i] for i in order]
+
+
+class Zonal(ZoneLayer):
+    def __init__(self, file: File, source: int | None, grid: Grid, width: int, height: int):
+        super().__init__(file, source, grid.code)
         self.index = sh.STRtree(self.shapes)
         self.frame = sh.box(*grid.extent)
         self.grid = grid
@@ -106,12 +122,12 @@ class Zonal:
         self.y = grid.extent[3] - (np.arange(height) + 0.5) * grid.dy
         if not (np.all(np.diff(self.x) > 0) and np.all(np.diff(self.y) < 0)):
             raise Issue("grid")
-        self.counts = np.zeros((len(order) + 1, len(FIELDS)), dtype=np.int64)
+        self.counts = np.zeros((len(self.keys) + 1, len(FIELDS)), dtype=np.int64)
         self.windows: list[tuple[int, int, int, int]] = []
         self._row_order = True
         self.covered = 0
-        self.centres = np.zeros(len(order) + 1, dtype=bool)
-        self.shared = np.zeros(len(order) + 1, dtype=np.int64)
+        self.centres = np.zeros(len(self.keys) + 1, dtype=bool)
+        self.shared = np.zeros(len(self.keys) + 1, dtype=np.int64)
 
     def add(self, x: int, y: int, classes: NDArray[np.uint8], flags: NDArray[np.uint8]) -> None:
         if (
@@ -197,10 +213,7 @@ class Zonal:
             if not overlap and (count or self.centres[i]):
                 raise Issue("zonal_balance")
             if overlap:
-                # A multipolygon may touch the grid along a line on a second island.
-                if clipped.geom_type == "GeometryCollection":
-                    clipped = sh.union_all([g for g in clipped.geoms if g.area > 0])
-                parcels.append({"id": key, "geometry": mapping(clipped)})
+                parcels.append({"id": key, "geometry": mapping(drawn_face(clipped))})
             status = (
                 "observed"
                 if valid

@@ -7453,7 +7453,8 @@ tasks:
     - 从项目里的原始地块还原投影和裁切范围，核对每个编号对应的实际位置
     accept:
     - 等面积地块互换或平移时无法获得正常读数，环的合法方向变化不影响查看
-    status: todo
+    status: done
+    evidence: [core/sa_data/zone_drawing.py, tests/test_zone_drawing_source.py]
   - id: T126.03
     title: 对照复核、撤回、下载和重开
     covers: [K01-05, K07-06, K18-03]

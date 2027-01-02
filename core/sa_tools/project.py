@@ -5,7 +5,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -200,6 +200,12 @@ def interrupted_projection(db: sqlite3.Connection, dataset: str, result: Json) -
         return False
     files, _ = checked_inputs(db, dataset)
     return review_pacific_edges(files, *grids)
+
+
+def input_loader(db: sqlite3.Connection, dataset: str) -> Callable[[], list[File]]:
+    # Only an early drawing without a result receipt needs its original
+    # parcels. Do not decode the images on every ordinary preview.
+    return lambda: checked_inputs(db, dataset)[0]
 
 
 def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
@@ -399,7 +405,7 @@ def verify_rename(
     # Audit already checks layers throughout a chain. A write must recheck its source
     # under the same transaction before it can bind another copy of those values.
     if entries is not None:
-        check_download(entries, number, dataset, parent["result"])
+        check_download(entries, number, dataset, parent["result"], input_loader(db, dataset))
     previous = read_record(parent["result"])
     if (
         not isinstance(previous, dict)
@@ -537,7 +543,7 @@ class ProjectRef:
                 verified[dataset] = checked_sources(db, dataset)
             result = read_record(row["result"])
             verify_action(db, self.chat, row, result)
-            check_layer(receipts, n, dataset, result)
+            check_layer(receipts, n, dataset, result, input_loader(db, dataset))
             review_exports(db, result, rasters, vectors)
             if "origins" in result:
                 verify_origins(
@@ -754,7 +760,13 @@ class Project:
                         for field in ("version", "parent", "dataset"):
                             data.pop(field, None)
                     try:
-                        check_layer(layer_receipts(entries), n, v["dataset"], data)
+                        check_layer(
+                            layer_receipts(entries),
+                            n,
+                            v["dataset"],
+                            data,
+                            input_loader(db, v["dataset"]),
+                        )
                     except (ValueError, TypeError, RecursionError) as exc:
                         if n != head:
                             raise ChatReadError("integrity") from exc

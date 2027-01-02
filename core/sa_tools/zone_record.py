@@ -3,7 +3,6 @@
 import math
 
 from sa_data.zonal import FIELDS, _areas, _summary
-from sa_data.zone_drawing import check_drawing
 from sa_spec.models import Issue, Json
 
 from sa_tools.stored_json import stored_number
@@ -69,7 +68,7 @@ def _status(row: Json, early: bool) -> None:
     _check_values(row, _areas(whole, grid, extent))
 
 
-def check_zones(zones: object, stats: Json, extent: object) -> None:
+def check_zones(zones: object, stats: Json) -> None:
     if not isinstance(zones, dict):
         raise Issue("integrity")
     rows = zones.get("rows")
@@ -139,4 +138,3 @@ def check_zones(zones: object, stats: Json, extent: object) -> None:
         ):
             raise Issue("integrity")
         mapped.remove(shape["id"])
-    check_drawing(parcels, extent)
