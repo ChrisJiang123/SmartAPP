@@ -241,6 +241,25 @@ async function ready(version){
   ])
   assert.equal(await page.locator('.preview').count(),1)
 }
+async function contrastLegend(selectors,expected){
+  const state=()=>page.evaluate(()=>({
+    map:document.querySelector('.mapname').textContent,
+    draft:document.querySelector('textarea').value,
+    layers:document.querySelectorAll('.canvas canvas').length
+  }))
+  const before=await state()
+  for(const colorScheme of ['dark','light']){
+    await page.emulateMedia({forcedColors:'active',colorScheme})
+    const values=await page.evaluate(selectors=>selectors.map(selector=>{
+      const node=document.querySelector('.legend '+selector)
+      return getComputedStyle(node).backgroundColor
+    }),selectors)
+    assert.deepEqual(values,expected[colorScheme])
+    assert.deepEqual(await state(),before)
+  }
+  await page.emulateMedia({forcedColors:'none',colorScheme:null})
+  assert.deepEqual(await state(),before)
+}
 async function drag(items){
   await page.locator('main').evaluate((root,data)=>{
     const transfer=new DataTransfer()
@@ -449,6 +468,7 @@ try{
     colors:Array.from(el.querySelectorAll('i'),node=>getComputedStyle(node).backgroundColor)
   }))
   assert.deepEqual(legend,{forced:true,system:'auto',colors:['rgb(220, 102, 69)','rgb(114, 189, 240)']})
+  await shot('contrast-parcels')
   await page.emulateMedia({forcedColors:'none',colorScheme:'light'})
   assert.equal(await page.locator('.legend .orange').evaluate(el=>getComputedStyle(el).outlineStyle),'none')
   await newChat()
@@ -976,6 +996,10 @@ try{
   }
   await checkRates('7.97%')
   await shot('change')
+  {
+    const colors=['rgb(208, 99, 40)','rgb(36, 110, 167)','rgb(192, 201, 202)']
+    await contrastLegend(['.increase','.decrease','.stable'],{dark:colors,light:colors})
+  }
   await say('阈值改成 5')
   await ready(2)
   await visibleText(page,'.mapname','阈值 5',contentBudget)
@@ -1044,6 +1068,10 @@ try{
   await page.locator('.legend').filter({hasText:'控制点'}).waitFor()
   await page.locator('.fit summary').click()
   await shot('survey-fit')
+  await contrastLegend(['.survey-control','.survey-check','.survey-outside'],{
+    dark:['rgb(114, 189, 240)','rgb(39, 137, 102)','rgb(222, 103, 53)'],
+    light:['rgb(36, 125, 180)','rgb(39, 137, 102)','rgb(222, 103, 53)']
+  })
   await page.locator('.residuals summary').click()
   assert.equal(await page.locator('.residuals tbody tr').count(),8)
   assert.match(await page.locator('.residuals tbody tr').nth(6).innerText(),/外推/)

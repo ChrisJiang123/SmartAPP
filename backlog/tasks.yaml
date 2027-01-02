@@ -7803,7 +7803,8 @@ tasks:
   - T133
   not_doing:
   - 不改变用户系统设置，不替换系统文字颜色，不增加控件，不修改地图数据、测量或导出文件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T134-report.md, tests/desktop.mjs]
   steps:
   - id: T134.01
     title: 在高对比度下保留地块、参照和测点的图例标记
@@ -7830,4 +7831,5 @@ tasks:
     - 在桌面试用中模拟两种对比度主题并恢复，核对图例和地图范围
     accept:
     - 仅图形保留数据颜色，切换时不改变当前版本、输入内容、图层和测点分类
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs]
