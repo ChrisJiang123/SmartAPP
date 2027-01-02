@@ -7407,7 +7407,8 @@ tasks:
     - 对照修改前后、有无导出提示、不同长度的结果文字
     accept:
     - 标题能折行，操作互不遮挡，导出提示不会被截断
-    status: todo
+    status: done
+    evidence: [ui/app/desktop.css, tests/desktop.mjs]
   - id: T125.03
     title: 核对桌面重排与读数
     covers: [K07-12, K09-09, K11-04]

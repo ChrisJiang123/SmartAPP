@@ -200,6 +200,38 @@ async function revisionGone(ring){
   assert(remaining>0,'Removing the revision outline timed out')
   await ring.waitFor({state:'detached',timeout:remaining})
 }
+// A visible result alone is insufficient when the map sits above the chat.
+// Inspect the whole answer, including the first line, against the scrollport.
+async function assertStackedResult(actions,notice=false){
+  const layout=await page.locator('article:last-child .result').evaluate(async result=>{
+    await document.fonts.ready
+    // The first resize changes the dock, then ResizeObserver follows the
+    // last message on the next frame. Read after both layout passes.
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+    await frame()
+    await frame()
+    await frame()
+    await frame()
+    const box=node=>node.getBoundingClientRect()
+    const log=box(result.closest('.log')),card=box(result.querySelector('.card'))
+    const range=document.createRange()
+    range.selectNodeContents(result.closest('.response').querySelector('.answer'))
+    const text=range.getBoundingClientRect(),panel=box(result)
+    const inside=(a,b)=>a.width>0&&a.height>0&&a.top>=b.top&&a.left>=b.left&&a.bottom<=b.bottom&&a.right<=b.right
+    const buttons=[...result.querySelectorAll('.actions button')].map(box)
+    const group=box(result.querySelector('.actions'))
+    const title=box(result.querySelector('strong')),hint=box(result.querySelector('small'))
+    const csv=result.querySelector('.csvNotice')
+    return {
+      stacked:box(document.querySelector('.preview')).bottom<=log.top,
+      complete:inside(text,log)&&inside(panel,log)&&text.bottom<=panel.top,
+      separate:inside(title,card)&&inside(hint,card)&&title.right<=group.left&&hint.right<=group.left,
+      actions:buttons.length,buttons:buttons.every((b,i)=>inside(b,card)&&(!i||buttons[i-1].right<=b.left)),
+      notice:!!csv&&inside(box(csv),panel)&&box(csv).top>=card.bottom
+    }
+  })
+  assert.deepEqual(layout,{stacked:true,complete:true,separate:true,actions,buttons:true,notice})
+}
 async function ready(version){
   const label='第 '+version+' 版'
   await page.waitForFunction(waitForContent,{label,timeout:contentBudget})
@@ -2041,6 +2073,12 @@ try{
   const prefixes=["'=10","''=10","'''=10","001",'含,""号']
   assert(exportedIds.every((line,i)=>line.startsWith('"'+prefixes[i]+'",')))
   await page.locator('.csvNotice').filter({hasText:'单引号'}).waitFor()
+  {
+    const original=page.viewportSize()
+    await page.setViewportSize({width:720,height:620})
+    await assertStackedResult(2,true)
+    await page.setViewportSize(original)
+  }
   await page.locator('.table summary').click()
   assert.deepEqual(await page.locator('tbody td:first-child').allTextContents(),identifiers)
   await shot('csv-identifiers')
@@ -4356,6 +4394,7 @@ try{
       await page.setViewportSize({width,height})
       if(width===720)await page.emulateMedia({colorScheme:'dark'})
       await shot('raster-layout-'+width)
+      if(width===720)await assertStackedResult(3)
       const backdrops=await page.locator('.preview .raster-extent').evaluateAll(nodes=>nodes.map(node=>{
         const bounds=node.getBoundingClientRect()
         return [bounds.x,bounds.y,bounds.width,bounds.height,getComputedStyle(node).backgroundImage]

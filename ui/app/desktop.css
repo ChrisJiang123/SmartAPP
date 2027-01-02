@@ -158,14 +158,15 @@ textarea::placeholder{color:var(--mute)}
 }
 @media(max-width:895px) and (max-height:800px){
   /* Keep the answer above the card in stacked windows. Leave room for the map at minimum height. */
-  .split:has(.preview.raster) .chat:has(article:last-child .result){min-height:min(306px,56%)}
-  .split:has(.preview.raster) .conversation article:last-child .response:has(>.result){margin-bottom:6px}
-  .split:has(.preview.raster) .response .answer:has(+.result){margin-bottom:7px}
-  .split:has(.preview.raster) .card{padding:6px 12px}
-  .split:has(.preview.raster) .card .thumb{width:72px;height:54px}
-  .split:has(.preview.raster) .card>div{
+  .split .chat:has(article:last-child .result){min-height:min(306px,56%)}
+  .split .conversation article:last-child .response:has(>.result){margin-bottom:6px}
+  .split .response .answer:has(+.result){margin-bottom:7px}
+  .split .card{padding:6px 12px}
+  .split .card .thumb{width:72px;height:54px}
+  .split .card>div{
     flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center
   }
-  .split:has(.preview.raster) .card .actions{grid-column:2;grid-row:1/span 2;margin-top:0}
-  .split:has(.preview.raster) .result>.table:not([open]){padding-block:5px}
+  .split .card .actions{grid-column:2;grid-row:1/span 2;margin-top:0}
+  .split .result>.csvNotice{margin:0;padding-block:4px}
+  .split .result>.table:not([open]){padding-block:5px}
 }
