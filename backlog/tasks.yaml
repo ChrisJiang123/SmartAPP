@@ -7711,7 +7711,8 @@ tasks:
   - T131
   not_doing:
   - 不套用新的投影适用范围，不猜波段，不重投影，不加容差，不修改原影像或校准信息
-  status: doing
+  status: done
+  evidence: [docs/tasks/T132-report.md, tests/test_legacy_index_restore.py]
   steps:
   - id: T132.01
     title: 核对原始栅格位置、投影和像元面积
@@ -7738,4 +7739,5 @@ tasks:
     - 覆盖安装版回放、下载与撤销，保留可用版本
     accept:
     - 不能取用错位图和错误波段记录，上一版的位置信息、计算参数和下载字节不变
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_index_restore.py]

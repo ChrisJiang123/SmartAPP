@@ -22,6 +22,12 @@ from test_ndvi import scene
         "json_set(result,'$.stats.outside',3)",
         "json_set(result,'$.validity.rows[0].pixels',3)",
         "json_set(result,'$.pixelReport[1][2]',12.5)",
+        "json_set(result,'$.extent[0]',501000,'$.extent[2]',501020)",
+        "json_set(result,'$.crs',4548)",
+        "json_remove(result,'$.crs')",
+        "json_set(result,'$.calibration.nir.offset',10)",
+        "json_set(result,'$.calibration.red.scale',0.5)",
+        "json_set(result,'$.query.red_band',1,'$.query.nir_band',2)",
     ],
 )
 def test_K01_05_K02_02_K11_03_K18_03_restore_previous_float_index(tmp_path, edit):
