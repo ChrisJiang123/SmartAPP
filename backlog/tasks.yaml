@@ -7573,7 +7573,8 @@ tasks:
   - T128
   not_doing:
   - 不放宽 2000 字符限制，不自动拆分、改写或发送草稿，不增加控件或更换输入法
-  status: doing
+  status: done
+  evidence: [docs/tasks/T129-report.md, tests/desktop.mjs]
   steps:
   - id: T129.01
     title: 完整保留粘贴正文并在发送前检查
@@ -7600,4 +7601,5 @@ tasks:
     - 覆盖完整中文消息、首尾空白、补充字符和多行文字
     accept:
     - 2000 个字符可以提交，多一个时不发送，不因选词回车误提交
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs]

@@ -2501,6 +2501,14 @@ try{
       await receive
       try{
         if(action==='stop'){
+          const pending='保留下一句'.repeat(401)
+          await editor.fill(pending)
+          await page.locator('#draftLimit').waitFor()
+          const stop=page.locator('[data-control=send_stop]')
+          assert.equal(await stop.getAttribute('aria-label'),'停止')
+          assert(await stop.isEnabled())
+          await editor.fill('')
+          await page.locator('#draftLimit').waitFor({state:'detached'})
           await page.route('**'+path+'/stop',route=>route.fulfill(invalid),{times:1})
           await page.locator('[data-control=send_stop]').click()
         }else{
@@ -4707,6 +4715,7 @@ try{
     const editor=page.locator('textarea')
     const search=page.locator('.search input')
     await editor.fill('切换前的草稿')
+    await editor.evaluate(el=>el.setSelectionRange(1,5,'backward'))
     let release
     const gate=new Promise(done=>{release=done})
     const arrived=page.waitForRequest(req=>req.url().endsWith('/api/chats')&&req.method()==='POST')
@@ -4735,6 +4744,7 @@ try{
       assert(await editor.evaluate(el=>el===document.activeElement))
       await page.keyboard.press('Alt+ArrowLeft')
       await page.waitForFunction(()=>document.querySelector('textarea').value==='切换前的草稿')
+      assert.deepEqual(await editor.evaluate(el=>[el.selectionStart,el.selectionEnd,el.selectionDirection]),[1,5,'backward'])
       assert.equal(await search.count(),0)
       checks.push({navigationFocus:true})
     }finally{
@@ -5330,6 +5340,56 @@ try{
     await shot('command-threshold-blocked')
     await newChat()
     await drag(images)
+    {
+      const editor=page.locator('textarea')
+      const send=page.locator('[data-control=send_stop]')
+      const warning=page.locator('#draftLimit')
+      const actual=page.viewportSize(),attempts=[]
+      const observe=req=>{if(req.url().endsWith('/say'))attempts.push(req.method())}
+      page.on('request',observe)
+      try{
+        await page.setViewportSize({width:760,height:540})
+        const full='比较两期影像'+'甲'.repeat(1990)+'保留原稿，只核对，不修改阈值'
+        await editor.focus()
+        await page.keyboard.insertText(full)
+        await warning.waitFor()
+        assert.equal(await editor.inputValue(),full)
+        assert.equal(await editor.getAttribute('aria-describedby'),'draftLimit')
+        assert(await send.isDisabled())
+        await editor.press('Enter')
+        assert.equal(await editor.inputValue(),full)
+        await page.locator('.overview p').nth(1).waitFor()
+        await shot('long-message')
+        assert(await page.locator('.overview').evaluate(el=>{
+          const box=el.getBoundingClientRect()
+          return [...el.querySelectorAll('p')].every(row=>{
+            const range=document.createRange()
+            range.selectNodeContents(row)
+            const bounds=range.getBoundingClientRect()
+            return bounds.top>=box.top&&bounds.bottom<=box.bottom
+          })
+        }))
+        const accepted='𠮷'.repeat(1998)+'\n东'
+        await editor.fill('  '+accepted+'  ')
+        assert.equal(await warning.count(),0)
+        assert(await send.isEnabled())
+        await editor.evaluate(node=>node.dispatchEvent(new KeyboardEvent('keydown',{
+          key:'Enter',isComposing:true,bubbles:true,cancelable:true
+        })))
+        assert.equal(await editor.inputValue(),'  '+accepted+'  ')
+        await editor.fill(accepted+'区')
+        await warning.waitFor()
+        assert(await send.isDisabled())
+        assert.equal(await page.locator('.attachments button').count(),2)
+        await editor.fill('')
+        await warning.waitFor({state:'detached'})
+        assert.deepEqual(attempts,[])
+      }finally{
+        page.off('request',observe)
+        await page.setViewportSize(actual)
+      }
+      checks.push({completeDraft:true})
+    }
     await say(ask+'5')
     await ready(1)
     const title=page.locator('.mapname')
