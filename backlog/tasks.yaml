@@ -7159,7 +7159,8 @@ tasks:
   - T119
   not_doing:
   - 不新建投影或缓冲区，不改原来的面积检查、浮点精度或文件内容，不按显示小数猜测面积
-  status: doing
+  status: done
+  evidence: [docs/tasks/T120-report.md, tests/test_legacy_difference_reopen.py]
   steps:
   - id: T120.01
     title: 核对旧地图的范围和缓冲并集面积
@@ -7186,4 +7187,5 @@ tasks:
     - 复查按编号追问、重开和文件字节，补充前次直线切分复查的边界
     accept:
     - 原读数、图层字节和版本记录不变，撤销重做后仍可查询
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_difference_reopen.py]
