@@ -7499,7 +7499,8 @@ tasks:
     - 在同一只读事务中核对项目和档案，无需解开影像到磁盘
     accept:
     - 不匹配的分区不能用来显示、定位、下载或派生版本，正常文件可原样读取
-    status: todo
+    status: done
+    evidence: [core/sa_tools/change_record.py, tests/test_saved_zone_readings.py]
   - id: T127.03
     title: 对照早期单表和现行双表
     covers: [K01-05, K07-06, K18-03]

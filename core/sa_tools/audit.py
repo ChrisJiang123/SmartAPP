@@ -21,7 +21,7 @@ from sa_tools.project import (
     ProjectRef,
     checked_inputs,
     checked_sources,
-    input_loader,
+    revision_source,
     verify_action,
     with_readings,
 )
@@ -157,7 +157,7 @@ def _check(
             inputs[dataset] = checked_sources(db, dataset)
             file_count += len(inputs[dataset])
         verify_action(db, chat, row, result)
-        check_layer(receipts, n, dataset, result, input_loader(db, dataset))
+        check_layer(receipts, n, dataset, result, revision_source(db, dataset))
         if bundle := _expected_bundle(result):
             expected[n] = bundle
         with_readings(db, dataset, result, inputs[dataset], readings)

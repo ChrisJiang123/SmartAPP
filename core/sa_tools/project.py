@@ -5,7 +5,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +20,7 @@ from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
+from sa_tools.change_record import RevisionSource
 from sa_tools.chat_search import conversation_hit, folded
 from sa_tools.layer_links import (
     check_download,
@@ -202,10 +203,10 @@ def interrupted_projection(db: sqlite3.Connection, dataset: str, result: Json) -
     return review_pacific_edges(files, *grids)
 
 
-def input_loader(db: sqlite3.Connection, dataset: str) -> Callable[[], list[File]]:
+def revision_source(db: sqlite3.Connection, dataset: str) -> RevisionSource:
     # Only an early drawing without a result receipt needs its original
     # parcels. Do not decode the images on every ordinary preview.
-    return lambda: checked_inputs(db, dataset)[0]
+    return RevisionSource(db, lambda: checked_inputs(db, dataset)[0])
 
 
 def checked_sources(db: sqlite3.Connection, dataset: str) -> list[Json]:
@@ -405,7 +406,7 @@ def verify_rename(
     # Audit already checks layers throughout a chain. A write must recheck its source
     # under the same transaction before it can bind another copy of those values.
     if entries is not None:
-        check_download(entries, number, dataset, parent["result"], input_loader(db, dataset))
+        check_download(entries, number, dataset, parent["result"], revision_source(db, dataset))
     previous = read_record(parent["result"])
     if (
         not isinstance(previous, dict)
@@ -543,7 +544,7 @@ class ProjectRef:
                 verified[dataset] = checked_sources(db, dataset)
             result = read_record(row["result"])
             verify_action(db, self.chat, row, result)
-            check_layer(receipts, n, dataset, result, input_loader(db, dataset))
+            check_layer(receipts, n, dataset, result, revision_source(db, dataset))
             review_exports(db, result, rasters, vectors)
             if "origins" in result:
                 verify_origins(
@@ -765,7 +766,7 @@ class Project:
                             n,
                             v["dataset"],
                             data,
-                            input_loader(db, v["dataset"]),
+                            revision_source(db, v["dataset"]),
                         )
                     except (ValueError, TypeError, RecursionError) as exc:
                         if n != head:

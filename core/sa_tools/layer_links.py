@@ -8,7 +8,7 @@ from typing import Literal, NamedTuple
 
 from sa_spec.models import Issue, Json
 
-from sa_tools.change_record import SourceFiles, check_legacy_change
+from sa_tools.change_record import RevisionSource, check_legacy_change
 from sa_tools.index_record import check_legacy_index
 from sa_tools.parcel_record import check_legacy_parcels
 from sa_tools.projection_record import check_legacy_crs, check_projection
@@ -281,7 +281,7 @@ def check_payload(result: Json) -> None:
 
 
 def check_layer(
-    receipts: dict[int, Receipt], number: int, dataset: str, result: Json, load_files: SourceFiles
+    receipts: dict[int, Receipt], number: int, dataset: str, result: Json, source: RevisionSource
 ) -> None:
     check_payload(result)
     receipt = receipts.get(number)
@@ -291,7 +291,7 @@ def check_layer(
         elif result.get("analysis") in ("near", "buffer"):
             check_legacy_parcels(result)
         elif result.get("analysis") == "change":
-            check_legacy_change(result, load_files)
+            check_legacy_change(result, source)
         elif result.get("analysis") == "ndvi":
             check_legacy_index(result)
     if receipt is None:
@@ -302,9 +302,7 @@ def check_layer(
         raise Issue("integrity")
 
 
-def check_download(
-    entries: str, number: int, dataset: str, record: str, load_files: SourceFiles
-) -> Json:
+def check_download(entries: str, number: int, dataset: str, record: str, source: RevisionSource) -> Json:
     try:
         turns = read_record(entries)
         if not isinstance(turns, list):
@@ -313,7 +311,7 @@ def check_download(
         result = read_record(record)
         if not isinstance(result, dict) or not isinstance(result.get("query"), dict):
             raise Issue("integrity")
-        check_layer(receipts, number, dataset, result, load_files)
+        check_layer(receipts, number, dataset, result, source)
         return result
     except (ValueError, TypeError, RecursionError) as exc:
         raise Issue("integrity") from exc

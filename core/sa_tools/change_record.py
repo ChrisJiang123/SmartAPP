@@ -1,15 +1,70 @@
 """Check early change-map counts against the dimensions of the original grid."""
 
+import sqlite3
 from collections.abc import Callable
+from io import BufferedIOBase
+from typing import NamedTuple
+from zipfile import BadZipFile, ZipFile
 
 from sa_spec.models import File, Issue, Json
 
 from sa_tools.stored_json import stored_number, stored_positive
 
-type SourceFiles = Callable[[], list[File]]
+
+class RevisionSource(NamedTuple):
+    db: sqlite3.Connection
+    files: Callable[[], list[File]]
 
 
-def check_legacy_change(result: Json, load_files: SourceFiles) -> None:
+class _Archive(BufferedIOBase):
+    """Give ZipFile a seekable view of a read-only SQLite blob."""
+
+    def __init__(self, data: sqlite3.Blob) -> None:
+        super().__init__()
+        self._data = data
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._data.tell()
+
+    def seek(self, offset: int, whence: int = 0, /) -> int:
+        self._data.seek(offset, whence)
+        return self.tell()
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        return self._data.read(-1 if size is None else size)
+
+
+def _tables(result: Json, db: sqlite3.Connection) -> None:
+    from sa_data.change_review import verify_saved_tables
+
+    key = result.get("rasterId")
+    if not isinstance(key, str):
+        raise Issue("integrity")
+    row = db.execute(
+        "SELECT rowid FROM rasters WHERE sha256=? AND typeof(content)='blob'", (key,)
+    ).fetchone()
+    if row is None:
+        raise Issue("integrity")
+    try:
+        # The preview only needs the CSV records. Downloads still verify
+        # the complete file digest in the same transaction.
+        with (
+            db.blobopen("rasters", "content", row[0], readonly=True) as data,
+            _Archive(data) as stream,
+            ZipFile(stream) as archive,
+        ):
+            verify_saved_tables(archive, result["zonal"])
+    except (BadZipFile, OSError, EOFError, ValueError, RuntimeError, OverflowError) as exc:
+        raise Issue("integrity") from exc
+
+
+def check_legacy_change(result: Json, source: RevisionSource) -> None:
     from sa_data.pixel_table import change_metrics, change_table
     from sa_data.result_archive import canonical
 
@@ -41,6 +96,8 @@ def check_legacy_change(result: Json, load_files: SourceFiles) -> None:
             if "parcels" in result["zonal"]:
                 from sa_data.zone_drawing import check_drawing
 
-                check_drawing(result, load_files())
+                check_drawing(result, source.files())
+            if "inside" in result["zonal"]:
+                _tables(result, source.db)
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
