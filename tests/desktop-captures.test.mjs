@@ -3,7 +3,7 @@ import {mkdtemp, readFile, rmdir, unlink, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {capture,verifyCaptures,visibleControls} from './desktop-captures.mjs'
+import {capture,verifyCaptures,viewportSource,visibleControls} from './desktop-captures.mjs'
 
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
 async function folder(t){
@@ -83,4 +83,57 @@ test('K11_03 reject correct PNGs that show only part of the viewport',async t=>{
   }
   await capture(page,dir,records,'full',{width:1,height:1})
   assert.equal(await verifyCaptures(dir,records),1)
+})
+
+function stubPage(send){
+  let detached=0
+  return {
+    context:()=>({newCDPSession:async()=>({send,detach:async()=>{detached++}})}),
+    released:()=>detached
+  }
+}
+
+test('K11_03 use the full CSS viewport on scaled Windows displays',async t=>{
+  const {page:ordinary,dir,records,file}=await folder(t)
+  await ordinary.screenshot({path:file})
+  for(const scale of [1,1.25,1.5,2]){
+    let reads=0
+    const page=stubPage(async(method,options)=>{
+      if(method==='Page.getLayoutMetrics')return {visualViewport:{pageX:0,pageY:0,scale:1}}
+      assert.equal(method,'Page.captureScreenshot')
+      assert.deepEqual(options.clip,{x:0,y:0,width:1,height:reads+1,scale:1/scale})
+      assert.equal(options.format,'png')
+      assert.equal(options.captureBeyondViewport,false)
+      assert.equal(options.optimizeForSpeed,true)
+      reads++
+      return {data:png.toString('base64')}
+    })
+    const source=await viewportSource(page,scale,7500)
+    await capture(page,dir,records,'map',{width:1,height:1},source)
+    assert.equal(await verifyCaptures(dir,records),1)
+    await assert.rejects(capture(page,dir,records,'wrong',{width:1,height:2},source),/does not match viewport/)
+    assert.equal(records.size,1)
+    assert.equal(reads,2)
+    await source.close()
+    assert.equal(page.released(),1)
+    records.clear()
+  }
+})
+
+test('K11_08 release the capture session after failures and timeouts',async()=>{
+  for(const [send,message] of [
+    [()=>{throw Error('renderer closed')},/renderer closed/],
+    [()=>new Promise(()=>{}),/timed out/],
+    [()=>({visualViewport:{pageX:0,pageY:0,scale:2}}),/viewport/]
+  ]){
+    const page=stubPage(send)
+    const source=await viewportSource(page,1,25)
+    await assert.rejects(source.png({width:1,height:1}),message)
+    await source.close()
+    assert.equal(page.released(),1)
+    await assert.rejects(source.png({width:1,height:1}),/closed/)
+  }
+  for(const scale of [0,-1,NaN,Infinity]){
+    await assert.rejects(viewportSource(stubPage(()=>{}),scale,7500),/scale/)
+  }
 })

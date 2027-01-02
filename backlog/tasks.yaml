@@ -6901,7 +6901,8 @@ tasks:
     - 对照不同视口下的缩放、像素、资源释放和超时处理
     accept:
     - 固定画面的解码像素相同，错误尺寸不得计作通过
-    status: todo
+    status: done
+    evidence: [tests/desktop-captures.mjs, tests/desktop-captures.test.mjs]
   - id: T114.03
     title: 复测完整桌面对话与采集用时
     covers: [K11-03, K11-08, K18-03]
