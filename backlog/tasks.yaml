@@ -7603,3 +7603,46 @@ tasks:
     - 2000 个字符可以提交，多一个时不发送，不因选词回车误提交
     status: done
     evidence: [tests/desktop.mjs]
+- id: T130
+  title: 搜索词过长时保留全文并说明如何继续
+  stage: S8
+  pack: core
+  goal: 按 Windows 对话搜索接口的字符限制检查完整输入，避免把过长查询误报成正文暂不可用。
+  say:
+  - user: 搜索一段包括地块编号的原文
+    expect: 完整保留搜索词，超过接口上限时提示缩短，不查询截断的片段
+  - user: 查找上一条输入，改为在地块里搜索
+    expect: 更换查询时清掉过期匹配和回车请求，缩短后仍能从标题或正文中定位
+  - user: 查找包含生僻字的编号
+    expect: 边界与正文采用同一规则，补充字符按一个字符计算，首尾空白不计入
+  deps:
+  - T129
+  not_doing:
+  - 不改动搜索语义、接口长度、结果排序和选中规则，不增加控件，不向外发送查询
+  status: doing
+  steps:
+  - id: T130.01
+    title: 共用正文的字符检查，过长时保留搜索词
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 按实际传入接口的内容计数，过长时停止查询并说明限制
+    accept:
+    - 2001 字符不会调用搜索接口，不丢末尾，不误报正文不可用，回车不切换对话
+    status: done
+    evidence: [ui/app/textLimit.ts, ui/app/chatSearch.ts, tests/desktop.mjs]
+  - id: T130.02
+    title: 让键盘用户能找到超长提示并重新搜索
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 为输入框关联提示，处理折叠结果区、替换待查关键词和再次回车
+    accept:
+    - 超长时没有过期选项或失效的提示引用，旧请求不会打开对话，修正后取消错误状态
+    status: todo
+  - id: T130.03
+    title: 对照正文和检索的字符边界
+    covers: [K07-12, K11-03, K11-04]
+    deliver:
+    - 复查中文输入、补充字符和首尾空白，保留原地图和草稿
+    accept:
+    - 2000 个字符一次查完，2001 个不截断，清空后可继续搜索和在原对话提问
+    status: todo

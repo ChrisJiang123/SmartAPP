@@ -143,6 +143,7 @@ export const t={
   suggestions:['用示例数据试试','示例只算东边','示例改成 800 米'],
   inspect:['这份数据有什么问题','这批坐标转成 2000 三度带 114 度'],attached:['离水源 500 米以内的地块有哪些','我要那个缓冲区分析','只算东边 800 米以内的地块'],
   menu:'对话列表',newChat:'新对话',recent:'最近的对话',search:'搜索对话',
+  searchLimit:(limit:number)=>`请把搜索词缩短到 ${limit} 个字符以内。`,
   searchingMessages:'正在搜索消息…',searchPartial:'部分对话无法读取，结果可能不全。',searchUnavailable:'暂时只能搜索标题。',
   empty:'还没有对话',
   edit:'改这句话',attach:'添加 TIFF 影像、CSV 点表、GeoJSON、GeoPackage 或同名 SHP 文件组',send:'发送',stop:'停止',input:'说说你要什么',

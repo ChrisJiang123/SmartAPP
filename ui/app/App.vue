@@ -7,6 +7,7 @@ import {useZonePosition} from './zonePosition'
 import {vReadingEdges} from './zoneEdges'
 import {clearMatch, markMatch, useChatSearch, type Hit} from './chatSearch'
 import {t} from './zh'
+import {messageLimit,exceedsLimit} from './textLimit'
 import {download,downloadChecks,needsCsvNotice} from './export'
 import {AttachmentError,prepareAttachments} from './attachments'
 import Icon from './Icon.vue'
@@ -55,15 +56,6 @@ function adapt(){
 }
 const drawer=ref(wide.matches), settings=ref(false), full=ref(false), drag=ref(false)
 const query=ref(''), text=ref(''), error=ref(''), sending=ref('')
-const messageLimit=2000
-function exceedsLimit(message:string){
-  // The request sends trimmed Unicode code points. maxlength counts UTF-16
-  // units and truncates a paste before we can warn about a missing ending.
-  const value=message.trim()
-  return value.length>messageLimit&&(
-    value.length>2*messageLimit||Array.from(value).length>messageLimit
-  )
-}
 const tooLong=computed(()=>exceedsLimit(text.value))
 type BatchReader=ReturnType<typeof prepareAttachments>
 type Opening={reads:BatchReader[];interrupted:boolean;keepSidebar?:boolean}

@@ -2361,6 +2361,22 @@ try{
       assert.deepEqual(composition,{before:0,issued:['汀湾复查'],focused:true})
       await field.fill('')
     }
+    {
+      const over='𠮷'.repeat(1999)+'地块'
+      const queries=[]
+      const observe=req=>{if(req.url().endsWith('/chats/search')&&req.postDataJSON().text.startsWith('𠮷'))queries.push(req.postDataJSON().text)}
+      page.on('request',observe)
+      try{
+        await page.keyboard.insertText(over)
+        await field.press('Enter')
+        assert.equal(await field.inputValue(),over)
+        assert.equal(await page.locator('#chat-matches [role=status]').textContent(),'请把搜索词缩短到 2000 个字符以内。')
+        assert.equal(await page.locator('#chat-matches [role=option]').count(),0)
+        assert(await field.evaluate(el=>document.activeElement===el))
+        assert.deepEqual(queries,[])
+      }finally{page.off('request',observe)}
+      await field.fill('')
+    }
     await field.fill('未找到的编号')
     await field.press('Enter')
     assert.equal(await results.count(),0)

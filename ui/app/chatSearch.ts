@@ -2,6 +2,7 @@ import {computed, ref, shallowRef, watch} from 'vue'
 import type {Ref} from 'vue'
 import {api, type Chat} from './types'
 import {t} from './zh'
+import {messageLimit,exceedsLimit} from './textLimit'
 
 export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string;offsets?:[number,number]}
 type Result={hits:(Hit&{snippetOffsets?:[number,number]})[];partial:boolean}
@@ -69,7 +70,9 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
   const searching=ref(false),notice=ref('')
   let scheduled:(()=>void)|undefined
   const searchNow=()=>scheduled?.()
+  const tooLong=computed(()=>exceedsLimit(query.value))
   const filtered=computed(()=>{
+    if(tooLong.value)return []
     const key=searchKey(query.value)
     const titles:Row[]=[],messages:Row[]=[]
     // Append body hits after the instant title matches. Loading more results
@@ -88,9 +91,9 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
   watch([query,chats],([raw],_,onCleanup)=>{
     const text=raw.trim()
     hits.value=new Map()
-    notice.value=''
-    searching.value=!!text
-    if(!text)return
+    notice.value=tooLong.value?t.searchLimit(messageLimit):''
+    searching.value=!!text&&!tooLong.value
+    if(!searching.value)return
     const request=new AbortController()
     const send=async()=>{
       // An explicit request can arrive before the typing delay expires.
