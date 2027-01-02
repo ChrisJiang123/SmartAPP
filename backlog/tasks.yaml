@@ -7665,7 +7665,8 @@ tasks:
   - T130
   not_doing:
   - 不重跑源波段，不改写旧项目或显示精度，不加数值容差，不把边缘填充当作观测
-  status: doing
+  status: done
+  evidence: [docs/tasks/T131-report.md, tests/test_legacy_index_mix.py]
   steps:
   - id: T131.01
     title: 逐块核对浮点值和摘要
@@ -7692,4 +7693,5 @@ tasks:
     - 从对话、核对命令和下载入口复查修改过的摘要
     accept:
     - 错误版本不能导出或重做，撤销到上一版可继续，保留原文件内容
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_index_mix.py]
