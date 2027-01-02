@@ -6837,7 +6837,8 @@ tasks:
   - T112
   not_doing:
   - 不改变阈值和分类规则，不重算影像或地块边界，不把数值变化解释为地物类别变化
-  status: doing
+  status: done
+  evidence: [docs/tasks/T113-report.md, tests/desktop.mjs]
   steps:
   - id: T113.01
     title: 从已核对的分区记录读取单一类别
@@ -6864,4 +6865,5 @@ tasks:
     - 分区表只额外展示所问分类，与本版地块和分类原值对照
     accept:
     - 核对重开、窄屏、旧版查询以及无有效像元的明细
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/types.ts, tests/desktop.mjs]

@@ -27,7 +27,7 @@ export type NdviMap=Base & {
 export type ChangeMap=Omit<NdviMap,'analysis'|'query'> & {
   rates?:{changedPercent:number;validPercent:number}
   analysis:'change'; query:{title:string;band:number;threshold:number;source?:number|null}
-  zonal?:{parcels?:{id:string; geometry:Geometry}[]; inside?:{pixels:number;valid?:number;gridPercent:number;extent:string};outside?:{pixels:number};rows:{id:string;status:string;pixels:number;changed:number;valid:number;area:number|null;extent?:string;gridPercent?:number;validPercent?:number|null;changedPercent?:number|null}[]; shared:number;changed:number}
+  zonal?:{parcels?:{id:string; geometry:Geometry}[]; inside?:{pixels:number;valid?:number;gridPercent:number;extent:string};outside?:{pixels:number};rows:{id:string;status:string;pixels:number;changed:number;valid:number;increase?:number;decrease?:number;stable?:number;area:number|null;extent?:string;gridPercent?:number;validPercent?:number|null;changedPercent?:number|null}[]; shared:number;changed:number}
 }
 type SpatialModel='position_vector'|'coordinate_frame'|'translation_scale'
 export type SurveyMap=Base & {
@@ -77,7 +77,7 @@ export type DistanceMark=DistanceSegment & {metres:number;referenceOutline?:Geom
 export type ParcelLocation={id:string;version:number;crs:number}&(
   {analysis:'near'|'buffer';hit:boolean;row?:Row;measurement?:string;segment?:DistanceSegment;referenceFeature?:number}|
   {analysis:'change';mapped:boolean;zone:{status:string;pixels:number;valid:number;changed:number;area:number|null}
-   zoneCount?:{field:'change_count'|'valid_count';count:number|null}
+   zoneCount?:{field:'change_count'|'valid_count'|'increase_count'|'decrease_count'|'stable_count';count:number|null}
    zoneMetric?:{field:'change_percent'|'valid_percent';numerator:number;denominator:number;percent:number|null}}
 )
 export type Entry = {user:string;parcelLookup?:ParcelLocation;pointLookup?:{version:number;point?:PointLocation;peak?:Peak;residual?:{field:ResidualField;role:'control'|'check';value:number};coordinate?:{axis:'east'|'north'|'longitude'|'latitude';value:number}}; retainedVersion?:number; interrupted?:string[]; surveyBundle?:{version:number;sha256:string}; ndviBundle?:{version:number;sha256:string}; bufferBundle?:{version:number;sha256:string}; branches?:Branch[]; branchParams?:BranchParams[]; archiveNote?:string; bands?:BandReport; lineage?:HistoryNode[]; files?:string[]; answer:string; options?:string[]; optionLabels?:string[]; choiceKind?:string; problems?:string[];

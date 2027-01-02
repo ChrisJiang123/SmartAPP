@@ -150,6 +150,7 @@ function areaReading(squareMetres:number|undefined,related:(number|undefined)[],
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
+const countCategory={increase_count:'increase',decrease_count:'decrease',stable_count:'stable'} as const
 const locatedZone=computed(()=>{
   const lookup=last.value?.parcelLookup,data=preview.value
   if(lookup?.analysis!=='change'||data?.analysis!=='change'||!data.zonal||
@@ -162,11 +163,19 @@ const locatedZone=computed(()=>{
   const area=!data.zonal.inside&&!row.extent&&!row.valid&&row.area===0?null:row.area
   if(area!==lookup.zone.area)return
   const metric=lookup.zoneMetric,count=lookup.zoneCount
+  let category:keyof typeof t.pixelClass|undefined
   if(count){
     if(metric||row.pixels!==lookup.zone.pixels)return
-    const valid=row.pixels?row.valid:null
-    const changed=row.valid?row.changed:null
-    if(count.count!==(count.field==='change_count'?changed:valid))return
+    if(count.field==='change_count'||count.field==='valid_count'){
+      const valid=row.pixels?row.valid:null
+      const changed=row.valid?row.changed:null
+      if(count.count!==(count.field==='change_count'?changed:valid))return
+    }else{
+      category=countCategory[count.field]
+      const value=row[category]
+      if(value==null||!Number.isInteger(value)||value<0||value>row.valid||
+         count.count!==(row.valid?value:null))return
+    }
   }
   if(metric){
     const change=metric.field==='change_percent'
@@ -175,8 +184,9 @@ const locatedZone=computed(()=>{
     if(data.zonal.inside&&metric.percent!==(change?row.changedPercent:row.validPercent))return
   }
   return {id:row.id,mapped:lookup.mapped,turn:entries.value.length,
-    metric:metric?.field??count?.field,hasArea:!metric&&!count&&row.valid>0&&row.area!=null}
+    category,metric:metric?.field??count?.field,hasArea:!metric&&!count&&row.valid>0&&row.area!=null}
 })
+const zoneCategory=computed(()=>locatedZone.value?.category)
 const locatedParcel=computed(()=>{
   if(locatedZone.value?.mapped&&preview.value?.analysis==='change'){
     const {id,turn}=locatedZone.value
@@ -968,11 +978,13 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                 <details v-else-if="current.analysis==='ndvi'||current.analysis==='change'" class="table" @toggle="toggleStatistics">
                   <summary data-control="step_toggle">{{current.analysis==='change' && current.zonal?t.zonalTitle:t.ndviStats}} · {{current.width}} × {{current.height}}</summary>
                   <div class="scroll">
-                    <table v-if="current.analysis==='change' && current.zonal" v-reading-edges class="zonal">
+                    <table v-if="current.analysis==='change' && current.zonal" v-reading-edges="!!zoneCategory" class="zonal">
                       <caption v-if="current.zonal.inside&&current.zonal.outside">{{t.zoneBalance(current.width*current.height,current.zonal.inside.pixels,current.zonal.outside.pixels)}} · {{t.gridCovered}} {{t.gridRate(current.zonal.inside.gridPercent,current.zonal.inside.extent)}}</caption>
                       <thead><tr><th>{{t.id}}</th><th>{{t.zonalClass}}</th>
                         <template v-if="current.zonal.inside"><th>{{t.gridCovered}}</th><th>{{t.validRatio}}</th><th>{{t.changeRatio}}</th></template>
-                        <th>{{t.validPixels}}</th><th>{{t.changePixels}}</th><th>{{t.changeFields.area}}</th></tr></thead>
+                        <th>{{t.validPixels}}</th><th>{{t.changePixels}}</th>
+                        <th v-if="zoneCategory">{{t.pixelClass[zoneCategory]}}</th>
+                        <th>{{t.changeFields.area}}</th></tr></thead>
                       <tbody @mouseleave="tableParcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
                         :aria-current="row.id===locatedZone?.id?true:undefined"
                         :class="{focused:row.id===tableParcelId}" @mouseenter="tableParcelId=row.id">
@@ -984,6 +996,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                         </template>
                         <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_count'?true:undefined">{{row.pixels?row.valid:'—'}}</td>
                         <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='change_count'?true:undefined">{{row.valid?row.changed:'—'}}</td>
+                        <td v-if="zoneCategory" :aria-current="row.id===locatedZone?.id?true:undefined">{{row.valid?row[zoneCategory]??'—':'—'}}</td>
                         <td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
                     </table>

@@ -4,7 +4,7 @@ import {observeBackend} from './backend-exit.mjs'
 import {visibleText,waitForComposer,waitForContent,windowProgress} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
 import { _electron as electron } from 'playwright'
-import { execFile,execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { cp, mkdir, mkdtemp, writeFile, readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
@@ -23,7 +23,7 @@ const inputs=Promise.allSettled([promisify(execFile)(resolve('.venv/Scripts/pyth
   {env,encoding:'utf8',maxBuffer:16*1024*1024})])
 const whitelist=[...(await readFile('ui/controls.yaml','utf8')).matchAll(/\{id:\s*([a-z_]+)/g)].map(m=>m[1])
 const errors=[],checks=[]
-let app,page,backend
+let app,page,backend,editGate
 let closedWindows=0,observedFade=false
 async function finishWindow(){
   await Promise.all([backend?.wait(),closeWindow(app,page,closedWindows+1)])
@@ -1953,6 +1953,26 @@ try{
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
   await finishWindow()
   await start(movedProject)
+  // Only import the second service now. It must not open the project
+  // until the export and last-row assertions have both passed.
+  const editor=promisify(execFile)(resolve('.venv/Scripts/python.exe'),['-c',[
+    'import sys,time',
+    'from pathlib import Path',
+    'from sa_tools.project import Project',
+    'from sa_agent.work import Service',
+    'if sys.stdin.readline().strip() != "edit":sys.exit(2)',
+    'svc=Service(Project(Path(sys.argv[1])))',
+    'key=svc.db.chats()[0]["id"]',
+    'assert svc.state(key)["current"]["version"]==1',
+    'svc.submit(key,"撤销",[])',
+    'for _ in range(500):',
+    '    if not svc.state(key)["busy"]:break',
+    '    time.sleep(.01)',
+    'assert not svc.state(key)["current"]'
+  ].join('\n'),movedProject],{env,encoding:'utf8'})
+  const pendingEdit=Promise.allSettled([editor])
+  editGate=editor.child.stdin
+  editGate.on('error',error=>errors.push(error.message))
   // The fifth window has its own disposable project. Prepare it while the
   // fourth uses the moved copy. Join the writer before closing this window.
   const swapped=join(root,'更换附件.smartapp')
@@ -2105,20 +2125,10 @@ try{
     await shot('projection-last-row')
     checks.push({fullProjectionExport:289})
     // Advance the disposable project in another service before sending a stale request.
-    execFileSync(resolve('.venv/Scripts/python.exe'),['-c',[
-      'import sys,time',
-      'from pathlib import Path',
-      'from sa_tools.project import Project',
-      'from sa_agent.work import Service',
-      'svc=Service(Project(Path(sys.argv[1])))',
-      'key=svc.db.chats()[0]["id"]',
-      'assert svc.state(key)["current"]["version"]==1',
-      'svc.submit(key,"撤销",[])',
-      'for _ in range(500):',
-      '    if not svc.state(key)["busy"]:break',
-      '    time.sleep(.01)',
-      'assert not svc.state(key)["current"]'
-    ].join('\n'),movedProject],{env,encoding:'utf8'})
+    editGate.end('edit\n')
+    const [edit]=await pendingEdit
+    if(edit.status==='rejected')throw edit.reason
+    editGate=undefined
     await say('重做')
     await page.locator('[role=alert]').filter({hasText:'未保存'}).waitFor()
     assert.equal(await page.locator('textarea').inputValue(),'重做')
@@ -6273,8 +6283,31 @@ try{
     await latestAnswer('已归入相邻地块')
     await checkZoneValue('3','变化像元','—')
     checks.push({zoneCounts:true})
+    await say('地块5有几个减少像元')
+    await latestAnswer('1 个减少像元')
+    await checkZoneValue('5','减少像元','1')
+    await settled()
+    await verifyColumns()
+    await shot('zone-decrease')
+    await say('地块5的增加像元数是多少')
+    await latestAnswer('0 个增加像元')
+    await checkZoneValue('5','增加像元','0')
+    await say('地块0有多少个未变像元')
+    await latestAnswer('没有有效像元')
+    await checkZoneValue('0','未变像元','—')
+    await page.setViewportSize({width:720,height:768})
+    await settled()
+    await checkZoneValue('0','未变像元','—')
+    await verifyColumns()
+    await page.setViewportSize({width:1366,height:768})
+    await settled()
     await say('阈值改成4')
     await ready(2)
+    await say('第1版地块5的增加像元数是多少')
+    await latestAnswer('0 个增加像元')
+    assert.equal(await caption.count(),0)
+    assert.equal(await selected.count(),0)
+    assert.match(await page.locator('.mapname').innerText(),/第 2 版/)
     await say('第1版的地块5变化了多少')
     await latestAnswer('变化面积为 100')
     await outline(false)
@@ -6794,4 +6827,7 @@ try{
     await page.screenshot({path:join(resultDir,'failure.png')}).catch(()=>{})
   }
   throw e
-} finally {if(app)await app.close().catch(()=>{})}
+} finally {
+  editGate?.destroy()
+  if(app)await app.close().catch(()=>{})
+}

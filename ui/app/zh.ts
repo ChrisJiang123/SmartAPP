@@ -94,6 +94,7 @@ export const t={
     valid===0?'地块内缺少有效观测':valid==null?'全图 '+whole.toLocaleString()+' 个变化像元':'地块内 '+inside.toLocaleString()+' 个变化像元',
   fullRaster:(label:string)=>'全图'+label,
   zonalTitle:'按地块统计',zonalClass:'观测状态',validPixels:'有效像元',changePixels:'变化像元',
+  pixelClass:{increase:'增加像元',decrease:'减少像元',stable:'未变像元'},
   statuses:{observed:'有观测',no_valid:'无有效像元',shared_only:'仅共边',no_center:'无像元中心',outside_grid:'影像外'} as Record<string,string>,
   changeFields:{area:'变化面积（平方米）',valid:'共同有效',stable:'未变',increase:'增加',decrease:'减少',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期均无效'},
   editTarget:(v:number)=>'当前显示改前影像，修改将应用于第 '+v+' 版',
