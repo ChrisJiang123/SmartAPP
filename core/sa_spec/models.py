@@ -84,6 +84,10 @@ class ParcelLookup(VersionQuery):
             "increase_count",
             "decrease_count",
             "stable_count",
+            "invalid_count",
+            "before_only_invalid_count",
+            "after_only_invalid_count",
+            "both_invalid_count",
         ]
         | None
     ) = None

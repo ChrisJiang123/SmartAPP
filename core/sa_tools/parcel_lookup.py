@@ -28,12 +28,19 @@ def _match(records: object, key: str) -> Json | None:
     return found
 
 
+# Count and population in which a zero can be observed. A pixel assigned
+# to the parcel may be missing in either image or both, but only a valid
+# pair can be classified as increased, decreased or stable.
 _ZONE_COUNTS = {
-    "valid_count": "valid",
-    "change_count": "changed",
-    "increase_count": "increase",
-    "decrease_count": "decrease",
-    "stable_count": "stable",
+    "valid_count": ("valid", "pixels"),
+    "invalid_count": ("nodata", "pixels"),
+    "before_only_invalid_count": ("beforeInvalid", "pixels"),
+    "after_only_invalid_count": ("afterInvalid", "pixels"),
+    "both_invalid_count": ("bothInvalid", "pixels"),
+    "change_count": ("changed", "valid"),
+    "increase_count": ("increase", "valid"),
+    "decrease_count": ("decrease", "valid"),
+    "stable_count": ("stable", "valid"),
 }
 
 
@@ -86,11 +93,11 @@ def _zone(key: str, version: int, data: Json, metric: str | None = None) -> Json
         "zone": zone,
     }
     if metric is not None and metric in _ZONE_COUNTS:
-        field = _ZONE_COUNTS[metric]
-        count = row.get(field)
-        # A row with no observations cannot establish zero change, but
-        # with assigned pixels we can still report a valid count of zero.
-        total = row["pixels"] if field == "valid" else row["valid"]
+        field, population = _ZONE_COUNTS[metric]
+        total = row[population]
+        # The first layout did not store the invalid total. Subtract once
+        # so a centre missing in both images still counts just once.
+        count = row["pixels"] - row["valid"] if field == "nodata" else row.get(field)
         if type(count) is not int or not 0 <= count <= total:
             raise Issue("integrity")
         result["zoneCount"] = {"field": metric, "count": count if total else None}

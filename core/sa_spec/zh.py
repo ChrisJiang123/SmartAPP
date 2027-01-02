@@ -272,7 +272,7 @@ PARCEL_ID_TEMPORARY = "这是按原文件要素顺序生成的临时编号。调
 PARCEL_ID_TRIMMED = "读取编号时去除了首尾空白，原文件未改动。"
 PARCELS_DESCRIPTION = (
     "可核对周边查询、缓冲区或两期影像分区结果中单个 GeoJSON、GeoPackage 或 Shapefile 地块的编号来源和要素顺序（从 1 起）。"
-    "两期影像分区结果支持按地块核对变化率、有效像元占比及有效、变化、增加、减少和未变像元数。没有有效像元时各变化类别缺测，没有分到像元时各项均缺测。"
+    "两期影像分区结果支持按地块核对变化率、有效像元占比及有效、无效、变化、增加、减少和未变像元数。无效像元分为仅前期、仅后期和两期都无效三种。没有有效像元时各变化类别缺测，没有分到像元时各项均缺测。"
     "查询缓冲区单块地的覆盖率时按原始覆盖面积除以整块面积，返回百分数。"
     "可指定单块地的整块、覆盖或未覆盖面积的显示单位，不修改当前地图。"
     "按原编号检查地块查询、缓冲区明细或两期影像分区统计。明细中的距离以米计，面积以平方米计。"
@@ -802,7 +802,7 @@ PARAMETER_LABELS: dict[str, str] = {
         "coverage_percent 为缓冲区覆盖率（百分数）。不能和 change_only=true 同用。"
     ),
     "identifier_source": "从该版原文件核对编号字段或临时编号，不能和单项测量或 change_only=true 同用。",
-    "zone_metric": "只查一个地块的一项分区读数。change_count、valid_count 分别为变化和有效像元数。increase_count、decrease_count、stable_count 分别为增加、减少和未变像元数。change_percent 为变化像元占有效像元的百分比，valid_percent 为有效像元占分给该地块像元的百分比。不能与面积、距离、编号来源或 change_only=true 同用。",
+    "zone_metric": "只查一个地块的一项分区读数。change_count、valid_count 分别为变化和有效像元数。invalid_count 为至少一期无效的像元数。before_only_invalid_count、after_only_invalid_count、both_invalid_count 分别为仅前期、仅后期和两期都无效的像元数。increase_count、decrease_count、stable_count 分别为增加、减少和未变像元数。change_percent 为变化像元占有效像元的百分比，valid_percent 为有效像元占分给该地块像元的百分比。不能与面积、距离、编号来源或 change_only=true 同用。",
     "change_only": "只查两期影像的地块变化面积，不能用整块面积或缓冲区覆盖面积代替",
     "parcel_id": "图中的地块编号，保留大小写、内部空格和前导零",
     "residual": "按公共点号读取一项残差，单位为米。deltaE、deltaN、deltaH 分别是东、北、高差残差，horizontal 是平面残差，spatial 是地心残差长度。",

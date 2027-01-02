@@ -6913,3 +6913,46 @@ tasks:
     - 五次窗口退出、截图回读、控件清单和交互逐项核对，报告同时保留耗时波动
     status: done
     evidence: [tests/desktop-captures.mjs, tests/desktop.mjs]
+- id: T115
+  title: 分清地块里哪一期的像元无效
+  stage: S8
+  pack: rs
+  goal: 按地块核对无效像元的并集与三种互斥来源，区分全无效、没有分配和实测零个。
+  say:
+  - user: 地块6有几个无效像元
+    expect: 共 2 个，地块没有有效观测仍可核对无效像元数
+  - user: 地块6有多少个仅前期无效的像元
+    expect: 一个仅前期无效，另一个仅后期无效，不重复计数
+  - user: 第1版地块0有几个两期都无效的像元
+    expect: 两期都无效的像元为 1 个，查询旧版时当前地图不动
+  deps:
+  - T114
+  not_doing:
+  - 不更改有效性判定或地块归属，不把两期都无效的像元重复相加，不推断缺测原因
+  status: doing
+  steps:
+  - id: T115.01
+    title: 按已保存的地块记录核对无效像元
+    covers: [K01-05, K03-01, K07-06, K18-03]
+    deliver:
+    - project.parcels 支持无效总数、仅前期、仅后期、两期均无效
+    accept:
+    - 命令与 CLI 能读取新旧分区表，未分配时返回缺测，不混淆零个和不知道
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, tests/test_zone_invalid.py]
+  - id: T115.02
+    title: 用一句话核对地块的缺测情况
+    covers: [K03-02, K07-03, K07-06, K18-03]
+    deliver:
+    - 按原编号和指定版本表达单项指标，说明各类无效像元的含义
+    accept:
+    - 不再询问距离，遇到混合修改或类别不清时不自行选择，不改动当前成果
+    status: todo
+  - id: T115.03
+    title: 地图旁核对无效像元列
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 在分区明细中对齐地块编号和所问项目，保留缺测原因
+    accept:
+    - 核对全无效地块、缺测、零值、重开及旧版查询
+    status: todo
