@@ -289,7 +289,13 @@ ZONE_STATUS = {key: reason + "变化面积。" for key, reason in _ZONE_REASON.i
 
 
 def zone_count(status: str, field: str, count: int | None) -> str:
-    label = "变化像元" if field == "change_count" else "有效像元"
+    label = {
+        "change_count": "变化像元",
+        "valid_count": "有效像元",
+        "increase_count": "增加像元",
+        "decrease_count": "减少像元",
+        "stable_count": "未变像元",
+    }[field]
     if count is None:
         return _ZONE_REASON[status] + label + "数。"
     return f"有 {count} 个{label}。"

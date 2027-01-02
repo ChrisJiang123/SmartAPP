@@ -107,6 +107,14 @@ _AREA_WORDS = (
     r"(?:(?:是|有)?多少)?",
 )
 _COUNT_WORDS = r"(?:几|多少)个?"
+_COUNT_LABELS = (
+    ("变化像元", "change_count"),
+    ("有效像元", "valid_count"),
+    ("增加的?像元", "increase_count"),
+    ("减少的?像元", "decrease_count"),
+    ("(?:未变|不变|没有变化)的?像元", "stable_count"),
+)
+_PIXEL_LABEL = "(?:" + "|".join(label for label, _ in _COUNT_LABELS) + ")"
 _ZONE_METRICS = {
     re.compile(_MEASURE_PREFIX + target + r"\s*的?\s*" + suffix): field
     for target in _PARCEL_TARGETS
@@ -116,7 +124,7 @@ _ZONE_METRICS = {
         ("valid_percent", r"有效像元占百分之多少"),
         *(
             (field, pattern)
-            for label, field in (("变化像元", "change_count"), ("有效像元", "valid_count"))
+            for label, field in _COUNT_LABELS
             for pattern in (
                 r"有?" + _COUNT_WORDS + label,
                 label + r"(?:数(?:量)?(?:(?:是|有)?多少)?|有" + _COUNT_WORDS + r")",
@@ -176,7 +184,9 @@ _ZONE_INCOMPLETE = tuple(
         + target
         + r"\s*的?\s*(?:变化面积占|变化率|(?:有?"
         + _COUNT_WORDS
-        + r")?(?:变化|有效)像元)"
+        + r")?"
+        + _PIXEL_LABEL
+        + ")"
     )
     for target in _PARCEL_TARGETS
 )

@@ -6855,7 +6855,8 @@ tasks:
     - 解析地块编号、类别和版本，按原值回答并核对存档
     accept:
     - 不再让用户重写距离，不混用总变化数、方向和未变数，拒绝同句修改或混查
-    status: todo
+    status: done
+    evidence: [core/sa_agent/point_request.py, core/sa_spec/zh.py, tests/test_zone_class_questions.py]
   - id: T113.03
     title: 在地图旁核对用户所问的分类
     covers: [K07-06, K11-03, K18-03]
