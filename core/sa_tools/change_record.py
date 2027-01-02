@@ -33,6 +33,6 @@ def check_legacy_change(result: Json) -> None:
         if "zonal" in result:
             from sa_tools.zone_record import check_zones
 
-            check_zones(result["zonal"], stats)
+            check_zones(result["zonal"], stats, result.get("extent"))
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
