@@ -1,6 +1,7 @@
 :root {
   font-family: "Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,sans-serif;
   font-size:16px;line-height:1.7;font-synthesis:none;
+  --invalid-pixel-hatch:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 23%,var(--paper)) 0 1px,var(--paper) 1px 6px);
   --bg:#fff;--paper:#f9faf7;--ink:#1a1b1d;--soft:#f4f4f5;--line:#dedfe1;--mute:#636568;
   --shadow:0 2px 5px #00000008,0 9px 30px #0000000b;
   background:var(--bg);color:var(--ink);color-scheme:light dark;

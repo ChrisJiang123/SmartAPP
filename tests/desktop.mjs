@@ -5241,6 +5241,24 @@ try{
       assert.deepEqual(first.mask,[255,0,0,0])
       assert(first.rect[0]>0&&first.rect[1]>0)
       assert(first.rect[0]+first.rect[2]<first.pane[0]&&first.rect[1]+first.rect[3]<first.pane[1])
+      const thumb=page.locator('canvas.thumb.raster')
+      await page.waitForFunction(()=>document.querySelector('canvas.thumb.raster')?.style.backgroundSize)
+      const footprint=await thumb.evaluate(c=>{
+        const style=getComputedStyle(c),box=c.getBoundingClientRect()
+        const scale=Math.min(box.width/c.width,box.height/c.height)
+        const pixels=prop=>prop.split(' ').map(v=>parseFloat(v))
+        const alpha=(x,y)=>c.getContext('2d').getImageData(x,y,1,1).data[3]
+        return {pattern:style.backgroundImage,repeat:style.backgroundRepeat,
+          size:pixels(style.backgroundSize),offset:pixels(style.backgroundPosition),
+          expected:[c.width*scale,c.width*scale/2],margin:(box.height-c.width*scale/2)/2,
+          values:[alpha(28,56),alpha(196,56),alpha(84,112),alpha(140,112),alpha(28,0)]}
+      })
+      assert.equal(footprint.pattern,first.swatch)
+      assert.equal(footprint.repeat,'no-repeat')
+      assert.deepEqual(footprint.values,[255,0,0,0,0])
+      assert.deepEqual(footprint.size,footprint.expected)
+      assert.equal(footprint.offset[1],footprint.margin)
+      assert(footprint.margin>0)
       checks.push({invalidPixels:true})
     }
     await say('阈值改为5.000000000000001')

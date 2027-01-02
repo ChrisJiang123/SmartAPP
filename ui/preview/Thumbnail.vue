@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import {computed,onMounted,ref,watch} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import type {MapData} from '../app/types'
 import {pointRole,pointColors} from './pointStyle'
 import type {Geometry} from 'geojson'
 const props=defineProps<{data:MapData}>()
 const raster=computed(()=>props.data.analysis==='ndvi'||props.data.analysis==='change')
 const el=ref<HTMLCanvasElement>()
+let layout:ResizeObserver|undefined
 function render(){
+  layout?.disconnect()
   const c=el.value!.getContext('2d')!
+  c.canvas.style.removeProperty('background-size')
+  c.canvas.style.removeProperty('background-position')
   const d=props.data
   if(d.analysis==='ndvi'||d.analysis==='change'){
     c.resetTransform()
     c.clearRect(0,0,c.canvas.width,c.canvas.height)
     const img=new Image()
     img.onload=()=>{
-      if(props.data!==d)return
+      if(props.data!==d||el.value!==c.canvas)return
       // Match the map's projected footprint and keep the original classes and NoData edges.
       const [west,south,east,north]=d.extent
       const w=east-west,h=north-south
@@ -22,7 +26,21 @@ function render(){
       const scale=Math.min(width/w,height/h)
       const dx=Math.max(1,Math.round(w*scale)),dy=Math.max(1,Math.round(h*scale))
       c.imageSmoothingEnabled=false
-      c.drawImage(img,Math.floor((width-dx)/2),Math.floor((height-dy)/2),dx,dy)
+      const x=Math.floor((width-dx)/2),y=Math.floor((height-dy)/2)
+      c.drawImage(img,x,y,dx,dy)
+      // object-fit:contain may also centre the canvas inside its CSS box.
+      // Limit the hatch to the actual image, including one-pixel strips.
+      const align=()=>{
+        const box=c.canvas.getBoundingClientRect()
+        const factor=Math.min(box.width/width,box.height/height)
+        const left=(box.width-factor*width)/2+factor*x
+        const top=(box.height-factor*height)/2+factor*y
+        c.canvas.style.backgroundSize=dx*factor+'px '+dy*factor+'px'
+        c.canvas.style.backgroundPosition=left+'px '+top+'px'
+      }
+      align()
+      layout=new ResizeObserver(align)
+      layout.observe(c.canvas)
     }
     img.src=d.preview
     return
@@ -94,11 +112,15 @@ function render(){
     c.beginPath();visit(g,true);c.stroke();if(g.type.includes('Polygon'))c.fill('evenodd')
   }
 }
+onBeforeUnmount(()=>layout?.disconnect())
 onMounted(render);watch(()=>props.data,render,{flush:'post'})
 </script>
 <template>
   <canvas width="224" :height="raster?168:164" ref="el" class="thumb" :class="{raster}"></canvas>
 </template>
 <style scoped>
-.thumb.raster{object-fit:contain;image-rendering:pixelated}
+.thumb.raster{
+  object-fit:contain;image-rendering:pixelated;
+  background-image:var(--invalid-pixel-hatch);background-size:0 0;background-repeat:no-repeat
+}
 </style>

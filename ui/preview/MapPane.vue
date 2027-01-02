@@ -547,7 +547,7 @@ onBeforeUnmount(()=>{destroy();dark.removeEventListener('change',refreshColors)}
 .canvas :deep(.raster-extent){position:absolute;pointer-events:none}
 .legend .invalid-pixel{height:12px}
 .canvas :deep(.raster-extent),.legend .invalid-pixel{
-  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 23%,var(--paper)) 0 1px,var(--paper) 1px 6px)
+  background:var(--invalid-pixel-hatch)
 }
 .mapname:has(.locatedParcel){min-width:0}
 .mapname .locatedParcel{white-space:pre;overflow:hidden;border-left:3px solid #6739cc;padding-left:6px;pointer-events:auto;user-select:text}

@@ -7297,7 +7297,8 @@ tasks:
   - T122
   not_doing:
   - 不添加控件，不插值或补算无效像元，不改变原图、PNG 预览、统计、抽样或导出文件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T123-report.md, tests/desktop.mjs]
   steps:
   - id: T123.01
     title: 按地图范围衬出变化图的无效像元
@@ -7324,4 +7325,5 @@ tasks:
     - 在缩略图中按实际绘制区域衬出无效像元
     accept:
     - 对比修改前后的影像和缩略图，无效纹理不扩展到图外，切换到其他结果不会残留
-    status: todo
+    status: done
+    evidence: [ui/preview/Thumbnail.vue, tests/desktop.mjs]
