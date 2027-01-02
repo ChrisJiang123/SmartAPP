@@ -7373,3 +7373,46 @@ tasks:
     - 候选字不触发搜索和对话跳转，完成选词后只检索一次，对照提交前后的等待
     status: done
     evidence: [ui/app/App.vue, tests/desktop.mjs]
+- id: T125
+  title: 在矮窗口里同时看见地图、回答和结果操作
+  stage: S8
+  pack: core
+  goal: Windows 桌面窄窗口切到地图上下排列后，常见短回答不被结果卡片挤出可见范围。
+  say:
+  - user: 算一下这张影像的植被指数，出张图
+    expect: 在 720 × 620 的窗口里不用往上翻就能看到两行回答、缩略图、统计入口和导出操作
+  - user: 比较两期影像，第1波段，阈值5
+    expect: 首句和结果卡片完整可见，地图、图例和输入区域仍可用
+  - user: 阈值改成4
+    expect: 变更后的卡片可以显示撤销和导出，回到宽窗口时恢复左右布局
+  deps:
+  - T124
+  not_doing:
+  - 不改计算、回答和控件数量，不缩小文字，不限制滚动阅读长结果
+  status: doing
+  steps:
+  - id: T125.01
+    title: 紧凑排列影像缩略图、摘要和操作
+    covers: [K07-12, K09-09, K11-04]
+    deliver:
+    - 为上下排列的小窗口调整结果卡片间距，测量回答与对话可见区的相对位置
+    accept:
+    - 在 720 × 600 至 720 × 680 的窗口中可同时看见合成指数图的两行回答和完整卡片
+    status: done
+    evidence: [ui/app/desktop.css]
+  - id: T125.02
+    title: 复核标题、提示和多个操作的排布
+    covers: [K07-12, K09-09, K11-04]
+    deliver:
+    - 对照修改前后、有无导出提示、不同长度的结果文字
+    accept:
+    - 标题能折行，操作互不遮挡，导出提示不会被截断
+    status: todo
+  - id: T125.03
+    title: 核对桌面重排与读数
+    covers: [K07-12, K09-09, K11-04]
+    deliver:
+    - 记录小窗口截图、文字和卡片的实际可见范围
+    accept:
+    - 切换回并排视图后操作仍可用，地图、统计和对话读数一致
+    status: todo
