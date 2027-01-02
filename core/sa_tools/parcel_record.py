@@ -2,6 +2,7 @@
 
 import math
 
+from sa_spec import area as areas
 from sa_spec.models import Issue, Json
 
 from sa_tools.stored_json import stored_number
@@ -55,6 +56,26 @@ def _marks(result: Json, split: bool) -> dict[str, bool]:
     return marked
 
 
+def _display(result: Json, query: Json, split: bool) -> None:
+    if "area_unit" not in query:
+        if result.keys() & {"displayUnit", "displayArea", "displayFactor"}:
+            raise Issue("integrity")
+        return
+    unit = query["area_unit"]
+    if not split or not isinstance(unit, str) or result.get("displayUnit") != unit:
+        raise Issue("integrity")
+    try:
+        factor = areas.factor(query["area_unit"])
+    except KeyError:
+        raise Issue("integrity") from None
+    if stored_number(result, "displayArea") != stored_number(result, "covered") * factor:
+        raise Issue("integrity")
+    # The first layout predated both the desktop multiplier and the balance lines.
+    has_factor = "displayFactor" in result or "areaSummary" in result
+    if has_factor and stored_number(result, "displayFactor") != factor:
+        raise Issue("integrity")
+
+
 def check_legacy_parcels(result: Json) -> None:
     rows, query = result.get("rows"), result.get("query")
     if not isinstance(rows, list) or not isinstance(query, dict):
@@ -64,6 +85,7 @@ def check_legacy_parcels(result: Json) -> None:
     if query.get("unit") != "m" or radius <= 0 or side not in ("all", "east", "west"):
         raise Issue("integrity")
     split = result["analysis"] == "buffer"
+    _display(result, query, split)
     marks = _marks(result, split)
     for row in rows:
         if not isinstance(row, dict):

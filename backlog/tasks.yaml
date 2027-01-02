@@ -7097,3 +7097,46 @@ tasks:
     - 独立复测错误版本无法重做或下载，前一版的回答和文件不变
     status: done
     evidence: [tests/test_legacy_map_versions.py]
+- id: T119
+  title: 复查旧地块表面积单位和换算
+  stage: S8
+  pack: gis
+  goal: 按保存的平方米数和用户单位检查早期地块结果，防止错误倍率带入明细和合计。
+  say:
+  - user: 半径800米缓冲区，按亩显示
+    expect: 一万平方米按 15 亩显示，错误的每平方米换算倍率不能进入旧表
+  - user: 核对本次对话
+    expect: 整块入选与实际覆盖分别换算，保留原先的显示精度
+  - user: 撤销
+    expect: 单位异常的版本不影响回退到较早版本或下载较早的图层
+  deps:
+  - T118
+  not_doing:
+  - 不向早期版本补写字段，不调整任何面积公式、显示精度、图形或限差
+  status: doing
+  steps:
+  - id: T119.01
+    title: 校对缓冲区面积单位、倍率和换算结果
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 按原来的四种面积单位核对旧表和参数，兼容最早没有倍率的存储格式
+    accept:
+    - 单位、倍率或显示面积冲突会拦截，正确的早期结果原样保留
+    status: done
+    evidence: [core/sa_tools/parcel_record.py, tests/test_legacy_area_display.py]
+  - id: T119.02
+    title: 核对早期地块结果中的亩数
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 周边查询按入选整块面积，缓冲区按实际覆盖面积，使用原换算函数
+    accept:
+    - 拦截类型错误和错用合计，保留真实零值和非零的小面积
+    status: todo
+  - id: T119.03
+    title: 复查历史版本和下载
+    covers: [K01-05, K03-04, K18-03]
+    deliver:
+    - 核对重新打开、撤销、重做和下载对异常换算的一致处理
+    accept:
+    - 前一版读数和文件不受影响，错误版本不能取用，历史数据未被改写
+    status: todo
