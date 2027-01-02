@@ -1760,6 +1760,36 @@ try{
     }
     checks.push({parcelClarification:true})
   }
+  {
+    const prefix='比较两期影像，第 1 波段，按地块统计变化面积，地块的源坐标系为 EPSG:4547，阈值 '
+    for(const threshold of [5,20]){
+      await newChat()
+      await drag(desktopInputs.regions)
+      await say(prefix+threshold)
+      await ready(1)
+    }
+    await page.keyboard.press('Control+k')
+    const search=page.locator('.search input')
+    await search.fill('第 1 波段，按地块统计变化面积')
+    const matches=page.locator('.recent [role=option]')
+    const selection=page.locator('.recent [aria-selected=true]')
+    await selection.waitFor()
+    await search.press('ArrowDown')
+    const id=await selection.getAttribute('id')
+    const tails=matches.locator('.titleTail')
+    await tails.nth(1).waitFor({timeout:2300})
+    assert.deepEqual((await tails.allTextContents()).map(text=>text.split('阈值 ').at(-1)),['20','5'])
+    assert.equal(await selection.getAttribute('id'),id)
+    assert.equal(await selection.getAttribute('title'),prefix+'5')
+    assert.equal(await search.getAttribute('aria-activedescendant'),id)
+    assert(await search.evaluate(el=>el===document.activeElement))
+    await shot('search-title-tail')
+    await search.press('Enter')
+    await ready(1)
+    await visibleText(page,'.mapname','阈值 5',contentBudget)
+    assert.equal(await page.locator('.threadTitle b').getAttribute('title'),prefix+'5')
+    checks.push({sameTitleResults:true})
+  }
   await newChat()
   const shapePair=desktopInputs.shapePair
   await drag(shapePair)

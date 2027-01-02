@@ -881,10 +881,11 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
         <Icon name="folder"/><span :title="workspace">{{workspace}}</span><Icon :name="expanded?'down':'right'"/>
       </button>
       <div class="recent" v-if="expanded" id="chat-matches" :role="search?'listbox':undefined" :aria-label="search?t.search:undefined">
-        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||(c.id===state?.id?title:c.label)" :id="'match-'+c.id"
+        <button v-for="c in filtered" :key="c.id" data-control="chat_item" :title="c.hit?.snippet||c.detail?.full||(c.id===state?.id?title:c.label)" :id="'match-'+c.id"
           :role="search?'option':undefined" :aria-selected="search?c.id===highlighted?.id:undefined"
           :class="{selected:c.id===(search?highlighted?.id:state?.id)}" @click="select(c.id,undefined,c.hit)">
           <span v-if="c.hit" class="chatMatch"><span>{{c.label}}</span><span class="hitLine"><template v-if="c.parts">{{c.parts[0]}}<mark>{{c.parts[1]}}</mark>{{c.parts[2]}}</template><template v-else>{{c.hit.snippet}}</template></span></span>
+          <span v-else-if="c.detail" class="chatMatch"><span>{{c.label}}</span><span class="hitLine titleTail">{{c.detail.tail}}</span></span>
           <span v-else>{{c.id===state?.id?title:c.label}}</span><small>{{ago(c.updated)}}</small>
         </button>
         <small v-if="searchNotice" role="status">{{searchNotice}}</small>

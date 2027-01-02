@@ -5,7 +5,7 @@ import {t} from './zh'
 
 export type Hit={id:string;turn:number;part:'user'|'answer';snippet:string;offsets?:[number,number]}
 type Result={hits:(Hit&{snippetOffsets?:[number,number]})[];partial:boolean}
-type Row=Chat&{hit?:Hit;parts?:[string,string,string]}
+type Row=Chat&{hit?:Hit;parts?:[string,string,string];detail?:{full:string;tail:string}}
 
 function hitParts(hit:Result['hits'][number]):Row['parts']{
   if(!hit.snippetOffsets)return
@@ -43,6 +43,27 @@ export function markMatch(target:HTMLElement,hit:Hit){
   }
 }
 
+function showNames(rows:Row[],hits:Map<string,Hit>){
+  // A title match keeps its place and Enter action. Add context only from
+  // the same visible opening question, never from a later message or reply.
+  const labels=new Set<string>(),repeated=new Set<string>()
+  for(const {label} of rows){
+    if(labels.has(label))repeated.add(label)
+    labels.add(label)
+  }
+  if(!repeated.size)return rows
+  return rows.map(row=>{
+    const hit=hits.get(row.id),label=row.label
+    if(!repeated.has(label)||hit?.turn!==1||hit.part!=='user'||!hit.snippet.startsWith(label))return row
+    const tail=hit.snippet.slice(label.length)
+    if(!tail.trim()||tail==='…')return row
+    // Include the end of the current clause when the 36-character label
+    // splits a coordinate reference or a measurement in the middle.
+    const boundary=Math.max(label.lastIndexOf('，'),label.lastIndexOf('。'),label.lastIndexOf(','))
+    return {...row,detail:{full:hit.snippet,tail:hit.snippet.slice(boundary+1).trimStart()}}
+  })
+}
+
 export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
   const hits=shallowRef(new Map<string,Result['hits'][number]>())
   const searching=ref(false),notice=ref('')
@@ -59,7 +80,8 @@ export function useChatSearch(query:Ref<string>,chats:Ref<Chat[]>){
         if(hit)messages.push({...chat,hit,parts:hitParts(hit)})
       }
     }
-    return titles.concat(messages)
+    const named=key&&hits.value.size?showNames(titles,hits.value):titles
+    return named.concat(messages)
   })
   watch([query,chats],([raw],_,onCleanup)=>{
     const text=raw.trim()

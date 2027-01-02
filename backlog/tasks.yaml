@@ -6809,7 +6809,8 @@ tasks:
     - 从现有搜索结果中提取可核对的同名标题后文
     accept:
     - 两个同名结果显示各自的阈值，题名不同或找不到对应原句时不拼接文字
-    status: todo
+    status: done
+    evidence: [ui/app/chatSearch.ts, tests/desktop.mjs]
   - id: T112.03
     title: 检索完成后保留选择和阅读位置
     covers: [K07-12, K11-04]
