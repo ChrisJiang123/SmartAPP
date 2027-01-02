@@ -7619,7 +7619,8 @@ tasks:
   - T129
   not_doing:
   - 不改动搜索语义、接口长度、结果排序和选中规则，不增加控件，不向外发送查询
-  status: doing
+  status: done
+  evidence: [docs/tasks/T130-report.md, tests/desktop.mjs]
   steps:
   - id: T130.01
     title: 共用正文的字符检查，过长时保留搜索词
@@ -7646,4 +7647,5 @@ tasks:
     - 复查中文输入、补充字符和首尾空白，保留原地图和草稿
     accept:
     - 2000 个字符一次查完，2001 个不截断，清空后可继续搜索和在原对话提问
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs]

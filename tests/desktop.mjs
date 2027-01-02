@@ -2389,6 +2389,47 @@ try{
         assert.equal(await field.getAttribute('aria-describedby'),null)
         assert.equal(await page.locator('#searchLimit').count(),0)
         assert.equal(await results.count(),2)
+        // Hold a valid body reply across replacement with an overlong query.
+        await field.evaluate(el=>{
+          const original=window.fetch
+          window.fetch=async function(url,...args){
+            if(url!=='/api/chats/search'||JSON.parse(args[0].body).text!=='地块')return original.call(this,url,...args)
+            window.fetch=original
+            const result=await original.call(this,url,...args)
+            const data=await result.json()
+            window.savedHitCount=data.hits.length
+            await new Promise(resolve=>{window.resumeSearch=resolve})
+            return Response.json(data)
+          }
+          el.value='地块'
+          el.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',data:'地块',bubbles:true}))
+        })
+        await page.waitForFunction(()=>!!window.resumeSearch)
+        assert(await page.evaluate(()=>window.savedHitCount>0))
+        await field.fill('河'.repeat(1998)+'东地块')
+        await field.press('Enter')
+        await page.evaluate(async()=>{
+          window.resumeSearch()
+          delete window.resumeSearch
+          delete window.savedHitCount
+          await new Promise(requestAnimationFrame)
+          await new Promise(requestAnimationFrame)
+        })
+        assert.equal(await results.count(),0)
+        assert.equal(await field.getAttribute('aria-activedescendant'),null)
+        assert.equal(await field.getAttribute('aria-describedby'),'searchLimit')
+        assert(await field.evaluate(el=>document.activeElement===el))
+        await shot('search-limit')
+        const limit=over.slice(0,-1)
+        const reply=page.waitForResponse(res=>res.url().endsWith('/chats/search')&&res.request().postDataJSON().text===limit)
+        await field.fill('　'+limit+'  ')
+        await field.press('Enter')
+        assert.equal((await reply).status(),200)
+        assert.deepEqual(queries,[limit])
+        assert.equal(await field.getAttribute('aria-invalid'),null)
+        assert.equal(await field.inputValue(),'　'+limit+'  ')
+        assert.equal(await page.locator('#searchLimit').count(),0)
+        assert(await field.evaluate(el=>document.activeElement===el))
       }finally{page.off('request',observe)}
       await field.fill('')
     }
