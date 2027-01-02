@@ -7821,7 +7821,8 @@ tasks:
     - 复查变化分类、植被指数渐变和透明像元底纹
     accept:
     - 图例与地图、缩略图中的无效像元使用同一纹理，原始透明像元不被改写
-    status: todo
+    status: done
+    evidence: [ui/app/style.css, tests/desktop.mjs]
   - id: T134.03
     title: 复查深浅色切换和正常主题恢复
     covers: [K09-09, K11-04, K18-03]

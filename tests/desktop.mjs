@@ -3659,6 +3659,19 @@ try{
     assert.deepEqual(shares,['>99.9999%','<0.0001%','0%','0%','0%','0%'])
     await page.locator('.canvas:not(.old) .raster-extent').waitFor()
     assert.equal(await page.locator('.legend .invalid-pixel').locator('..').innerText(),'无效像元')
+    await page.emulateMedia({forcedColors:'active',colorScheme:'light'})
+    const fills=await page.evaluate(()=>{
+      const pattern=selector=>getComputedStyle(document.querySelector(selector)).backgroundImage
+      return {
+        scale:pattern('.legend .ndvi-scale i'),key:pattern('.legend .invalid-pixel'),
+        map:pattern('.canvas:not(.old) .raster-extent'),card:pattern('.card .thumb.raster')
+      }
+    })
+    assert.match(fills.scale,/^linear-gradient/)
+    assert.match(fills.key,/^repeating-linear-gradient/)
+    assert.equal(fills.map,fills.key)
+    assert.equal(fills.card,fills.key)
+    await page.emulateMedia({forcedColors:'none',colorScheme:'light'})
     assert.match(await page.locator('.legend').innerText(),/抽样预览/)
     checks.push({rareInvalidShare:true})
   }
