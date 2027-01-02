@@ -657,6 +657,16 @@ class Project:
         db.row_factory = sqlite3.Row
         return db
 
+    @contextmanager
+    def desktop_session(self) -> Iterator[None]:
+        # SQLite checkpoints and removes the WAL when the last connection
+        # closes. Keep it attached between desktop requests without sharing
+        # a connection across threads or holding a transaction open.
+        with closing(self.connect()) as idle:
+            idle.execute("PRAGMA query_only=ON")
+            idle.execute("SELECT 1 FROM chats LIMIT 1").fetchall()
+            yield
+
     def create(self) -> str:
         key = uuid4().hex
         with closing(self.connect()) as db, db:

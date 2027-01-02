@@ -6959,3 +6959,46 @@ tasks:
     - 核对全无效地块、缺测、零值、重开及旧版查询
     status: done
     evidence: [ui/app/App.vue, tests/desktop.mjs]
+- id: T116
+  title: 缩短连续对话中项目记录的打开与关闭用时
+  stage: S8
+  pack: core
+  goal: 在一次桌面服务期间保留空闲连接，减少反复清理重建项目数据库日志的开销，核对保存、关闭和复制后的版本。
+  say:
+  - user: 用示例数据试试
+    expect: 对话和成果能从另一连接读回，保存后可立即查到
+  - user: 改成 500 米
+    expect: 新版另存，退出后复制项目并打开能看到相同版本
+  - user: 撤销
+    expect: 回到原图，能重做，关闭最后一个窗口后不占用文件
+  deps:
+  - T115
+  not_doing:
+  - 不改变数据库结构、同步等级、事务或容差，不跨线程复用连接，不修改试用时限和验收对话
+  status: doing
+  steps:
+  - id: T116.01
+    title: 在两次请求之间保留空闲的只读连接
+    covers: [K01-01, K01-05, K03-04]
+    deliver:
+    - 项目提供随桌面服务释放的连接，确保没有未结束的读事务
+    accept:
+    - 第二个连接可读刚保存的结果并完成日志检查点，异常和多窗口退出能依次释放
+    status: done
+    evidence: [core/sa_tools/project.py, tests/test_project_session.py]
+  - id: T116.02
+    title: 将连接寿命限制在桌面服务期间
+    covers: [K01-01, K01-05, K03-04]
+    deliver:
+    - 跟随应用启动、正常退出、父进程关闭和指定项目重开
+    accept:
+    - 从实际服务保存、关闭，读取异地副本，对照原版与新版
+    status: todo
+  - id: T116.03
+    title: 复查日志清理、跨窗口可见性与耗时
+    covers: [K01-01, K01-05, K03-04]
+    deliver:
+    - 复查独立读者、清理操作和连续提问，记录对照数据
+    accept:
+    - 复核清理记录和项目副本，检查原数据未改，保留同机多轮计时
+    status: todo

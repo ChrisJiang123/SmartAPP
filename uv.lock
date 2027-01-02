@@ -894,7 +894,7 @@ wheels = [
 
 [[package]]
 name = "smartapp"
-version = "0.0.592"
+version = "0.0.593"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
