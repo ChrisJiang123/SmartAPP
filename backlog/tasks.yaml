@@ -6975,7 +6975,8 @@ tasks:
   - T115
   not_doing:
   - 不改变数据库结构、同步等级、事务或容差，不跨线程复用连接，不修改试用时限和验收对话
-  status: doing
+  status: done
+  evidence: [docs/tasks/T116-report.md, tests/test_desktop_project.py, tests/test_desktop_session_records.py]
   steps:
   - id: T116.01
     title: 在两次请求之间保留空闲的只读连接
@@ -7002,4 +7003,5 @@ tasks:
     - 复查独立读者、清理操作和连续提问，记录对照数据
     accept:
     - 复核清理记录和项目副本，检查原数据未改，保留同机多轮计时
-    status: todo
+    status: done
+    evidence: [tests/test_desktop_session_records.py, tests/benchmark_desktop_session.py]
