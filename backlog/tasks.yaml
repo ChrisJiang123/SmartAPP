@@ -7021,7 +7021,8 @@ tasks:
   - T116
   not_doing:
   - 不简写存档编号，不截断对话原文，不改地块归属、地图范围规则或控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T117-report.md, tests/desktop.mjs]
   steps:
   - id: T117.01
     title: 对齐分区明细里的编号首尾
@@ -7048,4 +7049,5 @@ tasks:
     - 双栏及上下布局复核，确认重开项目后地块定位正确
     accept:
     - 根据原始编号核对缺测、零值和旧版提问，当前地图不混入旧值
-    status: todo
+    status: done
+    evidence: [tests/test_zone_long_names.py, tests/desktop.mjs]
