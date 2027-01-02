@@ -30,6 +30,18 @@ def _surface(geometry: object, number: int) -> Any:
     return shape
 
 
+def _check_coverage(feature: Json, row: Json, parcel: Any, zone: Any) -> None:
+    # Reuse the saved projected zone. Earlier versions also intersected
+    # in this order and discarded isolated points and edges on the map.
+    cut = parcel.intersection(zone)
+    if cut.area != row["covered"]:
+        raise Issue("integrity")
+    if row["covered"] > 0:
+        saved = _surface(feature.get("coverage"), 1)
+        if not saved.equals(sh.union_all(polygon_parts(cut))):
+            raise Issue("integrity")
+
+
 def _check_remaining(result: Json, row: Json, parcel: Any, zone: Any) -> None:
     area, covered, left = row["area"], row["covered"], row["remaining"]
     if left == remainder(area, covered):
@@ -72,6 +84,7 @@ def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> No
                 if distance != row["distance"] or parcel.area != row["area"]:
                     raise Issue("integrity")
                 if split:
+                    _check_coverage(feature, row, parcel, zone)
                     _check_remaining(result, row, parcel, zone)
     except (
         Issue,

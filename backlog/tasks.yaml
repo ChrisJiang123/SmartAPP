@@ -7189,3 +7189,46 @@ tasks:
     - 原读数、图层字节和版本记录不变，撤销重做后仍可查询
     status: done
     evidence: [tests/test_legacy_difference_reopen.py]
+- id: T121
+  title: 复查早期地块覆盖面和导出数量
+  stage: S8
+  pack: gis
+  goal: 让旧地图上的覆盖位置、面积和导出数量与同一版地块及范围一致。
+  say:
+  - user: 地块0在哪
+    expect: 覆盖图形被换成别处同面积的地块时不能继续定位到错误的图形
+  - user: 导出覆盖面
+    expect: 按实际有面可导出的地块数核对记录，区分覆盖与未覆盖
+  - user: 核对本次对话
+    expect: 复查旧版覆盖图层与下载，不影响几何相同但环方向不同的记录
+  deps:
+  - T120
+  not_doing:
+  - 不创建新缓冲区，不覆盖原文件，不移动点或补画任何历史几何，不改原有容差
+  status: doing
+  steps:
+  - id: T121.01
+    title: 按原始投影地块和范围核对覆盖面
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 对比实际交集面积和正面积部分，允许同一形状的不同环方向
+    accept:
+    - 拦截等面积异地、错误类型、把部分覆盖改成整块或假零的记录
+    status: done
+    evidence: [core/sa_data/distance_line.py, tests/test_legacy_coverage_shape.py]
+  - id: T121.02
+    title: 按实际有面导出的地块核对数量
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 分别核对覆盖和未覆盖图层的数量及用途
+    accept:
+    - 正确区分零条和缺失，合并同一地块的多个部分，不接受错误的图层用途和计数
+    status: todo
+  - id: T121.03
+    title: 复核旧版覆盖图层的下载和追问
+    covers: [K01-05, K03-04, K18-03]
+    deliver:
+    - 在旧项目里同时检查按地块追问、图层下载和原版本记录
+    accept:
+    - 阻止下载图表不符的版本，保留可用版本的地图、原文件和读数
+    status: todo
