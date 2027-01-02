@@ -92,6 +92,7 @@ class IndexGrid(NamedTuple):
     code: int
     extent: list[float]
     area: float
+    metadata: str
 
 
 def _index_grid(page: tif.TiffPage) -> IndexGrid | None:
@@ -101,7 +102,7 @@ def _index_grid(page: tif.TiffPage) -> IndexGrid | None:
     if not any(field in tags for field in (33550, 33922, 34735)):
         return None
     if (
-        any(tags.get(field, index=1) is not None for field in (274, 33550, 33922, 34735))
+        any(tags.get(field, index=1) is not None for field in (274, 33550, 33922, 34735, 42112))
         or 34264 in tags
         or 330 in tags
         or (274 in tags and tags[274].value != 1)
@@ -121,7 +122,10 @@ def _index_grid(page: tif.TiffPage) -> IndexGrid | None:
     ):
         raise Issue("integrity")
     extent = [west, north - page.imagelength * dy, west + page.imagewidth * dx, north]
-    return IndexGrid(keys[-1], extent, dx * dy)
+    metadata = tags[42112].value
+    if not isinstance(metadata, str):
+        raise Issue("integrity")
+    return IndexGrid(keys[-1], extent, dx * dy, metadata)
 
 
 def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) -> IndexGrid | None:

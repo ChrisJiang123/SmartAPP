@@ -1,5 +1,7 @@
 """Verify early vegetation-index records without clipping valid observations."""
 
+from xml.etree import ElementTree as ET
+
 from sa_spec.models import Issue, Json
 
 from sa_tools.raster_source import RevisionSource
@@ -27,6 +29,59 @@ def _range(stats: Json, valid: int) -> None:
             raise Issue("integrity")
     except OverflowError as exc:
         raise Issue("integrity") from exc
+
+
+def _bands(result: Json, metadata: str) -> None:
+    # Compare the exact tags emitted by each writer without parsing XML
+    # from the saved image or treating decimal strings as band numbers.
+    calibration, query = result.get("calibration"), result.get("query")
+    if not isinstance(calibration, dict) or not isinstance(query, dict):
+        raise Issue("integrity")
+    tags = ET.Element("GDALMetadata")
+    ET.SubElement(tags, "Item", name="DESCRIPTION", sample="0", role="description").text = "NDVI"
+    for role in ("red", "nir"):
+        record = calibration.get(role)
+        if not isinstance(record, dict):
+            raise Issue("integrity")
+        band = stored_positive(record, "band")
+        if band != stored_positive(query, role + "_band"):
+            raise Issue("integrity")
+        ET.SubElement(tags, "Item", name=role + "_band").text = str(band)
+        for field in ("scale", "offset"):
+            value = stored_number(record, field)
+            ET.SubElement(tags, "Item", name=f"{role}_{field}").text = str(value)
+    if query["red_band"] == query["nir_band"]:
+        raise Issue("integrity")
+    layouts = [tags]
+    if "labelledBands" in result:
+        labelled = result["labelledBands"]
+        if (
+            not isinstance(labelled, dict)
+            or set(labelled) != {"red_band", "nir_band"}
+            or query.get("reviewed_bands") is not True
+            or stored_positive(labelled, "red_band") != query["nir_band"]
+            or stored_positive(labelled, "nir_band") != query["red_band"]
+        ):
+            raise Issue("integrity")
+        # JSON key order has no meaning. The writer used the label order
+        # from the source, so compare both permutations of these two tags.
+        layouts = []
+        for order in (("red_band", "nir_band"), ("nir_band", "red_band")):
+            layout = ET.Element("GDALMetadata")
+            layout.extend(tags)
+            for name in order:
+                ET.SubElement(layout, "Item", name="labelled_" + name).text = str(labelled[name])
+            ET.SubElement(layout, "Item", name="band_selection").text = "user_reviewed"
+            layouts.append(layout)
+    elif metadata == ET.tostring(tags, encoding="unicode"):
+        # The first writer recorded both roles before adding the formula.
+        return
+    for layout in layouts:
+        ET.SubElement(layout, "Item", name="formula").text = "(nir - red) / (nir + red)"
+        ET.SubElement(layout, "Item", name="method").text = "ndvi/1"
+        if metadata == ET.tostring(layout, encoding="unicode"):
+            return
+    raise Issue("integrity")
 
 
 def check_legacy_index(result: Json, source: RevisionSource) -> None:
@@ -68,3 +123,4 @@ def check_legacy_index(result: Json, source: RevisionSource) -> None:
         or pixel_area != grid.area
     ):
         raise Issue("integrity")
+    _bands(result, grid.metadata)

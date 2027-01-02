@@ -7729,7 +7729,8 @@ tasks:
     - 对照两个波段各自的编号、缩放和偏移，兼容早期没有公式标签的文件
     accept:
     - 波段或参数混用不能通过，原有手动波段选择和非默认校准仍可查看
-    status: todo
+    status: done
+    evidence: [core/sa_tools/index_record.py, tests/test_saved_index_bands.py]
   - id: T132.03
     title: 核对项目读取和影像取回
     covers: [K01-05, K02-02, K11-03, K18-03]
