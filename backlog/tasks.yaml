@@ -7205,7 +7205,8 @@ tasks:
   - T120
   not_doing:
   - 不创建新缓冲区，不覆盖原文件，不移动点或补画任何历史几何，不改原有容差
-  status: doing
+  status: done
+  evidence: [docs/tasks/T121-report.md, tests/test_legacy_coverage_download.py]
   steps:
   - id: T121.01
     title: 按原始投影地块和范围核对覆盖面
@@ -7232,4 +7233,5 @@ tasks:
     - 在旧项目里同时检查按地块追问、图层下载和原版本记录
     accept:
     - 阻止下载图表不符的版本，保留可用版本的地图、原文件和读数
-    status: todo
+    status: done
+    evidence: [tests/test_legacy_coverage_download.py]
