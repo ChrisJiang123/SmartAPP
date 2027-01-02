@@ -74,3 +74,13 @@ test('K11_03 retain the case of the existing preview names',async t=>{
   assert(records.has('thumb-LineString'))
   await assert.rejects(capture(page,dir,records,'thumb-linestring'),/capture name/)
 })
+
+test('K11_03 reject correct PNGs that show only part of the viewport',async t=>{
+  const {dir,page,records}=await folder(t)
+  for(const [name,width,height] of [['width',2,1],['height',1,2]]){
+    await assert.rejects(capture(page,dir,records,name,{width,height}),/viewport/)
+    assert.equal(records.size,0)
+  }
+  await capture(page,dir,records,'full',{width:1,height:1})
+  assert.equal(await verifyCaptures(dir,records),1)
+})

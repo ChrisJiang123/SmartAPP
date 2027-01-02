@@ -6867,3 +6867,46 @@ tasks:
     - 核对重开、窄屏、旧版查询以及无有效像元的明细
     status: done
     evidence: [ui/app/App.vue, ui/app/types.ts, tests/desktop.mjs]
+- id: T114
+  title: 核对桌面截图的尺寸与原始画面
+  stage: S8
+  pack: core
+  goal: 截图应覆盖整幅桌面视口，在不改变场景、验收限制和读回检查的条件下减少验证耗时。
+  say:
+  - user: 用示例数据试试
+    expect: 核对原有首页和出图画面尺寸，读回原图与写入摘要一致
+  - user: 地块5有几个减少像元
+    expect: 按当前视口尺寸记录地图和计数，核对双栏和上下布局
+  - user: 等等，只算东边那片
+    expect: 仍在本次提交后采集插话画面，核对东侧结果和关窗顺序
+  deps:
+  - T113
+  not_doing:
+  - 不改变用户界面、测试输入、等待期限、参考答案、截图数量或安装包的服务退出检查
+  status: doing
+  steps:
+  - id: T114.01
+    title: 对照当前窗口的完整视口尺寸
+    covers: [K11-03, K11-08, K18-03]
+    deliver:
+    - 常规与插话截图均核对宽高后才登记
+    accept:
+    - 文件可打开但过窄或过矮时拒绝登记，保持逐张读回
+    status: done
+    evidence: [tests/desktop-captures.mjs, tests/desktop-captures.test.mjs, tests/desktop.mjs]
+  - id: T114.02
+    title: 复查桌面缩放下的无损截图
+    covers: [K11-03, K11-08]
+    deliver:
+    - 对照不同视口下的缩放、像素、资源释放和超时处理
+    accept:
+    - 固定画面的解码像素相同，错误尺寸不得计作通过
+    status: todo
+  - id: T114.03
+    title: 复测完整桌面对话与采集用时
+    covers: [K11-03, K11-08, K18-03]
+    deliver:
+    - 保留试用报告中的原采集方式，复查其他测试画面、交互与用时
+    accept:
+    - 五次窗口退出、截图回读、控件清单和交互逐项核对，报告同时保留耗时波动
+    status: todo

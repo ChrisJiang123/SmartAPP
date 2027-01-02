@@ -130,7 +130,7 @@ async function shot(name){
   },observedFade)
   // Both reads inspect the settled frame. Finish both before the next action.
   const [controls,image]=await Promise.allSettled([
-    visibleControls(page,whitelist),capture(page,resultDir,captures,name)
+    visibleControls(page,whitelist),capture(page,resultDir,captures,name,page.viewportSize())
   ])
   if(controls.status==='rejected')throw controls.reason
   if(image.status==='rejected')throw image.reason
@@ -1906,7 +1906,7 @@ try{
   // before the follow-up can let that first version finish on a fast machine.
   await say('等等，只算东边那片')
   await visibleControls(page,whitelist)
-  await capture(page,resultDir,captures,'working')
+  await capture(page,resultDir,captures,'working',page.viewportSize())
   await visibleText(page,'.mapname','东侧',25000)
   assert.equal(await page.locator('article').count(),1)
   assert.match(await page.locator('.mapname').innerText(),/第 1 版/)
