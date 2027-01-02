@@ -7131,7 +7131,8 @@ tasks:
     - 周边查询按入选整块面积，缓冲区按实际覆盖面积，使用原换算函数
     accept:
     - 拦截类型错误和错用合计，保留真实零值和非零的小面积
-    status: todo
+    status: done
+    evidence: [core/sa_tools/parcel_record.py, tests/test_legacy_mu.py]
   - id: T119.03
     title: 复查历史版本和下载
     covers: [K01-05, K03-04, K18-03]

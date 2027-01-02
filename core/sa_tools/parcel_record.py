@@ -57,6 +57,10 @@ def _marks(result: Json, split: bool) -> dict[str, bool]:
 
 
 def _display(result: Json, query: Json, split: bool) -> None:
+    # Near counts entire selected parcels. Only the buffer reports the intersection.
+    value = stored_number(result, "covered" if split else "area")
+    if stored_number(result, "mu") != areas.convert(value, "亩"):
+        raise Issue("integrity")
     if "area_unit" not in query:
         if result.keys() & {"displayUnit", "displayArea", "displayFactor"}:
             raise Issue("integrity")
@@ -68,7 +72,7 @@ def _display(result: Json, query: Json, split: bool) -> None:
         factor = areas.factor(query["area_unit"])
     except KeyError:
         raise Issue("integrity") from None
-    if stored_number(result, "displayArea") != stored_number(result, "covered") * factor:
+    if stored_number(result, "displayArea") != value * factor:
         raise Issue("integrity")
     # The first layout predated both the desktop multiplier and the balance lines.
     has_factor = "displayFactor" in result or "areaSummary" in result
