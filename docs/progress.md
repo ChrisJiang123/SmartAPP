@@ -103,7 +103,9 @@
 | T124 对话检索等待 | 2027-01-02 复核完成 | `out/SmartApp-0.0.619-win-x64.exe` | [试用说明](tasks/T124-report.md) |
 | T125 小窗口地图和回答 | 2027-01-02 复核完成 | `out/SmartApp-0.0.622-win-x64.exe` | [试用说明](tasks/T125-report.md) |
 | T126 旧分区图面和编号 | 2027-01-02 复核完成 | `out/SmartApp-0.0.625-win-x64.exe` | [试用说明](tasks/T126-report.md) |
-| T127 旧分区表读数 | 2027-01-02 进行中 | `out/SmartApp-0.0.627-win-x64.exe` | [复查方案](tasks/T127.md) |
+| T127 旧分区表读数 | 2027-01-02 复核完成 | `out/SmartApp-0.0.628-win-x64.exe` | [试用说明](tasks/T127-report.md) |
+
+0.0.628 6793 项测试及 26 个子用例通过。
 
 0.0.627 6788 项测试及 26 个子用例通过。
 

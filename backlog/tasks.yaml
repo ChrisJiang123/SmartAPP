@@ -7481,7 +7481,8 @@ tasks:
   - T126
   not_doing:
   - 不重算像元，不更换压缩包，不改原表的数字、编号、单位或转义规则
-  status: doing
+  status: done
+  evidence: [docs/tasks/T127-report.md, tests/test_first_zone_table.py]
   steps:
   - id: T127.01
     title: 按编号复查完整分区表
@@ -7508,4 +7509,5 @@ tasks:
     - 复查第一代分区表、缺测与真实零、历史读数及安装回放
     accept:
     - 第一代的编号与缺测写法可读取，互换读数仍拦截，恢复操作不改历史行
-    status: todo
+    status: done
+    evidence: [tests/test_first_zone_table.py]

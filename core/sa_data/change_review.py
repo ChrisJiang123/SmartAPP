@@ -32,25 +32,53 @@ def compare(z: ZipFile, name: str, header: str, records: Iterable[Iterable[objec
                 raise Issue("integrity")
 
 
+_FIELDS = [
+    "id",
+    "status",
+    "parcelArea",
+    "gridArea",
+    "pixels",
+    "valid",
+    "shared",
+    "stable",
+    "increase",
+    "decrease",
+    "beforeInvalid",
+    "afterInvalid",
+    "bothInvalid",
+    "changed",
+    "area",
+]
+
+
+def _early_table(z: ZipFile, zones: Json, paired: bool) -> None:
+    # The first ledger used 0.0 as a placeholder. A later CSV left that
+    # cell empty when no pixel was valid, including for an old table view.
+    original = current = True
+    with z.open("zonal.csv") as f, TextIOWrapper(f, encoding="utf-8-sig", newline="") as reader:
+        rows = csv.reader(reader, strict=True)
+        if next(rows, None) != _FIELDS:
+            raise Issue("integrity")
+        for seen, row in zip_longest(rows, zones["rows"]):
+            if row is None or not seen:
+                raise Issue("integrity")
+            expected = [cell(row[k]) for k in _FIELDS]
+            if paired and not row["valid"]:
+                expected[-1] = ""
+            if seen[1:] != expected[1:]:
+                raise Issue("integrity")
+            # Before csv-id/1 the writer protected formula prefixes but
+            # retained a literal leading apostrophe. Use one convention per file.
+            key = row["id"]
+            prior = "'" + key if key.lstrip().startswith(("=", "+", "-", "@")) else key
+            original = original and not paired and seen[0] == prior
+            current = current and seen[0] == expected[0]
+            if not (original or current):
+                raise Issue("integrity")
+
+
 def check_zones(z: ZipFile, zones: Json) -> None:
-    fields = [
-        "id",
-        "status",
-        "parcelArea",
-        "gridArea",
-        "pixels",
-        "valid",
-        "shared",
-        "stable",
-        "increase",
-        "decrease",
-        "beforeInvalid",
-        "afterInvalid",
-        "bothInvalid",
-        "changed",
-        "area",
-    ]
-    compare(z, "zonal.csv", ",".join(fields), ([row[key] for key in fields] for row in zones["rows"]))
+    compare(z, "zonal.csv", ",".join(_FIELDS), ([row[key] for key in _FIELDS] for row in zones["rows"]))
     detail = [
         "pixels",
         "valid",
@@ -92,7 +120,12 @@ def check_zones(z: ZipFile, zones: Json) -> None:
 def verify_saved_tables(z: ZipFile, zones: Json) -> None:
     """Compare the full ledger with the files produced by the same revision."""
     names = z.namelist()
-    for name in ("zonal.csv", "zonal_balance.csv"):
+    early = "inside" not in zones
+    paired = "zonal_balance.csv" in names
+    required = ["zonal.csv"]
+    if not early or paired:
+        required.append("zonal_balance.csv")
+    for name in required:
         if names.count(name) != 1:
             raise Issue("integrity")
         info = z.getinfo(name)
@@ -105,7 +138,10 @@ def verify_saved_tables(z: ZipFile, zones: Json) -> None:
         ):
             raise Issue("integrity")
     try:
-        check_zones(z, zones)
+        if early:
+            _early_table(z, zones, paired)
+        else:
+            check_zones(z, zones)
     except (BadZipFile, csv.Error, UnicodeError, EOFError, OSError, RuntimeError) as exc:
         raise Issue("integrity") from exc
 

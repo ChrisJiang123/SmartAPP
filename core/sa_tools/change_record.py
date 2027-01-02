@@ -97,7 +97,6 @@ def check_legacy_change(result: Json, source: RevisionSource) -> None:
                 from sa_data.zone_drawing import check_drawing
 
                 check_drawing(result, source.files())
-            if "inside" in result["zonal"]:
-                _tables(result, source.db)
+            _tables(result, source.db)
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
