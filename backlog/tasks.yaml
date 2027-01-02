@@ -6883,7 +6883,8 @@ tasks:
   - T113
   not_doing:
   - 不改变用户界面、测试输入、等待期限、参考答案、截图数量或安装包的服务退出检查
-  status: doing
+  status: done
+  evidence: [docs/tasks/T114-report.md, tests/desktop.mjs]
   steps:
   - id: T114.01
     title: 对照当前窗口的完整视口尺寸
@@ -6910,4 +6911,5 @@ tasks:
     - 保留试用报告中的原采集方式，复查其他测试画面、交互与用时
     accept:
     - 五次窗口退出、截图回读、控件清单和交互逐项核对，报告同时保留耗时波动
-    status: todo
+    status: done
+    evidence: [tests/desktop-captures.mjs, tests/desktop.mjs]

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
+import {crc32} from 'node:zlib'
 
 const signature=Buffer.from('89504e470d0a1a0a','hex')
 const end=Buffer.from('0000000049454e44ae426082','hex')
@@ -60,12 +61,37 @@ export async function capture(page,dir,records,name,viewport,source){
   records.set(name,checksum(image))
 }
 
-export async function verifyCaptures(dir,records){
+// A matching file digest cannot detect a frame already damaged at capture.
+export function checkPngChunks(bytes,name){
+  const problem='Invalid PNG chunks: '+name
+  assert(bytes.subarray(0,8).equals(signature)&&bytes.subarray(-12).equals(end),problem)
+  let start=8,data=false
+  while(start<bytes.length){
+    assert(start+12<=bytes.length,problem)
+    const size=bytes.readUInt32BE(start)
+    const stop=start+8+size
+    assert(stop+4<=bytes.length,problem)
+    const type=bytes.toString('latin1',start+4,start+8)
+    assert.equal(crc32(bytes.subarray(start+4,stop)),bytes.readUInt32BE(stop),problem)
+    if(start===8)assert(type==='IHDR'&&size===13,problem)
+    else assert(type!=='IHDR',problem)
+    if(type==='IDAT'&&size)data=true
+    if(type==='IEND'){
+      assert(data&&stop+4===bytes.length&&size===0,problem)
+      return
+    }
+    start=stop+4
+  }
+  assert.fail(problem)
+}
+
+export async function verifyCaptures(dir,records,inspect){
   assert(records.size>0,'No captures in this run')
   // Never infer coverage from the output directory. It can include older runs.
   for(const [name,expected] of records){
     const saved=await readFile(join(dir,name+'.png'))
     assert.equal(checksum(saved),expected,'Capture mismatch: '+name)
+    inspect?.(saved,name)
   }
   return records.size
 }

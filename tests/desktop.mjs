@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {capture,checksum,verifyCaptures,visibleControls} from './desktop-captures.mjs'
+import {capture,checkPngChunks,checksum,verifyCaptures,visibleControls} from './desktop-captures.mjs'
 import {observeBackend} from './backend-exit.mjs'
 import {visibleText,waitForComposer,waitForContent,windowProgress} from './desktop-content.mjs'
 import {closeWindow,observeClosure} from './desktop-exit.mjs'
@@ -6803,7 +6803,7 @@ try{
     coordinates:['projection'],encoding:['encoding','shape-source'],
     inspection:['inspect','inspect-choice','inspect-again'],buffer:['question','buffer']
   }
-  checks.push({verifiedCaptures:await verifyCaptures(resultDir,captures)})
+  checks.push({verifiedCaptures:await verifyCaptures(resultDir,captures,checkPngChunks)})
   const screenshots={}
   for(const tag of Object.values(t02).flat()){
     assert(captures.has(tag),'Missing capture in this run: '+tag)

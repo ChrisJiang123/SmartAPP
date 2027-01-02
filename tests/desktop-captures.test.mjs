@@ -3,7 +3,7 @@ import {mkdtemp, readFile, rmdir, unlink, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {capture,verifyCaptures,viewportSource,visibleControls} from './desktop-captures.mjs'
+import {capture,checkPngChunks,verifyCaptures,viewportSource,visibleControls} from './desktop-captures.mjs'
 
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
 async function folder(t){
@@ -135,5 +135,35 @@ test('K11_08 release the capture session after failures and timeouts',async()=>{
   }
   for(const scale of [0,-1,NaN,Infinity]){
     await assert.rejects(viewportSource(stubPage(()=>{}),scale,7500),/scale/)
+  }
+})
+
+test('K11_03 check each PNG chunk on disk even when the stored digest agrees',async t=>{
+  const {page:ordinary,dir,records,file}=await folder(t)
+  await ordinary.screenshot({path:file})
+  const {crc32,deflateSync}=await import('node:zlib')
+  function chunk(name,bytes){
+    const row=Buffer.alloc(bytes.length+12)
+    row.writeUInt32BE(bytes.length)
+    row.write(name,4,'ascii')
+    bytes.copy(row,8)
+    row.writeUInt32BE(crc32(row.subarray(4,-4)),row.length-4)
+    return row
+  }
+  const head=chunk('IHDR',Buffer.from('00000001000000010802000000','hex'))
+  const data=chunk('IDAT',deflateSync(Buffer.from([0,20,80,160])))
+  const end=chunk('IEND',Buffer.alloc(0))
+  const wide=Buffer.from(data)
+  wide.writeUInt32BE(0xFFFFFFFF)
+  const damaged=Buffer.from(data)
+  damaged[9]^=1
+  const noPixels=chunk('tEXt',Buffer.from('Label\0map'))
+  for(const image of [data,damaged,wide,noPixels]){
+    const content=Buffer.concat([png.subarray(0,8),head,image,end])
+    const page={async screenshot(){await writeFile(file,content);return content}}
+    await capture(page,dir,records,'map',{width:1,height:1})
+    if(image===data)assert.equal(await verifyCaptures(dir,records,checkPngChunks),1)
+    else await assert.rejects(verifyCaptures(dir,records,checkPngChunks),/PNG.*map/)
+    records.clear()
   }
 })
