@@ -7223,7 +7223,8 @@ tasks:
     - 分别核对覆盖和未覆盖图层的数量及用途
     accept:
     - 正确区分零条和缺失，合并同一地块的多个部分，不接受错误的图层用途和计数
-    status: todo
+    status: done
+    evidence: [core/sa_tools/parcel_record.py, core/sa_data/distance_line.py, tests/test_legacy_gpkg_counts.py]
   - id: T121.03
     title: 复核旧版覆盖图层的下载和追问
     covers: [K01-05, K03-04, K18-03]

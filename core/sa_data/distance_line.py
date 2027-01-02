@@ -42,27 +42,31 @@ def _check_coverage(feature: Json, row: Json, parcel: Any, zone: Any) -> None:
             raise Issue("integrity")
 
 
-def _check_remaining(result: Json, row: Json, parcel: Any, zone: Any) -> None:
+def _has_uncovered_export(result: Json, row: Json, parcel: Any, zone: Any) -> bool:
+    """Verify both generations of the remainder and count actual faces by parcel."""
     area, covered, left = row["area"], row["covered"], row["remaining"]
-    if left == remainder(area, covered):
-        return
-    if result["query"].get("export_uncovered") is not True or not result.get("gpkgId"):
-        raise Issue("integrity")
-    # The file exporter switched to the actual difference area before result
-    # stamps existed. Do not accept another number just because it is close.
-    check_remainder(area, covered, left)
+    difference = remainder(area, covered)
+    if result["query"].get("export_uncovered") is not True:
+        if left != difference:
+            raise Issue("integrity")
+        return False
+    # A subtraction can leave a positive residual for a fully covered
+    # parcel. The exporter counted only actual polygonal differences.
     rest = parcel.difference(zone) if covered else parcel
     multi = sh.MultiPolygon(polygon_parts(rest))
-    if not multi.is_valid or left != multi.area:
+    check_remainder(area, covered, multi.area)
+    if not multi.is_valid or left not in (difference, multi.area):
         raise Issue("integrity")
+    return not multi.is_empty
 
 
-def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> None:
+def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> int:
     """Compare a legacy table with the projected map, including excluded parcels."""
     outlines, references = result["parcels"], result.get("water")
     if not isinstance(references, list) or not references:
         raise Issue("integrity")
     ledger = {row["id"]: row for row in result["rows"]}
+    uncovered = 0
     try:
         zone = _surface(result.get("zone"), 1)
         if split and zone.area != result.get("zoneArea"):
@@ -85,7 +89,8 @@ def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> No
                     raise Issue("integrity")
                 if split:
                     _check_coverage(feature, row, parcel, zone)
-                    _check_remaining(result, row, parcel, zone)
+                    uncovered += _has_uncovered_export(result, row, parcel, zone)
+        return uncovered
     except (
         Issue,
         ValueError,

@@ -80,6 +80,28 @@ def _display(result: Json, query: Json, split: bool) -> None:
         raise Issue("integrity")
 
 
+def _exports(result: Json, split: bool, uncovered: int) -> None:
+    query = result["query"]
+    cover = query.get("export_coverage", False)
+    rest = query.get("export_uncovered", False)
+    if type(cover) is not bool or type(rest) is not bool or (cover and rest):
+        raise Issue("integrity")
+    if cover or rest:
+        if not split or not isinstance(result.get("gpkgId"), str) or not result["gpkgId"]:
+            raise Issue("integrity")
+    elif "gpkgId" in result:
+        raise Issue("integrity")
+    for enabled, field, count in (
+        (cover, "coverageCount", result["count"]),
+        (rest, "uncoveredCount", uncovered),
+    ):
+        if enabled:
+            if type(result.get(field)) is not int or result[field] != count:
+                raise Issue("integrity")
+        elif field in result:
+            raise Issue("integrity")
+
+
 def check_legacy_parcels(result: Json) -> None:
     rows, query = result.get("rows"), result.get("query")
     if not isinstance(rows, list) or not isinstance(query, dict):
@@ -118,7 +140,8 @@ def check_legacy_parcels(result: Json) -> None:
         raise Issue("integrity")
     from sa_data.distance_line import check_map_rows
 
-    check_map_rows(result, split=split, side=query["side"], radius=radius)
+    uncovered = check_map_rows(result, split=split, side=query["side"], radius=radius)
+    _exports(result, split, uncovered)
     if not split:
         return
     for field in ("covered", "remaining"):
