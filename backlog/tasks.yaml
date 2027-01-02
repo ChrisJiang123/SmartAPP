@@ -6929,7 +6929,8 @@ tasks:
   - T114
   not_doing:
   - 不更改有效性判定或地块归属，不把两期都无效的像元重复相加，不推断缺测原因
-  status: doing
+  status: done
+  evidence: [docs/tasks/T115-report.md, tests/desktop.mjs]
   steps:
   - id: T115.01
     title: 按已保存的地块记录核对无效像元
@@ -6956,4 +6957,5 @@ tasks:
     - 在分区明细中对齐地块编号和所问项目，保留缺测原因
     accept:
     - 核对全无效地块、缺测、零值、重开及旧版查询
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]

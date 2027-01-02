@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, h, nextTick, onMounted, onBeforeUnmount, ref, shallowReactive, shallowRef, watch} from 'vue'
-import type {Chat,State,MapData,Upload,Row,PointLocation} from './types'
+import type {Chat,State,MapData,ChangeMap,Upload,Row,PointLocation} from './types'
 import {api,readProgress,type ProgressRead} from './types'
 import {useLogPosition,useLookupPosition} from './logPosition'
 import {useZonePosition} from './zonePosition'
@@ -150,7 +150,22 @@ function areaReading(squareMetres:number|undefined,related:(number|undefined)[],
 }
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
-const countCategory={increase_count:'increase',decrease_count:'decrease',stable_count:'stable'} as const
+const countCategory={
+  increase_count:'increase',decrease_count:'decrease',stable_count:'stable',
+  invalid_count:'nodata',before_only_invalid_count:'beforeInvalid',
+  after_only_invalid_count:'afterInvalid',both_invalid_count:'bothInvalid',
+} as const
+type PixelClass=keyof typeof t.pixelClass
+type ZoneRow=NonNullable<ChangeMap['zonal']>['rows'][number]
+function classCount(row:ZoneRow,category:PixelClass){
+  const change=category==='increase'||category==='decrease'||category==='stable'
+  // An assigned but invalid centre still contributes to the missing counts.
+  // The earliest tables have no nodata column. Use the same difference for all.
+  const missing=row.pixels-row.valid
+  const value=category==='nodata'?missing:row[category]
+  if(value==null||!Number.isInteger(value)||value<0||value>(change?row.valid:missing))return
+  return (change?row.valid:row.pixels)?value:null
+}
 const locatedZone=computed(()=>{
   const lookup=last.value?.parcelLookup,data=preview.value
   if(lookup?.analysis!=='change'||data?.analysis!=='change'||!data.zonal||
@@ -163,7 +178,7 @@ const locatedZone=computed(()=>{
   const area=!data.zonal.inside&&!row.extent&&!row.valid&&row.area===0?null:row.area
   if(area!==lookup.zone.area)return
   const metric=lookup.zoneMetric,count=lookup.zoneCount
-  let category:keyof typeof t.pixelClass|undefined
+  let category:PixelClass|undefined
   if(count){
     if(metric||row.pixels!==lookup.zone.pixels)return
     if(count.field==='change_count'||count.field==='valid_count'){
@@ -172,9 +187,8 @@ const locatedZone=computed(()=>{
       if(count.count!==(count.field==='change_count'?changed:valid))return
     }else{
       category=countCategory[count.field]
-      const value=row[category]
-      if(value==null||!Number.isInteger(value)||value<0||value>row.valid||
-         count.count!==(row.valid?value:null))return
+      const value=classCount(row,category)
+      if(value===undefined||count.count!==value)return
     }
   }
   if(metric){
@@ -996,7 +1010,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                         </template>
                         <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_count'?true:undefined">{{row.pixels?row.valid:'—'}}</td>
                         <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='change_count'?true:undefined">{{row.valid?row.changed:'—'}}</td>
-                        <td v-if="zoneCategory" :aria-current="row.id===locatedZone?.id?true:undefined">{{row.valid?row[zoneCategory]??'—':'—'}}</td>
+                        <td v-if="zoneCategory" :aria-current="row.id===locatedZone?.id?true:undefined">{{classCount(row,zoneCategory)??'—'}}</td>
                         <td>{{row.valid&&row.area!=null?Number(row.area.toPrecision(9)):'—'}}</td>
                       </tr></tbody>
                     </table>
