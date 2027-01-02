@@ -8,6 +8,7 @@ from typing import Any
 import shapely as sh  # type: ignore[import-untyped]
 from sa_spec.models import Issue, Json
 
+from sa_data.buffer_geometry import check_remainder, polygon_parts, remainder
 from sa_data.parcels import read_geometry
 
 
@@ -27,6 +28,21 @@ def _surface(geometry: object, number: int) -> Any:
     if shape.geom_type not in ("Polygon", "MultiPolygon"):
         raise Issue("integrity")
     return shape
+
+
+def _check_remaining(result: Json, row: Json, parcel: Any, zone: Any) -> None:
+    area, covered, left = row["area"], row["covered"], row["remaining"]
+    if left == remainder(area, covered):
+        return
+    if result["query"].get("export_uncovered") is not True or not result.get("gpkgId"):
+        raise Issue("integrity")
+    # The file exporter switched to the actual difference area before result
+    # stamps existed. Do not accept another number just because it is close.
+    check_remainder(area, covered, left)
+    rest = parcel.difference(zone) if covered else parcel
+    multi = sh.MultiPolygon(polygon_parts(rest))
+    if not multi.is_valid or left != multi.area:
+        raise Issue("integrity")
 
 
 def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> None:
@@ -52,8 +68,11 @@ def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> No
             # The proximity result includes tangencies at exactly the radius.
             if (row is not None) != (selected and (split or distance <= radius)):
                 raise Issue("integrity")
-            if row is not None and (distance != row["distance"] or parcel.area != row["area"]):
-                raise Issue("integrity")
+            if row is not None:
+                if distance != row["distance"] or parcel.area != row["area"]:
+                    raise Issue("integrity")
+                if split:
+                    _check_remaining(result, row, parcel, zone)
     except (
         Issue,
         ValueError,

@@ -7177,7 +7177,8 @@ tasks:
     - 复用原几何差集和余量核对，区分明细相减与未覆盖面导出
     accept:
     - 支持两种旧记录，对两者都不匹配的近似数字、缺少导出依据的记录仍拦截
-    status: todo
+    status: done
+    evidence: [core/sa_data/distance_line.py, tests/test_legacy_difference.py]
   - id: T120.03
     title: 重新打开并核对原未覆盖面文件
     covers: [K01-05, K03-04, K18-03]

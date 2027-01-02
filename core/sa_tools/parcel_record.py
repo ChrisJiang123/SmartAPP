@@ -105,9 +105,9 @@ def check_legacy_parcels(result: Json) -> None:
         covered = stored_number(row, "covered")
         if hit != (covered > 0):
             raise Issue("integrity")
-        # These are the original binary64 operands, not rounded report columns.
-        # Both generations recorded max(0, area - covered) for each parcel.
-        if stored_number(row, "remaining") != _left(area, covered):
+        # The original exporter used subtraction. Later exports stored the
+        # polygon difference, which is checked against the same map below.
+        if stored_number(row, "remaining") < 0:
             raise Issue("integrity")
 
     # A side filter leaves excluded polygons on the map. Without a side
