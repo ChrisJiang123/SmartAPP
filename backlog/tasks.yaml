@@ -7080,12 +7080,13 @@ tasks:
     evidence: [core/sa_data/distance_line.py, tests/test_legacy_map_distance.py]
   - id: T118.02
     title: 复查整块面积和东西侧入选范围
-    covers: [K01-05, K07-06, K18-03]
+    covers: [K01-05, K07-06, K09-09, K18-03]
     deliver:
-    - 对照原始地块面积和筛选方向，区分缓冲区列表与周边查询命中项
+    - 对照原始地块面积和筛选方向，区分缓冲区列表与周边查询命中项，改动高亮时保持入选色
     accept:
-    - 覆盖遗漏、合计被同步修改和方向相反的旧表，保留合法的空列表及临界点
-    status: todo
+    - 覆盖遗漏、合计被同步修改和方向相反的旧表，保留合法的空列表及临界点。变动轮廓与入选色同时可见
+    status: done
+    evidence: [core/sa_data/distance_line.py, tests/test_legacy_map_selection.py, ui/preview/MapPane.vue, tests/desktop.mjs]
   - id: T118.03
     title: 复核版本切换和下载
     covers: [K01-05, K03-04, K18-03]

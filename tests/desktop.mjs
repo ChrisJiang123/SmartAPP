@@ -6864,6 +6864,19 @@ try{
     await waterToggle.uncheck()
     await waterToggle.press('Escape')
     await page.locator('textarea').fill('继续看东侧地块')
+    const parcelInk=()=>panel.evaluate(node=>{
+      const ink={gold:0,selected:0,dark:0}
+      for(const canvas of node.querySelectorAll('canvas')){
+        const bytes=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+        for(let i=0;i<bytes.length;i+=4){
+          if(bytes[i+3]!==255)continue
+          if(bytes[i]===247&&bytes[i+1]===180&&bytes[i+2]===87)ink.gold++
+          if(bytes[i]===239&&bytes[i+1]===112&&bytes[i+2]===78)ink.selected++
+          if(bytes[i]===220&&bytes[i+1]===102&&bytes[i+2]===69)ink.dark++
+        }
+      }
+      return ink
+    })
     const versionColors=async rgb=>{
       await page.waitForFunction(([red,green,blue])=>{
         const layers=Array.from(document.querySelectorAll('.preview .canvas'))
@@ -6880,8 +6893,12 @@ try{
       assert.equal(await page.locator('textarea').inputValue(),'继续看东侧地块')
     }
     await versionColors([239,112,78])
+    const lightInk=await parcelInk()
+    assert(lightInk.gold>0&&lightInk.selected>0,'改动轮廓显示时仍能辨认浅色入选地块')
     await page.emulateMedia({colorScheme:'dark'})
     await versionColors([220,102,69])
+    const darkInk=await parcelInk()
+    assert(darkInk.gold>0&&darkInk.dark>0,'深色主题的改动轮廓不盖住入选色')
     await shot('parcel-theme-compare')
     await page.emulateMedia({colorScheme:'light'})
     await versionColors([239,112,78])

@@ -22,23 +22,31 @@ def _endpoint(coords: tuple[float, ...]) -> Json:
     return {"east": east, "north": north}
 
 
-def check_map_distances(outlines: list[Json], references: object, rows: list[Json]) -> None:
-    """Reproduce the original nearest-feature lookup once per unstamped table."""
+def check_map_rows(
+    outlines: list[Json], references: object, rows: list[Json], *, split: bool, side: str, radius: float
+) -> None:
+    """Compare a legacy table with the projected map, including excluded parcels."""
     if not isinstance(references, list) or not references:
         raise Issue("integrity")
     ledger = {row["id"]: row for row in rows}
     try:
         sites = [_read(item, index) for index, item in enumerate(references, 1)]
         tree = sh.STRtree(sites)
-        for number, feature in enumerate(outlines, 1):
-            parcel = _read(feature.get("geometry"), number)
+        shapes = [_read(item.get("geometry"), n) for n, item in enumerate(outlines, 1)]
+        west, _, east, _ = sh.total_bounds(shapes)
+        center = (west + east) / 2
+        for feature, parcel in zip(outlines, shapes, strict=True):
             if parcel.geom_type not in ("Polygon", "MultiPolygon"):
                 raise Issue("integrity")
             row = ledger.get(feature["id"])
-            if row is not None:
-                nearest = sites[tree.nearest(parcel)]
-                if parcel.distance(nearest) != row["distance"]:
-                    raise Issue("integrity")
+            selected = side == "all" or side == ("east" if parcel.centroid.x >= center else "west")
+            distance = parcel.distance(sites[tree.nearest(parcel)])
+            # A buffer lists this side even without positive coverage.
+            # The proximity result includes tangencies at exactly the radius.
+            if (row is not None) != (selected and (split or distance <= radius)):
+                raise Issue("integrity")
+            if row is not None and (distance != row["distance"] or parcel.area != row["area"]):
+                raise Issue("integrity")
     except (
         Issue,
         ValueError,

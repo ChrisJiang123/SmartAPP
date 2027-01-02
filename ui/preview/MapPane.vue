@@ -267,7 +267,11 @@ function makeMap(el:HTMLElement,d:MapData,compare:boolean){
   // Both halves share the same view, including buffers wider than the original features.
   for(const layer of [parcels,water,zone])extend(frame,layer.getSource()!.getExtent()!)
   if(!compare){
-    const change=new VectorLayer({source:new VectorSource({features:changed}),style:style('#ffbe6228','#f7b457',2.5)})
+    // Keep the selection fill identical to the legend during the three
+    // seconds of highlighting, even when comparing versions or themes.
+    const change=new VectorLayer({source:new VectorSource({features:changed}),style:[
+      style('transparent','#64471f',4.5),style('transparent','#f7b457',2.5)
+    ]})
     if(changed.length){
       change.set('group','parcels')
       groups.value.push(change)
