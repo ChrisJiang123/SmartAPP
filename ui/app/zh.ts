@@ -95,6 +95,7 @@ export const t={
   fullRaster:(label:string)=>'全图'+label,
   zonalTitle:'按地块统计',zonalClass:'观测状态',validPixels:'有效像元',changePixels:'变化像元',
   pixelClass:{
+    pixels:'像元总数',
     increase:'增加像元',decrease:'减少像元',stable:'未变像元',
     nodata:'无效像元',beforeInvalid:'仅前期无效',afterInvalid:'仅后期无效',bothInvalid:'两期都无效',
   },

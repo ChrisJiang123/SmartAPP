@@ -92,7 +92,14 @@ def _zone(key: str, version: int, data: Json, metric: str | None = None) -> Json
         "mapped": outline is not None,
         "zone": zone,
     }
-    if metric is not None and metric in _ZONE_COUNTS:
+    if metric == "assigned_count":
+        # The assigned population itself may be zero. Outside the image
+        # there is no observation to report, even when the stored sum is 0.
+        result["zoneCount"] = {
+            "field": metric,
+            "count": None if status == "outside_grid" else row["pixels"],
+        }
+    elif metric is not None and metric in _ZONE_COUNTS:
         field, population = _ZONE_COUNTS[metric]
         total = row[population]
         # The first layout did not store the invalid total. Subtract once

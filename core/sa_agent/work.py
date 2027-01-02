@@ -961,7 +961,7 @@ class Service:
                         detail = lookup["zone"]
                         status = detail["status"]
                         if "zoneCount" in lookup:
-                            message = zh.zone_count(status, **lookup["zoneCount"])
+                            message = zh.zone_count(status, valid=detail["valid"], **lookup["zoneCount"])
                         elif "zoneMetric" in lookup:
                             message = zh.zone_rate(status, **lookup["zoneMetric"])
                         elif status == "observed":

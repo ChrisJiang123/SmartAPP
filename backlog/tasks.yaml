@@ -7269,7 +7269,8 @@ tasks:
     - 从原记录读取已分配的中心数量，说明与有效像元数的差别
     accept:
     - 保留缺测中心，区分未分到中心、共有边界和影像外地块，支持指定版本
-    status: todo
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, core/sa_agent/point_request.py, tests/test_zone_pixel_totals.py]
   - id: T122.03
     title: 核对地图明细和安装后的查询
     covers: [K01-05, K05-01, K07-06, K18-03]

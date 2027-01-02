@@ -151,6 +151,7 @@ function areaReading(squareMetres:number|undefined,related:(number|undefined)[],
 const entries=computed(()=>state.value?.entries||[])
 const last=computed(()=>entries.value.at(-1))
 const countCategory={
+  assigned_count:'pixels',
   increase_count:'increase',decrease_count:'decrease',stable_count:'stable',
   invalid_count:'nodata',before_only_invalid_count:'beforeInvalid',
   after_only_invalid_count:'afterInvalid',both_invalid_count:'bothInvalid',
@@ -158,6 +159,7 @@ const countCategory={
 type PixelClass=keyof typeof t.pixelClass
 type ZoneRow=NonNullable<ChangeMap['zonal']>['rows'][number]
 function classCount(row:ZoneRow,category:PixelClass){
+  if(category==='pixels')return row.status==='outside_grid'?null:row.pixels
   const change=category==='increase'||category==='decrease'||category==='stable'
   // An assigned but invalid centre still contributes to the missing counts.
   // The earliest tables have no nodata column. Use the same difference for all.

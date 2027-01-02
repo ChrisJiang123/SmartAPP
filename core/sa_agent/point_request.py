@@ -124,6 +124,8 @@ _ZONE_METRICS = {
     re.compile(_MEASURE_PREFIX + target + r"\s*的?\s*" + suffix): field
     for target in _PARCEL_TARGETS
     for field, suffix in (
+        ("assigned_count", r"(?:像元总?数|总像元数)(?:量)?(?:(?:是|有)?多少)?"),
+        ("assigned_count", r"(?:内|里)?(?:一共|共)?有?" + _COUNT_WORDS + "像元"),
         ("change_percent", r"(?:(?:有效像元)?变化率|变化像元(?:占比|比例))(?:(?:是|有)?多少)?"),
         ("valid_percent", r"有效像元(?:占比|比例)(?:(?:是|有)?多少)?"),
         ("valid_percent", r"有效像元占百分之多少"),
@@ -187,12 +189,12 @@ _ZONE_INCOMPLETE = tuple(
     re.compile(
         _MEASURE_PREFIX
         + target
-        + r"\s*的?\s*(?:变化面积占|变化率|(?:有?"
+        + r"\s*的?\s*(?:变化面积占|变化率|(?:内|里)?(?:一共|共)?(?:有?"
         + _COUNT_WORDS
         + r")?"
         + "(?:"
         + _PIXEL_LABEL
-        + "|(?:前期|后期|两期)"
+        + "|总?像元|(?:前期|后期|两期)"
         + _MISSING_PIXEL
         + "))"
     )
