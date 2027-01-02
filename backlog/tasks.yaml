@@ -7389,7 +7389,8 @@ tasks:
   - T124
   not_doing:
   - 不改计算、回答和控件数量，不缩小文字，不限制滚动阅读长结果
-  status: doing
+  status: done
+  evidence: [docs/tasks/T125-report.md, tests/desktop.mjs]
   steps:
   - id: T125.01
     title: 紧凑排列影像缩略图、摘要和操作
@@ -7416,4 +7417,5 @@ tasks:
     - 记录小窗口截图、文字和卡片的实际可见范围
     accept:
     - 切换回并排视图后操作仍可用，地图、统计和对话读数一致
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs]

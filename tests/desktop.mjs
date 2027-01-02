@@ -5378,6 +5378,22 @@ try{
       assert.equal(footprint.offset[1],footprint.margin)
       assert(footprint.margin>0)
       checks.push({invalidPixels:true})
+      const original=page.viewportSize()
+      await page.setViewportSize({width:720,height:620})
+      await assertStackedResult(2)
+      const raster=await rasterClearance()
+      assert(raster.above>=0&&raster.below>=0)
+      assert.match(await page.locator('.answer').last().innerText(),/200 平方米/)
+      assert.match(await page.locator('.result .card small').innerText(),/2 个变化像元/)
+      assert.match(await page.locator('.result .table summary').innerText(),/4 × 2/)
+      await shot('answer-stack')
+      await page.setViewportSize(original)
+      await page.waitForFunction(()=>{
+        const log=document.querySelector('.log').getBoundingClientRect()
+        const map=document.querySelector('.preview').getBoundingClientRect()
+        return log.right<=map.left
+      })
+      checks.push({stackedAnswer:true})
     }
     await say('阈值改为5.000000000000001')
     await ready(2)

@@ -101,7 +101,9 @@
 | T122 像元总数 | 2027-01-02 复核完成 | `out/SmartApp-0.0.613-win-x64.exe` | [试用说明](tasks/T122-report.md) |
 | T123 无效像元底纹 | 2027-01-02 复核完成 | `out/SmartApp-0.0.616-win-x64.exe` | [试用说明](tasks/T123-report.md) |
 | T124 对话检索等待 | 2027-01-02 复核完成 | `out/SmartApp-0.0.619-win-x64.exe` | [试用说明](tasks/T124-report.md) |
-| T125 小窗口地图和回答 | 2027-01-02 进行中 | `out/SmartApp-0.0.621-win-x64.exe` | [复查方案](tasks/T125.md) |
+| T125 小窗口地图和回答 | 2027-01-02 复核完成 | `out/SmartApp-0.0.622-win-x64.exe` | [试用说明](tasks/T125-report.md) |
+
+0.0.622 6742 项测试及 26 个子用例通过。
 
 0.0.621 6742 项测试及 26 个子用例通过。
 
