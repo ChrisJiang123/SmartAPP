@@ -691,6 +691,7 @@
 | 对照不同 Windows 缩放比例 | 0.0.588 首批 | tests/desktop-captures.test.mjs 覆盖缩放、错误尺寸与会话释放。 |
 | 逐张核对试用画面的 PNG 数据 | 0.0.589 首批 | tests/desktop-captures.test.mjs 与 docs/tasks/T114-report.md 复查尺寸、数据块和采集耗时。 |
 | 按分区计数无效像元 | 0.0.590 首批 | tests/test_zone_invalid.py 以原始像元位置和旧版表格核对四项读数，覆盖 CLI。 |
+| 按版本回答地块内无效像元问题 | 0.0.591 首批 | tests/test_zone_invalid_questions.py 复查两期都无效时只计一次，保留确切编号和历史版本。 |
 | 其他模块 | 待迁或待核 | 五份独立样例已转入项目。旧测试中动态生成的 SHP、影像、测量和投影等案例仍需逐项对比。迁移清单覆盖入口不代表新旧数值已全部对齐。 |
 
 ## T02.06 对账细节

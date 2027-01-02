@@ -6947,7 +6947,8 @@ tasks:
     - 按原编号和指定版本表达单项指标，说明各类无效像元的含义
     accept:
     - 不再询问距离，遇到混合修改或类别不清时不自行选择，不改动当前成果
-    status: todo
+    status: done
+    evidence: [core/sa_agent/point_request.py, tests/test_zone_invalid_questions.py]
   - id: T115.03
     title: 地图旁核对无效像元列
     covers: [K07-06, K11-03, K18-03]

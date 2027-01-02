@@ -295,9 +295,15 @@ def zone_count(status: str, field: str, count: int | None) -> str:
         "increase_count": "增加像元",
         "decrease_count": "减少像元",
         "stable_count": "未变像元",
+        "invalid_count": "无效像元",
+        "before_only_invalid_count": "仅前期无效的像元",
+        "after_only_invalid_count": "仅后期无效的像元",
+        "both_invalid_count": "两期都无效的像元",
     }[field]
     if count is None:
         return _ZONE_REASON[status] + label + "数。"
+    if field == "invalid_count":
+        return f"有 {count} 个{label}，两期都无效的只计一次。"
     return f"有 {count} 个{label}。"
 
 
@@ -988,6 +994,7 @@ ERRORS = {
         "如果要改距离，可以说“半径改成800米”。"
     ),
     "parcel_inputs": "定位地块会使用已有地图，请先移除新附件。",
+    "zone_invalid_question": "请一次只问一块地的一项读数。可以问无效像元总数，或指定仅前期无效、仅后期无效、两期都无效，例如“地块6有几个仅前期无效的像元”。",
     "zone_question": "请一次只问一块地的一项读数，例如“地块5有几个变化像元”。变化率按有效像元计算，有效像元占比按分给该块的全部像元计算。",
     "parcel_format": "请一次只定位一个地块，编号里有中文或空格时加上引号，例如定位地块“西区 01”。",
     "point_missing": "这版图中找不到完全相同的点号。请核对大小写、全角字符和前导零。",

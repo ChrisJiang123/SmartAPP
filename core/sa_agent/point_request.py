@@ -107,7 +107,12 @@ _AREA_WORDS = (
     r"(?:(?:是|有)?多少)?",
 )
 _COUNT_WORDS = r"(?:几|多少)个?"
+_MISSING_PIXEL = r"(?:无效|缺测)的?像元"
 _COUNT_LABELS = (
+    (_MISSING_PIXEL, "invalid_count"),
+    ("仅前期" + _MISSING_PIXEL, "before_only_invalid_count"),
+    ("仅后期" + _MISSING_PIXEL, "after_only_invalid_count"),
+    ("两期(?:都|均)" + _MISSING_PIXEL, "both_invalid_count"),
     ("变化像元", "change_count"),
     ("有效像元", "valid_count"),
     ("增加的?像元", "increase_count"),
@@ -185,8 +190,11 @@ _ZONE_INCOMPLETE = tuple(
         + r"\s*的?\s*(?:变化面积占|变化率|(?:有?"
         + _COUNT_WORDS
         + r")?"
+        + "(?:"
         + _PIXEL_LABEL
-        + ")"
+        + "|(?:前期|后期|两期)"
+        + _MISSING_PIXEL
+        + "))"
     )
     for target in _PARCEL_TARGETS
 )
