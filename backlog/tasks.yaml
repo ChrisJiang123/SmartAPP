@@ -7683,7 +7683,8 @@ tasks:
     - 在现有数据库读事务内打开对应影像，只对旧记录启用额外复核
     accept:
     - 极值范围内的错误均值、看似合理的极值和交换宽高均不能通过，正常旧项目仍可读取
-    status: todo
+    status: done
+    evidence: [core/sa_tools/raster_source.py, tests/test_legacy_index_pixels.py]
   - id: T131.03
     title: 复查下载、历史和撤销
     covers: [K01-05, K02-02, K11-03, K18-03]

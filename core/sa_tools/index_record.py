@@ -2,6 +2,7 @@
 
 from sa_spec.models import Issue, Json
 
+from sa_tools.raster_source import RevisionSource
 from sa_tools.stored_json import stored_number, stored_positive
 
 
@@ -28,14 +29,16 @@ def _range(stats: Json, valid: int) -> None:
         raise Issue("integrity") from exc
 
 
-def check_legacy_index(result: Json) -> None:
+def check_legacy_index(result: Json, source: RevisionSource) -> None:
+    from sa_data.ndvi_review import verify_saved_index
     from sa_data.pixel_table import ndvi_table, pixel_report
     from sa_data.result_archive import canonical
 
     stats = result.get("stats")
     if not isinstance(stats, dict):
         raise Issue("integrity")
-    total = stored_positive(result, "width") * stored_positive(result, "height")
+    width, height = stored_positive(result, "width"), stored_positive(result, "height")
+    total = width * height
     valid = stored_positive(stats, "valid")
     if stored_positive(result, "count") != valid or stored_positive(stats, "windows") > total:
         raise Issue("integrity")
@@ -53,3 +56,5 @@ def check_legacy_index(result: Json) -> None:
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
     _range(stats, valid)
+    with source.raster(result) as stream:
+        verify_saved_index(stream, width, height, stats)

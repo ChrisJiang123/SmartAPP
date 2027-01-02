@@ -20,7 +20,6 @@ from sa_spec import zh
 from sa_spec.models import File, Issue, Json, is_utm
 from sa_spec.provenance import resolved_params, verify_origins, version_turns
 
-from sa_tools.change_record import RevisionSource
 from sa_tools.chat_search import conversation_hit, folded
 from sa_tools.layer_links import (
     check_download,
@@ -34,6 +33,7 @@ from sa_tools.layer_links import (
     store_blob,
     version_stamp,
 )
+from sa_tools.raster_source import RevisionSource
 from sa_tools.snapshot import previous_project
 from sa_tools.stored_json import read_record
 

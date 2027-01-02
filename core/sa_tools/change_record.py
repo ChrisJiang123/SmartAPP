@@ -1,64 +1,20 @@
 """Check early change-map counts against the dimensions of the original grid."""
 
-import sqlite3
-from collections.abc import Callable
-from io import BufferedIOBase
-from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
-from sa_spec.models import File, Issue, Json
+from sa_spec.models import Issue, Json
 
+from sa_tools.raster_source import RevisionSource
 from sa_tools.stored_json import stored_number, stored_positive
 
 
-class RevisionSource(NamedTuple):
-    db: sqlite3.Connection
-    files: Callable[[], list[File]]
-
-
-class _Archive(BufferedIOBase):
-    """Give ZipFile a seekable view of a read-only SQLite blob."""
-
-    def __init__(self, data: sqlite3.Blob) -> None:
-        super().__init__()
-        self._data = data
-
-    def readable(self) -> bool:
-        return True
-
-    def seekable(self) -> bool:
-        return True
-
-    def tell(self) -> int:
-        return self._data.tell()
-
-    def seek(self, offset: int, whence: int = 0, /) -> int:
-        self._data.seek(offset, whence)
-        return self.tell()
-
-    def read(self, size: int | None = -1, /) -> bytes:
-        return self._data.read(-1 if size is None else size)
-
-
-def _tables(result: Json, table: Json, db: sqlite3.Connection) -> None:
+def _tables(result: Json, table: Json, source: RevisionSource) -> None:
     from sa_data.change_review import verify_saved_classes, verify_saved_tables, verify_saved_validity
 
-    key = result.get("rasterId")
-    if not isinstance(key, str):
-        raise Issue("integrity")
-    row = db.execute(
-        "SELECT rowid FROM rasters WHERE sha256=? AND typeof(content)='blob'", (key,)
-    ).fetchone()
-    if row is None:
-        raise Issue("integrity")
     try:
         # The preview only needs the CSV records. Downloads still verify
         # the complete file digest in the same transaction.
-        with (
-            db.blobopen("rasters", "content", row[0], readonly=True) as data,
-            _Archive(data) as stream,
-            ZipFile(stream) as archive,
-        ):
+        with source.raster(result) as stream, ZipFile(stream) as archive:
             if "zonal" in result:
                 verify_saved_tables(archive, result["zonal"])
             else:
@@ -101,6 +57,6 @@ def check_legacy_change(result: Json, source: RevisionSource) -> None:
                 from sa_data.zone_drawing import check_drawing
 
                 check_drawing(result, source.files())
-        _tables(result, table, source.db)
+        _tables(result, table, source)
     except (ValueError, TypeError, OverflowError) as exc:
         raise Issue("integrity") from exc
