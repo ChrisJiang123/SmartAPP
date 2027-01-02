@@ -118,9 +118,7 @@ def check_legacy_parcels(result: Json) -> None:
         raise Issue("integrity")
     from sa_data.distance_line import check_map_rows
 
-    check_map_rows(
-        result["parcels"], result.get("water"), rows, split=split, side=query["side"], radius=radius
-    )
+    check_map_rows(result, split=split, side=query["side"], radius=radius)
     if not split:
         return
     for field in ("covered", "remaining"):

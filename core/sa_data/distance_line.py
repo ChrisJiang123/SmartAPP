@@ -22,22 +22,29 @@ def _endpoint(coords: tuple[float, ...]) -> Json:
     return {"east": east, "north": north}
 
 
-def check_map_rows(
-    outlines: list[Json], references: object, rows: list[Json], *, split: bool, side: str, radius: float
-) -> None:
+def _surface(geometry: object, number: int) -> Any:
+    shape = _read(geometry, number)
+    if shape.geom_type not in ("Polygon", "MultiPolygon"):
+        raise Issue("integrity")
+    return shape
+
+
+def check_map_rows(result: Json, *, split: bool, side: str, radius: float) -> None:
     """Compare a legacy table with the projected map, including excluded parcels."""
+    outlines, references = result["parcels"], result.get("water")
     if not isinstance(references, list) or not references:
         raise Issue("integrity")
-    ledger = {row["id"]: row for row in rows}
+    ledger = {row["id"]: row for row in result["rows"]}
     try:
+        zone = _surface(result.get("zone"), 1)
+        if split and zone.area != result.get("zoneArea"):
+            raise Issue("integrity")
         sites = [_read(item, index) for index, item in enumerate(references, 1)]
         tree = sh.STRtree(sites)
-        shapes = [_read(item.get("geometry"), n) for n, item in enumerate(outlines, 1)]
+        shapes = [_surface(item.get("geometry"), n) for n, item in enumerate(outlines, 1)]
         west, _, east, _ = sh.total_bounds(shapes)
         center = (west + east) / 2
         for feature, parcel in zip(outlines, shapes, strict=True):
-            if parcel.geom_type not in ("Polygon", "MultiPolygon"):
-                raise Issue("integrity")
             row = ledger.get(feature["id"])
             selected = side == "all" or side == ("east" if parcel.centroid.x >= center else "west")
             distance = parcel.distance(sites[tree.nearest(parcel)])
