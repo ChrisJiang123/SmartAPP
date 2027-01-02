@@ -7435,7 +7435,8 @@ tasks:
   - T125
   not_doing:
   - 不用几何面积反推像元，不编辑旧版成果，不改变地块边界、编号或共边像元的分配规则
-  status: doing
+  status: done
+  evidence: [docs/tasks/T126-report.md, tests/test_zone_drawing_restore.py]
   steps:
   - id: T126.01
     title: 识别损坏的分区图面
@@ -7462,4 +7463,5 @@ tasks:
     - 复查历史版本及独立地块文件、只覆盖部分影像和多个面组成的地块
     accept:
     - 正常旧成果保留编号、数值和文件，错配不能通过历史操作继续传播，原始附件不改写
-    status: todo
+    status: done
+    evidence: [tests/test_zone_drawing_restore.py]
