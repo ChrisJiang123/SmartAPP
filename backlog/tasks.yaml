@@ -7251,7 +7251,8 @@ tasks:
   - T121
   not_doing:
   - 不改变像元归属、无效值、变化阈值或面积算法，不通过面积估算数量，不新增控件
-  status: doing
+  status: done
+  evidence: [docs/tasks/T122-report.md, tests/desktop.mjs]
   steps:
   - id: T122.01
     title: 接受提示中建议的分类像元总数
@@ -7278,4 +7279,5 @@ tasks:
     - 对照所问地块和全部像元数，核对版本切换和重开
     accept:
     - 复查分类与总数不会串列，查看早期版本后当前图不变
-    status: todo
+    status: done
+    evidence: [tests/desktop.mjs, ui/app/App.vue]
