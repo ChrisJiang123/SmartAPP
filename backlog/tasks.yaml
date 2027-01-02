@@ -7511,3 +7511,46 @@ tasks:
     - 第一代的编号与缺测写法可读取，互换读数仍拦截，恢复操作不改历史行
     status: done
     evidence: [tests/test_first_zone_table.py]
+- id: T128
+  title: 旧版全图变化统计和压缩包逐类核对
+  stage: S8
+  pack: rs
+  goal: 防止变化总面积未变时漏掉增加、减少及前后期无效数量之间的错配。
+  say:
+  - user: 比较两期影像，第1波段，阈值5
+    expect: 没有分区的旧变化图按同一版本的分类表核对，增加一个、减少一个不能显示成增加两个
+  - user: 核对本次对话
+    expect: 复核有效性表，前期和后期无效像元的数量不能互换，即使总数未变
+  - user: 撤销
+    expect: 可以返回前一个有效结果，不能继续重做有误的版本，原包内容不被改写
+  deps:
+  - T127
+  not_doing:
+  - 不重新分类，不改阈值与舍入方式，不加数值容差，不把早期文件改写为新格式
+  status: doing
+  steps:
+  - id: T128.01
+    title: 逐项核对全图变化分类表
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 在旧版本恢复时读取同一版本的分类表，分别核对未变、增加、减少、无效
+    accept:
+    - 增减数互换但总数保持时仍会被拦截，两代面积舍入各自完整通过
+    status: done
+    evidence: [tests/test_saved_change_classes.py]
+  - id: T128.02
+    title: 复查早期与后续有效性表
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 按原始列和百分比列核对四类观测
+    accept:
+    - 两种历史列布局均可读，分期数量、缺测类别、计算面积或比例错配时拒绝显示
+    status: todo
+  - id: T128.03
+    title: 核对项目复核和历史版本切换
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 复查项目原始记录、下载和撤回，补充安装版回放
+    accept:
+    - 只读核对保留旧项目字节，未损坏的版本可以查看和下载，不能重做有冲突的记录
+    status: todo

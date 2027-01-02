@@ -117,14 +117,8 @@ def check_zones(z: ZipFile, zones: Json) -> None:
     )
 
 
-def verify_saved_tables(z: ZipFile, zones: Json) -> None:
-    """Compare the full ledger with the files produced by the same revision."""
+def _require_tables(z: ZipFile, required: list[str]) -> None:
     names = z.namelist()
-    early = "inside" not in zones
-    paired = "zonal_balance.csv" in names
-    required = ["zonal.csv"]
-    if not early or paired:
-        required.append("zonal_balance.csv")
     for name in required:
         if names.count(name) != 1:
             raise Issue("integrity")
@@ -137,6 +131,46 @@ def verify_saved_tables(z: ZipFile, zones: Json) -> None:
             or info.flag_bits & 1
         ):
             raise Issue("integrity")
+
+
+def _check_table(z: ZipFile, name: str, expected: set[bytes]) -> None:
+    # Both grid tables have four data records. Check the known byte lengths
+    # first so reading a damaged project never allocates an arbitrary member.
+    _require_tables(z, [name])
+    if z.getinfo(name).file_size not in {len(data) for data in expected}:
+        raise Issue("integrity")
+    try:
+        if z.read(name) not in expected:
+            raise Issue("integrity")
+    except (BadZipFile, EOFError, OSError, RuntimeError) as exc:
+        raise Issue("integrity") from exc
+
+
+def verify_saved_classes(z: ZipFile, stats: Json) -> None:
+    # The early writer used Python rounding throughout. Its successor
+    # rounds the three measured classes with NumPy. Require one complete
+    # writer's output. A common area tolerance could hide a swapped count.
+    header = "class,pixels,area_m2\r\n"
+    original = current = header
+    for key in ("stable", "increase", "decrease", "invalid"):
+        count = stats[key]
+        area = count * stats["pixelArea"]
+        old = round(area, 6)
+        new = old if key == "invalid" else float(np.round(area, decimals=6))
+        original += f"{key},{count},{old}\r\n"
+        current += f"{key},{count},{new}\r\n"
+    _check_table(z, "pixels.csv", {original.encode(), current.encode()})
+
+
+def verify_saved_tables(z: ZipFile, zones: Json) -> None:
+    """Compare the full ledger with the files produced by the same revision."""
+    names = z.namelist()
+    early = "inside" not in zones
+    paired = "zonal_balance.csv" in names
+    required = ["zonal.csv"]
+    if not early or paired:
+        required.append("zonal_balance.csv")
+    _require_tables(z, required)
     try:
         if early:
             _early_table(z, zones, paired)
