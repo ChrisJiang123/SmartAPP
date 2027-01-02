@@ -7005,3 +7005,46 @@ tasks:
     - 复核清理记录和项目副本，检查原数据未改，保留同机多轮计时
     status: done
     evidence: [tests/test_desktop_session_records.py, tests/benchmark_desktop_session.py]
+- id: T117
+  title: 同前缀的长地块编号要能分清
+  stage: S8
+  pack: rs
+  goal: 地块编号仅末字不同时，在分区明细和地图上仍能分清用户查的是哪一块。
+  say:
+  - user: 地块“上游试验农场分区南”有几个无效像元
+    expect: 明细选中南侧编号并对照零值，加长相同前缀后仍显示末字
+  - user: 地块“上游试验农场分区北”有几个无效像元
+    expect: 表格与地图标签保留北字，两个无效像元不串到另一块地
+  - user: 第1版地块“上游试验农场分区北”的变化面积是多少
+    expect: 按所问版本回答，地图保留当前版本，没有有效像元时不报零
+  deps:
+  - T116
+  not_doing:
+  - 不简写存档编号，不截断对话原文，不改地块归属、地图范围规则或控件
+  status: doing
+  steps:
+  - id: T117.01
+    title: 对齐分区明细里的编号首尾
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 长编号根据可用空间分行，不让表头遮挡编号末段
+    accept:
+    - 八十个汉字的两个地块仅末字不同，点开明细后整行和所问数值同屏
+    status: done
+    evidence: [ui/app/style.css, tests/desktop.mjs]
+  - id: T117.02
+    title: 地图标签同时保留长编号的首尾
+    covers: [K07-06, K11-03, K11-08]
+    deliver:
+    - 过长时只省略中间部分，保留完整编号供核对
+    accept:
+    - 窄面板分得清末字，短编号无多余省略，距离和单位仍可核对
+    status: todo
+  - id: T117.03
+    title: 复查重开与历史版本中的编号
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 双栏及上下布局复核，确认重开项目后地块定位正确
+    accept:
+    - 根据原始编号核对缺测、零值和旧版提问，当前地图不混入旧值
+    status: todo

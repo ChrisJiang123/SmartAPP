@@ -1002,7 +1002,7 @@ onBeforeUnmount(()=>{clearMatch();observeComposer.disconnect();wide.removeEventL
                       <tbody @mouseleave="tableParcelId=undefined"><tr v-for="row in current.zonal.rows" :key="row.id"
                         :aria-current="row.id===locatedZone?.id?true:undefined"
                         :class="{focused:row.id===tableParcelId}" @mouseenter="tableParcelId=row.id">
-                        <td>{{row.id}}</td><td>{{t.statuses[row.status]}}</td>
+                        <td><span>{{row.id}}</span></td><td>{{t.statuses[row.status]}}</td>
                         <template v-if="current.zonal.inside">
                           <td>{{t.gridRate(row.gridPercent,row.extent)}}</td>
                           <td :aria-current="row.id===locatedZone?.id&&locatedZone.metric==='valid_percent'?true:undefined">{{t.pixelRate(row.validPercent,row.valid,row.pixels)}}</td>

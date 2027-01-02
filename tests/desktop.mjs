@@ -6394,6 +6394,29 @@ try{
     await outline(true)
     await shot('zone-identifier')
     checks.push({zoneIdentifier:true})
+    // Two IDs differ only after the last line that used to fit under the header.
+    const prefix='上游试验农场分区'.repeat(10).slice(0,79)
+    const identifiers=[prefix+'南',prefix+'北']
+    const zones=JSON.parse(areas.content)
+    for(const area of zones.features){
+      if(area.id==='5'||area.id==='6')area.id=identifiers[Number(area.id)-5]
+    }
+    await newChat()
+    await drag([...desktopInputs.thresholdPair,{...areas,content:JSON.stringify(zones)}])
+    await say('比较两期影像，第1波段，阈值5，按地块统计变化面积，地块的源坐标系为 EPSG:4547')
+    await ready(1)
+    for(const [id,value] of [[identifiers[0],'0'],[identifiers[1],'2']]){
+      await say('地块“'+id+'”有几个无效像元')
+      await latestAnswer(value+' 个无效像元')
+      await summary.click()
+      await settled()
+      await checkZoneValue(id,'无效像元',value)
+      assert(await onScreen(),'同前缀地块编号应从首字到末字同时可见')
+      await verifyColumns()
+      if(id===identifiers[0])await summary.click()
+    }
+    await shot('zone-long-identifier')
+    checks.push({longZoneIdentifiers:true})
   }
   {
     const menu=page.locator('.navigation .menu')
