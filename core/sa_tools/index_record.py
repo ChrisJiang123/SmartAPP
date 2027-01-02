@@ -57,4 +57,14 @@ def check_legacy_index(result: Json, source: RevisionSource) -> None:
         raise Issue("integrity") from exc
     _range(stats, valid)
     with source.raster(result) as stream:
-        verify_saved_index(stream, width, height, stats)
+        grid = verify_saved_index(stream, width, height, stats)
+    extent = result.get("extent")
+    if (
+        grid is None
+        or stored_positive(result, "crs") != grid.code
+        or not isinstance(extent, list)
+        or any(type(v) not in (int, float) for v in extent)
+        or extent != grid.extent
+        or pixel_area != grid.area
+    ):
+        raise Issue("integrity")

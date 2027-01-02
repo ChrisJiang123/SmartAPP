@@ -735,6 +735,18 @@ class Project:
 
             view_warning = ""
 
+            def legacy_index_head(data: Json, n: int) -> bool:
+                # Early index layers have a separate grid in their TIFF. Let
+                # check_layer reject a missing code like a conflicting one,
+                # keeping undo available without inferring a replacement.
+                if n != head or data.get("analysis") != "ndvi":
+                    return False
+                try:
+                    receipt = layer_receipts(entries).get(n)
+                except Issue:
+                    return False
+                return receipt is None or receipt.record is None
+
             def result(n: int) -> Json | None:
                 nonlocal view_warning
                 v = db.execute("SELECT * FROM versions WHERE chat=? AND num=?", (key, n)).fetchone()
@@ -748,7 +760,7 @@ class Project:
                     data = saved_result(v["result"])
                     if (
                         not isinstance(data.get("query"), dict)
-                        or "crs" not in data
+                        or ("crs" not in data and not legacy_index_head(data, n))
                         or type(v["parent"]) is not int
                         or not 0 <= v["parent"] < n
                     ):

@@ -4,7 +4,7 @@ import math
 import zlib
 from collections.abc import Callable, Iterator
 from struct import error as StructError
-from typing import IO
+from typing import IO, NamedTuple
 
 import numpy as np
 import tifffile as tif
@@ -88,7 +88,43 @@ def verify_index(
         raise Issue("raster_review")
 
 
-def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) -> None:
+class IndexGrid(NamedTuple):
+    code: int
+    extent: list[float]
+    area: float
+
+
+def _index_grid(page: tif.TiffPage) -> IndexGrid | None:
+    # Read just the layout emitted by the original writer. The saved result
+    # should not depend on today's list of supported input projections.
+    tags = page.tags
+    if not any(field in tags for field in (33550, 33922, 34735)):
+        return None
+    if (
+        any(tags.get(field, index=1) is not None for field in (274, 33550, 33922, 34735))
+        or 34264 in tags
+        or 330 in tags
+        or (274 in tags and tags[274].value != 1)
+        or tags[34735].dtype != tif.DATATYPE.SHORT
+    ):
+        raise Issue("integrity")
+    keys = tags[34735].value
+    if len(keys) != 16 or keys[:-1] != (1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1):
+        raise Issue("integrity")
+    dx, dy, dz = tags[33550].value
+    i, j, k, west, north, z = tags[33922].value
+    if (
+        (i, j, k, z, dz) != (0, 0, 0, 0, 0)
+        or dx <= 0
+        or dy <= 0
+        or not all(math.isfinite(v) for v in (west, north, dx, dy))
+    ):
+        raise Issue("integrity")
+    extent = [west, north - page.imagelength * dy, west + page.imagewidth * dx, north]
+    return IndexGrid(keys[-1], extent, dx * dy)
+
+
+def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) -> IndexGrid | None:
     """Read only the original Float64 output tiles, ignoring their edge padding."""
     measured: Json = {"windows": 0, "valid": 0, "outside": 0, "min": math.inf, "max": -math.inf}
     columns = (width + 255) // 256
@@ -142,6 +178,7 @@ def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) 
                 if offset < end or offset + size > file.filehandle.size:
                     raise Issue("integrity")
                 end = offset + size
+            grid = _index_grid(page)
             # The original reduction sums cells in tile order, then divides once.
             measured["mean"] = math.fsum(finite(page)) / measured["valid"]
     except (
@@ -158,3 +195,4 @@ def verify_saved_index(stream: IO[bytes], width: int, height: int, stats: Json) 
         raise Issue("integrity") from exc
     if measured["windows"] != count or any(stats.get(k) != v for k, v in measured.items()):
         raise Issue("integrity")
+    return grid

@@ -7695,3 +7695,46 @@ tasks:
     - 错误版本不能导出或重做，撤销到上一版可继续，保留原文件内容
     status: done
     evidence: [tests/test_legacy_index_mix.py]
+- id: T132
+  title: 旧植被指数地图的位置和波段对照影像存档
+  stage: S8
+  pack: rs
+  goal: 避免像元统计无误时把同一幅植被指数图放在错误位置，或误用其他图的计算参数。
+  say:
+  - user: 求NDVI
+    expect: 旧版地图四边和坐标系与保存的 GeoTIFF 一致，计算面积沿用原来的像元宽高
+  - user: 当时用的哪个波段
+    expect: 红光和近红外的波段号、缩放和偏移与同版记录一致，不能调换红光和近红外
+  - user: 核对本次对话
+    expect: 地图平移、投影编号或参数冲突时不能继续取用，能撤销回到上一版继续查看
+  deps:
+  - T131
+  not_doing:
+  - 不套用新的投影适用范围，不猜波段，不重投影，不加容差，不修改原影像或校准信息
+  status: doing
+  steps:
+  - id: T132.01
+    title: 核对原始栅格位置、投影和像元面积
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 同次回读中核对存档的定位字段、投影编号和完整四边范围
+    accept:
+    - 长宽不变的整体平移和投影变化被拦下，无面积表的早期记录仍须符合像元宽高
+    status: done
+    evidence: [tests/test_saved_index_grid.py]
+  - id: T132.02
+    title: 核对波段与校准参数
+    covers: [K01-05, K07-06, K18-03]
+    deliver:
+    - 对照两个波段各自的编号、缩放和偏移，兼容早期没有公式标签的文件
+    accept:
+    - 波段或参数混用不能通过，原有手动波段选择和非默认校准仍可查看
+    status: todo
+  - id: T132.03
+    title: 核对项目读取和影像取回
+    covers: [K01-05, K02-02, K11-03, K18-03]
+    deliver:
+    - 覆盖安装版回放、下载与撤销，保留可用版本
+    accept:
+    - 不能取用错位图和错误波段记录，上一版的位置信息、计算参数和下载字节不变
+    status: todo
