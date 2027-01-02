@@ -487,7 +487,10 @@ function resize(){
     input.value.style.height=input.value.scrollHeight+'px'
   }
 }
-type Draft={text:string;files:Upload[];error:string}
+type Draft={
+  text:string;files:Upload[];error:string
+  selection?:{start:number;end:number;direction:HTMLTextAreaElement['selectionDirection'];top:number}
+}
 // Unsent files stay in this window only. Never serialize them into chat history.
 const drafts=new Map<string,Draft>()
 // A receipt confirms acceptance, not a commit. Keep the submitted files in
@@ -527,8 +530,15 @@ let session=0,listTicket=0
 function rememberDraft(){
   const id=state.value?.id
   if(!id)return
-  if(text.value||files.value.length)drafts.set(id,{text:text.value,files:files.value,error:error.value})
-  else drafts.delete(id)
+  if(!text.value&&!files.value.length){
+    drafts.delete(id)
+    return
+  }
+  const editor=input.value
+  const selection=editor&&editor.value===text.value?{
+    start:editor.selectionStart,end:editor.selectionEnd,direction:editor.selectionDirection,top:editor.scrollTop
+  }:undefined
+  drafts.set(id,{text:text.value,files:files.value,error:error.value,selection})
 }
 function resumeDraft(id:string){
   const draft=drafts.get(id)
@@ -537,6 +547,16 @@ function resumeDraft(id:string){
   text.value=draft.text
   files.value=draft.files
   error.value=draft.error
+  const position=draft.selection
+  if(!position)return
+  // Restore the user's selection only after Vue has put this draft back.
+  // DOM offsets use UTF-16 units even when the request counts code points.
+  nextTick(()=>{
+    const editor=input.value
+    if(!editor||state.value?.id!==id||editor.value!==draft.text)return
+    editor.setSelectionRange(position.start,position.end,position.direction)
+    editor.scrollTop=position.top
+  })
 }
 function recoverDraft(id:string,sentence:string,uploads:Upload[],message:string){
   // A delayed failure belongs to the conversation that submitted it, even after navigation.

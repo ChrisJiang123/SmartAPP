@@ -170,3 +170,7 @@ textarea::placeholder{color:var(--mute)}
   .split .result>.csvNotice{margin:0;padding-block:4px}
   .split .result>.table:not([open]){padding-block:5px}
 }
+/* Keep two whole lines visible when a short window limits the attachment summary. */
+@media(max-height:680px),(max-width:895px){
+  .composer .overview p+p{margin-top:0}
+}

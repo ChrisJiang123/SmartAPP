@@ -7591,7 +7591,8 @@ tasks:
     - 在小窗口、草稿切换和处理中修改的场景检查提示和停止操作
     accept:
     - 超长消息不会遮住提示和附件，来回切换保留原文，缩短后可以使用现有文件
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, ui/app/desktop.css]
   - id: T129.03
     title: 对照 Windows 输入法和字符边界
     covers: [K03-01, K07-12, K11-04]
