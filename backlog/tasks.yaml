@@ -7757,7 +7757,8 @@ tasks:
   - T132
   not_doing:
   - 不迁移项目，不放宽当前写入条件，不改原始波段或重算，不把数值零、空值和字符串当作布尔值
-  status: doing
+  status: done
+  evidence: [docs/tasks/T133-report.md, tests/test_early_title_history.py]
   steps:
   - id: T133.01
     title: 核对早期改名补写的默认值
@@ -7784,4 +7785,5 @@ tasks:
     - 对照不同年代生成的合成项目，复查历史切换和继续编辑
     accept:
     - 能读回原文件和统计，保留旧改名，撤销和重做后仍可使用
-    status: todo
+    status: done
+    evidence: [tests/test_early_title_history.py]
