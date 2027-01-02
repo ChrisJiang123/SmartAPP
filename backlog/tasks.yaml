@@ -7775,7 +7775,8 @@ tasks:
     - 核对旧改名所指的上一版，统一项目复查和对话预览
     accept:
     - 错误改名不能作为当前地图显示，保留可撤销提示，不为项目写入额外记录
-    status: todo
+    status: done
+    evidence: [core/sa_tools/project.py, tests/test_early_title_view.py]
   - id: T133.03
     title: 回放不同写入器的项目和撤回操作
     covers: [K01-05, K02-02, K11-03, K18-03]

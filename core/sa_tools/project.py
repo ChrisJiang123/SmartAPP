@@ -779,8 +779,24 @@ class Project:
                         for field in ("version", "parent", "dataset"):
                             data.pop(field, None)
                     try:
+                        receipts = layer_receipts(entries)
+                        if n not in receipts and data.get("analysis") == "ndvi":
+                            # The original image records band IDs but cannot say
+                            # whether a renamed version changed the selection rule.
+                            action = db.execute(
+                                "SELECT command FROM actions WHERE chat=? AND num=?", (key, n)
+                            ).fetchone()
+                            if action and action["command"] == "map.rename":
+                                verify_rename(
+                                    db,
+                                    key,
+                                    v["parent"],
+                                    v["dataset"],
+                                    data,
+                                    unstamped=v["parent"] not in receipts,
+                                )
                         check_layer(
-                            layer_receipts(entries),
+                            receipts,
                             n,
                             v["dataset"],
                             data,
