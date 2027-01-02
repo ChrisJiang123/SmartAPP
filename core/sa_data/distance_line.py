@@ -22,6 +22,35 @@ def _endpoint(coords: tuple[float, ...]) -> Json:
     return {"east": east, "north": north}
 
 
+def check_map_distances(outlines: list[Json], references: object, rows: list[Json]) -> None:
+    """Reproduce the original nearest-feature lookup once per unstamped table."""
+    if not isinstance(references, list) or not references:
+        raise Issue("integrity")
+    ledger = {row["id"]: row for row in rows}
+    try:
+        sites = [_read(item, index) for index, item in enumerate(references, 1)]
+        tree = sh.STRtree(sites)
+        for number, feature in enumerate(outlines, 1):
+            parcel = _read(feature.get("geometry"), number)
+            if parcel.geom_type not in ("Polygon", "MultiPolygon"):
+                raise Issue("integrity")
+            row = ledger.get(feature["id"])
+            if row is not None:
+                nearest = sites[tree.nearest(parcel)]
+                if parcel.distance(nearest) != row["distance"]:
+                    raise Issue("integrity")
+    except (
+        Issue,
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        OverflowError,
+        sh.errors.GEOSException,
+    ) as exc:
+        raise Issue("integrity") from exc
+
+
 def nearest_segment(outline: object, references: object, distance: float) -> tuple[Json, int]:
     """Use the same projected snapshot and exact GEOS distance as the saved row."""
     if not isinstance(references, list) or not references:
