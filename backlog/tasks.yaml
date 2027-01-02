@@ -6821,3 +6821,46 @@ tasks:
     - 搜索结果变高时所选对话保持可见，回车进入原来选择的对话
     status: done
     evidence: [ui/app/App.vue, tests/desktop.mjs]
+- id: T113
+  title: 按地块查增加、减少和未变的像元数
+  stage: S8
+  pack: rs
+  goal: 根据指定版本的分区明细回答一类变化有多少个像元，保留观测状态和原始点位归属。
+  say:
+  - user: 地块5有几个减少像元
+    expect: 阈值为 5 时，该块两个有效像元中有一个减少，另一个未变
+  - user: 第1版地块5的增加像元数是多少
+    expect: 第一版为零，改变阈值后仍按指定版本回答，不误标当前地图
+  - user: 地块0有多少个未变像元
+    expect: 该块没有有效像元，无法判断未变像元数，不能报零
+  deps:
+  - T112
+  not_doing:
+  - 不改变阈值和分类规则，不重算影像或地块边界，不把数值变化解释为地物类别变化
+  status: doing
+  steps:
+  - id: T113.01
+    title: 从已核对的分区记录读取单一类别
+    covers: [K01-05, K03-01, K07-06, K18-03]
+    deliver:
+    - 在 project.parcels 注册增加、减少和未变三项查询，保留缺测状态
+    accept:
+    - CLI 与命令返回同一块地的对应分类计数，缺测与零分开，保留旧式表和版本
+    status: done
+    evidence: [core/sa_tools/parcel_lookup.py, tests/test_zone_classes.py]
+  - id: T113.02
+    title: 按单项类别理解像元问题
+    covers: [K03-02, K07-03, K07-06, K18-03]
+    deliver:
+    - 解析地块编号、类别和版本，按原值回答并核对存档
+    accept:
+    - 不再让用户重写距离，不混用总变化数、方向和未变数，拒绝同句修改或混查
+    status: todo
+  - id: T113.03
+    title: 在地图旁核对用户所问的分类
+    covers: [K07-06, K11-03, K18-03]
+    deliver:
+    - 分区表只额外展示所问分类，与本版地块和分类原值对照
+    accept:
+    - 核对重开、窄屏、旧版查询以及无有效像元的明细
+    status: todo

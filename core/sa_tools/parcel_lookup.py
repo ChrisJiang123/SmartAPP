@@ -28,7 +28,16 @@ def _match(records: object, key: str) -> Json | None:
     return found
 
 
-def _zone(key: str, version: int, data: Json) -> Json:
+_ZONE_COUNTS = {
+    "valid_count": "valid",
+    "change_count": "changed",
+    "increase_count": "increase",
+    "decrease_count": "decrease",
+    "stable_count": "stable",
+}
+
+
+def _zone(key: str, version: int, data: Json, metric: str | None = None) -> Json:
     zones = data["zonal"]
     row = _match(zones.get("rows"), key)
     # A parcel outside the scene has a row and no polygon in the clipped layer.
@@ -68,7 +77,7 @@ def _zone(key: str, version: int, data: Json) -> Json:
     zone = {
         field: row.get(field) for field in ("status", "extent", "pixels", "valid", "changed", "area")
     }
-    return {
+    result: Json = {
         "id": key,
         "version": version,
         "analysis": "change",
@@ -76,6 +85,16 @@ def _zone(key: str, version: int, data: Json) -> Json:
         "mapped": outline is not None,
         "zone": zone,
     }
+    if metric is not None and metric in _ZONE_COUNTS:
+        field = _ZONE_COUNTS[metric]
+        count = row.get(field)
+        # A row with no observations cannot establish zero change, but
+        # with assigned pixels we can still report a valid count of zero.
+        total = row["pixels"] if field == "valid" else row["valid"]
+        if type(count) is not int or not 0 <= count <= total:
+            raise Issue("integrity")
+        result["zoneCount"] = {"field": metric, "count": count if total else None}
+    return result
 
 
 def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None]) -> Reply:
@@ -86,25 +105,21 @@ def parcels(query: ParcelLookup, project: ProjectRef, step: Callable[[int], None
         if query.measurement:
             raise Issue("parcel_measure")
         step(1)
-        zone_report = _zone(query.parcel_id, version, data)
-        if query.zone_metric:
+        zone_report = _zone(query.parcel_id, version, data, query.zone_metric)
+        if query.zone_metric in ("change_percent", "valid_percent"):
+            from sa_data.zonal import pixel_percent
+
             zone = zone_report["zone"]
-            if query.zone_metric in ("change_percent", "change_count"):
+            if query.zone_metric == "change_percent":
                 part, total = zone["changed"], zone["valid"]
             else:
                 part, total = zone["valid"], zone["pixels"]
-            if query.zone_metric in ("change_count", "valid_count"):
-                # An empty observation set cannot establish zero changes.
-                zone_report["zoneCount"] = {"field": query.zone_metric, "count": part if total else None}
-            else:
-                from sa_data.zonal import pixel_percent
-
-                zone_report["zoneMetric"] = {
-                    "field": query.zone_metric,
-                    "numerator": part,
-                    "denominator": total,
-                    "percent": pixel_percent(part, total),
-                }
+            zone_report["zoneMetric"] = {
+                "field": query.zone_metric,
+                "numerator": part,
+                "denominator": total,
+                "percent": pixel_percent(part, total),
+            }
         notes = []
         if query.identifier_source:
             from sa_data.parcels import checked_zone_identifier

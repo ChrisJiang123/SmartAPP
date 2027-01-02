@@ -1953,6 +1953,33 @@ try{
   checks.push({reviewed:true,historyCleared:true,keptExports:true,reopenedEmpty:true,retention:true})
   await finishWindow()
   await start(movedProject)
+  // The fifth window has its own disposable project. Prepare it while the
+  // fourth uses the moved copy. Join the writer before closing this window.
+  const swapped=join(root,'更换附件.smartapp')
+  const preparedHistory=Promise.allSettled([promisify(execFile)(resolve('.venv/Scripts/python.exe'),['-c',[
+    'import sys',
+    'from pathlib import Path',
+    'sys.path.insert(0,"tests")',
+    'from test_input_steering import Service,Project,replace',
+    'from test_radius_history import earlier_distance',
+    'earlier_distance(Path(sys.argv[1]),value="499.99999999999998米")',
+    'from test_recorded_threshold import earlier as earlier_threshold',
+    'earlier_threshold(Path(sys.argv[1]),zonal=True)',
+    'from test_search_resume import seed as seed_search',
+    'seed_search(Path(sys.argv[1]))',
+    'from test_coefficient_audit import prior as prior_coefficients',
+    'prior_coefficients(Path(sys.argv[1]))',
+    'from test_threshold_audit import previous as previous_threshold',
+    'previous_threshold(Path(sys.argv[1]),prompt="比例阈值复查样例，第 1 波段，阈值 1")',
+    'from test_difference_audit import previous',
+    'previous(Path(sys.argv[1]),prompt="差值复查样例，第 1 波段，阈值 1")',
+    'from test_integer_audit import prior',
+    'prior(Path(sys.argv[1]),prompt="大整数影像对照，第 1 波段，阈值 5")',
+    'from test_historical_review import earlier',
+    'earlier(Path(sys.argv[1]))',
+    'svc=Service(Project(Path(sys.argv[1])))',
+    'assert replace(svc,svc.db.create())["current"]["analysis"]=="ndvi"',
+  ].join('\n'),swapped],{env,encoding:'utf8'})])
   await page.locator('.drawer .folder').filter({hasText:'河岸 复核'}).waitFor()
   await page.locator('.card').waitFor()
   await say('把刚才那张图的标题改成异地复核区')
@@ -3062,31 +3089,8 @@ try{
     checks.push({pairQuestions:true})
   }
   {
-    const swapped=join(root,'更换附件.smartapp')
-    execFileSync(resolve('.venv/Scripts/python.exe'),['-c',[
-      'import sys',
-      'from pathlib import Path',
-      'sys.path.insert(0,"tests")',
-      'from test_input_steering import Service,Project,replace',
-      'from test_radius_history import earlier_distance',
-      'earlier_distance(Path(sys.argv[1]),value="499.99999999999998米")',
-      'from test_recorded_threshold import earlier as earlier_threshold',
-      'earlier_threshold(Path(sys.argv[1]),zonal=True)',
-      'from test_search_resume import seed as seed_search',
-      'seed_search(Path(sys.argv[1]))',
-      'from test_coefficient_audit import prior as prior_coefficients',
-      'prior_coefficients(Path(sys.argv[1]))',
-      'from test_threshold_audit import previous as previous_threshold',
-      'previous_threshold(Path(sys.argv[1]),prompt="比例阈值复查样例，第 1 波段，阈值 1")',
-      'from test_difference_audit import previous',
-      'previous(Path(sys.argv[1]),prompt="差值复查样例，第 1 波段，阈值 1")',
-      'from test_integer_audit import prior',
-      'prior(Path(sys.argv[1]),prompt="大整数影像对照，第 1 波段，阈值 5")',
-      'from test_historical_review import earlier',
-      'earlier(Path(sys.argv[1]))',
-      'svc=Service(Project(Path(sys.argv[1])))',
-      'assert replace(svc,svc.db.create())["current"]["analysis"]=="ndvi"',
-    ].join('\n'),swapped],{env,encoding:'utf8'})
+    const [fixture]=await preparedHistory
+    if(fixture.status==='rejected')throw fixture.reason
     await finishWindow()
     await start(swapped)
     await ready(1)
