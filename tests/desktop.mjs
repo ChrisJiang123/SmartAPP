@@ -2265,6 +2265,38 @@ try{
       assert.deepEqual(sent,{before:0,issued:['未出现的索引词']})
       await field.fill('')
     }
+    {
+      const dispatched=await field.evaluate(async el=>{
+        const original=window.fetch,issued=[]
+        window.fetch=function(url,options){
+          if(url==='/api/chats/search')issued.push(JSON.parse(options.body).text)
+          return original.call(this,url,options)
+        }
+        const put=(value,inputType,data)=>{
+          el.value=value
+          el.dispatchEvent(new InputEvent('input',{inputType,data,bubbles:true}))
+        }
+        try{
+          put('已替换的内容','insertFromPaste',null)
+          put('新搜索词','insertReplacementText','新搜索词')
+          await Promise.resolve()
+          await Promise.resolve()
+          put('宗地坐标系是','insertText','宗地坐标系是')
+          await Promise.resolve()
+          await Promise.resolve()
+          put('已清空','insertFromPaste',null)
+          put('','deleteContentBackward',null)
+          await Promise.resolve()
+          await Promise.resolve()
+          put('完整输入','insertFromPaste',null)
+          await Promise.resolve()
+          await Promise.resolve()
+          return issued
+        }finally{window.fetch=original}
+      })
+      assert.deepEqual(dispatched,['新搜索词','宗地坐标系是','完整输入'])
+      await field.fill('')
+    }
     await field.fill('未找到的编号')
     await field.press('Enter')
     assert.equal(await results.count(),0)

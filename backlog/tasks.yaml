@@ -7361,7 +7361,8 @@ tasks:
     - 对照粘贴、替换和逐字键入，检索最终保留的内容
     accept:
     - 只提交当前搜索词，清空或更换查询后旧结果不能返回列表
-    status: todo
+    status: done
+    evidence: [ui/app/App.vue, tests/desktop.mjs]
   - id: T124.03
     title: 复核中文输入法和桌面选择
     covers: [K07-12, K11-03, K11-04]
