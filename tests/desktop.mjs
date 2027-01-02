@@ -442,6 +442,15 @@ try{
   await visibleText(page,'.mapname','水源周边地块',contentBudget)
   assert.equal(await page.locator('tbody tr').count(),first)
   await shot('sample')
+  await page.emulateMedia({forcedColors:'active',colorScheme:'dark'})
+  const legend=await page.locator('.legend').evaluate(el=>({
+    forced:matchMedia('(forced-colors: active)').matches,
+    system:getComputedStyle(el).forcedColorAdjust,
+    colors:Array.from(el.querySelectorAll('i'),node=>getComputedStyle(node).backgroundColor)
+  }))
+  assert.deepEqual(legend,{forced:true,system:'auto',colors:['rgb(220, 102, 69)','rgb(114, 189, 240)']})
+  await page.emulateMedia({forcedColors:'none',colorScheme:'light'})
+  assert.equal(await page.locator('.legend .orange').evaluate(el=>getComputedStyle(el).outlineStyle),'none')
   await newChat()
   await page.locator('.navigation button').nth(1).click()
   await page.locator('.card').waitFor()

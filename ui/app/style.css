@@ -147,6 +147,16 @@ td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
 .layers label{display:flex;gap:9px;align-items:center;font-size:14px;line-height:2.3;cursor:pointer}
 .legend{left:18px;bottom:18px;font-size:13px}.legend span{margin-right:15px;display:inline-flex;gap:6px;align-items:center}
 .legend i{display:inline-block;width:12px;border-radius:3px}.orange{height:12px;background:#ef704e}.blue{height:4px;background:#247db4}
+@media(prefers-color-scheme:dark){
+  .legend i.orange{background:#dc6645}
+  .legend i.blue,.legend i.survey-control{background:#72bdf0}
+}
+@media(forced-colors:active){
+  /* Match the data drawn on canvas. Leave labels and focus rings to Windows. */
+  .legend i:is(.orange,.blue,.survey-control,.survey-check,.survey-outside){
+    forced-color-adjust:none;outline:1px solid CanvasText
+  }
+}
 .legend small{font-size:12px}
 .scale{right:20px;bottom:18px;text-align:center;font-size:12px;padding:6px 9px}
 .scale div{height:6px;border:solid currentColor;border-width:0 1px 2px}
